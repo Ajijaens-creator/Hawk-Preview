@@ -1,0 +1,6510 @@
+{
+ "source": "main c8d59fc (merge PR #29), akun mgr-eni, data demo terverifikasi, 29 Nov 2026",
+ "filters": {
+  "oktAll": {
+   "cards": [
+    {
+     "key": "total-waste",
+     "label": "Total waste",
+     "value": 2250000,
+     "unit": "currency",
+     "direction": "lower",
+     "target": null,
+     "standardStatus": "pending",
+     "note": "",
+     "change": {
+      "delta": 2.2,
+      "unit": "%",
+      "previous": 2200500,
+      "from": "2026-09-01",
+      "to": "2026-09-30"
+     }
+    },
+    {
+     "key": "bhp",
+     "label": "Waste BHP",
+     "value": 1800000,
+     "unit": "currency",
+     "direction": "lower",
+     "target": null,
+     "standardStatus": "pending",
+     "note": "",
+     "change": {
+      "delta": 2.2,
+      "unit": "%",
+      "previous": 1760400,
+      "from": "2026-09-01",
+      "to": "2026-09-30"
+     }
+    },
+    {
+     "key": "retail",
+     "label": "Waste retail",
+     "value": 450000,
+     "unit": "currency",
+     "direction": "lower",
+     "target": null,
+     "standardStatus": "pending",
+     "note": "",
+     "change": {
+      "delta": 2.2,
+      "unit": "%",
+      "previous": 440100,
+      "from": "2026-09-01",
+      "to": "2026-09-30"
+     }
+    },
+    {
+     "key": "accuracy",
+     "label": "Stock accuracy",
+     "value": 75,
+     "unit": "percent",
+     "direction": "higher",
+     "target": null,
+     "standardStatus": "pending",
+     "note": "Proporsi baris stock opname yang tepat. Rumus resmi harus disepakati Inventory.",
+     "change": {
+      "delta": 0,
+      "unit": "pp",
+      "previous": 75,
+      "from": "2026-09-01",
+      "to": "2026-09-30"
+     }
+    }
+   ],
+   "charts": [
+    {
+     "id": "waste-trend",
+     "title": "Waste trend",
+     "type": "bar",
+     "unit": "currency",
+     "categories": [
+      "2026-10-04",
+      "2026-10-11",
+      "2026-10-18",
+      "2026-10-25"
+     ],
+     "series": [
+      {
+       "name": "Waste BHP",
+       "values": [
+        450000,
+        450000,
+        450000,
+        450000
+       ],
+       "color": "#065b2b"
+      },
+      {
+       "name": "Waste Retail",
+       "values": [
+        225000,
+        0,
+        225000,
+        0
+       ],
+       "color": "#dfa24d"
+      }
+     ],
+     "direction": "lower",
+     "width": "half",
+     "metricKey": "total-waste"
+    },
+    {
+     "id": "waste-ytd",
+     "title": "Waste percentage · selected months",
+     "type": "donut",
+     "unit": "currency",
+     "categories": [
+      "2026-10"
+     ],
+     "series": [
+      {
+       "name": "Waste",
+       "values": [
+        2250000
+       ],
+       "color": "#065b2b"
+      }
+     ],
+     "direction": "neutral",
+     "width": "half",
+     "note": "Distribusi nilai waste per bulan pada periode terpilih; YTD jika filter dimulai 1 Januari."
+    },
+    {
+     "id": "accuracy-outlet",
+     "title": "Stock accuracy by outlet",
+     "type": "bar",
+     "unit": "percent",
+     "categories": [
+      "Ubud Center",
+      "Shanti",
+      "Triloka",
+      "Bisma"
+     ],
+     "series": [
+      {
+       "name": "Stock accuracy by outlet",
+       "values": [
+        75,
+        75,
+        75,
+        75
+       ],
+       "color": "#065b2b"
+      }
+     ],
+     "direction": "higher",
+     "width": "half",
+     "metricKey": "accuracy"
+    }
+   ],
+   "table": {
+    "columns": [
+     {
+      "key": "date",
+      "label": "Tanggal"
+     },
+     {
+      "key": "outlet",
+      "label": "Outlet"
+     },
+     {
+      "key": "kind",
+      "label": "Jenis"
+     },
+     {
+      "key": "item",
+      "label": "Item"
+     },
+     {
+      "key": "waste",
+      "label": "Nilai waste",
+      "unit": "currency"
+     },
+     {
+      "key": "system",
+      "label": "Qty sistem",
+      "unit": "number"
+     },
+     {
+      "key": "physical",
+      "label": "Qty fisik",
+      "unit": "number"
+     },
+     {
+      "key": "reference",
+      "label": "Source ID"
+     }
+    ],
+    "rows": [
+     {
+      "date": "2026-10-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 45000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00095"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 75000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00096"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-00097"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 90000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00112"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00113"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 135000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00128"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 75000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00129"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00130"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 180000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00145"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00146"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 90000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00297"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 75000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00298"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00299"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 135000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00314"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00315"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 180000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00330"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 75000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00331"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00332"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 45000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00347"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-00348"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 135000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00500"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00501"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00502"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 180000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00517"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00518"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 45000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00533"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00534"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-00535"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 90000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00550"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00551"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 180000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00704"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 75000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00705"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00706"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 45000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00721"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-00722"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 90000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00737"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 75000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00738"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00739"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 135000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00754"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00755"
+     }
+    ]
+   },
+   "tables": [
+    {
+     "title": "Tracking waste table",
+     "columns": [
+      {
+       "key": "month",
+       "label": "Bulan"
+      },
+      {
+       "key": "service",
+       "label": "Revenue service",
+       "unit": "currency"
+      },
+      {
+       "key": "bhp",
+       "label": "Waste BHP",
+       "unit": "currency"
+      },
+      {
+       "key": "retail",
+       "label": "Revenue retail",
+       "unit": "currency"
+      },
+      {
+       "key": "retailWaste",
+       "label": "Waste retail",
+       "unit": "currency"
+      }
+     ],
+     "rows": [
+      {
+       "month": "2026-10",
+       "service": 432650000,
+       "bhp": 1800000,
+       "retail": 32550000,
+       "retailWaste": 450000
+      }
+     ]
+    },
+    {
+     "title": "Accuracy stock opname table",
+     "columns": [
+      {
+       "key": "month",
+       "label": "Bulan"
+      },
+      {
+       "key": "target",
+       "label": "Target resmi",
+       "unit": "percent"
+      },
+      {
+       "key": "accuracy",
+       "label": "Actual accuracy demo",
+       "unit": "percent"
+      },
+      {
+       "key": "matched",
+       "label": "Baris sesuai",
+       "unit": "number"
+      },
+      {
+       "key": "checked",
+       "label": "Baris diperiksa",
+       "unit": "number"
+      }
+     ],
+     "rows": [
+      {
+       "month": "2026-10",
+       "target": null,
+       "accuracy": 75,
+       "matched": 12,
+       "checked": 16
+      }
+     ]
+    }
+   ],
+   "nCharts": 3,
+   "chartHTML": [
+    "DIAGRAM 01\nWASTE TREND\nDetail\nWaste BHP\nWaste Retail\nRp 0\n112,5 rb\n225 rb\n337,5 rb\n450 rb\n450 rb\n225 rb\n4 Okt\n450 rb\nRp 0\n11 Okt\n450 rb\n225 rb\n18 Okt\n450 rb\nRp 0\n25 Okt\n✦ Insight simulasi\nStandar belum ditetapkan\n\nNilai ditampilkan apa adanya. Penilaian baik/rendah/tinggi menunggu target atau SOP yang disepakati. Ringkasan periode: Total waste.\n\nBaca penjelasan & tindak lanjut\nArah nilai: lebih kecil lebih baik\nLihat standar",
+    "DIAGRAM 02\nWASTE PERCENTAGE · SELECTED MONTHS\nDetail\n2,3 jt\ntotal demo\n2026-10\n100%\nRp 2,3 jt\n✦ Insight simulasi\nKomposisi / distribusi\n\nBagian yang lebih besar tidak otomatis berarti kinerja lebih baik. Baca ukuran, denominator, dan konteksnya.\n\nBaca penjelasan & tindak lanjut\nKomposisi · tanpa penilaian baik/buruk\nLihat standar",
+    "DIAGRAM 03\nSTOCK ACCURACY BY OUTLET\nDetail\nStock accuracy by outlet\n0%\n18,8%\n37,5%\n56,3%\n75%\n75%\nUbud Center\n75%\nShanti\n75%\nTriloka\n75%\nBisma\n✦ Insight simulasi\nStandar belum ditetapkan\n\nNilai ditampilkan apa adanya. Penilaian baik/rendah/tinggi menunggu target atau SOP yang disepakati. Ringkasan periode: Stock accuracy.\n\nBaca penjelasan & tindak lanjut\nArah nilai: lebih tinggi lebih baik\nLihat standar"
+   ],
+   "kpiHTML": "TOTAL WASTE\nRp 2,3 jt\n▲ +2,2%\nvs periode lalu\nNilai lebih kecil lebih baik\nStandar belum ditetapkan\nWASTE BHP\nRp 1,8 jt\n▲ +2,2%\nvs periode lalu\nNilai lebih kecil lebih baik\nStandar belum ditetapkan\nWASTE RETAIL\nRp 450 rb\n▲ +2,2%\nvs periode lalu\nNilai lebih kecil lebih baik\nStandar belum ditetapkan\nSTOCK ACCURACY\n75%\n■ 0 pp\nvs periode lalu\nProporsi baris stock opname yang tepat. Rumus resmi harus disepakati Inventory.\nStandar belum ditetapkan",
+   "tablesHTML": [
+    "BULAN\tREVENUE SERVICE\tWASTE BHP\tREVENUE RETAIL\tWASTE RETAIL\t\nDETAIL\n\n2026-10\tRp 432,7 jt\tRp 1,8 jt\tRp 32,6 jt\tRp 450.000\t",
+    "BULAN\tTARGET RESMI\tACTUAL ACCURACY DEMO\tBARIS SESUAI\tBARIS DIPERIKSA\t\nDETAIL\n\n2026-10\t—\t75%\t12\t16\t"
+   ]
+  },
+  "oktCTR": {
+   "cards": [
+    {
+     "key": "total-waste",
+     "label": "Total waste",
+     "value": 600000,
+     "unit": "currency",
+     "direction": "lower",
+     "target": null,
+     "standardStatus": "pending",
+     "note": "",
+     "change": {
+      "delta": 2.2,
+      "unit": "%",
+      "previous": 586800,
+      "from": "2026-09-01",
+      "to": "2026-09-30"
+     }
+    },
+    {
+     "key": "bhp",
+     "label": "Waste BHP",
+     "value": 450000,
+     "unit": "currency",
+     "direction": "lower",
+     "target": null,
+     "standardStatus": "pending",
+     "note": "",
+     "change": {
+      "delta": 2.2,
+      "unit": "%",
+      "previous": 440100,
+      "from": "2026-09-01",
+      "to": "2026-09-30"
+     }
+    },
+    {
+     "key": "retail",
+     "label": "Waste retail",
+     "value": 150000,
+     "unit": "currency",
+     "direction": "lower",
+     "target": null,
+     "standardStatus": "pending",
+     "note": "",
+     "change": {
+      "delta": 2.2,
+      "unit": "%",
+      "previous": 146700,
+      "from": "2026-09-01",
+      "to": "2026-09-30"
+     }
+    },
+    {
+     "key": "accuracy",
+     "label": "Stock accuracy",
+     "value": 75,
+     "unit": "percent",
+     "direction": "higher",
+     "target": null,
+     "standardStatus": "pending",
+     "note": "Proporsi baris stock opname yang tepat. Rumus resmi harus disepakati Inventory.",
+     "change": {
+      "delta": -25,
+      "unit": "pp",
+      "previous": 100,
+      "from": "2026-09-01",
+      "to": "2026-09-30"
+     }
+    }
+   ],
+   "charts": [
+    {
+     "id": "waste-trend",
+     "title": "Waste trend",
+     "type": "bar",
+     "unit": "currency",
+     "categories": [
+      "2026-10-04",
+      "2026-10-11",
+      "2026-10-18",
+      "2026-10-25"
+     ],
+     "series": [
+      {
+       "name": "Waste BHP",
+       "values": [
+        45000,
+        90000,
+        135000,
+        180000
+       ],
+       "color": "#065b2b"
+      },
+      {
+       "name": "Waste Retail",
+       "values": [
+        75000,
+        0,
+        75000,
+        0
+       ],
+       "color": "#dfa24d"
+      }
+     ],
+     "direction": "lower",
+     "width": "half",
+     "metricKey": "total-waste"
+    },
+    {
+     "id": "waste-ytd",
+     "title": "Waste percentage · selected months",
+     "type": "donut",
+     "unit": "currency",
+     "categories": [
+      "2026-10"
+     ],
+     "series": [
+      {
+       "name": "Waste",
+       "values": [
+        600000
+       ],
+       "color": "#065b2b"
+      }
+     ],
+     "direction": "neutral",
+     "width": "half",
+     "note": "Distribusi nilai waste per bulan pada periode terpilih; YTD jika filter dimulai 1 Januari."
+    },
+    {
+     "id": "accuracy-outlet",
+     "title": "Stock accuracy by outlet",
+     "type": "bar",
+     "unit": "percent",
+     "categories": [
+      "Ubud Center"
+     ],
+     "series": [
+      {
+       "name": "Stock accuracy by outlet",
+       "values": [
+        75
+       ],
+       "color": "#065b2b"
+      }
+     ],
+     "direction": "higher",
+     "width": "half",
+     "metricKey": "accuracy"
+    }
+   ],
+   "table": {
+    "columns": [
+     {
+      "key": "date",
+      "label": "Tanggal"
+     },
+     {
+      "key": "outlet",
+      "label": "Outlet"
+     },
+     {
+      "key": "kind",
+      "label": "Jenis"
+     },
+     {
+      "key": "item",
+      "label": "Item"
+     },
+     {
+      "key": "waste",
+      "label": "Nilai waste",
+      "unit": "currency"
+     },
+     {
+      "key": "system",
+      "label": "Qty sistem",
+      "unit": "number"
+     },
+     {
+      "key": "physical",
+      "label": "Qty fisik",
+      "unit": "number"
+     },
+     {
+      "key": "reference",
+      "label": "Source ID"
+     }
+    ],
+    "rows": [
+     {
+      "date": "2026-10-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 45000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00095"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 75000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00096"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-00097"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 90000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00112"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00113"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 135000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00128"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 75000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00129"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00130"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 180000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00145"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00146"
+     }
+    ]
+   },
+   "tables": [
+    {
+     "title": "Tracking waste table",
+     "columns": [
+      {
+       "key": "month",
+       "label": "Bulan"
+      },
+      {
+       "key": "service",
+       "label": "Revenue service",
+       "unit": "currency"
+      },
+      {
+       "key": "bhp",
+       "label": "Waste BHP",
+       "unit": "currency"
+      },
+      {
+       "key": "retail",
+       "label": "Revenue retail",
+       "unit": "currency"
+      },
+      {
+       "key": "retailWaste",
+       "label": "Waste retail",
+       "unit": "currency"
+      }
+     ],
+     "rows": [
+      {
+       "month": "2026-10",
+       "service": 92110000,
+       "bhp": 450000,
+       "retail": 8070000,
+       "retailWaste": 150000
+      }
+     ]
+    },
+    {
+     "title": "Accuracy stock opname table",
+     "columns": [
+      {
+       "key": "month",
+       "label": "Bulan"
+      },
+      {
+       "key": "target",
+       "label": "Target resmi",
+       "unit": "percent"
+      },
+      {
+       "key": "accuracy",
+       "label": "Actual accuracy demo",
+       "unit": "percent"
+      },
+      {
+       "key": "matched",
+       "label": "Baris sesuai",
+       "unit": "number"
+      },
+      {
+       "key": "checked",
+       "label": "Baris diperiksa",
+       "unit": "number"
+      }
+     ],
+     "rows": [
+      {
+       "month": "2026-10",
+       "target": null,
+       "accuracy": 75,
+       "matched": 3,
+       "checked": 4
+      }
+     ]
+    }
+   ],
+   "nCharts": 3,
+   "chartHTML": [
+    "DIAGRAM 01\nWASTE TREND\nDetail\nWaste BHP\nWaste Retail\nRp 0\n45 rb\n90 rb\n135 rb\n180 rb\n45 rb\n75 rb\n4 Okt\n90 rb\nRp 0\n11 Okt\n135 rb\n75 rb\n18 Okt\n180 rb\nRp 0\n25 Okt\n✦ Insight simulasi\nStandar belum ditetapkan\n\nNilai ditampilkan apa adanya. Penilaian baik/rendah/tinggi menunggu target atau SOP yang disepakati. Ringkasan periode: Total waste.\n\nBaca penjelasan & tindak lanjut\nArah nilai: lebih kecil lebih baik\nLihat standar",
+    "DIAGRAM 02\nWASTE PERCENTAGE · SELECTED MONTHS\nDetail\n600 rb\ntotal demo\n2026-10\n100%\nRp 600.000\n✦ Insight simulasi\nKomposisi / distribusi\n\nBagian yang lebih besar tidak otomatis berarti kinerja lebih baik. Baca ukuran, denominator, dan konteksnya.\n\nBaca penjelasan & tindak lanjut\nKomposisi · tanpa penilaian baik/buruk\nLihat standar",
+    "DIAGRAM 03\nSTOCK ACCURACY BY OUTLET\nDetail\nStock accuracy by outlet\n0%\n18,8%\n37,5%\n56,3%\n75%\n75%\nUbud Center\n✦ Insight simulasi\nStandar belum ditetapkan\n\nNilai ditampilkan apa adanya. Penilaian baik/rendah/tinggi menunggu target atau SOP yang disepakati. Ringkasan periode: Stock accuracy.\n\nBaca penjelasan & tindak lanjut\nArah nilai: lebih tinggi lebih baik\nLihat standar"
+   ],
+   "kpiHTML": "TOTAL WASTE\nRp 600 rb\n▲ +2,2%\nvs periode lalu\nNilai lebih kecil lebih baik\nStandar belum ditetapkan\nWASTE BHP\nRp 450 rb\n▲ +2,2%\nvs periode lalu\nNilai lebih kecil lebih baik\nStandar belum ditetapkan\nWASTE RETAIL\nRp 150 rb\n▲ +2,2%\nvs periode lalu\nNilai lebih kecil lebih baik\nStandar belum ditetapkan\nSTOCK ACCURACY\n75%\n▼ −25 pp\nvs periode lalu\nProporsi baris stock opname yang tepat. Rumus resmi harus disepakati Inventory.\nStandar belum ditetapkan",
+   "tablesHTML": [
+    "BULAN\tREVENUE SERVICE\tWASTE BHP\tREVENUE RETAIL\tWASTE RETAIL\t\nDETAIL\n\n2026-10\tRp 92,1 jt\tRp 450.000\tRp 8,1 jt\tRp 150.000\t",
+    "BULAN\tTARGET RESMI\tACTUAL ACCURACY DEMO\tBARIS SESUAI\tBARIS DIPERIKSA\t\nDETAIL\n\n2026-10\t—\t75%\t3\t4\t"
+   ]
+  },
+  "janOkt": {
+   "cards": [
+    {
+     "key": "total-waste",
+     "label": "Total waste",
+     "value": 21082500,
+     "unit": "currency",
+     "direction": "lower",
+     "target": null,
+     "standardStatus": "pending",
+     "note": ""
+    },
+    {
+     "key": "bhp",
+     "label": "Waste BHP",
+     "value": 16866000,
+     "unit": "currency",
+     "direction": "lower",
+     "target": null,
+     "standardStatus": "pending",
+     "note": ""
+    },
+    {
+     "key": "retail",
+     "label": "Waste retail",
+     "value": 4216500,
+     "unit": "currency",
+     "direction": "lower",
+     "target": null,
+     "standardStatus": "pending",
+     "note": ""
+    },
+    {
+     "key": "accuracy",
+     "label": "Stock accuracy",
+     "value": 82.5,
+     "unit": "percent",
+     "direction": "higher",
+     "target": null,
+     "standardStatus": "pending",
+     "note": "Proporsi baris stock opname yang tepat. Rumus resmi harus disepakati Inventory."
+    }
+   ],
+   "charts": [
+    {
+     "id": "waste-trend",
+     "title": "Waste trend",
+     "type": "bar",
+     "unit": "currency",
+     "categories": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10"
+     ],
+     "series": [
+      {
+       "name": "Waste BHP",
+       "values": [
+        1587600,
+        1609200,
+        1630800,
+        1652400,
+        1674000,
+        1695600,
+        1717200,
+        1738800,
+        1760400,
+        1800000
+       ],
+       "color": "#065b2b"
+      },
+      {
+       "name": "Waste Retail",
+       "values": [
+        396900,
+        402300,
+        407700,
+        413100,
+        418500,
+        423900,
+        429300,
+        434700,
+        440100,
+        450000
+       ],
+       "color": "#dfa24d"
+      }
+     ],
+     "direction": "lower",
+     "width": "half",
+     "metricKey": "total-waste"
+    },
+    {
+     "id": "waste-ytd",
+     "title": "Waste percentage · selected months",
+     "type": "donut",
+     "unit": "currency",
+     "categories": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10"
+     ],
+     "series": [
+      {
+       "name": "Waste",
+       "values": [
+        1984500,
+        2011500,
+        2038500,
+        2065500,
+        2092500,
+        2119500,
+        2146500,
+        2173500,
+        2200500,
+        2250000
+       ],
+       "color": "#065b2b"
+      }
+     ],
+     "direction": "neutral",
+     "width": "half",
+     "note": "Distribusi nilai waste per bulan pada periode terpilih; YTD jika filter dimulai 1 Januari."
+    },
+    {
+     "id": "accuracy-outlet",
+     "title": "Stock accuracy by outlet",
+     "type": "bar",
+     "unit": "percent",
+     "categories": [
+      "Ubud Center",
+      "Shanti",
+      "Triloka",
+      "Bisma"
+     ],
+     "series": [
+      {
+       "name": "Stock accuracy by outlet",
+       "values": [
+        82.5,
+        82.5,
+        82.5,
+        82.5
+       ],
+       "color": "#065b2b"
+      }
+     ],
+     "direction": "higher",
+     "width": "half",
+     "metricKey": "accuracy"
+    }
+   ],
+   "table": {
+    "columns": [
+     {
+      "key": "date",
+      "label": "Tanggal"
+     },
+     {
+      "key": "outlet",
+      "label": "Outlet"
+     },
+     {
+      "key": "kind",
+      "label": "Jenis"
+     },
+     {
+      "key": "item",
+      "label": "Item"
+     },
+     {
+      "key": "waste",
+      "label": "Nilai waste",
+      "unit": "currency"
+     },
+     {
+      "key": "system",
+      "label": "Qty sistem",
+      "unit": "number"
+     },
+     {
+      "key": "physical",
+      "label": "Qty fisik",
+      "unit": "number"
+     },
+     {
+      "key": "reference",
+      "label": "Source ID"
+     }
+    ],
+    "rows": [
+     {
+      "date": "2026-10-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 45000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00095"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 75000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00096"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-00097"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 90000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00112"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00113"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 135000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00128"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 75000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00129"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00130"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 180000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00145"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00146"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 90000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00297"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 75000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00298"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00299"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 135000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00314"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00315"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 180000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00330"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 75000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00331"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00332"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 45000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00347"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-00348"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 135000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00500"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00501"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00502"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 180000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00517"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00518"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 45000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00533"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00534"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-00535"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 90000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00550"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00551"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 180000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00704"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 75000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00705"
+     },
+     {
+      "date": "2026-10-04",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00706"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 45000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00721"
+     },
+     {
+      "date": "2026-10-11",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-00722"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 90000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00737"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 75000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00738"
+     },
+     {
+      "date": "2026-10-18",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00739"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 135000,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00754"
+     },
+     {
+      "date": "2026-10-25",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00755"
+     },
+     {
+      "date": "2026-01-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 39690,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00908"
+     },
+     {
+      "date": "2026-01-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 66150,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00909"
+     },
+     {
+      "date": "2026-01-04",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-00910"
+     },
+     {
+      "date": "2026-01-11",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 79380,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00916"
+     },
+     {
+      "date": "2026-01-11",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00917"
+     },
+     {
+      "date": "2026-01-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 119070,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00923"
+     },
+     {
+      "date": "2026-01-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 66150,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00924"
+     },
+     {
+      "date": "2026-01-18",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-00925"
+     },
+     {
+      "date": "2026-01-25",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 158760,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-00931"
+     },
+     {
+      "date": "2026-01-25",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-00932"
+     },
+     {
+      "date": "2026-01-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 79380,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01031"
+     },
+     {
+      "date": "2026-01-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 66150,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01032"
+     },
+     {
+      "date": "2026-01-04",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01033"
+     },
+     {
+      "date": "2026-01-11",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 119070,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01039"
+     },
+     {
+      "date": "2026-01-11",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01040"
+     },
+     {
+      "date": "2026-01-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 158760,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01046"
+     },
+     {
+      "date": "2026-01-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 66150,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01047"
+     },
+     {
+      "date": "2026-01-18",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01048"
+     },
+     {
+      "date": "2026-01-25",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 39690,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01054"
+     },
+     {
+      "date": "2026-01-25",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01055"
+     },
+     {
+      "date": "2026-01-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 119070,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01154"
+     },
+     {
+      "date": "2026-01-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01155"
+     },
+     {
+      "date": "2026-01-04",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01156"
+     },
+     {
+      "date": "2026-01-11",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 158760,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01162"
+     },
+     {
+      "date": "2026-01-11",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01163"
+     },
+     {
+      "date": "2026-01-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 39690,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01169"
+     },
+     {
+      "date": "2026-01-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01170"
+     },
+     {
+      "date": "2026-01-18",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01171"
+     },
+     {
+      "date": "2026-01-25",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 79380,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01177"
+     },
+     {
+      "date": "2026-01-25",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01178"
+     },
+     {
+      "date": "2026-01-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 158760,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01277"
+     },
+     {
+      "date": "2026-01-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 66150,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01278"
+     },
+     {
+      "date": "2026-01-04",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-01279"
+     },
+     {
+      "date": "2026-01-11",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 39690,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01285"
+     },
+     {
+      "date": "2026-01-11",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01286"
+     },
+     {
+      "date": "2026-01-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 79380,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01292"
+     },
+     {
+      "date": "2026-01-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 66150,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01293"
+     },
+     {
+      "date": "2026-01-18",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01294"
+     },
+     {
+      "date": "2026-01-25",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 119070,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01300"
+     },
+     {
+      "date": "2026-01-25",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-01301"
+     },
+     {
+      "date": "2026-02-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 40230,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01395"
+     },
+     {
+      "date": "2026-02-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 67050,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01396"
+     },
+     {
+      "date": "2026-02-04",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01397"
+     },
+     {
+      "date": "2026-02-11",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 80460,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01403"
+     },
+     {
+      "date": "2026-02-11",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01404"
+     },
+     {
+      "date": "2026-02-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 120690,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01410"
+     },
+     {
+      "date": "2026-02-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 67050,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01411"
+     },
+     {
+      "date": "2026-02-18",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01412"
+     },
+     {
+      "date": "2026-02-25",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 160920,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01418"
+     },
+     {
+      "date": "2026-02-25",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01419"
+     },
+     {
+      "date": "2026-02-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 80460,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01509"
+     },
+     {
+      "date": "2026-02-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 67050,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01510"
+     },
+     {
+      "date": "2026-02-04",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-01511"
+     },
+     {
+      "date": "2026-02-11",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 120690,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01517"
+     },
+     {
+      "date": "2026-02-11",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01518"
+     },
+     {
+      "date": "2026-02-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 160920,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01524"
+     },
+     {
+      "date": "2026-02-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 67050,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01525"
+     },
+     {
+      "date": "2026-02-18",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01526"
+     },
+     {
+      "date": "2026-02-25",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 40230,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01532"
+     },
+     {
+      "date": "2026-02-25",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-01533"
+     },
+     {
+      "date": "2026-02-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 120690,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01623"
+     },
+     {
+      "date": "2026-02-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01624"
+     },
+     {
+      "date": "2026-02-04",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-01625"
+     },
+     {
+      "date": "2026-02-11",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 160920,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01631"
+     },
+     {
+      "date": "2026-02-11",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01632"
+     },
+     {
+      "date": "2026-02-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 40230,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01638"
+     },
+     {
+      "date": "2026-02-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01639"
+     },
+     {
+      "date": "2026-02-18",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01640"
+     },
+     {
+      "date": "2026-02-25",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 80460,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01646"
+     },
+     {
+      "date": "2026-02-25",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-01647"
+     },
+     {
+      "date": "2026-02-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 160920,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01737"
+     },
+     {
+      "date": "2026-02-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 67050,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01738"
+     },
+     {
+      "date": "2026-02-04",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01739"
+     },
+     {
+      "date": "2026-02-11",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 40230,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01745"
+     },
+     {
+      "date": "2026-02-11",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01746"
+     },
+     {
+      "date": "2026-02-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 80460,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01752"
+     },
+     {
+      "date": "2026-02-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 67050,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01753"
+     },
+     {
+      "date": "2026-02-18",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01754"
+     },
+     {
+      "date": "2026-02-25",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 120690,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01760"
+     },
+     {
+      "date": "2026-02-25",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01761"
+     },
+     {
+      "date": "2026-03-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 40770,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01864"
+     },
+     {
+      "date": "2026-03-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 67950,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01865"
+     },
+     {
+      "date": "2026-03-04",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01866"
+     },
+     {
+      "date": "2026-03-11",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 81540,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01872"
+     },
+     {
+      "date": "2026-03-11",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01873"
+     },
+     {
+      "date": "2026-03-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 122310,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01879"
+     },
+     {
+      "date": "2026-03-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 67950,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01880"
+     },
+     {
+      "date": "2026-03-18",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-01881"
+     },
+     {
+      "date": "2026-03-25",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 163080,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01887"
+     },
+     {
+      "date": "2026-03-25",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01888"
+     },
+     {
+      "date": "2026-03-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 81540,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01987"
+     },
+     {
+      "date": "2026-03-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 67950,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01988"
+     },
+     {
+      "date": "2026-03-04",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01989"
+     },
+     {
+      "date": "2026-03-11",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 122310,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-01995"
+     },
+     {
+      "date": "2026-03-11",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-01996"
+     },
+     {
+      "date": "2026-03-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 163080,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02002"
+     },
+     {
+      "date": "2026-03-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 67950,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02003"
+     },
+     {
+      "date": "2026-03-18",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02004"
+     },
+     {
+      "date": "2026-03-25",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 40770,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02010"
+     },
+     {
+      "date": "2026-03-25",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02011"
+     },
+     {
+      "date": "2026-03-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 122310,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02110"
+     },
+     {
+      "date": "2026-03-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02111"
+     },
+     {
+      "date": "2026-03-04",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02112"
+     },
+     {
+      "date": "2026-03-11",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 163080,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02118"
+     },
+     {
+      "date": "2026-03-11",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02119"
+     },
+     {
+      "date": "2026-03-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 40770,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02125"
+     },
+     {
+      "date": "2026-03-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02126"
+     },
+     {
+      "date": "2026-03-18",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02127"
+     },
+     {
+      "date": "2026-03-25",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 81540,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02133"
+     },
+     {
+      "date": "2026-03-25",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02134"
+     },
+     {
+      "date": "2026-03-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 163080,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02233"
+     },
+     {
+      "date": "2026-03-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 67950,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02234"
+     },
+     {
+      "date": "2026-03-04",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02235"
+     },
+     {
+      "date": "2026-03-11",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 40770,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02241"
+     },
+     {
+      "date": "2026-03-11",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02242"
+     },
+     {
+      "date": "2026-03-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 81540,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02248"
+     },
+     {
+      "date": "2026-03-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 67950,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02249"
+     },
+     {
+      "date": "2026-03-18",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-02250"
+     },
+     {
+      "date": "2026-03-25",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 122310,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02256"
+     },
+     {
+      "date": "2026-03-25",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02257"
+     },
+     {
+      "date": "2026-04-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 41310,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02357"
+     },
+     {
+      "date": "2026-04-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 68850,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02358"
+     },
+     {
+      "date": "2026-04-04",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02359"
+     },
+     {
+      "date": "2026-04-11",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 82620,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02365"
+     },
+     {
+      "date": "2026-04-11",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02366"
+     },
+     {
+      "date": "2026-04-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 123930,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02372"
+     },
+     {
+      "date": "2026-04-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 68850,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02373"
+     },
+     {
+      "date": "2026-04-18",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02374"
+     },
+     {
+      "date": "2026-04-25",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 165240,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02380"
+     },
+     {
+      "date": "2026-04-25",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02381"
+     },
+     {
+      "date": "2026-04-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 82620,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02477"
+     },
+     {
+      "date": "2026-04-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 68850,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02478"
+     },
+     {
+      "date": "2026-04-04",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02479"
+     },
+     {
+      "date": "2026-04-11",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 123930,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02485"
+     },
+     {
+      "date": "2026-04-11",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02486"
+     },
+     {
+      "date": "2026-04-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 165240,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02492"
+     },
+     {
+      "date": "2026-04-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 68850,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02493"
+     },
+     {
+      "date": "2026-04-18",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-02494"
+     },
+     {
+      "date": "2026-04-25",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 41310,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02500"
+     },
+     {
+      "date": "2026-04-25",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02501"
+     },
+     {
+      "date": "2026-04-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 123930,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02597"
+     },
+     {
+      "date": "2026-04-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02598"
+     },
+     {
+      "date": "2026-04-04",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02599"
+     },
+     {
+      "date": "2026-04-11",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 165240,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02605"
+     },
+     {
+      "date": "2026-04-11",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02606"
+     },
+     {
+      "date": "2026-04-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 41310,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02612"
+     },
+     {
+      "date": "2026-04-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02613"
+     },
+     {
+      "date": "2026-04-18",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-02614"
+     },
+     {
+      "date": "2026-04-25",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 82620,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02620"
+     },
+     {
+      "date": "2026-04-25",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02621"
+     },
+     {
+      "date": "2026-04-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 165240,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02717"
+     },
+     {
+      "date": "2026-04-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 68850,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02718"
+     },
+     {
+      "date": "2026-04-04",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02719"
+     },
+     {
+      "date": "2026-04-11",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 41310,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02725"
+     },
+     {
+      "date": "2026-04-11",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02726"
+     },
+     {
+      "date": "2026-04-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 82620,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02732"
+     },
+     {
+      "date": "2026-04-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 68850,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02733"
+     },
+     {
+      "date": "2026-04-18",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02734"
+     },
+     {
+      "date": "2026-04-25",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 123930,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02740"
+     },
+     {
+      "date": "2026-04-25",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02741"
+     },
+     {
+      "date": "2026-05-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 41850,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02844"
+     },
+     {
+      "date": "2026-05-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 69750,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02845"
+     },
+     {
+      "date": "2026-05-04",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02846"
+     },
+     {
+      "date": "2026-05-11",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 83700,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02852"
+     },
+     {
+      "date": "2026-05-11",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02853"
+     },
+     {
+      "date": "2026-05-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 125550,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02859"
+     },
+     {
+      "date": "2026-05-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 69750,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02860"
+     },
+     {
+      "date": "2026-05-18",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02861"
+     },
+     {
+      "date": "2026-05-25",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 167400,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02867"
+     },
+     {
+      "date": "2026-05-25",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02868"
+     },
+     {
+      "date": "2026-05-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 83700,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02967"
+     },
+     {
+      "date": "2026-05-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 69750,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02968"
+     },
+     {
+      "date": "2026-05-04",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02969"
+     },
+     {
+      "date": "2026-05-11",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 125550,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02975"
+     },
+     {
+      "date": "2026-05-11",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02976"
+     },
+     {
+      "date": "2026-05-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 167400,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02982"
+     },
+     {
+      "date": "2026-05-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 69750,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02983"
+     },
+     {
+      "date": "2026-05-18",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02984"
+     },
+     {
+      "date": "2026-05-25",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 41850,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-02990"
+     },
+     {
+      "date": "2026-05-25",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-02991"
+     },
+     {
+      "date": "2026-05-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 125550,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03090"
+     },
+     {
+      "date": "2026-05-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03091"
+     },
+     {
+      "date": "2026-05-04",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03092"
+     },
+     {
+      "date": "2026-05-11",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 167400,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03098"
+     },
+     {
+      "date": "2026-05-11",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03099"
+     },
+     {
+      "date": "2026-05-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 41850,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03105"
+     },
+     {
+      "date": "2026-05-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03106"
+     },
+     {
+      "date": "2026-05-18",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03107"
+     },
+     {
+      "date": "2026-05-25",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 83700,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03113"
+     },
+     {
+      "date": "2026-05-25",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03114"
+     },
+     {
+      "date": "2026-05-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 167400,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03213"
+     },
+     {
+      "date": "2026-05-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 69750,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03214"
+     },
+     {
+      "date": "2026-05-04",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03215"
+     },
+     {
+      "date": "2026-05-11",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 41850,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03221"
+     },
+     {
+      "date": "2026-05-11",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03222"
+     },
+     {
+      "date": "2026-05-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 83700,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03228"
+     },
+     {
+      "date": "2026-05-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 69750,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03229"
+     },
+     {
+      "date": "2026-05-18",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03230"
+     },
+     {
+      "date": "2026-05-25",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 125550,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03236"
+     },
+     {
+      "date": "2026-05-25",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03237"
+     },
+     {
+      "date": "2026-06-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 42390,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03337"
+     },
+     {
+      "date": "2026-06-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 70650,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03338"
+     },
+     {
+      "date": "2026-06-04",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03339"
+     },
+     {
+      "date": "2026-06-11",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 84780,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03345"
+     },
+     {
+      "date": "2026-06-11",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-03346"
+     },
+     {
+      "date": "2026-06-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 127170,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03352"
+     },
+     {
+      "date": "2026-06-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 70650,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03353"
+     },
+     {
+      "date": "2026-06-18",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03354"
+     },
+     {
+      "date": "2026-06-25",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 169560,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03360"
+     },
+     {
+      "date": "2026-06-25",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03361"
+     },
+     {
+      "date": "2026-06-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 84780,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03457"
+     },
+     {
+      "date": "2026-06-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 70650,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03458"
+     },
+     {
+      "date": "2026-06-04",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03459"
+     },
+     {
+      "date": "2026-06-11",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 127170,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03465"
+     },
+     {
+      "date": "2026-06-11",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03466"
+     },
+     {
+      "date": "2026-06-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 169560,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03472"
+     },
+     {
+      "date": "2026-06-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 70650,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03473"
+     },
+     {
+      "date": "2026-06-18",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03474"
+     },
+     {
+      "date": "2026-06-25",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 42390,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03480"
+     },
+     {
+      "date": "2026-06-25",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03481"
+     },
+     {
+      "date": "2026-06-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 127170,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03577"
+     },
+     {
+      "date": "2026-06-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03578"
+     },
+     {
+      "date": "2026-06-04",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03579"
+     },
+     {
+      "date": "2026-06-11",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 169560,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03585"
+     },
+     {
+      "date": "2026-06-11",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03586"
+     },
+     {
+      "date": "2026-06-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 42390,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03592"
+     },
+     {
+      "date": "2026-06-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03593"
+     },
+     {
+      "date": "2026-06-18",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03594"
+     },
+     {
+      "date": "2026-06-25",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 84780,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03600"
+     },
+     {
+      "date": "2026-06-25",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03601"
+     },
+     {
+      "date": "2026-06-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 169560,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03697"
+     },
+     {
+      "date": "2026-06-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 70650,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03698"
+     },
+     {
+      "date": "2026-06-04",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03699"
+     },
+     {
+      "date": "2026-06-11",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 42390,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03705"
+     },
+     {
+      "date": "2026-06-11",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-03706"
+     },
+     {
+      "date": "2026-06-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 84780,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03712"
+     },
+     {
+      "date": "2026-06-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 70650,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03713"
+     },
+     {
+      "date": "2026-06-18",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03714"
+     },
+     {
+      "date": "2026-06-25",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 127170,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03720"
+     },
+     {
+      "date": "2026-06-25",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03721"
+     },
+     {
+      "date": "2026-07-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 42930,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03824"
+     },
+     {
+      "date": "2026-07-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 71550,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03825"
+     },
+     {
+      "date": "2026-07-04",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03826"
+     },
+     {
+      "date": "2026-07-11",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 85860,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03832"
+     },
+     {
+      "date": "2026-07-11",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03833"
+     },
+     {
+      "date": "2026-07-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 128790,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03839"
+     },
+     {
+      "date": "2026-07-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 71550,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03840"
+     },
+     {
+      "date": "2026-07-18",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03841"
+     },
+     {
+      "date": "2026-07-25",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 171720,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03847"
+     },
+     {
+      "date": "2026-07-25",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03848"
+     },
+     {
+      "date": "2026-07-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 85860,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03947"
+     },
+     {
+      "date": "2026-07-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 71550,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03948"
+     },
+     {
+      "date": "2026-07-04",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03949"
+     },
+     {
+      "date": "2026-07-11",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 128790,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03955"
+     },
+     {
+      "date": "2026-07-11",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-03956"
+     },
+     {
+      "date": "2026-07-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 171720,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03962"
+     },
+     {
+      "date": "2026-07-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 71550,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03963"
+     },
+     {
+      "date": "2026-07-18",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03964"
+     },
+     {
+      "date": "2026-07-25",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 42930,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-03970"
+     },
+     {
+      "date": "2026-07-25",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-03971"
+     },
+     {
+      "date": "2026-07-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 128790,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04070"
+     },
+     {
+      "date": "2026-07-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04071"
+     },
+     {
+      "date": "2026-07-04",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04072"
+     },
+     {
+      "date": "2026-07-11",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 171720,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04078"
+     },
+     {
+      "date": "2026-07-11",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-04079"
+     },
+     {
+      "date": "2026-07-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 42930,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04085"
+     },
+     {
+      "date": "2026-07-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04086"
+     },
+     {
+      "date": "2026-07-18",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04087"
+     },
+     {
+      "date": "2026-07-25",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 85860,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04093"
+     },
+     {
+      "date": "2026-07-25",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04094"
+     },
+     {
+      "date": "2026-07-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 171720,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04193"
+     },
+     {
+      "date": "2026-07-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 71550,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04194"
+     },
+     {
+      "date": "2026-07-04",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04195"
+     },
+     {
+      "date": "2026-07-11",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 42930,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04201"
+     },
+     {
+      "date": "2026-07-11",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04202"
+     },
+     {
+      "date": "2026-07-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 85860,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04208"
+     },
+     {
+      "date": "2026-07-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 71550,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04209"
+     },
+     {
+      "date": "2026-07-18",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04210"
+     },
+     {
+      "date": "2026-07-25",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 128790,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04216"
+     },
+     {
+      "date": "2026-07-25",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04217"
+     },
+     {
+      "date": "2026-08-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 43470,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04320"
+     },
+     {
+      "date": "2026-08-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 72450,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04321"
+     },
+     {
+      "date": "2026-08-04",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-04322"
+     },
+     {
+      "date": "2026-08-11",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 86940,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04328"
+     },
+     {
+      "date": "2026-08-11",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04329"
+     },
+     {
+      "date": "2026-08-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 130410,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04335"
+     },
+     {
+      "date": "2026-08-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 72450,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04336"
+     },
+     {
+      "date": "2026-08-18",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04337"
+     },
+     {
+      "date": "2026-08-25",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 173880,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04343"
+     },
+     {
+      "date": "2026-08-25",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-04344"
+     },
+     {
+      "date": "2026-08-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 86940,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04443"
+     },
+     {
+      "date": "2026-08-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 72450,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04444"
+     },
+     {
+      "date": "2026-08-04",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04445"
+     },
+     {
+      "date": "2026-08-11",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 130410,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04451"
+     },
+     {
+      "date": "2026-08-11",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04452"
+     },
+     {
+      "date": "2026-08-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 173880,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04458"
+     },
+     {
+      "date": "2026-08-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 72450,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04459"
+     },
+     {
+      "date": "2026-08-18",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04460"
+     },
+     {
+      "date": "2026-08-25",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 43470,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04466"
+     },
+     {
+      "date": "2026-08-25",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04467"
+     },
+     {
+      "date": "2026-08-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 130410,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04566"
+     },
+     {
+      "date": "2026-08-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04567"
+     },
+     {
+      "date": "2026-08-04",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04568"
+     },
+     {
+      "date": "2026-08-11",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 173880,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04574"
+     },
+     {
+      "date": "2026-08-11",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04575"
+     },
+     {
+      "date": "2026-08-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 43470,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04581"
+     },
+     {
+      "date": "2026-08-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04582"
+     },
+     {
+      "date": "2026-08-18",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04583"
+     },
+     {
+      "date": "2026-08-25",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 86940,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04589"
+     },
+     {
+      "date": "2026-08-25",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04590"
+     },
+     {
+      "date": "2026-08-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 173880,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04689"
+     },
+     {
+      "date": "2026-08-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 72450,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04690"
+     },
+     {
+      "date": "2026-08-04",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-04691"
+     },
+     {
+      "date": "2026-08-11",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 43470,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04697"
+     },
+     {
+      "date": "2026-08-11",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04698"
+     },
+     {
+      "date": "2026-08-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 86940,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04704"
+     },
+     {
+      "date": "2026-08-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 72450,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04705"
+     },
+     {
+      "date": "2026-08-18",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04706"
+     },
+     {
+      "date": "2026-08-25",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 130410,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04712"
+     },
+     {
+      "date": "2026-08-25",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-04713"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 44010,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04813"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 73350,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04814"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04815"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 88020,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04821"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04822"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 132030,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04828"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 73350,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04829"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04830"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 176040,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04836"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04837"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 88020,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04933"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 73350,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04934"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-04935"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 132030,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04941"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04942"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 176040,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04948"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 73350,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04949"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04950"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 44010,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04956"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-04957"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 132030,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05053"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05054"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-05055"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 176040,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05061"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-05062"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 44010,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05068"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05069"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-05070"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 88020,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05076"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-05077"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 176040,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05173"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 73350,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05174"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-05175"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 44010,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05181"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-05182"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 88020,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05188"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 73350,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05189"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-05190"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 132030,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05196"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-05197"
+     }
+    ]
+   },
+   "tables": [
+    {
+     "title": "Tracking waste table",
+     "columns": [
+      {
+       "key": "month",
+       "label": "Bulan"
+      },
+      {
+       "key": "service",
+       "label": "Revenue service",
+       "unit": "currency"
+      },
+      {
+       "key": "bhp",
+       "label": "Waste BHP",
+       "unit": "currency"
+      },
+      {
+       "key": "retail",
+       "label": "Revenue retail",
+       "unit": "currency"
+      },
+      {
+       "key": "retailWaste",
+       "label": "Waste retail",
+       "unit": "currency"
+      }
+     ],
+     "rows": [
+      {
+       "month": "2026-01",
+       "service": 315834500,
+       "bhp": 1587600,
+       "retail": 23761500,
+       "retailWaste": 396900
+      },
+      {
+       "month": "2026-02",
+       "service": 316969200,
+       "bhp": 1609200,
+       "retail": 24032700,
+       "retailWaste": 402300
+      },
+      {
+       "month": "2026-03",
+       "service": 328814000,
+       "bhp": 1630800,
+       "retail": 24738000,
+       "retailWaste": 407700
+      },
+      {
+       "month": "2026-04",
+       "service": 360357200,
+       "bhp": 1652400,
+       "retail": 27090000,
+       "retailWaste": 413100
+      },
+      {
+       "month": "2026-05",
+       "service": 385058500,
+       "bhp": 1674000,
+       "retail": 28969500,
+       "retailWaste": 418500
+      },
+      {
+       "month": "2026-06",
+       "service": 389688600,
+       "bhp": 1695600,
+       "retail": 29295000,
+       "retailWaste": 423900
+      },
+      {
+       "month": "2026-07",
+       "service": 449956000,
+       "bhp": 1717200,
+       "retail": 33852000,
+       "retailWaste": 429300
+      },
+      {
+       "month": "2026-08",
+       "service": 423997000,
+       "bhp": 1738800,
+       "retail": 31899000,
+       "retailWaste": 434700
+      },
+      {
+       "month": "2026-09",
+       "service": 393878800,
+       "bhp": 1760400,
+       "retail": 29610000,
+       "retailWaste": 440100
+      },
+      {
+       "month": "2026-10",
+       "service": 432650000,
+       "bhp": 1800000,
+       "retail": 32550000,
+       "retailWaste": 450000
+      }
+     ]
+    },
+    {
+     "title": "Accuracy stock opname table",
+     "columns": [
+      {
+       "key": "month",
+       "label": "Bulan"
+      },
+      {
+       "key": "target",
+       "label": "Target resmi",
+       "unit": "percent"
+      },
+      {
+       "key": "accuracy",
+       "label": "Actual accuracy demo",
+       "unit": "percent"
+      },
+      {
+       "key": "matched",
+       "label": "Baris sesuai",
+       "unit": "number"
+      },
+      {
+       "key": "checked",
+       "label": "Baris diperiksa",
+       "unit": "number"
+      }
+     ],
+     "rows": [
+      {
+       "month": "2026-01",
+       "target": null,
+       "accuracy": 75,
+       "matched": 12,
+       "checked": 16
+      },
+      {
+       "month": "2026-02",
+       "target": null,
+       "accuracy": 75,
+       "matched": 12,
+       "checked": 16
+      },
+      {
+       "month": "2026-03",
+       "target": null,
+       "accuracy": 87.5,
+       "matched": 14,
+       "checked": 16
+      },
+      {
+       "month": "2026-04",
+       "target": null,
+       "accuracy": 87.5,
+       "matched": 14,
+       "checked": 16
+      },
+      {
+       "month": "2026-05",
+       "target": null,
+       "accuracy": 100,
+       "matched": 16,
+       "checked": 16
+      },
+      {
+       "month": "2026-06",
+       "target": null,
+       "accuracy": 87.5,
+       "matched": 14,
+       "checked": 16
+      },
+      {
+       "month": "2026-07",
+       "target": null,
+       "accuracy": 87.5,
+       "matched": 14,
+       "checked": 16
+      },
+      {
+       "month": "2026-08",
+       "target": null,
+       "accuracy": 75,
+       "matched": 12,
+       "checked": 16
+      },
+      {
+       "month": "2026-09",
+       "target": null,
+       "accuracy": 75,
+       "matched": 12,
+       "checked": 16
+      },
+      {
+       "month": "2026-10",
+       "target": null,
+       "accuracy": 75,
+       "matched": 12,
+       "checked": 16
+      }
+     ]
+    }
+   ],
+   "nCharts": 3,
+   "chartHTML": [
+    "DIAGRAM 01\nWASTE TREND\nDetail\nWaste BHP\nWaste Retail\nRp 0\n450 rb\n900 rb\n1,4 jt\n1,8 jt\n2026-01\n2026-03\n2026-05\n2026-07\n2026-09\n2026-10\n✦ Insight simulasi\nStandar belum ditetapkan\n\nNilai ditampilkan apa adanya. Penilaian baik/rendah/tinggi menunggu target atau SOP yang disepakati. Ringkasan periode: Total waste.\n\nBaca penjelasan & tindak lanjut\nArah nilai: lebih kecil lebih baik\nLihat standar",
+    "DIAGRAM 02\nWASTE PERCENTAGE · SELECTED MONTHS\nDetail\n21,1 jt\ntotal demo\n2026-01\n9,4%\nRp 2 jt\n2026-02\n9,5%\nRp 2 jt\n2026-03\n9,7%\nRp 2 jt\n2026-04\n9,8%\nRp 2,1 jt\n2026-05\n9,9%\nRp 2,1 jt\n2026-06\n10,1%\nRp 2,1 jt\n2026-07\n10,2%\nRp 2,1 jt\n2026-08\n10,3%\nRp 2,2 jt\n2026-09\n10,4%\nRp 2,2 jt\n2026-10\n10,7%\nRp 2,3 jt\n✦ Insight simulasi\nKomposisi / distribusi\n\nBagian yang lebih besar tidak otomatis berarti kinerja lebih baik. Baca ukuran, denominator, dan konteksnya.\n\nBaca penjelasan & tindak lanjut\nKomposisi · tanpa penilaian baik/buruk\nLihat standar",
+    "DIAGRAM 03\nSTOCK ACCURACY BY OUTLET\nDetail\nStock accuracy by outlet\n0%\n20,6%\n41,3%\n61,9%\n82,5%\n82,5%\nUbud Center\n82,5%\nShanti\n82,5%\nTriloka\n82,5%\nBisma\n✦ Insight simulasi\nStandar belum ditetapkan\n\nNilai ditampilkan apa adanya. Penilaian baik/rendah/tinggi menunggu target atau SOP yang disepakati. Ringkasan periode: Stock accuracy.\n\nBaca penjelasan & tindak lanjut\nArah nilai: lebih tinggi lebih baik\nLihat standar"
+   ],
+   "kpiHTML": "TOTAL WASTE\nRp 21,1 jt\nNilai lebih kecil lebih baik\nStandar belum ditetapkan\nWASTE BHP\nRp 16,9 jt\nNilai lebih kecil lebih baik\nStandar belum ditetapkan\nWASTE RETAIL\nRp 4,2 jt\nNilai lebih kecil lebih baik\nStandar belum ditetapkan\nSTOCK ACCURACY\n82,5%\nProporsi baris stock opname yang tepat. Rumus resmi harus disepakati Inventory.\nStandar belum ditetapkan",
+   "tablesHTML": [
+    "BULAN\tREVENUE SERVICE\tWASTE BHP\tREVENUE RETAIL\tWASTE RETAIL\t\nDETAIL\n\n2026-01\tRp 315,8 jt\tRp 1,6 jt\tRp 23,8 jt\tRp 396.900\t\n2026-02\tRp 317 jt\tRp 1,6 jt\tRp 24 jt\tRp 402.300\t\n2026-03\tRp 328,8 jt\tRp 1,6 jt\tRp 24,7 jt\tRp 407.700\t\n2026-04\tRp 360,4 jt\tRp 1,7 jt\tRp 27,1 jt\tRp 413.100\t\n2026-05\tRp 385,1 jt\tRp 1,7 jt\tRp 29 jt\tRp 418.500\t\n2026-06\tRp 389,7 jt\tRp 1,7 jt\tRp 29,3 jt\tRp 423.900\t\n2026-07\tRp 450 jt\tRp 1,7 jt\tRp 33,9 jt\tRp 429.300\t\n2026-08\tRp 424 jt\tRp 1,7 jt\tRp 31,9 jt\tRp 434.700\t",
+    "BULAN\tTARGET RESMI\tACTUAL ACCURACY DEMO\tBARIS SESUAI\tBARIS DIPERIKSA\t\nDETAIL\n\n2026-01\t—\t75%\t12\t16\t\n2026-02\t—\t75%\t12\t16\t\n2026-03\t—\t87,5%\t14\t16\t\n2026-04\t—\t87,5%\t14\t16\t\n2026-05\t—\t100%\t16\t16\t\n2026-06\t—\t87,5%\t14\t16\t\n2026-07\t—\t87,5%\t14\t16\t\n2026-08\t—\t75%\t12\t16\t"
+   ]
+  },
+  "sep": {
+   "cards": [
+    {
+     "key": "total-waste",
+     "label": "Total waste",
+     "value": 2200500,
+     "unit": "currency",
+     "direction": "lower",
+     "target": null,
+     "standardStatus": "pending",
+     "note": "",
+     "change": {
+      "delta": 1.2,
+      "unit": "%",
+      "previous": 2173500,
+      "from": "2026-08-01",
+      "to": "2026-08-31"
+     }
+    },
+    {
+     "key": "bhp",
+     "label": "Waste BHP",
+     "value": 1760400,
+     "unit": "currency",
+     "direction": "lower",
+     "target": null,
+     "standardStatus": "pending",
+     "note": "",
+     "change": {
+      "delta": 1.2,
+      "unit": "%",
+      "previous": 1738800,
+      "from": "2026-08-01",
+      "to": "2026-08-31"
+     }
+    },
+    {
+     "key": "retail",
+     "label": "Waste retail",
+     "value": 440100,
+     "unit": "currency",
+     "direction": "lower",
+     "target": null,
+     "standardStatus": "pending",
+     "note": "",
+     "change": {
+      "delta": 1.2,
+      "unit": "%",
+      "previous": 434700,
+      "from": "2026-08-01",
+      "to": "2026-08-31"
+     }
+    },
+    {
+     "key": "accuracy",
+     "label": "Stock accuracy",
+     "value": 75,
+     "unit": "percent",
+     "direction": "higher",
+     "target": null,
+     "standardStatus": "pending",
+     "note": "Proporsi baris stock opname yang tepat. Rumus resmi harus disepakati Inventory.",
+     "change": {
+      "delta": 0,
+      "unit": "pp",
+      "previous": 75,
+      "from": "2026-08-01",
+      "to": "2026-08-31"
+     }
+    }
+   ],
+   "charts": [
+    {
+     "id": "waste-trend",
+     "title": "Waste trend",
+     "type": "bar",
+     "unit": "currency",
+     "categories": [
+      "2026-09-04",
+      "2026-09-11",
+      "2026-09-18",
+      "2026-09-25"
+     ],
+     "series": [
+      {
+       "name": "Waste BHP",
+       "values": [
+        440100,
+        440100,
+        440100,
+        440100
+       ],
+       "color": "#065b2b"
+      },
+      {
+       "name": "Waste Retail",
+       "values": [
+        220050,
+        0,
+        220050,
+        0
+       ],
+       "color": "#dfa24d"
+      }
+     ],
+     "direction": "lower",
+     "width": "half",
+     "metricKey": "total-waste"
+    },
+    {
+     "id": "waste-ytd",
+     "title": "Waste percentage · selected months",
+     "type": "donut",
+     "unit": "currency",
+     "categories": [
+      "2026-09"
+     ],
+     "series": [
+      {
+       "name": "Waste",
+       "values": [
+        2200500
+       ],
+       "color": "#065b2b"
+      }
+     ],
+     "direction": "neutral",
+     "width": "half",
+     "note": "Distribusi nilai waste per bulan pada periode terpilih; YTD jika filter dimulai 1 Januari."
+    },
+    {
+     "id": "accuracy-outlet",
+     "title": "Stock accuracy by outlet",
+     "type": "bar",
+     "unit": "percent",
+     "categories": [
+      "Ubud Center",
+      "Shanti",
+      "Triloka",
+      "Bisma"
+     ],
+     "series": [
+      {
+       "name": "Stock accuracy by outlet",
+       "values": [
+        100,
+        50,
+        50,
+        100
+       ],
+       "color": "#065b2b"
+      }
+     ],
+     "direction": "higher",
+     "width": "half",
+     "metricKey": "accuracy"
+    }
+   ],
+   "table": {
+    "columns": [
+     {
+      "key": "date",
+      "label": "Tanggal"
+     },
+     {
+      "key": "outlet",
+      "label": "Outlet"
+     },
+     {
+      "key": "kind",
+      "label": "Jenis"
+     },
+     {
+      "key": "item",
+      "label": "Item"
+     },
+     {
+      "key": "waste",
+      "label": "Nilai waste",
+      "unit": "currency"
+     },
+     {
+      "key": "system",
+      "label": "Qty sistem",
+      "unit": "number"
+     },
+     {
+      "key": "physical",
+      "label": "Qty fisik",
+      "unit": "number"
+     },
+     {
+      "key": "reference",
+      "label": "Source ID"
+     }
+    ],
+    "rows": [
+     {
+      "date": "2026-09-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 44010,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04813"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 73350,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04814"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04815"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 88020,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04821"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04822"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 132030,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04828"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 73350,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04829"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04830"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Ubud Center",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 176040,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04836"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Ubud Center",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04837"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 88020,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04933"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 73350,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04934"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-04935"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 132030,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04941"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04942"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 176040,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04948"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 73350,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04949"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-04950"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Shanti",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 44010,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-04956"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Shanti",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-04957"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 132030,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05053"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05054"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-05055"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 176040,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05061"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-05062"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 44010,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05068"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 0,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05069"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-05070"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Triloka",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 88020,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05076"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Triloka",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 49,
+      "reference": "SRC-DEMO-05077"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 176040,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05173"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 73350,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05174"
+     },
+     {
+      "date": "2026-09-04",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-05175"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 44010,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05181"
+     },
+     {
+      "date": "2026-09-11",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-05182"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 88020,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05188"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Retail sample (demo)",
+      "waste": 73350,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05189"
+     },
+     {
+      "date": "2026-09-18",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-05190"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Bisma",
+      "kind": "Waste",
+      "item": "Massage oil (demo)",
+      "waste": 132030,
+      "system": null,
+      "physical": null,
+      "reference": "SRC-DEMO-05196"
+     },
+     {
+      "date": "2026-09-25",
+      "outlet": "Bisma",
+      "kind": "Stock opname",
+      "item": "Hand towel (demo)",
+      "waste": null,
+      "system": 50,
+      "physical": 50,
+      "reference": "SRC-DEMO-05197"
+     }
+    ]
+   },
+   "tables": [
+    {
+     "title": "Tracking waste table",
+     "columns": [
+      {
+       "key": "month",
+       "label": "Bulan"
+      },
+      {
+       "key": "service",
+       "label": "Revenue service",
+       "unit": "currency"
+      },
+      {
+       "key": "bhp",
+       "label": "Waste BHP",
+       "unit": "currency"
+      },
+      {
+       "key": "retail",
+       "label": "Revenue retail",
+       "unit": "currency"
+      },
+      {
+       "key": "retailWaste",
+       "label": "Waste retail",
+       "unit": "currency"
+      }
+     ],
+     "rows": [
+      {
+       "month": "2026-09",
+       "service": 393878800,
+       "bhp": 1760400,
+       "retail": 29610000,
+       "retailWaste": 440100
+      }
+     ]
+    },
+    {
+     "title": "Accuracy stock opname table",
+     "columns": [
+      {
+       "key": "month",
+       "label": "Bulan"
+      },
+      {
+       "key": "target",
+       "label": "Target resmi",
+       "unit": "percent"
+      },
+      {
+       "key": "accuracy",
+       "label": "Actual accuracy demo",
+       "unit": "percent"
+      },
+      {
+       "key": "matched",
+       "label": "Baris sesuai",
+       "unit": "number"
+      },
+      {
+       "key": "checked",
+       "label": "Baris diperiksa",
+       "unit": "number"
+      }
+     ],
+     "rows": [
+      {
+       "month": "2026-09",
+       "target": null,
+       "accuracy": 75,
+       "matched": 12,
+       "checked": 16
+      }
+     ]
+    }
+   ],
+   "nCharts": 3,
+   "chartHTML": [
+    "DIAGRAM 01\nWASTE TREND\nDetail\nWaste BHP\nWaste Retail\nRp 0\n110 rb\n220,1 rb\n330,1 rb\n440,1 rb\n440,1 rb\n220,1 rb\n4 Sep\n440,1 rb\nRp 0\n11 Sep\n440,1 rb\n220,1 rb\n18 Sep\n440,1 rb\nRp 0\n25 Sep\n✦ Insight simulasi\nStandar belum ditetapkan\n\nNilai ditampilkan apa adanya. Penilaian baik/rendah/tinggi menunggu target atau SOP yang disepakati. Ringkasan periode: Total waste.\n\nBaca penjelasan & tindak lanjut\nArah nilai: lebih kecil lebih baik\nLihat standar",
+    "DIAGRAM 02\nWASTE PERCENTAGE · SELECTED MONTHS\nDetail\n2,2 jt\ntotal demo\n2026-09\n100%\nRp 2,2 jt\n✦ Insight simulasi\nKomposisi / distribusi\n\nBagian yang lebih besar tidak otomatis berarti kinerja lebih baik. Baca ukuran, denominator, dan konteksnya.\n\nBaca penjelasan & tindak lanjut\nKomposisi · tanpa penilaian baik/buruk\nLihat standar",
+    "DIAGRAM 03\nSTOCK ACCURACY BY OUTLET\nDetail\nStock accuracy by outlet\n0%\n25%\n50%\n75%\n100%\n100%\nUbud Center\n50%\nShanti\n50%\nTriloka\n100%\nBisma\n✦ Insight simulasi\nStandar belum ditetapkan\n\nNilai ditampilkan apa adanya. Penilaian baik/rendah/tinggi menunggu target atau SOP yang disepakati. Ringkasan periode: Stock accuracy.\n\nBaca penjelasan & tindak lanjut\nArah nilai: lebih tinggi lebih baik\nLihat standar"
+   ],
+   "kpiHTML": "TOTAL WASTE\nRp 2,2 jt\n▲ +1,2%\nvs periode lalu\nNilai lebih kecil lebih baik\nStandar belum ditetapkan\nWASTE BHP\nRp 1,8 jt\n▲ +1,2%\nvs periode lalu\nNilai lebih kecil lebih baik\nStandar belum ditetapkan\nWASTE RETAIL\nRp 440,1 rb\n▲ +1,2%\nvs periode lalu\nNilai lebih kecil lebih baik\nStandar belum ditetapkan\nSTOCK ACCURACY\n75%\n■ 0 pp\nvs periode lalu\nProporsi baris stock opname yang tepat. Rumus resmi harus disepakati Inventory.\nStandar belum ditetapkan",
+   "tablesHTML": [
+    "BULAN\tREVENUE SERVICE\tWASTE BHP\tREVENUE RETAIL\tWASTE RETAIL\t\nDETAIL\n\n2026-09\tRp 393,9 jt\tRp 1,8 jt\tRp 29,6 jt\tRp 440.100\t",
+    "BULAN\tTARGET RESMI\tACTUAL ACCURACY DEMO\tBARIS SESUAI\tBARIS DIPERIKSA\t\nDETAIL\n\n2026-09\t—\t75%\t12\t16\t"
+   ]
+  }
+ },
+ "access": {
+  "mgr-eni": {
+   "can": true,
+   "records": 40,
+   "outlets": [
+    "BSM",
+    "CTR",
+    "SHT",
+    "TRL"
+   ],
+   "totalWaste": 2250000,
+   "charts": 3,
+   "outletId": "all"
+  },
+  "asm-tika": {
+   "can": true,
+   "records": 40,
+   "outlets": [
+    "BSM",
+    "CTR",
+    "SHT",
+    "TRL"
+   ],
+   "totalWaste": 2250000,
+   "charts": 3,
+   "outletId": "all"
+  },
+  "hosp-jro-okta": {
+   "can": true,
+   "records": 40,
+   "outlets": [
+    "BSM",
+    "CTR",
+    "SHT",
+    "TRL"
+   ],
+   "totalWaste": 2250000,
+   "charts": 3,
+   "outletId": "all"
+  },
+  "spv-CTR": {
+   "can": true,
+   "records": 10,
+   "outlets": [
+    "CTR"
+   ],
+   "totalWaste": 600000,
+   "charts": 3,
+   "outletId": "CTR"
+  },
+  "head-reception-CTR": {
+   "can": true,
+   "records": 10,
+   "outlets": [
+    "CTR"
+   ],
+   "totalWaste": 600000,
+   "charts": 3,
+   "outletId": "CTR"
+  },
+  "head-therapist-CTR": {
+   "can": false,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 0,
+   "outletId": "CTR"
+  },
+  "head-attendant-CTR": {
+   "can": true,
+   "records": 10,
+   "outlets": [
+    "CTR"
+   ],
+   "totalWaste": 600000,
+   "charts": 3,
+   "outletId": "CTR"
+  },
+  "reception-CTR": {
+   "can": true,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 3,
+   "outletId": "CTR"
+  },
+  "therapist-CTR": {
+   "can": false,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 0,
+   "outletId": "CTR"
+  },
+  "attendant-CTR": {
+   "can": true,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 3,
+   "outletId": "CTR"
+  },
+  "security-CTR": {
+   "can": false,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 0,
+   "outletId": "CTR"
+  },
+  "spv-SHT": {
+   "can": true,
+   "records": 10,
+   "outlets": [
+    "SHT"
+   ],
+   "totalWaste": 600000,
+   "charts": 3,
+   "outletId": "SHT"
+  },
+  "head-reception-SHT": {
+   "can": true,
+   "records": 10,
+   "outlets": [
+    "SHT"
+   ],
+   "totalWaste": 600000,
+   "charts": 3,
+   "outletId": "SHT"
+  },
+  "head-therapist-SHT": {
+   "can": false,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 0,
+   "outletId": "SHT"
+  },
+  "head-attendant-SHT": {
+   "can": true,
+   "records": 10,
+   "outlets": [
+    "SHT"
+   ],
+   "totalWaste": 600000,
+   "charts": 3,
+   "outletId": "SHT"
+  },
+  "reception-SHT": {
+   "can": true,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 3,
+   "outletId": "SHT"
+  },
+  "therapist-SHT": {
+   "can": false,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 0,
+   "outletId": "SHT"
+  },
+  "attendant-SHT": {
+   "can": true,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 3,
+   "outletId": "SHT"
+  },
+  "security-SHT": {
+   "can": false,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 0,
+   "outletId": "SHT"
+  },
+  "spv-TRL": {
+   "can": true,
+   "records": 10,
+   "outlets": [
+    "TRL"
+   ],
+   "totalWaste": 450000,
+   "charts": 3,
+   "outletId": "TRL"
+  },
+  "head-reception-TRL": {
+   "can": true,
+   "records": 10,
+   "outlets": [
+    "TRL"
+   ],
+   "totalWaste": 450000,
+   "charts": 3,
+   "outletId": "TRL"
+  },
+  "head-therapist-TRL": {
+   "can": false,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 0,
+   "outletId": "TRL"
+  },
+  "head-attendant-TRL": {
+   "can": true,
+   "records": 10,
+   "outlets": [
+    "TRL"
+   ],
+   "totalWaste": 450000,
+   "charts": 3,
+   "outletId": "TRL"
+  },
+  "reception-TRL": {
+   "can": true,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 3,
+   "outletId": "TRL"
+  },
+  "therapist-TRL": {
+   "can": false,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 0,
+   "outletId": "TRL"
+  },
+  "attendant-TRL": {
+   "can": true,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 3,
+   "outletId": "TRL"
+  },
+  "security-TRL": {
+   "can": false,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 0,
+   "outletId": "TRL"
+  },
+  "spv-BSM": {
+   "can": true,
+   "records": 10,
+   "outlets": [
+    "BSM"
+   ],
+   "totalWaste": 600000,
+   "charts": 3,
+   "outletId": "BSM"
+  },
+  "head-reception-BSM": {
+   "can": true,
+   "records": 10,
+   "outlets": [
+    "BSM"
+   ],
+   "totalWaste": 600000,
+   "charts": 3,
+   "outletId": "BSM"
+  },
+  "head-therapist-BSM": {
+   "can": false,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 0,
+   "outletId": "BSM"
+  },
+  "head-attendant-BSM": {
+   "can": true,
+   "records": 10,
+   "outlets": [
+    "BSM"
+   ],
+   "totalWaste": 600000,
+   "charts": 3,
+   "outletId": "BSM"
+  },
+  "reception-BSM": {
+   "can": true,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 3,
+   "outletId": "BSM"
+  },
+  "therapist-BSM": {
+   "can": false,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 0,
+   "outletId": "BSM"
+  },
+  "attendant-BSM": {
+   "can": true,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 3,
+   "outletId": "BSM"
+  },
+  "security-BSM": {
+   "can": false,
+   "records": 0,
+   "outlets": [],
+   "totalWaste": null,
+   "charts": 0,
+   "outletId": "BSM"
+  }
+ }
+}
