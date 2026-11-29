@@ -1,0 +1,107 @@
+{
+ "at": "2026-11-29T06:27:23.825Z",
+ "pass": 20,
+ "fail": 0,
+ "out": [
+  {
+   "name": "T01 Header tabel: OUTLET · JAM LAYANAN · OCCUPANCY ROOM · ABSENSI (urutan tetap, kolom Detail tetap)",
+   "ok": true,
+   "info": "OUTLET | JAM LAYANAN | OCCUPANCY ROOM | ABSENSI | DETAIL"
+  },
+  {
+   "name": "T02 Judul tabel tetap \"Capacity & productivity summary\" (DATA PENDUKUNG)",
+   "ok": true,
+   "info": "Capacity & productivity summary"
+  },
+  {
+   "name": "T03 Kunci kolom, label sumber dan satuan tidak berubah (outlet, hours, utilization, absence)",
+   "ok": true,
+   "info": "[[\"outlet\",\"Outlet\",null],[\"hours\",\"Jam layanan\",\"hours\"],[\"utilization\",\"Utilisasi ruang\",\"percent\"],[\"absence\",\"Tidak hadir\",\"number\"]]"
+  },
+  {
+   "name": "T04 Nilai tabel Okt 2026 · semua outlet identik dengan main (tampil & data mentah)",
+   "ok": true,
+   "info": "Ubud Center 556,97 jam 32% 2 / Shanti 586,42 jam 34,2% 2 / Triloka 615,87 jam 36,4% 2 / Bisma 645,32 jam 37,8% 2"
+  },
+  {
+   "name": "T05 Gaya header seragam dengan kolom lain (tanpa styling tambahan)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T06 CSV identik byte-per-byte dengan main (header tetap \"Utilisasi ruang\", \"Tidak hadir\")",
+   "ok": true,
+   "info": "﻿\"Outlet\",\"Jam layanan\",\"Utilisasi ruang\",\"Tidak hadir\""
+  },
+  {
+   "name": "T07 Detail baris tetap berfungsi dan isinya sama dengan main",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T08 Pencarian \"Shanti\" tetap menghasilkan baris yang sama",
+   "ok": true,
+   "info": "[\"Shanti\\t586,42 jam\\t34,2%\\t2\\t\"]"
+  },
+  {
+   "name": "T09 Pagination tetap (1 halaman, tombol nonaktif)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T10 Lihat sumber & riwayat tetap",
+   "ok": true,
+   "info": "Sumber data · Capacity & Productivity"
+  },
+  {
+   "name": "T11 Diagram 01 Room revenue by category identik dengan main (data, warna, HTML, Detail, Insight)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T12 Diagram 02 Utility composition identik dengan main (judul, donut, legend, jam, %, Detail, Insight)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T13 Diagram 03–04 dan KPI Capacity identik dengan main",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T14 Filter outlet CTR: header baru, nilai & CSV identik dengan main",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T15 Periode Jan–Okt 2026: header baru, nilai & CSV identik dengan main",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T16 Mode EN: header OCCUPANCY ROOM dan ABSENSI",
+   "ok": true,
+   "info": "OUTLET | JAM LAYANAN | OCCUPANCY ROOM | ABSENSI | DETAIL"
+  },
+  {
+   "name": "T17 Tidak ada tabel dashboard lain yang memakai header tampilan khusus",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T18 35 akun: akses & jumlah baris sama dengan main; yang berhak melihat header baru",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T19 Tablet 1024/768 & mobile 390: header lengkap, tanpa terpotong atau scroll horizontal halaman",
+   "ok": true,
+   "info": "tablet-1024:{\"heads\":\"OUTLET|JAM LAYANAN|OCCUPANCY ROOM|ABSENSI|DETAIL\",\"over\":false,\"clip\":false} tablet-768:{\"heads\":\"OUTLET|JAM LAYANAN|OCCUPANCY ROOM|ABSENSI|DETAIL\",\"over\":false,\"clip\":false} mobile-390:{\"heads\":\"OUTLET|JAM LAYANAN|OCCUPANCY ROOM|ABSENSI|DETAIL\",\"over\":false,\"clip\":false}"
+  },
+  {
+   "name": "T20 Tidak ada error konsol/JS",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}
