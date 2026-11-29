@@ -1,12 +1,12 @@
 {
- "at": "2026-11-29T04:54:45.217Z",
+ "at": "2026-11-29T07:49:14.058Z",
  "pass": 16,
  "fail": 0,
  "out": [
   {
    "name": "T01 D13 tetap: id grooming, posisi definisi 13, grup data grooming, rute terdaftar",
    "ok": true,
-   "info": "{\"i\":12,\"id\":\"grooming\",\"group\":\"grooming\",\"title\":\"Operational Control\",\"nav\":\"Operational Control\",\"desc\":\"Pelaksanaan pemeriksaan grooming dan hasil kepatuhan per outlet.\",\"route\":true,\"hidden\":[\"tripadvisor\",\"maintenance\"]}"
+   "info": "{\"i\":12,\"id\":\"grooming\",\"group\":\"grooming\",\"title\":\"Operational Control\",\"nav\":\"Operational Control\",\"desc\":\"Pelaksanaan pemeriksaan grooming dan hasil kepatuhan per outlet.\",\"route\":true,\"hidden\":[\"tripadvisor\",\"maintenance\",\"satisfaction\"]}"
   },
   {
    "name": "T02 title & navLabel = \"Operational Control\"; deskripsi tidak berubah",
@@ -24,14 +24,14 @@
    "info": "Pelaksanaan pemeriksaan grooming dan hasil kepatuhan per outlet."
   },
   {
-   "name": "T05 Counter tetap \"DASHBOARD / 11 DARI 12\" dan menu aktif tersorot",
+   "name": "T05 Counter \"DASHBOARD / 10 DARI 11\" (Customer Satisfaction disembunyikan, NP-HAWK-OP-CUSTOMER-SATISFACTION-001) dan menu aktif tersorot",
    "ok": true,
-   "info": "DASHBOARD / 11 DARI 12"
+   "info": "DASHBOARD / 10 DARI 11"
   },
   {
    "name": "T06 Posisi menu tetap antara Team Competency dan Bisnis Proses; D09/D10 tetap tersembunyi",
    "ok": true,
-   "info": "revenue,pnl,capacity,waste,reviews,satisfaction,retention,complaints,grading,competency,grooming,process"
+   "info": "revenue,pnl,capacity,waste,reviews,retention,complaints,grading,competency,grooming,process"
   },
   {
    "name": "T07 Judul tab browser mengikuti judul halaman (D2)",

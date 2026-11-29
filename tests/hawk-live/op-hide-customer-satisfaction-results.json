@@ -1,0 +1,112 @@
+{
+  "date": "2026-11-29T07:41:22.446Z",
+  "pass": 21,
+  "fail": 0,
+  "out": [
+    {
+      "name": "T01 A.NAV_HIDDEN memuat satisfaction; 14 definisi, urutan & judul tetap; rute tetap terdaftar",
+      "ok": true,
+      "info": "[\"tripadvisor\",\"maintenance\",\"satisfaction\"]"
+    },
+    {
+      "name": "T02 35 akun: menu = menu sebelumnya tanpa Customer Satisfaction (urutan relatif tetap); 15 akun yang dulu melihatnya kini tidak",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T03 Izin (canViewDashboard) setiap akun sama dengan main",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T04 URL langsung: akun berhak tetap membuka dashboard lengkap (\"TIDAK DITAMPILKAN DI MENU\", tanpa menu lain tersorot); akun tanpa izin tetap ditolak; tanpa redirect",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T05 Manager: 11 dashboard sesuai NV (Customer Review → Rebooking Customer)",
+      "ok": true,
+      "info": "11 item"
+    },
+    {
+      "name": "T06 Tidak ada elemen/placeholder menu Customer Satisfaction di sidebar",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T07 Jarak antar menu seragam (tanpa ruang kosong bekas menu)",
+      "ok": true,
+      "info": "[30]"
+    },
+    {
+      "name": "T08 Customer Review: \"05 DARI 11\", 10 scorecard (CUSTOMER-REVIEW-001) tetap, menu aktif tersorot",
+      "ok": true,
+      "info": "{\"cards\":10,\"groups\":2,\"cur\":\"#op-analytics-reviews\"}"
+    },
+    {
+      "name": "T09 Rebooking Customer: \"06 DARI 11\", diagram tampil",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T10 Handling Complain: \"07 DARI 11\", diagram tampil",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T11 Customer Satisfaction via URL: judul, kartu, diagram, tabel dan Data & verifikasi tetap berfungsi",
+      "ok": true,
+      "info": "{\"h\":\"Customer Satisfaction & Complaints\",\"cards\":4,\"charts\":3,\"rows\":8}"
+    },
+    {
+      "name": "T12 Tidak ada link/shortcut ke Customer Satisfaction di 40 halaman Operational (Strategis, RACE, dashboard lain)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T13 Strategis → Customer: tombol \"Buka Hospitality Case\" & \"Rebooking\" tetap, tombol Customer Satisfaction hilang",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T14 RACE Vegen: semua indikator & tombol Kontrak tetap; hanya 1 tombol Dashboard (indikator Satisfaction) yang hilang",
+      "ok": true,
+      "info": "{\"rows\":23,\"dash\":22,\"kontrak\":23}"
+    },
+    {
+      "name": "T15 Ringkasan Owner: alasan \"Kepuasan di bawah X%\" tetap tampil, tanpa link ke Customer Satisfaction",
+      "ok": true,
+      "info": "{\"text\":true,\"link\":false}"
+    },
+    {
+      "name": "T16 Demo Center DX-OP08 langkah Jro Okta diarahkan ke Customer Review, tidak ada langkah yang membuka Customer Satisfaction",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T17 Setelah refresh, ganti role dan ganti outlet: menu tetap tersembunyi",
+      "ok": true,
+      "info": "11/11 outlet=CTR"
+    },
+    {
+      "name": "T18 Kartu portal Operational menghitung 11 dashboard di menu",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T19 Laptop, tablet dan mobile: menu tersembunyi, counter 05 DARI 11, tanpa scroll horizontal",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T20 Reaktivasi (hapus satisfaction dari NAV_HIDDEN): 12 menu kembali, Customer Satisfaction di posisi 06 DARI 12",
+      "ok": true,
+      "info": "DASHBOARD / 06 DARI 12"
+    },
+    {
+      "name": "T21 Tidak ada error konsol/JS",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}

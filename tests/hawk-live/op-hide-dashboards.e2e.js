@@ -8,8 +8,8 @@ const BASE = process.env.BASE || 'http://localhost:8811/hawk-live/';
 const SHOTS = process.env.SHOTS;
 const out = []; let fail = 0;
 const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: !!cond, info }); console.log(`${cond ? '✓' : '✗'} ${name}${info ? ' · ' + info : ''}`); };
-const HIDDEN = ['tripadvisor', 'maintenance'];
-const ORDER12 = ['Revenue Overview', 'Profit & Loss', 'Capacity & Productivity', 'Waste & Accuracy', 'Customer Review', 'Customer Satisfaction', 'Rebooking Customer', 'Handling Complain', 'Grading FO', 'Team Competency', 'Operational Control', 'Bisnis Proses'] /* D13 di-rename NP-HAWK-OP-DASHBOARD-003 */;
+const HIDDEN = ['tripadvisor', 'maintenance', 'satisfaction']; /* NP-HAWK-OP-CUSTOMER-SATISFACTION-001: Customer Satisfaction ikut disembunyikan, 12 → 11 menu */
+const ORDER12 = ['Revenue Overview', 'Profit & Loss', 'Capacity & Productivity', 'Waste & Accuracy', 'Customer Review', 'Rebooking Customer', 'Handling Complain', 'Grading FO', 'Team Competency', 'Operational Control', 'Bisnis Proses'] /* D13 di-rename NP-HAWK-OP-DASHBOARD-003 */;
 /* jumlah dashboard yang boleh diakses per role sebelum perubahan (tidak boleh berubah: RBAC tetap) */
 const ACCESS = { manager: 14, assistant: 14, hospitality: 14, supervisor: 14, 'head-reception': 9, 'head-therapist': 3, 'head-attendant': 5, reception: 7, therapist: 1, attendant: 3, security: 2 };
 const roleKey = (a) => a.role === 'head' ? 'head-' + a.dept : a.role;
@@ -32,7 +32,7 @@ const roleKey = (a) => a.role === 'head' ? 'head-' + a.dept : a.role;
 
   /* T01 konfigurasi & data tetap */
   const cfg = await ev(() => ({ hidden: OPX.analytics.NAV_HIDDEN.slice(), defs: OPX.analytics.definitions.map(d => d.id), routes: ['tripadvisor', 'maintenance'].map(id => typeof HL.REGISTRY['op-analytics-' + id] === 'function'), items: HL.PORTALS.Operational.items.filter(i => /op-analytics-(tripadvisor|maintenance)$/.test(i[0])).map(i => i[3]), seed: ['tripadvisor', 'maintenance'].map(g => OPX.analytics.ensure().records.filter(r => r.group === g).length) }));
-  ok('T01 A.NAV_HIDDEN = tripadvisor, maintenance; 14 definisi & id tetap; rute tetap terdaftar', cfg.hidden.join() === HIDDEN.join() && cfg.defs.length === 14 && cfg.defs[8] === 'tripadvisor' && cfg.defs[9] === 'maintenance' && cfg.routes.every(Boolean), JSON.stringify(cfg.routes));
+  ok('T01 A.NAV_HIDDEN = tripadvisor, maintenance, satisfaction; 14 definisi & id tetap; rute tetap terdaftar', cfg.hidden.join() === HIDDEN.join() && cfg.defs.length === 14 && cfg.defs[8] === 'tripadvisor' && cfg.defs[9] === 'maintenance' && cfg.routes.every(Boolean), JSON.stringify(cfg.routes));
   ok('T02 Item menu D09/D10 berstatus "hidden" (mekanisme arsip yang sudah ada); data historis tetap ada', cfg.items.join() === 'hidden,hidden' && cfg.seed.every(n => n > 0), 'records ' + cfg.seed.join('/'));
 
   /* T03–T05 semua akun demo */
@@ -53,14 +53,14 @@ const roleKey = (a) => a.role === 'head' ? 'head-' + a.dept : a.role;
   /* T06–T08 Manager: urutan, counter, sidebar */
   await as('mgr-eni'); await go('op-analytics-revenue'); await openLib(); await p.waitForTimeout(150);
   const n12 = await navDash();
-  ok('T06 Manager: 12 dashboard dalam urutan relatif semula', n12.length === 12 && n12.every((n, i) => n.label.endsWith(ORDER12[i])), n12.length + ' item');
-  ok('T07 Counter Revenue "DASHBOARD / 01 DARI 12"', (await crumb()) === 'DASHBOARD / 01 DARI 12', await crumb());
+  ok('T06 Manager: 11 dashboard dalam urutan relatif semula', n12.length === 11 && n12.every((n, i) => n.label.endsWith(ORDER12[i])), n12.length + ' item');
+  ok('T07 Counter Revenue "DASHBOARD / 01 DARI 11"', (await crumb()) === 'DASHBOARD / 01 DARI 11', await crumb());
   await shot('AFTER-01-revenue-sidebar');
   await go('op-analytics-complaints'); await openLib(); const cc = await crumb();
   const seq = n12.map(n => n.id); const k = seq.indexOf('complaints');
-  ok('T08 Urutan navigasi: Handling Complain → Grading FO (08 → 09 DARI 12)', cc === 'DASHBOARD / 08 DARI 12' && seq[k + 1] === 'grading', cc + ' → ' + seq[k + 1]);
+  ok('T08 Urutan navigasi: Handling Complain → Grading FO (07 → 08 DARI 11)', cc === 'DASHBOARD / 07 DARI 11' && seq[k + 1] === 'grading', cc + ' → ' + seq[k + 1]);
   await shot('AFTER-02-complaints-sidebar');
-  await go('op-analytics-grading'); ok('T09 Grading FO berfungsi: "09 DARI 12", diagram tampil', (await crumb()) === 'DASHBOARD / 09 DARI 12' && (await p.locator('#opx-root .an-chart-card').count()) > 0);
+  await go('op-analytics-grading'); ok('T09 Grading FO berfungsi: "08 DARI 11", diagram tampil', (await crumb()) === 'DASHBOARD / 08 DARI 11' && (await p.locator('#opx-root .an-chart-card').count()) > 0);
   ok('T10 Grup Dashboard Library tanpa placeholder/label tersembunyi untuk D09/D10', await ev(() => !document.querySelector('#nav a[href="#op-analytics-tripadvisor"], #nav a[href="#op-analytics-maintenance"]') && ![...document.querySelectorAll('#nav .nav-sec')].find(x => /Dashboard Library/.test(x.textContent)).innerText.match(/Tripadvisor|Maintenance Performance/)));
 
   /* T11–T13 URL langsung tetap mengikuti akses lama */
@@ -87,18 +87,18 @@ const roleKey = (a) => a.role === 'head' ? 'head-' + a.dept : a.role;
   ok('T15 Dashboard Strategis tetap tersedia di menu dan memakai data maintenance (KPI tetap dihitung)', await ev(() => !!document.querySelector('#nav a[href="#op-strategic"]') && OPX.analytics.model('maintenance').verifiedCount > 0));
 
   /* T16 hitungan portal */
-  ok('T16 Kartu portal Operational tidak lagi menghitung D09/D10', await ev(() => HL.PORTALS.Operational.items.filter(i => /op-analytics-/.test(i[0]) && i[3] !== 'hidden').length === 12));
+  ok('T16 Kartu portal Operational tidak lagi menghitung D09/D10', await ev(() => HL.PORTALS.Operational.items.filter(i => /op-analytics-/.test(i[0]) && i[3] !== 'hidden').length === 11));
 
   /* T17 mobile */
   await p.setViewportSize({ width: 390, height: 844 }); await go('op-analytics-revenue');
-  ok('T17 Mobile 390px: counter 01 DARI 12, tanpa scroll horizontal', (await crumb()) === 'DASHBOARD / 01 DARI 12' && await ev(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  ok('T17 Mobile 390px: counter 01 DARI 11, tanpa scroll horizontal', (await crumb()) === 'DASHBOARD / 01 DARI 11' && await ev(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await p.setViewportSize({ width: 820, height: 1100 }); await go('op-analytics-grading');
-  ok('T18 Tablet 820px: counter 09 DARI 12, tanpa scroll horizontal', (await crumb()) === 'DASHBOARD / 09 DARI 12' && await ev(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  ok('T18 Tablet 820px: counter 08 DARI 11, tanpa scroll horizontal', (await crumb()) === 'DASHBOARD / 08 DARI 11' && await ev(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await p.setViewportSize({ width: 1440, height: 950 });
 
   /* T19 reaktivasi: NAV_HIDDEN = [] mengembalikan 14 menu di posisi semula */
   const p2 = await ctx.newPage(); p2.on('pageerror', e => errors.push('reactivate: ' + e.message));
-  await p2.route('**/ops/ops-analytics-data.js', async route => { const r = await route.fetch(); const body = (await r.text()).replace("A.NAV_HIDDEN=['tripadvisor','maintenance'];", 'A.NAV_HIDDEN=[];'); await route.fulfill({ response: r, body }); });
+  await p2.route('**/ops/ops-analytics-data.js', async route => { const r = await route.fetch(); const body = (await r.text()).replace("A.NAV_HIDDEN=['tripadvisor','maintenance','satisfaction'];", 'A.NAV_HIDDEN=[];'); await route.fulfill({ response: r, body }); });
   await p2.goto(BASE + 'portal.html#op-analytics-tripadvisor'); await p2.waitForTimeout(500);
   await p2.evaluate(() => OPX.actions['account-select']({ dataset: { id: 'mgr-eni' } })); await p2.goto(BASE + 'portal.html#op-analytics-tripadvisor'); await p2.waitForTimeout(400);
   const re = await p2.evaluate(() => ({ hidden: OPX.analytics.NAV_HIDDEN.length, nav: [...document.querySelectorAll('#nav a[href^="#op-analytics-"]')].filter(a => !a.hidden).map(a => a.getAttribute('href').slice(14)), crumb: (document.querySelector('.an-breadcrumb')?.textContent || '').replace(/\s+/g, ' ').trim() }));
