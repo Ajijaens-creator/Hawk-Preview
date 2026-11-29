@@ -159,8 +159,8 @@
   A.NAV_HIDDEN=['tripadvisor','maintenance'];
   A.isNavHidden=id=>A.NAV_HIDDEN.includes(id);
   A.navDefinitions=()=>A.visibleDefinitions().filter(d=>!A.isNavHidden(d.id));
-  A.records=(group,approvedOnly=true)=>{
-    const state=A.ensure(),from=H.ui.analyticsFrom||'2026-10-01',to=H.ui.analyticsTo||'2026-10-31',u=H.user();
+  A.records=(group,approvedOnly=true,range=null)=>{
+    const state=A.ensure(),from=range?.from||H.ui.analyticsFrom||'2026-10-01',to=range?.to||H.ui.analyticsTo||'2026-10-31',u=H.user();
     if(!A.schemas[group]||(!management.includes(u.role)&&!A.definitions.some(d=>d.group===group&&A.canViewDashboard(d.id))))return [];
     return H.scope(state.records).filter(r=>r.group===group&&r.date>=from&&r.date<=to&&(!approvedOnly||r.status==='verified')).filter(r=>{
       if(management.includes(u.role))return true;
@@ -274,6 +274,18 @@
     return {total:rows.length,valid:valid.length,satisfied,dissatisfied,rate:valid.length?sum(valid,x=>Number(x.values.rating))/valid.length:null,satisfiedPct:pct(satisfied,valid.length),dissatisfiedPct,achieved:A.reviewTargetAchieved(dissatisfiedPct)};
   };
   A.reviewFormat=(v,unit,digits=1)=>v===null||v===undefined||!Number.isFinite(Number(v))?'N/A':Number(v).toLocaleString('id-ID',{minimumFractionDigits:digits,maximumFractionDigits:digits})+(unit==='percent'?'%':'');
+  /* NP-HAWK-OP-DASHBOARD-006 (Bisnis Proses D14). Aturan sementara sampai data sumber dikorelasikan (NP terpisah):
+     identitas BP = documentRef; tanggal approval = tanggal catatan Approved pertama; dihitung sekali pada periode approval
+     pertama; tidak dihitung bila catatan terakhir s.d. akhir periode bukan Approved. Tata kelola = SIMULASI. */
+  A.processApprovals=(rows,from,to)=>{
+    const byRef=new Map();
+    rows.slice().sort((a,b)=>a.date.localeCompare(b.date)||String(a.createdAt||'').localeCompare(String(b.createdAt||''))).forEach(x=>{const ref=x.values?.documentRef;if(!ref)return;if(!byRef.has(ref))byRef.set(ref,[]);byRef.get(ref).push(x);});
+    const ids=[];
+    byRef.forEach((list,ref)=>{const first=list.find(x=>x.values.state==='Approved');if(!first||first.date<from||first.date>to)return;const upto=list.filter(x=>x.date<=to);if(upto[upto.length-1].values.state!=='Approved')return;ids.push(ref);});
+    return {count:ids.length,ids};
+  };
+  A.GOVERNANCE_SIMULATION=[{id:'TK-SIM-01',name:'Tata Kelola Pelayanan Tamu (simulasi)',state:'Approved',approvedAt:'2026-10-24'}];
+  A.governanceApprovedCount=(list,from,to)=>new Set(list.filter(g=>g.state==='Approved'&&g.approvedAt&&g.approvedAt>=from&&g.approvedAt<=to).map(g=>g.id)).size;
   const card=(key,label,value,unit='number',direction='neutral',note='')=>({key,label,value:round(value),unit,direction,target:null,standardStatus:'pending',note});
   const chart=(id,title,type,unit,categories,series,extra={})=>({id,title,type,unit,categories,series:series.map((s,i)=>({...s,color:s.color||colors[i%colors.length],values:s.values.map(v=>v===null||v===undefined?null:round(v))})),direction:'neutral',width:'half',...extra});
   /* NP-HAWK-OP-DASHBOARD-005: `header` (opsional) = teks header tabel yang tampil saja; `label` tetap dipakai CSV & Detail baris. */
@@ -402,7 +414,13 @@
       m.table=table([col('date','Tanggal'),col('outlet','Outlet'),col('employee','Employee ID demo'),col('dept','Departemen'),col('status','Hasil'),col('reference','Source ID')],r.map(x=>({date:x.date,outlet:short(x.outlet),employee:x.values.employeeRef,dept:x.values.department,status:x.values.checkStatus,reference:x.id})));
     }else if(id==='process'){
       const latest=[...new Map(r.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.values.documentRef,x])).values()],approved=latest.filter(x=>x.values.state==='Approved');
-      m.cards=[card('documents','Total document',latest.length?latest.length:null),card('approved','Approved rate',pct(approved.length,latest.length),'percent','higher',approved.length+' dokumen approved dari '+latest.length+' dokumen terverifikasi.'),card('processed','Processed',latest.length?latest.length-approved.length:null,'number','lower')];
+      /* NP-HAWK-OP-DASHBOARD-006: Total document tetap dihitung (latest) untuk Approved rate, Processed, diagram & tabel;
+         kartunya diganti Total Bisnis Proses + Total Tata Kelola (SIMULASI, sumber belum terhubung). */
+      const pFrom=H.ui.analyticsFrom||'2026-10-01',pTo=H.ui.analyticsTo||'2026-10-31';
+      const bp=A.processApprovals(A.records('process',true,{from:'0000-01-01',to:pTo}),pFrom,pTo);
+      m.cards=[card('bp-total','Total Bisnis Proses',bp.count,'number','neutral','Jumlah bisnis proses Approved dalam periode terpilih.'),
+        Object.assign(card('governance-total','Total Tata Kelola',A.governanceApprovedCount(A.GOVERNANCE_SIMULATION,pFrom,pTo),'number','neutral','SIMULASI · Jumlah tata kelola Approved secara keseluruhan dalam periode terpilih. Sumber data tata kelola belum terhubung.'),{simulated:true}),
+        {...card('approved','Approved rate',pct(approved.length,latest.length),'percent','higher',approved.length+' dokumen approved dari '+latest.length+' dokumen terverifikasi.'),iconWarm:true},{...card('processed','Processed',latest.length?latest.length-approved.length:null,'number','lower'),iconWarm:false}];
       const docs=grouped(latest,x=>x.values.title,rr=>rr.length),deps=['reception','therapist','attendant','security','management'];
       m.charts=[chart('document-contribution','Document contribution','donut','number',docs.keys,[{name:'Dokumen',values:docs.values}]),chart('process-role','Business process completion by role','bar','number',deps.map(d=>({reception:'Front Office',therapist:'Therapist',attendant:'Attendant',security:'Security',management:'Management'}[d])),['Approved','Processed'].map(state=>({name:state,values:deps.map(dep=>latest.filter(x=>x.values.department===dep&&x.values.state===state).length)})))];
       m.table=table([col('document','Document ID'),col('title','Bisnis proses'),col('outlet','Outlet'),col('state','Status'),col('year','Tahun'),col('version','Versi'),col('department','Pemilik')],latest.map(x=>({document:x.values.documentRef,title:x.values.title,outlet:short(x.outlet),state:x.values.state,year:x.values.year,version:x.values.version,department:x.values.department})));
