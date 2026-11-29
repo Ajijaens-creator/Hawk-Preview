@@ -1,0 +1,87 @@
+{
+ "at": "2026-11-29T04:54:45.217Z",
+ "pass": 16,
+ "fail": 0,
+ "out": [
+  {
+   "name": "T01 D13 tetap: id grooming, posisi definisi 13, grup data grooming, rute terdaftar",
+   "ok": true,
+   "info": "{\"i\":12,\"id\":\"grooming\",\"group\":\"grooming\",\"title\":\"Operational Control\",\"nav\":\"Operational Control\",\"desc\":\"Pelaksanaan pemeriksaan grooming dan hasil kepatuhan per outlet.\",\"route\":true,\"hidden\":[\"tripadvisor\",\"maintenance\"]}"
+  },
+  {
+   "name": "T02 title & navLabel = \"Operational Control\"; deskripsi tidak berubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T03 Sidebar \"Operational Control\" dan judul halaman \"Operational Control\"",
+   "ok": true,
+   "info": "Operational Control · Operational Control"
+  },
+  {
+   "name": "T04 Deskripsi halaman tetap persis",
+   "ok": true,
+   "info": "Pelaksanaan pemeriksaan grooming dan hasil kepatuhan per outlet."
+  },
+  {
+   "name": "T05 Counter tetap \"DASHBOARD / 11 DARI 12\" dan menu aktif tersorot",
+   "ok": true,
+   "info": "DASHBOARD / 11 DARI 12"
+  },
+  {
+   "name": "T06 Posisi menu tetap antara Team Competency dan Bisnis Proses; D09/D10 tetap tersembunyi",
+   "ok": true,
+   "info": "revenue,pnl,capacity,waste,reviews,satisfaction,retention,complaints,grading,competency,grooming,process"
+  },
+  {
+   "name": "T07 Judul tab browser mengikuti judul halaman (D2)",
+   "ok": true,
+   "info": "HAWK ERP · Operational Control"
+  },
+  {
+   "name": "T08 Kartu, diagram dan nilai D13 identik dengan baseline (filter & data sama)",
+   "ok": true,
+   "info": "4 kartu, 3 diagram, 64 data"
+  },
+  {
+   "name": "T09 Detail, Insight, Data & verifikasi, filter periode dan outlet tetap berfungsi",
+   "ok": true,
+   "info": "{\"det\":true,\"ins\":true,\"entry\":true,\"per\":true,\"outl\":true}"
+  },
+  {
+   "name": "T10 Judul modal sumber data memakai nama baru (konsisten, D1)",
+   "ok": true,
+   "info": "Sumber data · Operational Control"
+  },
+  {
+   "name": "T11 Mode EN: sidebar & judul \"Operational Control\", deskripsi tidak berubah",
+   "ok": true,
+   "info": "Operational Control · Operational Control"
+  },
+  {
+   "name": "T12 35 akun demo (semua role) tetap punya akses dan melihat \"Operational Control\"",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T13 Label & judul dashboard lain tidak berubah; tidak ada \"Operational Control\" lain",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T14 Dashboard Strategis tetap tersedia",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T15 Mobile 390px: judul tidak terpotong, tanpa scroll horizontal",
+   "ok": true,
+   "info": "{\"t\":\"Operational Control\",\"clip\":false,\"over\":false}"
+  },
+  {
+   "name": "T16 Tidak ada error konsol/JS",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}

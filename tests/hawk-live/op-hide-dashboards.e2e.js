@@ -9,7 +9,7 @@ const SHOTS = process.env.SHOTS;
 const out = []; let fail = 0;
 const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: !!cond, info }); console.log(`${cond ? '✓' : '✗'} ${name}${info ? ' · ' + info : ''}`); };
 const HIDDEN = ['tripadvisor', 'maintenance'];
-const ORDER12 = ['Revenue Overview', 'Profit & Loss', 'Capacity & Productivity', 'Waste & Accuracy', 'Customer Review', 'Customer Satisfaction', 'Rebooking Customer', 'Handling Complain', 'Grading FO', 'Team Competency', 'Grooming Karyawan', 'Bisnis Proses'];
+const ORDER12 = ['Revenue Overview', 'Profit & Loss', 'Capacity & Productivity', 'Waste & Accuracy', 'Customer Review', 'Customer Satisfaction', 'Rebooking Customer', 'Handling Complain', 'Grading FO', 'Team Competency', 'Operational Control', 'Bisnis Proses'] /* D13 di-rename NP-HAWK-OP-DASHBOARD-003 */;
 /* jumlah dashboard yang boleh diakses per role sebelum perubahan (tidak boleh berubah: RBAC tetap) */
 const ACCESS = { manager: 14, assistant: 14, hospitality: 14, supervisor: 14, 'head-reception': 9, 'head-therapist': 3, 'head-attendant': 5, reception: 7, therapist: 1, attendant: 3, security: 2 };
 const roleKey = (a) => a.role === 'head' ? 'head-' + a.dept : a.role;
