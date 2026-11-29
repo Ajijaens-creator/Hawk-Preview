@@ -1,0 +1,132 @@
+{
+  "date": "2026-11-29T11:27:30.441Z",
+  "pass": 25,
+  "fail": 0,
+  "out": [
+    {
+      "name": "T01 Diagram 04 \"Waste Contribution by Outlet\" (donut) ditambahkan sebagai diagram ke-4, Diagram 01–03 tetap urutannya",
+      "ok": true,
+      "info": "waste-trend,waste-ytd,accuracy-outlet,waste-contribution"
+    },
+    {
+      "name": "T02 Nilai per outlet = hitung ulang independen (quantity × Nilai satuan referensi, BHP + Retail, Verified); total = kartu Total waste",
+      "ok": true,
+      "info": "[600000,600000,450000,600000] = 2250000"
+    },
+    {
+      "name": "T03 Tengah donut: TOTAL WASTE / nominal penuh / BHP + Retail",
+      "ok": true,
+      "info": "TOTAL WASTE | Rp 2.250.000 | BHP + Retail"
+    },
+    {
+      "name": "T04 Legend: warna, outlet, % dan nilai gabungan (palet existing); persentase dihitung",
+      "ok": true,
+      "info": "[[\"Ubud Center\",\"26,7%\"],[\"Shanti\",\"26,7%\"],[\"Triloka\",\"20%\"],[\"Bisma\",\"26,7%\"]]"
+    },
+    {
+      "name": "T05 Tooltip irisan: outlet, nilai gabungan, %; footer \"Komposisi · tanpa penilaian baik/buruk\"",
+      "ok": true,
+      "info": "Ubud Center: Rp 600.000 (26,7%)"
+    },
+    {
+      "name": "T06 Tidak ada nilai/persentase BHP atau Retail terpisah di Diagram 04, tanpa panel breakdown, tabel atau kartu baru",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T07 Desktop: Diagram 04 berada di kanan Diagram 03 (baris sama)",
+      "ok": true,
+      "info": "{\"right\":true,\"sameRow\":true}"
+    },
+    {
+      "name": "T08 Fixture NP 800/500/400/300 rb → total Rp 2.000.000; 40% / 25% / 20% / 15%",
+      "ok": true,
+      "info": "[[\"Ubud Center\",\"40%\",\"Rp 800.000\"],[\"Shanti\",\"25%\",\"Rp 500.000\"],[\"Triloka\",\"20%\",\"Rp 400.000\"],[\"Bisma\",\"15%\",\"Rp 300.000\"]]"
+    },
+    {
+      "name": "T09 Insight berbasis data: terbesar Ubud Center (40%), terkecil Bisma (15%), total & cakupan, tanpa grading",
+      "ok": true,
+      "info": "Total waste BHP + Retail Rp 2.000.000 untuk semua outlet dalam akses Anda. Kontribusi terbesar Ubud Center (Rp 800.000, 40%); terkecil Bisma (Rp 300.000, 15%). Porsi menunjukkan komposisi, bukan penilaian kinerja outlet."
+    },
+    {
+      "name": "T10 Dua outlet bernilai (800/500 rb) → 61,5% / 38,5% (61,54/38,46); outlet nol tampil 0% tanpa irisan",
+      "ok": true,
+      "info": "[[\"Ubud Center\",\"61,5%\",\"Rp 800.000\"],[\"Shanti\",\"38,5%\",\"Rp 500.000\"],[\"Triloka\",\"0%\",\"Rp 0\"],[\"Bisma\",\"0%\",\"Rp 0\"]]"
+    },
+    {
+      "name": "T11 Hanya BHP atau hanya Retail tetap dihitung (25% / 75%)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T12 Semua nol → pesan existing \"Total nol\", tanpa NaN",
+      "ok": true,
+      "info": "Total nol pada periode ini\n\nKomposisi tidak dapat dihitung s"
+    },
+    {
+      "name": "T13 Submitted/Rejected dan Stock opname tidak dihitung (hanya Waste Verified)",
+      "ok": true,
+      "info": "[100000,0,0,0]"
+    },
+    {
+      "name": "T14 Batas tanggal: 1 dan 31 Okt masuk, 30 Sep dan 1 Nov tidak",
+      "ok": true,
+      "info": "[100000,200000,0,0]"
+    },
+    {
+      "name": "T15 Outlet baru dari master outlet tampil otomatis (tidak di-hardcode)",
+      "ok": true,
+      "info": "{\"cats\":[\"Ubud Center\",\"Shanti\",\"Triloka\",\"Bisma\",\"Outlet Baru\"],\"vals\":[300000,0,0,0,100000]}"
+    },
+    {
+      "name": "T16 Detail standar: nilai gabungan per outlet saja (tanpa kolom BHP/Retail)",
+      "ok": true,
+      "info": "Waste Contribution by Outlet Detail diagram Komposisi / distribusi  Waste & Accuracy · Semua outlet · 2026-10-01 — 2026-10-31  Kategori\tWaste Contribution by Ou"
+    },
+    {
+      "name": "T17 Insight Diagram 04: total, outlet terbesar & terkecil dari data, cakupan filter",
+      "ok": true,
+      "info": "Total waste BHP + Retail Rp 2.250.000 untuk semua outlet dalam akses Anda. Kontribusi terbesar Ubud Center, Shanti, Bisma (Rp 600.000, 26,7% masing-masing); terkecil Triloka (Rp 450.000, 20%). Porsi menunjukkan komposisi, bukan penilaian kinerja outlet. Dasar pembacaan: 40 catatan terverifikasi pada filter ini."
+    },
+    {
+      "name": "T18 Lihat standar Diagram 04 terbuka (mekanisme existing)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T19 Filter Okt semua / CTR / Jan–Okt / Sep: kartu, Diagram 01–03, kedua tabel dan teks tampilan identik dengan main",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T20 Total Diagram 04 = kartu Total waste di keempat filter (Okt 2.250.000 · CTR 600.000 · Jan–Okt 21.082.500 · Sep 2.200.500)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T21 Jan–Okt: nominal penuh Rp 21.082.500 muat di tengah donut",
+      "ok": true,
+      "info": "TOTAL WASTE | Rp 21.082.500 | BHP + Retail"
+    },
+    {
+      "name": "T22 35 akun: akses, scope outlet, catatan dan Total waste sama dengan main; Diagram 04 hanya outlet dalam scope dan total = kartu",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T23 Mode EN: Diagram 04 tampil dengan 4 outlet dan nominal penuh",
+      "ok": true,
+      "info": "TOTAL WASTE | Rp 2.250.000 | BHP + Retail"
+    },
+    {
+      "name": "T24 Laptop, tablet & mobile: Diagram 04 setelah/di kanan Diagram 03, legend terlihat, Detail dapat diklik, tanpa scroll horizontal",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T25 Tidak ada error konsol/JS",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}

@@ -870,6 +870,8 @@
 .opx .an-donut{width:100%;display:block;max-width:230px;margin:auto}
 .opx .an-svg-center{font:600 21px Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-anchor:middle;fill:#46513f}
 .opx .an-svg-caption{font:10px Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-anchor:middle;fill:#a09c8c}
+.opx .an-svg-center-full{font-size:15px} /* NP-HAWK-OP-DASHBOARD-007: nominal penuh di tengah donut (opt-in) */
+.opx .an-svg-head{font-weight:600;letter-spacing:.06em;fill:#7a7664}
 .opx .an-donut-legend{display:flex;flex-direction:column;gap:9px;padding:5px 0}
 .opx .an-donut-row{display:grid;grid-template-columns:8px 1fr auto;gap:4px 6px;text-align:left;border:0;background:transparent;padding:0;font-size:8px;color:#6d7063;align-items:center}
 .opx .an-donut-row:hover>span{text-decoration:underline}
