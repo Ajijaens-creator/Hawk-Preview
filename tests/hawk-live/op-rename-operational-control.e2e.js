@@ -36,9 +36,9 @@ const OTHERS = { revenue: ['Revenue Overview', 'Revenue Overview'], pnl: ['Profi
   const m = await page();
   ok('T03 Sidebar "Operational Control" dan judul halaman "Operational Control"', m.label === NAME && m.h1 === NAME, `${m.label} · ${m.h1}`);
   ok('T04 Deskripsi halaman tetap persis', m.desc === DESC, m.desc);
-  ok('T05 Counter tetap "DASHBOARD / 11 DARI 12" dan menu aktif tersorot', m.crumb === 'DASHBOARD / 11 DARI 12' && m.cur === '#op-analytics-grooming', m.crumb);
+  ok('T05 Counter "DASHBOARD / 10 DARI 11" (Customer Satisfaction disembunyikan, NP-HAWK-OP-CUSTOMER-SATISFACTION-001) dan menu aktif tersorot', m.crumb === 'DASHBOARD / 10 DARI 11' && m.cur === '#op-analytics-grooming', m.crumb);
   const order = await ev(() => [...document.querySelectorAll('#nav a[href^="#op-analytics-"]')].filter(a => !a.hidden).map(a => a.getAttribute('href').slice(14)));
-  ok('T06 Posisi menu tetap antara Team Competency dan Bisnis Proses; D09/D10 tetap tersembunyi', order[order.indexOf('grooming') - 1] === 'competency' && order[order.indexOf('grooming') + 1] === 'process' && order.length === 12 && !order.includes('tripadvisor') && !order.includes('maintenance') && d.hidden.join() === 'tripadvisor,maintenance', order.join(','));
+  ok('T06 Posisi menu tetap antara Team Competency dan Bisnis Proses; D09/D10 tetap tersembunyi', order[order.indexOf('grooming') - 1] === 'competency' && order[order.indexOf('grooming') + 1] === 'process' && order.length === 11 && !order.includes('tripadvisor') && !order.includes('maintenance') && d.hidden.join() === 'tripadvisor,maintenance,satisfaction', order.join(','));
   ok('T07 Judul tab browser mengikuti judul halaman (D2)', m.tab === 'HAWK ERP · ' + NAME, m.tab);
   await shot('AFTER-01-desktop-ID');
 

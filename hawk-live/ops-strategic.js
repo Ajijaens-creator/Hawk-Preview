@@ -40,7 +40,7 @@ const outlets = () => { const o = H.state.outletId; return o === 'all' && H.isMa
 const per = (oid, fn) => { const keep = H.state.outletId; H.state.outletId = oid; try { return fn(); } finally { H.state.outletId = keep; } };
 const card = (m, key) => { const c = (m && m.cards || []).find(x => x.key === key); return c && c.value !== null && c.value !== undefined ? c.value : null; };
 const model = (id) => { try { const m = A.model(id); return m && !m.accessDenied ? m : null; } catch (er) { return null; } };
-const dashLink = (id, label) => A.canViewDashboard && A.canViewDashboard(id) ? `<a class="btn btn-sm" href="#op-analytics-${e(id)}">${e(label)} ↗</a>` : '';
+const dashLink = (id, label) => A.canViewDashboard && A.canViewDashboard(id) && !(A.isNavHidden && A.isNavHidden(id)) ? /* NP-HAWK-OP-CUSTOMER-SATISFACTION-001: tanpa shortcut ke dashboard tersembunyi */ `<a class="btn btn-sm" href="#op-analytics-${e(id)}">${e(label)} ↗</a>` : '';
 const pageLink = (p, label) => H.has(p) ? `<a class="btn btn-sm" href="#op-${e(p)}">${e(label)}</a>` : '';
 const period = () => `${H.ui.analyticsFrom || '2026-10-01'} s/d ${H.ui.analyticsTo || '2026-10-31'}`;
 const head = (v) => `<div class="st-head"><div><span class="st-eyebrow">DASHBOARD STRATEGIS · ${String(VIEWS.indexOf(v) + 1).padStart(2, '0')} DARI ${VIEWS.length}</span></div><div class="row wrap">${H.badge(STATUS[v.status][0], STATUS[v.status][1])}${H.badge('Data sintetis', 'gold')}</div></div>
@@ -65,7 +65,7 @@ function owner(v) {
     const margin = revP ? profit / revP * 100 : null, s = card(sat, 'satisfaction'), acc = card(w, 'accuracy'), mo = card(mt, 'open');
     const cases = openCases(o.id).length, late = lateTasks(o.id), pend = pendingRecords(o.id), ready = readiness(o.id);
     const why = [];
-    if (s !== null && s < FLAG.sat) why.push(['Kepuasan di bawah ' + FLAG.sat + '%', 'op-analytics-satisfaction']);
+    if (s !== null && s < FLAG.sat) why.push(['Kepuasan di bawah ' + FLAG.sat + '%', A.isNavHidden && A.isNavHidden('satisfaction') ? null : 'op-analytics-satisfaction']); /* NP-HAWK-OP-CUSTOMER-SATISFACTION-001 */
     if (acc !== null && acc < FLAG.acc) why.push(['Akurasi stok di bawah ' + FLAG.acc + '%', 'op-analytics-waste']);
     if (mo !== null && mo > FLAG.mt) why.push([mo + ' maintenance terbuka', A.isNavHidden && A.isNavHidden('maintenance') ? null : 'op-analytics-maintenance']); /* NP-HAWK-OP-DASHBOARD-002: tanpa link bila D10 disembunyikan */
     if (cases) why.push([cases + ' case tamu terbuka', 'op-cases']);

@@ -156,7 +156,7 @@
   /* NP-HAWK-OP-DASHBOARD-002 (Aji 28 Nov 2026): dashboard yang disembunyikan dari SEMUA navigasi Operational (sidebar,
      penghitung, shortcut). Hanya visibilitas menu: definisi, rute, data, entry/verifikasi, RBAC dan akses URL langsung tetap.
      Reaktivasi: kosongkan daftar ini ([]) → dashboard kembali ke posisi semula. */
-  A.NAV_HIDDEN=['tripadvisor','maintenance'];
+  A.NAV_HIDDEN=['tripadvisor','maintenance','satisfaction']; /* NP-HAWK-OP-CUSTOMER-SATISFACTION-001: menu Customer Satisfaction disembunyikan, halaman & rute tetap */
   A.isNavHidden=id=>A.NAV_HIDDEN.includes(id);
   A.navDefinitions=()=>A.visibleDefinitions().filter(d=>!A.isNavHidden(d.id));
   A.records=(group,approvedOnly=true,range=null)=>{

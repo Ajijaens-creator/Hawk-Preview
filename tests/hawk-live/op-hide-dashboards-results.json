@@ -1,10 +1,10 @@
 {
- "at": "2026-11-28T07:11:15.840Z",
+ "at": "2026-11-29T07:45:45.408Z",
  "pass": 20,
  "fail": 0,
  "out": [
   {
-   "name": "T01 A.NAV_HIDDEN = tripadvisor, maintenance; 14 definisi & id tetap; rute tetap terdaftar",
+   "name": "T01 A.NAV_HIDDEN = tripadvisor, maintenance, satisfaction; 14 definisi & id tetap; rute tetap terdaftar",
    "ok": true,
    "info": "[true,true]"
   },
@@ -29,22 +29,22 @@
    "info": ""
   },
   {
-   "name": "T06 Manager: 12 dashboard dalam urutan relatif semula",
+   "name": "T06 Manager: 11 dashboard dalam urutan relatif semula",
    "ok": true,
-   "info": "12 item"
+   "info": "11 item"
   },
   {
-   "name": "T07 Counter Revenue \"DASHBOARD / 01 DARI 12\"",
+   "name": "T07 Counter Revenue \"DASHBOARD / 01 DARI 11\"",
    "ok": true,
-   "info": "DASHBOARD / 01 DARI 12"
+   "info": "DASHBOARD / 01 DARI 11"
   },
   {
-   "name": "T08 Urutan navigasi: Handling Complain → Grading FO (08 → 09 DARI 12)",
+   "name": "T08 Urutan navigasi: Handling Complain → Grading FO (07 → 08 DARI 11)",
    "ok": true,
-   "info": "DASHBOARD / 08 DARI 12 → grading"
+   "info": "DASHBOARD / 07 DARI 11 → grading"
   },
   {
-   "name": "T09 Grading FO berfungsi: \"09 DARI 12\", diagram tampil",
+   "name": "T09 Grading FO berfungsi: \"08 DARI 11\", diagram tampil",
    "ok": true,
    "info": ""
   },
@@ -69,7 +69,7 @@
    "info": "{\"rt\":{\"h1\":\"Tripadvisor Performance\",\"charts\":4},\"th\":{\"crumb\":\"\",\"charts\":0}}"
   },
   {
-   "name": "T14 Tidak ada link/shortcut ke D09/D10 di 36 halaman Operational (termasuk Dashboard Strategis)",
+   "name": "T14 Tidak ada link/shortcut ke D09/D10 di 35 halaman Operational (termasuk Dashboard Strategis)",
    "ok": true,
    "info": ""
   },
@@ -84,12 +84,12 @@
    "info": ""
   },
   {
-   "name": "T17 Mobile 390px: counter 01 DARI 12, tanpa scroll horizontal",
+   "name": "T17 Mobile 390px: counter 01 DARI 11, tanpa scroll horizontal",
    "ok": true,
    "info": ""
   },
   {
-   "name": "T18 Tablet 820px: counter 09 DARI 12, tanpa scroll horizontal",
+   "name": "T18 Tablet 820px: counter 08 DARI 11, tanpa scroll horizontal",
    "ok": true,
    "info": ""
   },
