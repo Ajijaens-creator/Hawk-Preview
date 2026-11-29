@@ -264,6 +264,16 @@
     }else{r.status='verified';r.verifiedBy=u.id;r.verifiedAt=new Date().toISOString();}
     H.log(final?'ANALYTICS_'+decision.toUpperCase():'ANALYTICS_PRELIMINARY_REVIEW',r.id,message,r.outlet);H.save();return {record:r,final,message};
   };
+  /* NP-HAWK-OP-CUSTOMER-REVIEW-001: perhitungan scorecard Customer Review (hanya dipakai dashboard reviews). */
+  A.REVIEW_DISSATISFIED_MAX=2;
+  A.reviewRatingValid=v=>v!==''&&v!==null&&v!==undefined&&Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=5;
+  A.reviewTargetAchieved=dissatisfiedPct=>dissatisfiedPct===null||dissatisfiedPct===undefined||!Number.isFinite(dissatisfiedPct)?null:dissatisfiedPct<=A.REVIEW_DISSATISFIED_MAX;
+  A.reviewStats=rows=>{
+    const valid=rows.filter(x=>A.reviewRatingValid(x.values?.rating)),satisfied=valid.filter(x=>Number(x.values.rating)>=4).length,dissatisfied=valid.length-satisfied;
+    const dissatisfiedPct=pct(dissatisfied,valid.length);
+    return {total:rows.length,valid:valid.length,satisfied,dissatisfied,rate:valid.length?sum(valid,x=>Number(x.values.rating))/valid.length:null,satisfiedPct:pct(satisfied,valid.length),dissatisfiedPct,achieved:A.reviewTargetAchieved(dissatisfiedPct)};
+  };
+  A.reviewFormat=(v,unit,digits=1)=>v===null||v===undefined||!Number.isFinite(Number(v))?'N/A':Number(v).toLocaleString('id-ID',{minimumFractionDigits:digits,maximumFractionDigits:digits})+(unit==='percent'?'%':'');
   const card=(key,label,value,unit='number',direction='neutral',note='')=>({key,label,value:round(value),unit,direction,target:null,standardStatus:'pending',note});
   const chart=(id,title,type,unit,categories,series,extra={})=>({id,title,type,unit,categories,series:series.map((s,i)=>({...s,color:s.color||colors[i%colors.length],values:s.values.map(v=>v===null||v===undefined?null:round(v))})),direction:'neutral',width:'half',...extra});
   const col=(key,label,unit)=>({key,label,...(unit?{unit}:{})});
@@ -328,7 +338,22 @@
     }else if(id==='reviews'||id==='satisfaction'){
       const online=r.filter(x=>x.values.channel==='Online'),offline=r.filter(x=>x.values.channel==='Offline'),happy=r.filter(x=>x.values.satisfaction==='Puas'),unhappy=r.filter(x=>x.values.satisfaction==='Tidak puas');
       if(id==='reviews'){
-        m.cards=[card('online','Online review',r.length?online.length:null,'number','higher'),card('offline','Offline review',r.length?offline.length:null,'number','higher'),card('offline-satisfaction','Offline satisfaction',pct(offline.filter(x=>x.values.satisfaction==='Puas').length,offline.length),'percent','higher',offline.filter(x=>x.values.satisfaction==='Puas').length+' dari '+offline.length+' feedback offline menyatakan puas.'),card('offline-complaint','Offline dissatisfied feedback',r.length?offline.filter(x=>x.values.satisfaction==='Tidak puas').length:null,'number','lower','Feedback tidak puas belum tentu kasus komplain; kasus memiliki ID sendiri.')];
+        /* NP-HAWK-OP-CUSTOMER-REVIEW-001 (PIC Okta, disetujui Aji 29 Nov 2026): 10 scorecard, Online di baris 1 dan Offline di baris 2.
+           Klasifikasi dari rating 1–5 (4–5 puas, 1–3 tidak puas); rating kosong/tidak valid tidak diklasifikasikan. Target tidak puas maks. 2%. */
+        const groupCards=(prefix,title,rows,unitLabel)=>{
+          const s=A.reviewStats(rows),none=!r.length,na=v=>none?null:v;
+          const of=(n)=>s.valid?`${n} dari ${s.valid} ${unitLabel}`:'Tidak ada rating valid';
+          const extra=(o)=>Object.assign(o,{group:prefix});
+          return [
+            extra(card(prefix,title,none?null:s.total,'number','higher','Total '+prefix+' review')),
+            extra(Object.assign(card(prefix+'-rating','Satisfaction Rate',na(s.rate),'rating','higher','Maximum: 5'),{display:A.reviewFormat(na(s.rate),'rating')})),
+            extra(Object.assign(card(prefix+'-satisfied','Satisfied Feedback',na(s.satisfiedPct),'percent','higher',of(s.satisfied)),{display:A.reviewFormat(na(s.satisfiedPct),'percent'),tone:'good'})),
+            extra(Object.assign(card(prefix+'-dissatisfied','Dissatisfied Feedback',na(s.dissatisfiedPct),'percent','lower',of(s.dissatisfied)),{display:A.reviewFormat(na(s.dissatisfiedPct),'percent')})),
+            extra(Object.assign(card(prefix+'-target','Dissatisfied Target',A.REVIEW_DISSATISFIED_MAX,'percent','lower',''),{display:A.reviewFormat(A.REVIEW_DISSATISFIED_MAX,'percent',0),target:A.REVIEW_DISSATISFIED_MAX,achieved:none?null:s.achieved,note:none||s.achieved===null?'N/A':s.achieved?'Achieved':'Not Achieved'}))
+          ];
+        };
+        m.cards=[...groupCards('online','Online Review',online,'review'),...groupCards('offline','Offline Review',offline,'feedback')];
+        m.cardGroups=[{id:'online',title:'Online Review Performance'},{id:'offline',title:'Offline Review Performance'}];
         const trend=grouped(r,x=>x.date,rr=>rr.length),sources=grouped(online,x=>x.values.platform,rr=>rr.length);
         m.charts=[chart('feedback-trend','Feedback received trend','line','number',trend.keys,[{name:'Feedback',values:trend.values}],{width:'full'}),makeOutletChart('online-outlet','Percentage feedback online','donut','number',online,rr=>rr.length),chart('rating-distribution','Rating (all reviews)','bar','number',['5 star','4 star','3 star','2 star','1 star'],[{name:'Reviews',values:[5,4,3,2,1].map(star=>r.filter(x=>v(x,'rating')===star).length)}]),makeOutletChart('offline-outlet','Percentage feedback offline','donut','number',offline,rr=>rr.length),chart('review-source','Source of review','donut','number',sources.keys,[{name:'Reviews',values:sources.values}])];
       }else{
