@@ -1,0 +1,122 @@
+{
+  "date": "2026-11-29T08:42:25.619Z",
+  "pass": 23,
+  "fail": 0,
+  "out": [
+    {
+      "name": "T01 Diagram 03 tetap donut \"Complaint by source\" di posisi 03, hanya Online & Offline",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T02 Okt 2026: Online & Offline = hitung ulang independen dari catatan (sumber awal), total = kartu Total complaints",
+      "ok": true,
+      "info": "[12,6] / 18"
+    },
+    {
+      "name": "T03 Legend: kategori, jumlah, persentase 1 desimal; total di tengah donut",
+      "ok": true,
+      "info": "[[\"Online\",\"12\",\"66,7%\"],[\"Offline\",\"6\",\"33,3%\"]] center 18"
+    },
+    {
+      "name": "T04 Warna: Online hijau, Offline oranye (pembeda kategori)",
+      "ok": true,
+      "info": "rgb(7, 83, 34) / rgb(228, 162, 80)"
+    },
+    {
+      "name": "T05 Fixture NP 5/3/4/6 → total 18, Online 12 (66,7%), Offline 6 (33,3%), rincian platform tetap",
+      "ok": true,
+      "info": "[12,6]"
+    },
+    {
+      "name": "T06 Semua Online (termasuk Instagram & Facebook) → [3,0]; semua Offline → [0,2]; tanpa kasus → kosong (empty state existing)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T07 Case ID duplikat di outlet yang sama dihitung sekali (catatan terbaru); Case ID sama di outlet lain tetap kasus terpisah",
+      "ok": true,
+      "info": "[2,1]"
+    },
+    {
+      "name": "T08 Sumber kosong/tidak dikenal tidak ditebak dan tidak dibuang: \"Belum terklasifikasi\", total tetap",
+      "ok": true,
+      "info": "{\"(kosong)\":2,\"Telepon\":1}"
+    },
+    {
+      "name": "T09 Catatan tanpa Case ID tidak digabung (tetap dihitung per catatan)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T10 Bila ada sumber tidak dikenal: irisan abu-abu \"Belum terklasifikasi\" + peringatan, total tetap 18",
+      "ok": true,
+      "info": "{\"rows\":[\"Online\",\"Offline\",\"Belum terklasifikasi\"],\"warn\":\"1 kasus dengan sumber kosong/tidak dikenal ditampilkan sebagai \\\"Belum terklasifikasi\\\" dan tidak dipetakan otomatis. Laporkan ke PIC.\",\"center\":\"18\"}"
+    },
+    {
+      "name": "T11 Feedback \"Tidak puas\" (Customer Review) tidak dihitung di Diagram 03",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T12 Detail (modal existing): Online 12 / Offline 6 + rincian sumber asli Google 5, Tripadvisor 3, WhatsApp 4, Offline 6",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T13 Insight Diagram 03 memakai narasi Online/Offline; tanpa target Dissatisfied 2%",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T14 Lihat standar Diagram 03 tetap terbuka (mekanisme existing)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T15 Narasi insight hanya berubah untuk Diagram 03 (Diagram 01–02 tetap memakai narasi dashboard)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T16 Filter Okt semua / CTR / Jan–Okt / Sep: kartu, Diagram 01, Diagram 02, tabel dan jumlah catatan identik dengan main; total Diagram 03 sama sebelum & sesudah",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T17 Filter outlet CTR → Online 2 / Offline 1; periode kosong → empty state existing",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T18 Reset filter (perilaku existing) tetap berjalan, Diagram 03 ikut",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T19 Donut lain (Diagram 02 Complaint contribution) tetap memakai palet existing",
+      "ok": true,
+      "info": "rgb(7, 83, 34) / rgb(228, 162, 80) / rgb(184, 68, 66) / rgb(179, 197, 103)"
+    },
+    {
+      "name": "T20 35 akun: akses, scope outlet dan jumlah catatan sama dengan main; total Diagram 03 = catatan dalam scope akun",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T21 Mode EN: Online / Offline, 66,7% / 33,3%",
+      "ok": true,
+      "info": "[[\"Online\",\"66,7%\"],[\"Offline\",\"33,3%\"]]"
+    },
+    {
+      "name": "T22 Laptop, tablet & mobile: jumlah dan persentase terlihat, Detail dapat diklik, tanpa scroll horizontal",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T23 Tidak ada error konsol/JS",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}

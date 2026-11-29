@@ -286,6 +286,18 @@
   };
   A.GOVERNANCE_SIMULATION=[{id:'TK-SIM-01',name:'Tata Kelola Pelayanan Tamu (simulasi)',state:'Approved',approvedAt:'2026-10-24'}];
   A.governanceApprovedCount=(list,from,to)=>new Set(list.filter(g=>g.state==='Approved'&&g.approvedAt&&g.approvedAt>=from&&g.approvedAt<=to).map(g=>g.id)).size;
+  /* NP-HAWK-OP-HANDLING-COMPLAIN-001: Diagram 03 Complaint by source → Online / Offline (sumber awal kasus).
+     Hanya dipakai Diagram 03. Sumber kosong/tidak dikenal tidak ditebak: masuk "Belum terklasifikasi". */
+  A.COMPLAINT_SOURCE_CHANNEL={Google:'Online',Tripadvisor:'Online',WhatsApp:'Online',Instagram:'Online',Facebook:'Online',Offline:'Offline'};
+  A.COMPLAINT_UNCLASSIFIED='Belum terklasifikasi';
+  A.complaintSourceSplit=rows=>{
+    const byCase=new Map();
+    rows.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.createdAt||'').localeCompare(String(b.createdAt||''))).forEach(x=>{const ref=x.values?.caseRef;byCase.set(ref?'case:'+x.outlet+'|'+ref:'rec:'+x.id,x);});
+    const groups={Online:{count:0,platforms:{}},Offline:{count:0,platforms:{}},[A.COMPLAINT_UNCLASSIFIED]:{count:0,platforms:{}}};
+    byCase.forEach(x=>{const src=String(x.values?.platform??'').trim(),cat=A.COMPLAINT_SOURCE_CHANNEL[src]||A.COMPLAINT_UNCLASSIFIED,g=groups[cat],key=src||'(kosong)';g.count++;g.platforms[key]=(g.platforms[key]||0)+1;});
+    const total=byCase.size,cats=['Online','Offline'].concat(groups[A.COMPLAINT_UNCLASSIFIED].count?[A.COMPLAINT_UNCLASSIFIED]:[]);
+    return {total,categories:total?cats:[],values:total?cats.map(c=>groups[c].count):[],breakdown:Object.fromEntries(cats.map(c=>[c,groups[c].platforms])),unclassified:groups[A.COMPLAINT_UNCLASSIFIED].count};
+  };
   const card=(key,label,value,unit='number',direction='neutral',note='')=>({key,label,value:round(value),unit,direction,target:null,standardStatus:'pending',note});
   const chart=(id,title,type,unit,categories,series,extra={})=>({id,title,type,unit,categories,series:series.map((s,i)=>({...s,color:s.color||colors[i%colors.length],values:s.values.map(v=>v===null||v===undefined?null:round(v))})),direction:'neutral',width:'half',...extra});
   /* NP-HAWK-OP-DASHBOARD-005: `header` (opsional) = teks header tabel yang tampil saja; `label` tetap dipakai CSV & Detail baris. */
@@ -383,8 +395,8 @@
     }else if(id==='complaints'){
       const resolved=r.filter(x=>x.values.state==='Resolved'&&mins(x.values.openedAt,x.values.resolvedAt)!==null),fast=resolved.filter(x=>mins(x.values.openedAt,x.values.resolvedAt)<=1440),late=resolved.filter(x=>mins(x.values.openedAt,x.values.resolvedAt)>1440);
       m.cards=[card('total','Total complaints',r.length?r.length:null,'number','lower'),card('within','Resolved ≤24 hours',r.length?fast.length:null,'number','higher','Batas demo menggunakan ≤24; sumber menulis <24. Kontrak batas perlu konfirmasi.'),card('over','Resolved >24 hours',r.length?late.length:null,'number','lower'),card('time','Avg resolved time',avg(resolved,x=>mins(x.values.openedAt,x.values.resolvedAt)/60),'hours','lower','Kasus terbuka dikecualikan dari rerata resolusi dan tetap terlihat di tabel.')];
-      const os=outletSeries(r,rr=>rr),sources=grouped(r,x=>x.values.platform,rr=>rr.length);
-      m.charts=[chart('handling-outlet','Complaint handling by outlet','stacked','number',os.map(x=>x.label),[{name:'Resolved ≤24 h',values:os.map(o=>o.value.filter(x=>fast.includes(x)).length)},{name:'Resolved >24 h',values:os.map(o=>o.value.filter(x=>late.includes(x)).length)},{name:'Open / in progress',values:os.map(o=>o.value.filter(x=>!resolved.includes(x)).length)}],{orientation:'horizontal'}),makeOutletChart('complaint-contribution','Complaint contribution','donut','number',r,rr=>rr.length),chart('complaint-source','Complaint by source','donut','number',sources.keys,[{name:'Cases',values:sources.values}])];
+      const os=outletSeries(r,rr=>rr),src=A.complaintSourceSplit(r);
+      m.charts=[chart('handling-outlet','Complaint handling by outlet','stacked','number',os.map(x=>x.label),[{name:'Resolved ≤24 h',values:os.map(o=>o.value.filter(x=>fast.includes(x)).length)},{name:'Resolved >24 h',values:os.map(o=>o.value.filter(x=>late.includes(x)).length)},{name:'Open / in progress',values:os.map(o=>o.value.filter(x=>!resolved.includes(x)).length)}],{orientation:'horizontal'}),makeOutletChart('complaint-contribution','Complaint contribution','donut','number',r,rr=>rr.length),chart('complaint-source','Complaint by source','donut','number',src.categories,[{name:'Cases',values:src.values}],{colors:src.categories.map(c=>({Online:'#075322',Offline:'#e4a250'})[c]||'#9b9a92'),pctDigits:1,breakdown:src.breakdown,sourceWarning:src.unclassified?src.unclassified+' kasus dengan sumber kosong/tidak dikenal ditampilkan sebagai "'+A.COMPLAINT_UNCLASSIFIED+'" dan tidak dipetakan otomatis. Laporkan ke PIC.':'',insight:{focus:'Distribusi kasus komplain berdasarkan sumber Online dan Offline. Besarnya kontribusi tidak otomatis menentukan baik atau buruknya performa.'}})];
       m.table=table([col('case','Case ID'),col('outlet','Outlet'),col('platform','Sumber'),col('state','Status'),col('hours','Waktu resolusi','hours'),col('result','SLA demo')],r.map(x=>{const h=mins(x.values.openedAt,x.values.resolvedAt);return {case:x.values.caseRef,outlet:short(x.outlet),platform:x.values.platform,state:x.values.state,hours:h===null?null:h/60,result:x.values.state!=='Resolved'?'Belum selesai':h<=1440?'≤24 jam':'>24 jam'};}));
     }else if(id==='tripadvisor'){
       const latest=latestByOutlet(r);m.cards=[card('rank','Avg Tripadvisor rank',avg(latest,x=>v(x,'rank')),'number','lower','Peringkat lebih kecil lebih baik; snapshot terakhir tiap outlet dalam periode.'),card('rating','Average rating',avg(latest,x=>v(x,'rating')),'rating','higher','Rerata rating outlet pada snapshot terakhir; bukan rerata semua review individual.')];
