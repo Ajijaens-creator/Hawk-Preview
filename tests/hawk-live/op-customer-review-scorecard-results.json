@@ -1,0 +1,157 @@
+{
+ "at": "2026-11-29T05:56:59.321Z",
+ "pass": 30,
+ "fail": 0,
+ "out": [
+  {
+   "name": "T01 Tepat 10 scorecard: grup Online di atas, Offline di bawah, urutan Review · Rate · Satisfied · Dissatisfied · Target",
+   "ok": true,
+   "info": "online,online-rating,online-satisfied,online-dissatisfied,online-target / offline,offline-rating,offline-satisfied,offline-dissatisfied,offline-target"
+  },
+  {
+   "name": "T02 Label sesuai NV",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T03 Desktop 1440: 5 × 2, tiap kelompok satu baris, kolom Online sejajar Offline, ukuran seragam",
+   "ok": true,
+   "info": "w=209"
+  },
+  {
+   "name": "T04 Online: jumlah, rata-rata rating, % puas/tidak puas dan status sama dengan hitung ulang dari data sumber",
+   "ok": true,
+   "info": "48|Total online review · 4,6|Maximum: 5 · 97,9%|47 dari 48 review · 2,1%|1 dari 48 review · 2%|Not Achieved"
+  },
+  {
+   "name": "T05 Offline: jumlah, rata-rata rating, % puas/tidak puas dan status sama dengan hitung ulang dari data sumber",
+   "ok": true,
+   "info": "80|Total offline review · 4,8|Maximum: 5 · 98,8%|79 dari 80 feedback · 1,3%|1 dari 80 feedback · 2%|Achieved"
+  },
+  {
+   "name": "T06 Tidak ada angka contoh NV yang di-hardcode (data demo Online 4,6 / 97,9% berbeda dari contoh 4,8 / 95,8%)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T07 Supporting info & arah: Maximum: 5, Higher/Lower is better, Maximum 2%",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T08 Status teks + warna token: Not Achieved merah, Achieved hijau; Satisfied hijau",
+   "ok": true,
+   "info": "[[\"an-kpi-status not-achieved\",\"rgb(178, 59, 46)\"],[\"an-kpi-status achieved\",\"rgb(31, 107, 58)\"]]"
+  },
+  {
+   "name": "T09 Fixture Online 48 (46 puas, 2 tidak): 95,8% / 4,2% → Not Achieved",
+   "ok": true,
+   "info": "[48,46,2,\"95,8%\",\"4,2%\",false]"
+  },
+  {
+   "name": "T10 Fixture Offline 80 (79 puas, 1 tidak): 98,8% / 1,3% → Achieved",
+   "ok": true,
+   "info": "[80,79,1,\"98,8%\",\"1,3%\",true]"
+  },
+  {
+   "name": "T11 Fixture rata-rata 229 / 48 = 4,770833 → tampil 4,8",
+   "ok": true,
+   "info": "[48,4.770833333333333,\"4,8\"]"
+  },
+  {
+   "name": "T12 Klasifikasi: rating 4 & 5 Satisfied, 1–3 Dissatisfied (tanpa Neutral)",
+   "ok": true,
+   "info": "[0,0,0,1,1]"
+  },
+  {
+   "name": "T13 Edge target: 0% / 1,9% / 2% Achieved; 2,01% / 100% Not Achieved",
+   "ok": true,
+   "info": "[true,true,true,false,false]"
+  },
+  {
+   "name": "T14 Status memakai nilai sebelum pembulatan (2,02% tampil \"2,0%\" tetap Not Achieved; 2% tepat Achieved)",
+   "ok": true,
+   "info": "[[2,true],[2.02,\"2,0%\",false]]"
+  },
+  {
+   "name": "T15 Total 0 → indikator turunan N/A, tanpa Achieved",
+   "ok": true,
+   "info": "[null,null,null,null,\"N/A\"]"
+  },
+  {
+   "name": "T16 Rating kosong / tidak valid tidak diklasifikasikan dan tidak dirata-ratakan (8 baris, 1 valid)",
+   "ok": true,
+   "info": "[8,1,1,0,4]"
+  },
+  {
+   "name": "T17 Klik setiap scorecard membuka Detail + \"Telusuri data sumber\" (drill-down existing)",
+   "ok": true,
+   "info": "[true,true,true,true,true,true,true,true,true,true]"
+  },
+  {
+   "name": "T18 Filter outlet CTR: semua scorecard mengikuti outlet",
+   "ok": true,
+   "info": "12 4,5 91,7% 8,3% 2% / 20 4,8 100,0% 0,0% 2%"
+  },
+  {
+   "name": "T19 Diagram saat filter CTR identik dengan main",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T20 Periode tanpa data (Sep 2026): semua indikator N/A, status N/A (tidak Achieved), tanpa error",
+   "ok": true,
+   "info": "N/A|Total online review N/A|Maximum: 5 N/A|Tidak ada rating valid N/A|Tidak ada rating valid 2%|N/A / N/A|Total offline review N/A|Maximum: 5 N/A|Tidak ada rating valid N/A|Tidak ada rating valid 2%|N/A"
+  },
+  {
+   "name": "T21 Reset tetap berjalan (kembali ke Okt 2026) dan scorecard kembali terisi",
+   "ok": true,
+   "info": "2026-10-01,2026-10-31"
+  },
+  {
+   "name": "T22 Diagram 01–05 Customer Review identik dengan main (judul, kategori, nilai)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T23 Tab Dashboard / Data & verifikasi, tombol Standar dan Input data tim tetap ada",
+   "ok": true,
+   "info": "{\"tabs\":\"Dashboard|Data & verifikasi\",\"std\":true,\"input\":true,\"quick\":0,\"old\":0}"
+  },
+  {
+   "name": "T24 Tab Data & verifikasi tetap berfungsi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T25 Customer Satisfaction (kartu & diagram) identik dengan main",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T26 Dashboard lain tetap memakai grid kartu lama (Customer Satisfaction 4 kartu .an-kpis, tanpa grup)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T27 Mode EN: 10 scorecard dan label sama",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T28 35 akun: akses, scope data dan hak input sama dengan main; yang berhak melihat 10 scorecard",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T29 Laptop 1280, tablet 1024/768, mobile 390: 10 indikator, 2 kelompok, tanpa overlap, terpotong atau scroll horizontal",
+   "ok": true,
+   "info": "laptop-1280:{\"n\":10,\"overlap\":false,\"clip\":false,\"over\":false,\"groups\":2} tablet-1024:{\"n\":10,\"overlap\":false,\"clip\":false,\"over\":false,\"groups\":2} tablet-768:{\"n\":10,\"overlap\":false,\"clip\":false,\"over\":false,\"groups\":2} mobile-390:{\"n\":10,\"overlap\":false,\"clip\":false,\"over\":false,\"groups\":2}"
+  },
+  {
+   "name": "T30 Tidak ada error konsol/JS",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}
