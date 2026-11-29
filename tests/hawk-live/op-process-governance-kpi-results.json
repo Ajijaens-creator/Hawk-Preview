@@ -1,0 +1,132 @@
+{
+ "at": "2026-11-29T07:19:36.447Z",
+ "pass": 25,
+ "fail": 0,
+ "out": [
+  {
+   "name": "T01 Empat kartu urut: TOTAL BISNIS PROSES · TOTAL TATA KELOLA · APPROVED RATE · PROCESSED",
+   "ok": true,
+   "info": "TOTAL BISNIS PROSES | TOTAL TATA KELOLA | APPROVED RATE | PROCESSED"
+  },
+  {
+   "name": "T02 Desktop 1440: empat kartu dalam satu baris",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T03 Teks pendukung sesuai NV; Total Tata Kelola berlabel SIMULASI",
+   "ok": true,
+   "info": "SIMULASI · Jumlah tata kelola Approved secara keseluruhan dalam periode terpilih. Sumber data tata kelola belum terhubung."
+  },
+  {
+   "name": "T04 Ikon Approved rate (warm) dan Processed (hijau) sama seperti sebelum",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T05 Total Bisnis Proses Okt 2026 = jumlah Document ID unik Approved (hitung ulang dari sumber)",
+   "ok": true,
+   "info": "22 = 22"
+  },
+  {
+   "name": "T06 Total Tata Kelola Okt 2026 = 1 (simulasi, ditandai simulated)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T07 Approved rate & Processed identik dengan main (rumus, penyebut, nilai, catatan)",
+   "ok": true,
+   "info": "[91.67,2]"
+  },
+  {
+   "name": "T08 Diagram 01 Document contribution & Diagram 02 by role identik dengan main",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T09 Tabel pendukung identik (kolom & jumlah baris)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T10 Detail Approved rate & Processed identik dengan main",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T11 Detail kartu baru terbuka memakai pola existing (tanpa NaN/undefined)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T12 BP: 1 Approved → 1; Processed → 0; 3 unik → 3",
+   "ok": true,
+   "info": "[1,0,3]"
+  },
+  {
+   "name": "T13 BP: catatan ganda / approval berulang Document ID sama → 1",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T14 BP: approval di luar periode dikeluarkan; dibuat di periode tapi approved di luar → 0; dibuat di luar tapi approved di periode → 1",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T15 BP: approval ulang di periode berikutnya tidak dihitung lagi; kembali Processed → tidak dihitung; tanpa Document ID → tidak dihitung",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T16 Batas tanggal: 1 Okt & 31 Okt masuk, 1 Nov keluar",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T17 Contoh lintas periode NP: Okt 2/0, Nov 2/1, Okt–Nov 4/1 (tata kelola duplikat dihitung sekali)",
+   "ok": true,
+   "info": "[[2,0],[2,1],[4,1]]"
+  },
+  {
+   "name": "T18 Filter outlet CTR: Total BP mengikuti outlet; Approved rate, Processed, diagram identik dengan main",
+   "ok": true,
+   "info": "BP=5"
+  },
+  {
+   "name": "T19 Jan–Okt 2026: Total BP 22, Tata Kelola 1; Approved rate, Processed, diagram identik dengan main",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T20 Periode tanpa data (Sep 2026): semua kartu indikator tidak tersedia (\"—\"), bukan angka palsu",
+   "ok": true,
+   "info": "— — — —"
+  },
+  {
+   "name": "T21 Tab Data & verifikasi identik dengan main",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T22 35 akun: akses, scope data, Approved rate & Processed sama dengan main; yang berhak melihat 4 kartu",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T23 Mode EN: empat kartu tampil",
+   "ok": true,
+   "info": "TOTAL BISNIS PROSES | TOTAL TATA KELOLA | APPROVED RATE | PROCESSED"
+  },
+  {
+   "name": "T24 Tablet & mobile: 4 kartu, 2 per baris di ≤760 px (breakpoint existing), tanpa overlap/terpotong/scroll horizontal",
+   "ok": true,
+   "info": "tablet-1024:{\"n\":4,\"cols\":4,\"overlap\":false,\"clip\":false,\"over\":false} tablet-768:{\"n\":4,\"cols\":4,\"overlap\":false,\"clip\":false,\"over\":false} mobile-390:{\"n\":4,\"cols\":2,\"overlap\":false,\"clip\":false,\"over\":false}"
+  },
+  {
+   "name": "T25 Tidak ada error konsol/JS",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}
