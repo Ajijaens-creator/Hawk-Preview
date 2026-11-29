@@ -28,7 +28,7 @@
     ['maintenance','Maintenance Performance','Maintenance Performance','maintenance','Operational / Maintenance','manual','Insiden fasilitas, respons, kategori dan status penyelesaian.'],
     ['grading','Grading Front Office Project','Grading FO','grading','Hospitality + HRD','manual','Tahapan program grading, bobot, progress dan bukti hasil.'],
     ['competency','Team Competency & Readiness','Team Competency','competency','HRD + Operational','manual','Penilaian kompetensi terapis, reception dan attendant sesuai instrumen.'],
-    ['grooming','Employee Grooming Compliance','Grooming Karyawan','grooming','Operational / Hospitality','manual','Pelaksanaan pemeriksaan grooming dan hasil kepatuhan per outlet.'],
+    ['grooming','Operational Control','Operational Control','grooming','Operational / Hospitality','manual','Pelaksanaan pemeriksaan grooming dan hasil kepatuhan per outlet.'],
     ['process','Business Process Document','Bisnis Proses','process','Operational / Hospitality','manual','Dokumen bisnis proses, status persetujuan, versi dan pemilik proses.']
   ].map(([id,title,navLabel,group,sourceOwner,sourceMode,description])=>({id,title,navLabel,group,sourceOwner,sourceMode,description}));
   const text = (key,label,extra={})=>({key,label,type:'text',required:true,...extra});
