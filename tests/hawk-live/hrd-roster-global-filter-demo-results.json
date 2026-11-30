@@ -1,0 +1,96 @@
+{
+ "pass": 18,
+ "fail": 0,
+ "out": [
+  {
+   "name": "D-01 Manager HRD tanpa login: Global Filter tampil paling atas, sebelum ringkasan & kartu",
+   "ok": true,
+   "info": "GF → SUMMARY"
+  },
+  {
+   "name": "D-02 Dua dropdown Outlet | Position, default All Outlets / All Positions",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D-03 Ditandai mode demo (data sintetis), tanpa tombol Reset",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D-04 Pilihan dari master demo (outlet + kantor, posisi yang terisi)",
+   "ok": true,
+   "info": "5 outlet · 19 posisi"
+  },
+  {
+   "name": "D-05 Outlet = Spa Ubud: arsip demo terbuka dan hanya baris Spa Ubud",
+   "ok": true,
+   "info": "30 orang"
+  },
+  {
+   "name": "D-06 Fokus tetap di dropdown Outlet",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D-07 Tidak bertingkat: pilihan Position tetap sama",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D-08 Kombinasi AND Outlet + Position",
+   "ok": true,
+   "info": "25 orang"
+  },
+  {
+   "name": "D-09 Kartu ringkasan tidak berubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D-10 Filter lama arsip ikut sinkron (Outlet/Posisi)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D-11 Kombinasi kosong (Office + Therapist) → \"No Data\"",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D-12 Kembali ke All: No Data hilang, parameter filter kosong",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D-13 Supervisor outlet: pilihan Outlet = cakupan RBAC role yang sama dengan roster demo (tidak lebih)",
+   "ok": true,
+   "info": "Spa Ubud, Office Ubud"
+  },
+  {
+   "name": "D-14 Therapist: tidak melihat outlet di luar dirinya",
+   "ok": true,
+   "info": "Spa Ubud"
+  },
+  {
+   "name": "D-15 Finance Manager (tanpa akses HRD): Global Filter tidak tampil",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D-16 Responsif tablet 900px tanpa scroll horizontal",
+   "ok": true,
+   "info": "scrollWidth 900"
+  },
+  {
+   "name": "D-17 Responsif mobile 390px tanpa scroll horizontal",
+   "ok": true,
+   "info": "scrollWidth 390"
+  },
+  {
+   "name": "D-18 Tanpa error console",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}

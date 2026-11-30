@@ -29,3 +29,10 @@ Keputusan PIC (Aji, 30 Nov 2026): implementasi **parsial Outlet + Position**. Bu
 
 ## Kesiapan backend
 Tidak ada perubahan API/skema. Menambah Business Unit, Home Outlet atau Employee Status butuh field baru di `api/hr` plus pengisian oleh HRD, dengan persetujuan Owner terpisah. Hawk-RnD tidak disentuh.
+
+## Mode demo lewat pemilihan role (Aji, 30 Nov 2026)
+Permintaan: filter tampil tanpa login HRD, lewat pemilihan role.
+- `hrd-f2.js` `demoGlobalFilter()`: Outlet + Position tampil paling atas untuk role demo yang punya akses roster (`HR.people` tidak kosong). Pilihan dan hasil berasal dari **arsip demo sintetis** sesuai cakupan RBAC role, bukan data karyawan asli.
+- Memakai parameter `outlet`/`position` filter arsip demo yang sudah ada, sehingga arsip terbuka otomatis dan tersaring. "No Data" untuk kombinasi kosong. Kartu dan tabel ringkasan tidak berubah.
+- Setelah login HRD, filter mode demo disembunyikan dan yang tampil adalah Global Filter data asli.
+- Uji: `hrd-roster-global-filter-demo.e2e.js` (18 cek).

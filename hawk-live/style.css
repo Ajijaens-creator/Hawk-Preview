@@ -548,6 +548,7 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .hro-note { margin: 4px 0 14px; }
 /* NP-HAWK-HRD-GLOBAL-FILTER-001 · Global Filter (Outlet, Position) di atas direktori asli */
 .hro-global { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 260px)); align-items: end; padding: 12px 14px; border: 1px solid var(--line, #e6e2d6); border-radius: 12px; background: #fff; }
+.hro-global-note { grid-column: 1 / -1; margin: 0; }
 .hro-global label { display: grid; gap: 4px; font-size: 13px; } .hro-global select { min-width: 0; width: 100%; }
 .hro-empty { display: grid; gap: 4px; justify-items: center; margin: 8px 0; padding: 28px 12px; border: 1px dashed var(--line, #e6e2d6); border-radius: 12px; text-align: center; }
 @media (max-width: 600px) { .hro-global { grid-template-columns: 1fr; } }

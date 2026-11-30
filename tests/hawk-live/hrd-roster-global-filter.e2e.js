@@ -44,11 +44,11 @@ let cookie = '';
 
   /* TC-01 offline / server statis lokal: hanya ringkasan, tanpa Global Filter */
   await p.goto(BASE + 'portal.html#hrd-roster'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(700);
-  ok('TC-01 Tanpa API (offline): ringkasan + 4 kartu + tabel fungsi tetap, Global Filter tidak tampil', await p.locator('[data-real-summary] .kpi').count() === 4 && await p.locator('[data-real-summary] table').count() === 1 && await p.locator('.hro-global').count() === 0);
+  ok('TC-01 Tanpa API (offline): ringkasan + 4 kartu + tabel fungsi tetap, Global Filter data asli tidak tampil', await p.locator('[data-real-summary] .kpi').count() === 4 && await p.locator('[data-real-summary] table').count() === 1 && await p.locator('form[data-hro=global]').count() === 0);
   /* TC-02 sebelum login: tidak ada pilihan dropdown dari data asli */
   await p.evaluate(() => localStorage.setItem('jaens-hr-api', '1')); await p.reload(); await p.waitForTimeout(800);
   const pre = await p.locator('#view').innerText();
-  ok('TC-02 Sebelum login: form login, tanpa Global Filter dan tanpa nilai jabatan/lokasi', await p.locator('form[data-hro=login]').isVisible() && await p.locator('.hro-global').count() === 0 && !/Spa Supervisor|All Positions/.test(pre));
+  ok('TC-02 Sebelum login: form login, tanpa Global Filter dan tanpa nilai jabatan/lokasi', await p.locator('form[data-hro=login]').isVisible() && await p.locator('form[data-hro=global]').count() === 0 && !/Spa Supervisor|Staff "Admin"/.test(pre));
   await login('owner@fiktif.test', 'Awal-Fiktif-1', 'Baru-Fiktif-Kuat-1');
   fs.mkdirSync(path.join(__dirname, '.tmp'), { recursive: true }); const f = path.join(__dirname, '.tmp', 'export-gf-fiktif.json');
   fs.writeFileSync(f, JSON.stringify({ format: 'jaens-hr-export', version: 1, exportedAt: '2026-11-30T00:00:00Z', source: { pdfCount: 40, employees: 40 }, employees: fixture }));
@@ -107,7 +107,7 @@ let cookie = '';
 
   /* TC-23 arsip demo tetap */
   await p.click('[data-arsip-show]'); await p.waitForTimeout(400);
-  ok('TC-23 Arsip demo tetap bisa dibuka dan tidak terpengaruh Global Filter', await p.locator('.hr-arsip').count() === 1 && await p.locator('.hro-global').count() === 1);
+  ok('TC-23 Arsip demo tetap bisa dibuka; setelah login hanya Global Filter data asli yang tampil (bukan mode demo)', await p.locator('.hr-arsip').count() === 1 && await p.locator('.hro-global').count() === 1 && await p.locator('[data-gf-demo-form]').count() === 0);
   await p.click('[data-arsip-hide]'); await p.waitForTimeout(400);
 
   /* TC-24..25 responsif */
@@ -121,7 +121,7 @@ let cookie = '';
 
   /* TC-26 keluar: filter dan pilihan hilang */
   await p.click('[data-hro-act=logout]'); await p.waitForTimeout(500);
-  ok('TC-26 Keluar: Global Filter dan daftar hilang, kembali ke ringkasan + login', await p.locator('.hro-global').count() === 0 && await p.locator('form[data-hro=login]').isVisible());
+  ok('TC-26 Keluar: Global Filter data asli dan daftar hilang, kembali ke ringkasan + login', await p.locator('form[data-hro=global]').count() === 0 && await p.locator('form[data-hro=login]').isVisible());
   /* TC-27 role lihat-saja: filter tersedia, tanpa hak tambahan */
   await login('lihat@fiktif.test', 'Awal-Fiktif-2', 'Baru-Fiktif-Kuat-2');
   ok('TC-27 Role Lihat saja: Global Filter tampil, Penempatan & Impor tetap tidak ada', await p.locator('.hro-global').count() === 1 && await p.locator('form[data-hro=place]').count() === 0 && await p.locator('form[data-hro=import]').count() === 0);
