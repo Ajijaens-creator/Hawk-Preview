@@ -93,11 +93,34 @@ function realSummary(open) {
     ${card('Usulan fungsi dari jabatan (bukan organisasi resmi)', table(['Fungsi', 'Jumlah'], [...REAL.groups.map(([g, n]) => [esc(g), num(n)]), ['<b>Total</b>', `<b>${num(REAL.groups.reduce((a, [, n]) => a + n, 0))}</b>`]]) + '<p class="muted small">Lokasi kerja, divisi resmi, business unit, cost center, status aktif, kontrak dan shift belum tercantum di sumber: semua 214 profil menunggu penetapan oleh HRD.</p>')}
     <p class="actions">${open ? `<a class="btn ghost" href="#hrd-roster?arsip=0" data-arsip-hide>Sembunyikan arsip · kembali ke data asli</a>` : `<a class="btn ghost" href="#hrd-roster?arsip=1" data-arsip-show>Tampilkan arsip demo</a>`}</p></section>`;
 }
+/* NP-HAWK-HRD-GLOBAL-FILTER-001 · mode demo (Aji 30 Nov 2026): Global Filter Outlet + Position tampil lewat pemilihan role.
+   Sumber pilihan & hasil = arsip demo sintetis sesuai cakupan role (HR.people), bukan data karyawan asli.
+   Memakai parameter outlet/position yang sudah dipakai filter arsip demo, jadi arsip terbuka otomatis dan tersaring.
+   Data asli tetap hanya setelah login HRD (Global Filter di hrd-online.js). Kartu & tabel ringkasan tidak ikut filter. */
+function demoGlobalFilter(params) {
+  const all = HR.people(hr(), role()); if (!all.length) return '';
+  const outs = [...HR.OUTLETS, HR.HQ].filter(o => all.some(p => p.placement.location === o.id)).map(o => [o.id, o.name]);
+  const poss = HR.POSITIONS.filter(x => all.some(p => p.placement.position === x.id)).map(x => [x.id, x.name]);
+  const o = outs.some(x => x[0] === params.outlet) ? params.outlet : '', ps = poss.some(x => x[0] === params.position) ? params.position : '';
+  const n = all.filter(p => (!o || p.placement.location === o) && (!ps || p.placement.position === ps)).length;
+  const sel = (name, label, allLabel, list, cur) => `<label>${label}<select name="${name}" data-gf-demo="${name}"><option value="">${allLabel}</option>${list.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  return `<form class="hro-global" data-gf-demo-form aria-label="Global Filter">${sel('outlet', 'Outlet', 'All Outlets', outs, o)}${sel('position', 'Position', 'All Positions', poss, ps)}
+    <p class="muted small hro-global-note">Mode demo: pilihan dan hasil dari arsip demo (orang sintetis) sesuai cakupan role. Data karyawan asli hanya tampil setelah login HRD.</p></form>`
+    + ((o || ps) && !n ? '<p class="hro-empty" role="status" data-gf-nodata><b>No Data</b><span class="muted small">Tidak ada karyawan pada kombinasi filter ini.</span></p>' : '');
+}
+document.addEventListener('change', (ev) => {
+  const c = ev.target.closest('[data-gf-demo]'); if (!c) return;
+  ev.stopPropagation();
+  const { params } = H.parseHash(), k = c.dataset.gfDemo;
+  H.go('hrd-roster', { ...params, [k]: c.value, page: '' }, true);
+  setTimeout(() => document.querySelector(`[data-gf-demo="${k}"]`)?.focus(), 60);
+}, true);
 const rosterF2 = (params) => {
   if (params.emp) return baseRoster(params) + detailTabs(params);
   if (params.real && H.HOOKS.realDetail) return H.HOOKS.realDetail(params);
   const open = arsipOn(params);
-  return (H.HOOKS.realRoster ? H.HOOKS.realRoster(open, () => realSummary(open)) : realSummary(open)) + (open ? `<section class="hr-arsip"><p class="demo-banner"><b>ARSIP DEMO · 158 orang sintetis.</b> Tidak termasuk headcount asli, tidak dipakai untuk payroll atau kinerja nyata.</p>${baseRoster(params)}</section>` : '');
+  const real = H.HOOKS.realRoster ? H.HOOKS.realRoster(open, () => realSummary(open)) : realSummary(open);
+  return (real.includes('data-real-online') ? '' : demoGlobalFilter(params)) + real + (open ? `<section class="hr-arsip"><p class="demo-banner"><b>ARSIP DEMO · 158 orang sintetis.</b> Tidak termasuk headcount asli, tidak dipakai untuk payroll atau kinerja nyata.</p>${baseRoster(params)}</section>` : '');
 };
 register('hrd-roster', rosterF2, (pr) => pr.emp || pr.real ? 'Detail Karyawan' : 'Direktori Karyawan');
 rosterF2.code = (pr) => pr.emp ? 'F2-NV02' : 'F2-NV01';
