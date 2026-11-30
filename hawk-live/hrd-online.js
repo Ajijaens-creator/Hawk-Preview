@@ -5,7 +5,7 @@
 const H = window.HL;
 const { esc, num, table, card, qs } = H;
 const API = '/api/hr';
-const O = { status: 'unknown', user: null, list: null, emp: {}, tab: 'pribadi', q: '', fn: '', st: '', page: 1, sel: new Set(), history: null, msg: '', err: '', busy: false, revealed: {} };
+const O = { status: 'unknown', user: null, list: null, emp: {}, tab: 'pribadi', q: '', fn: '', st: '', gOut: '', gPos: '', page: 1, sel: new Set(), history: null, msg: '', err: '', busy: false, revealed: {} };
 const PER = 25;
 const chip = (t, tone = '') => `<span class="status-chip ${tone}">${esc(t)}</span>`;
 const EMPTY = '<span class="muted">Belum tersedia pada sumber</span>';
@@ -50,7 +50,17 @@ const placeForm = (ids, label) => `<form class="workflow-form hro-place" data-hr
 
 function filtered() {
   const q = O.q.toLowerCase();
-  return O.list.employees.filter(e => (!q || e.id.toLowerCase().includes(q) || e.name.toLowerCase().includes(q) || e.job.toLowerCase().includes(q)) && (!O.fn || e.fn === O.fn) && (!O.st || (O.st === 'ok' ? !!e.placement : !e.placement)));
+  return O.list.employees.filter(e => (!q || e.id.toLowerCase().includes(q) || e.name.toLowerCase().includes(q) || e.job.toLowerCase().includes(q)) && (!O.fn || e.fn === O.fn) && (!O.st || (O.st === 'ok' ? !!e.placement : !e.placement))
+    && (!O.gOut || (!!e.placement && e.placement.location === O.gOut)) && (!O.gPos || e.job === O.gPos));
+}
+/* NP-HAWK-HRD-GLOBAL-FILTER-001 (parsial, keputusan Aji 30 Nov 2026): Outlet + Position saja.
+   Outlet = lokasi penempatan yang ditetapkan HRD (daftar LOCATIONS dari server); Position = jabatan pada sumber.
+   Pilihan dibentuk dari data setelah login, tidak ada daftar tetap di file ini. Kombinasi AND, tidak bertingkat, tanpa Reset.
+   Business Unit, Home Outlet, Department dan Employee Status belum ada sumbernya: tidak ditampilkan. */
+function globalFilter() {
+  const outs = O.list.locations || [], poss = [...new Set(O.list.employees.map(e => e.job).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
+  const sel = (name, label, all, list, cur) => `<label>${label}<select name="${name}" data-hro-g="${name}"><option value="">${all}</option>${list.map(v => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`;
+  return `<form class="hro-global" data-hro="global" aria-label="Global Filter">${sel('gOut', 'Outlet', 'All Outlets', outs, O.gOut)}${sel('gPos', 'Position', 'All Positions', poss, O.gPos)}</form>`;
 }
 function directory(open, fallback) {
   boot();
@@ -61,11 +71,11 @@ function directory(open, fallback) {
   const s = O.list.summary, rows = filtered(), pages = Math.max(1, Math.ceil(rows.length / PER)); O.page = Math.min(O.page, pages);
   const shown = rows.slice((O.page - 1) * PER, O.page * PER), fns = [...new Set(O.list.employees.map(e => e.fn).filter(Boolean))].sort();
   const allSel = shown.length && shown.every(e => O.sel.has(e.id));
-  return `<section class="hr-real" data-real-online>${userBar()}<p class="demo-banner"><b>DATA KARYAWAN ASLI · WAJIB LOGIN.</b> Data dibaca dari server terenkripsi setelah login. Data sensitif tersamar; ${O.user.reveal ? 'Anda dapat membukanya per karyawan (tercatat di log).' : 'hanya Manager HRD dan Owner yang dapat membukanya.'}</p>${alerts()}
+  return `<section class="hr-real" data-real-online>${globalFilter()}${userBar()}<p class="demo-banner"><b>DATA KARYAWAN ASLI · WAJIB LOGIN.</b> Data dibaca dari server terenkripsi setelah login. Data sensitif tersamar; ${O.user.reveal ? 'Anda dapat membukanya per karyawan (tercatat di log).' : 'hanya Manager HRD dan Owner yang dapat membukanya.'}</p>${alerts()}
     ${cards(s)}
     ${card('Daftar karyawan asli', `<form class="hro-filters" data-hro="filter"><label>Cari nama / ID / jabatan<input name="q" value="${esc(O.q)}"></label><label>Usulan fungsi<select name="fn"><option value="">Semua fungsi</option>${fns.map(f => `<option ${f === O.fn ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></label><label>Penetapan<select name="st"><option value="">Semua</option><option value="pending" ${O.st === 'pending' ? 'selected' : ''}>Menunggu penetapan</option><option value="ok" ${O.st === 'ok' ? 'selected' : ''}>Sudah ditetapkan</option></select></label><button class="btn" type="submit">Terapkan</button></form>
       <p class="small"><b>${num(rows.length)} orang</b> dari ${num(s.total)} · dipilih ${num(O.sel.size)}${O.sel.size ? ' · <button type="button" class="btn link sm" data-hro-act="sel-none">kosongkan pilihan</button>' : ''}</p>
-      <div class="table-wrap">${table([`<input type="checkbox" aria-label="Pilih semua di halaman ini" data-hro-all ${allSel ? 'checked' : ''}>`, 'Employee ID', 'Nama', 'Jabatan (sumber)', 'Usulan fungsi', 'Lokasi', 'Divisi', 'Status penetapan'],
+      ${rows.length ? '' : '<p class="hro-empty" role="status" data-hro-nodata><b>No Data</b><span class="muted small">Tidak ada karyawan pada kombinasi filter ini.</span></p>'}<div class="table-wrap"${rows.length ? '' : ' hidden'}>${table([`<input type="checkbox" aria-label="Pilih semua di halaman ini" data-hro-all ${allSel ? 'checked' : ''}>`, 'Employee ID', 'Nama', 'Jabatan (sumber)', 'Usulan fungsi', 'Lokasi', 'Divisi', 'Status penetapan'],
         shown.map(e => [`<input type="checkbox" aria-label="Pilih ${esc(e.name)}" data-hro-sel="${esc(e.id)}" ${O.sel.has(e.id) ? 'checked' : ''}>`, esc(e.id), `<a href="#hrd-roster${qs({ real: e.id })}">${esc(e.name)}</a>`, esc(e.job) || EMPTY, esc(e.fn) || '—', placeText(e.placement), e.placement ? esc(e.placement.division) : '<span class="muted">Belum ditetapkan</span>', e.placement ? chip('Ditetapkan', 'ready') : chip('Menunggu penetapan', 'sandbox')]))}</div>
       <p class="row hro-pager">${O.page > 1 ? '<button type="button" class="btn ghost sm" data-hro-act="prev">‹ Sebelumnya</button>' : ''} <span class="small">Halaman ${O.page} dari ${pages}</span> ${O.page < pages ? '<button type="button" class="btn ghost sm" data-hro-act="next">Berikutnya ›</button>' : ''}</p>`)}
     ${O.user.place ? card(`Penempatan massal · ${num(O.sel.size)} dipilih`, O.sel.size ? placeForm(null, `Tetapkan untuk ${num(O.sel.size)} karyawan`) + '<p class="muted small">Satu ID tidak valid membatalkan seluruh batch. Setiap batch tercatat dan dapat dibatalkan.</p>' : '<p class="muted small">Centang karyawan di tabel untuk menetapkan lokasi dan divisi sekaligus.</p>') : ''}
@@ -120,7 +130,8 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('change', (ev) => {
   const c = ev.target;
-  if (c.matches('[data-hro-sel]')) { c.checked ? O.sel.add(c.dataset.hroSel) : O.sel.delete(c.dataset.hroSel); rerender(); }
+  if (c.matches('[data-hro-g]')) { const k = c.dataset.hroG; O[k] = c.value; O.page = 1; rerender(); document.querySelector(`[data-hro-g="${k}"]`)?.focus(); }
+  else if (c.matches('[data-hro-sel]')) { c.checked ? O.sel.add(c.dataset.hroSel) : O.sel.delete(c.dataset.hroSel); rerender(); }
   else if (c.matches('[data-hro-all]')) { const rows = filtered().slice((O.page - 1) * PER, O.page * PER); rows.forEach(e => c.checked ? O.sel.add(e.id) : O.sel.delete(e.id)); rerender(); }
 });
 })();
