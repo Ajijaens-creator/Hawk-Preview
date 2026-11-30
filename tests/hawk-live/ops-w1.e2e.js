@@ -31,9 +31,12 @@ const ROUTES = ['op-dashboard', 'op-pos', 'op-daily', 'op-tasks', 'op-therapist'
   const posLink = await p.$(`#nav a[href="${POS}"]`);
   ok('F-OP03 menu POS & Receptionist → POS existing di tab baru', !!posLink && (await posLink.getAttribute('target')) === '_blank' && /noopener/.test(await posLink.getAttribute('rel')));
   for (const r of ROUTES) {
+    /* NP-OP-NAV-002: Therapist Workspace hanya untuk role Therapist/Head Therapist; halaman tetap diuji dengan akun Therapist */
+    if (r === 'op-therapist') await p.evaluate(() => OPX.actions['account-select']({ dataset: { id: 'therapist-CTR' } }));
     await go(r);
     const st = await p.evaluate(() => ({ h1: document.querySelector('.page-head h1')?.textContent || '', ok: !!document.querySelector('#opx-root .page-top'), n: document.getElementById('opx-root')?.innerText.length || 0, tag: document.querySelector('.nv-tag')?.textContent || '' }));
     ok(`F-OP00 ${r} dirender di shell hawk-live tanpa halaman buntu`, st.ok && st.n > 300 && st.h1.length > 3 && /F-OP|DX/.test(st.tag), `${st.h1} · ${st.tag}`);
+    if (r === 'op-therapist') await p.evaluate(() => OPX.actions['account-select']({ dataset: { id: 'mgr-eni' } }));
   }
   ok('F-OP00 portal switch tetap lewat logo HAWK', await p.evaluate(() => !!document.querySelector('#portal[data-open-picker]')));
   ok('F-OP00 banner DATA DEMO / SIMULASI terlihat', (await p.textContent('.demo-banner')).includes('DEMO'));

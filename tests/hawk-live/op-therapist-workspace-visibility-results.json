@@ -1,0 +1,97 @@
+{
+  "date": "2026-11-30T07:03:03.291Z",
+  "pass": 18,
+  "fail": 0,
+  "out": [
+    {
+      "name": "T01 Therapist Workspace tampil untuk 4 akun Therapist + 4 Head Therapist (D2 = B) dan tidak untuk 27 akun lainnya",
+      "ok": true,
+      "info": "head-therapist-BSM,head-therapist-CTR,head-therapist-SHT,head-therapist-TRL,therapist-BSM,therapist-CTR,therapist-SHT,therapist-TRL"
+    },
+    {
+      "name": "T02 Manager, Assistant, Supervisor, Hospitality, Head Reception/Attendant, Reception, Attendant, Security tidak melihat menu",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T03 Seluruh menu lain identik dengan main untuk 35 akun (hanya Therapist Workspace yang berubah, pada 14 akun)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T04 Permission \"therapist\" (RBAC) sama dengan main untuk 35 akun",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T05 Section PELAKSANAAN rapat tanpa blank space (Manager): Therapist Workspace tidak ada, jarak antar menu seragam",
+      "ok": true,
+      "info": "{\"items\":[\"Team & Tasks\",\"Room & Facility\",\"Inventory Coordination\",\"Gudang & Stok BHP\",\"Communication Hub\",\"Hospitality Case\"],\"gaps\":[0,0,0,0,0],\"hiddenH\":[0]}"
+    },
+    {
+      "name": "T06 Ganti role tanpa reload: Therapist (tampil) → Manager (hilang) → Head Therapist (tampil) → Supervisor (hilang) → Therapist (tampil)",
+      "ok": true,
+      "info": "[true,false,true,false,true]"
+    },
+    {
+      "name": "T07 Sedang di Therapist Workspace lalu ganti ke Manager → halaman default Manager (Dashboard Library)",
+      "ok": true,
+      "info": "#op-analytics-revenue"
+    },
+    {
+      "name": "T08 Role lain yang membuka #op-therapist (URL/bookmark) diarahkan ke halaman default role-nya; Back tidak kembali ke Therapist Workspace",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T09 Halaman Operational standalone juga mengalihkan role lain",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T10 Therapist: My Day, jadwal pribadi, shift & check-in HRD tampil",
+      "ok": true,
+      "info": "3 jadwal"
+    },
+    {
+      "name": "T11 Focus Mode: start → finish (konfirmasi) → selesai mengubah status booking POS",
+      "ok": true,
+      "info": "{\"before\":\"in_progress\",\"started\":true,\"ask\":true,\"after\":\"completed\"}"
+    },
+    {
+      "name": "T12 Head Therapist: Therapist Workspace terbuka dengan jadwal treatment miliknya (My Day)",
+      "ok": true,
+      "info": "3 jadwal"
+    },
+    {
+      "name": "T13 Demo Center: langkah peran Therapist tetap membuka Therapist Workspace (akun Therapist)",
+      "ok": true,
+      "info": "no-button"
+    },
+    {
+      "name": "T14 Komponen, route & aksi tetap ada: H.pages.therapist, route #op-therapist, focus-start/finish/confirm, grants tidak diubah",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T15 Portal lain (HRD, Finance, Commercial) tetap tampil normal",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T16 Mode EN: aturan sama (Manager tidak, Therapist ya)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T17 Laptop, tablet & mobile: aturan sama, tanpa scroll horizontal",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T18 Tidak ada error konsol/JS",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}

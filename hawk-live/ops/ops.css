@@ -1240,3 +1240,5 @@ a.st-chip:hover { background: #f5e4b5; }
 @media(max-width:1320px){.opx .an-kpi-row{gap:9px}.opx .an-kpi-review .an-kpi-main strong{font-size:21px}.opx .an-kpi-review .an-kpi-icon{width:30px;height:30px}.opx .an-kpi-review .an-kpi-icon svg{width:17px;height:17px}.opx .an-kpi-review .an-kpi-main{gap:6px}}
 @media(max-width:1100px){.opx .an-kpi-row{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.opx .an-kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))}.opx .an-kpi-row .an-kpi-target{grid-column:1/-1}}
+/* NP-OP-NAV-002: menu Therapist Workspace yang disembunyikan tidak menyisakan ruang kosong di PELAKSANAAN */
+#nav a[href="#op-therapist"][hidden]{display:none!important}

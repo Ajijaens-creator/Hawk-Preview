@@ -41,7 +41,7 @@ const NAVS = ['Ringkasan Strategis', 'X-score Performa Tim', 'Kapasitas & Terapi
   const accBad = [], counts = {};
   for (const [id, b] of Object.entries(BL.accounts)) {
     await as(id); await go('op-dashboard');
-    const l = await navLinks(); const expect = b.links.filter(h => !h.startsWith('op-strategic'));
+    const l = await navLinks(); const expect = b.links.filter(h => !h.startsWith('op-strategic') && (h !== 'op-therapist' || /^(head-)?therapist-/.test(id))); /* NP-OP-NAV-002: Therapist Workspace hanya untuk Therapist + Head Therapist */
     counts[b.role] = (counts[b.role] || 0) + (b.strategic.length ? 1 : 0);
     if (l.some(h => h.startsWith('op-strategic')) || !same(l, expect)) accBad.push(id + ':' + JSON.stringify(l.filter(h => !expect.includes(h)).concat(expect.filter(h => !l.includes(h)))));
   }
@@ -85,7 +85,7 @@ const NAVS = ['Ringkasan Strategis', 'X-score Performa Tim', 'Kapasitas & Terapi
   await go('op-dashboard');
   const all = await navLinks(); const broken = [];
   for (const r of all) { await go(r); const s = await ev(() => ({ hash: location.hash, h1: document.querySelector('#view h1')?.textContent || '', denied: !!document.querySelector('.opx-denied'), nan: /\bNaN\b/.test(document.querySelector('#view')?.innerText || '') })); if (s.hash !== '#' + r || !s.h1 || s.denied || s.nan) broken.push(r + JSON.stringify(s)); }
-  ok(`T14 ${all.length} menu Operational lain tetap terbuka (Manager)`, broken.length === 0 && all.length === BL.accounts['mgr-eni'].links.length - 7, broken.slice(0, 3).join(' '));
+  ok(`T14 ${all.length} menu Operational lain tetap terbuka (Manager)`, broken.length === 0 && all.length === BL.accounts['mgr-eni'].links.length - 7 - 1 /* NP-OP-NAV-002: tanpa Therapist Workspace */, broken.slice(0, 3).join(' '));
 
   /* T15 portal lain tidak terpengaruh */
   const portals = [];
