@@ -84,7 +84,7 @@ const roleKey = (a) => a.role === 'head' ? 'head-' + a.dept : a.role;
   for (const r of routes.concat(['op-strategic'])) { await go(r); const l = await ev(() => [...document.querySelectorAll('a[href*="op-analytics-tripadvisor"], a[href*="op-analytics-maintenance"], [data-id="tripadvisor"][data-act="analytics-open"], [data-id="maintenance"][data-act="analytics-open"]')].length); if (l) leaks.push(r + ':' + l); }
   ok(`T14 Tidak ada link/shortcut ke D09/D10 di ${routes.length + 1} halaman Operational (termasuk Dashboard Strategis)`, leaks.length === 0, leaks.join(' '));
   await go('op-strategic'); await shot('AFTER-04-strategis');
-  ok('T15 Dashboard Strategis tetap tersedia di menu dan memakai data maintenance (KPI tetap dihitung)', await ev(() => !!document.querySelector('#nav a[href="#op-strategic"]') && OPX.analytics.model('maintenance').verifiedCount > 0));
+  ok('T15 Komponen Dashboard Strategis tetap ada (menu disembunyikan, NP-OP-NAV) dan data maintenance tetap dihitung', await ev(() => !document.querySelector('#nav a[href="#op-strategic"]') && !!OPX.pages.strategic && OPX.strategic.VIEWS.length === 6 && OPX.analytics.model('maintenance').verifiedCount > 0));
 
   /* T16 hitungan portal */
   ok('T16 Kartu portal Operational tidak lagi menghitung D09/D10', await ev(() => HL.PORTALS.Operational.items.filter(i => /op-analytics-/.test(i[0]) && i[3] !== 'hidden').length === 11));

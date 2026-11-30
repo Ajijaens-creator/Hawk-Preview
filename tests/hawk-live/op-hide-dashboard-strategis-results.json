@@ -1,0 +1,97 @@
+{
+  "date": "2026-11-30T06:26:14.674Z",
+  "pass": 18,
+  "fail": 0,
+  "out": [
+    {
+      "name": "T01 Parent menu \"Dashboard Strategis\" tidak tampil",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T02 Keenam submenu tidak tampil (Ringkasan Strategis, X-score Performa Tim, Kapasitas & Terapis, Customer Focus, HPP & Profitabilitas, Kesehatan Keuangan)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T03 Dashboard Library berakhir di \"Bisnis Proses\"; tanpa grup, separator atau kontainer kosong",
+      "ok": true,
+      "info": "11 item · terakhir Bisnis Proses"
+    },
+    {
+      "name": "T04 Tidak ada ruang kosong di bawah Bisnis Proses (jarak ke seksi berikutnya ≤ spacing normal)",
+      "ok": true,
+      "info": "{\"tail\":0,\"next\":8}"
+    },
+    {
+      "name": "T05 35 akun: 0 menu Dashboard Strategis (sebelumnya terlihat oleh 19 akun); seluruh menu lain identik dengan main",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T06 Permission \"strategic\" dan akses per tampilan sama dengan main (RBAC tidak diubah)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T07 Ketujuh rute Dashboard Strategis (bookmark/URL langsung) dialihkan ke Command Center; Back tidak kembali ke halaman tersembunyi",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T08 Halaman Operational standalone (operational.html) juga mengalihkan ke Command Center",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T09 Halaman strategis yang sedang aktif (muat ulang) tetap berakhir di Command Center",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T10 Peran lain (Supervisor, Hospitality, Head, Reception, Security) juga dialihkan ke halaman default yang tersedia",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T11 Komponen tetap tersedia: H.pages.strategic, 6 tampilan, 7 rute terdaftar; hanya flag NAV_HIDDEN = true",
+      "ok": true,
+      "info": "{\"page\":true,\"views\":[\"Ringkasan Strategis\",\"X-score Performa Tim\",\"Kapasitas & Terapis\",\"Customer Focus\",\"HPP & Profitabilitas\",\"Kesehatan Keuangan\"],\"reg\":true,\"flag\":true}"
+    },
+    {
+      "name": "T12 Keenam tampilan + ikhtisar masih dapat dirender dari kode (tanpa NaN/undefined)",
+      "ok": true,
+      "info": "owner:true xscore:true capacity:true customer:true hpp:true finance:true overview:true"
+    },
+    {
+      "name": "T13 Peta layar tidak lagi memuat baris Dashboard Strategis; workspace Operational lain tetap",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T14 27 menu Operational lain tetap terbuka (Manager)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T15 Portal lain (HRD, Finance, Commercial) tetap tampil normal",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T16 Mode EN: tidak ada menu strategis",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T17 Laptop, tablet & mobile: menu tersembunyi, tanpa scroll horizontal",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T18 Tidak ada error konsol/JS",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}

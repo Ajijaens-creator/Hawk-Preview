@@ -264,5 +264,8 @@ H.pages.strategic = {
     return `<div class="st-page">${RENDER[id](v)}</div>`;
   },
 };
-H.strategic = { PREFIX, VIEWS, canView, visibleViews, STATUS };
+/* NP-OP-NAV Hide Dashboard Strategis v1.0 (Aji, 30 Nov 2026): menu induk + 6 submenu disembunyikan dari sidebar untuk
+   semua peran. HIDE ONLY: kode, route, data, rumus dan permission 'strategic' tetap ada. Rute #op-strategic* dialihkan ke
+   halaman default Operational (lihat ops-shell.js). Set NAV_HIDDEN ke false untuk menampilkan kembali. */
+H.strategic = { PREFIX, VIEWS, canView, visibleViews, STATUS, NAV_HIDDEN: true };
 })();
