@@ -13,6 +13,9 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; console.log(`${cond ?
   const p = await browser.newPage({ viewport: { width: 1440, height: 950 } });
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+  /* NP-OP-NAV (30 Nov 2026): Dashboard Strategis disembunyikan di produk (H.strategic.NAV_HIDDEN = true). Tes ini tetap
+     memverifikasi komponen yang disimpan dengan menyalakan kembali menu di salinan halaman tes saja. */
+  await p.route('**/ops-strategic.js', async route => { const r = await route.fetch(); const body = (await r.text()).replace('NAV_HIDDEN: true', 'NAV_HIDDEN: false'); await route.fulfill({ response: r, body }); });
   const shot = async (n, full = true) => { if (SHOTS) { await p.waitForTimeout(250); await p.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove())); await p.screenshot({ path: path.join(SHOTS, n + '.png'), fullPage: full }); } };
   const ev = (fn, arg) => p.evaluate(fn, arg);
   const as = (id) => ev(i => OPX.actions['account-select']({ dataset: { id: i } }), id);

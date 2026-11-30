@@ -1,0 +1,1134 @@
+{
+ "accounts": {
+  "mgr-eni": {
+   "role": "manager",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-revenue",
+    "op-analytics-pnl",
+    "op-analytics-capacity",
+    "op-analytics-waste",
+    "op-analytics-reviews",
+    "op-analytics-retention",
+    "op-analytics-complaints",
+    "op-analytics-grading",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-owner",
+    "op-strategic-xscore",
+    "op-strategic-capacity",
+    "op-strategic-customer",
+    "op-strategic-hpp",
+    "op-strategic-finance",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-budget",
+    "op-reports",
+    "op-settings",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-owner",
+    "op-strategic-xscore",
+    "op-strategic-capacity",
+    "op-strategic-customer",
+    "op-strategic-hpp",
+    "op-strategic-finance"
+   ],
+   "canAny": [
+    "owner",
+    "xscore",
+    "capacity",
+    "customer",
+    "hpp",
+    "finance"
+   ]
+  },
+  "asm-tika": {
+   "role": "assistant",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-revenue",
+    "op-analytics-pnl",
+    "op-analytics-capacity",
+    "op-analytics-waste",
+    "op-analytics-reviews",
+    "op-analytics-retention",
+    "op-analytics-complaints",
+    "op-analytics-grading",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-owner",
+    "op-strategic-xscore",
+    "op-strategic-capacity",
+    "op-strategic-customer",
+    "op-strategic-hpp",
+    "op-strategic-finance",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-budget",
+    "op-reports",
+    "op-settings",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-owner",
+    "op-strategic-xscore",
+    "op-strategic-capacity",
+    "op-strategic-customer",
+    "op-strategic-hpp",
+    "op-strategic-finance"
+   ],
+   "canAny": [
+    "owner",
+    "xscore",
+    "capacity",
+    "customer",
+    "hpp",
+    "finance"
+   ]
+  },
+  "hosp-jro-okta": {
+   "role": "hospitality",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-revenue",
+    "op-analytics-pnl",
+    "op-analytics-capacity",
+    "op-analytics-waste",
+    "op-analytics-reviews",
+    "op-analytics-retention",
+    "op-analytics-complaints",
+    "op-analytics-grading",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-owner",
+    "op-strategic-xscore",
+    "op-strategic-customer",
+    "op-tasks",
+    "op-rooms",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-reports",
+    "op-settings",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-owner",
+    "op-strategic-xscore",
+    "op-strategic-customer"
+   ],
+   "canAny": [
+    "owner",
+    "xscore",
+    "customer"
+   ]
+  },
+  "spv-CTR": {
+   "role": "supervisor",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-revenue",
+    "op-analytics-pnl",
+    "op-analytics-capacity",
+    "op-analytics-waste",
+    "op-analytics-reviews",
+    "op-analytics-retention",
+    "op-analytics-complaints",
+    "op-analytics-grading",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-owner",
+    "op-strategic-xscore",
+    "op-strategic-capacity",
+    "op-strategic-customer",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-budget",
+    "op-reports",
+    "op-settings",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-owner",
+    "op-strategic-xscore",
+    "op-strategic-capacity",
+    "op-strategic-customer"
+   ],
+   "canAny": [
+    "owner",
+    "xscore",
+    "capacity",
+    "customer"
+   ]
+  },
+  "head-reception-CTR": {
+   "role": "head",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-reviews",
+    "op-analytics-complaints",
+    "op-analytics-grading",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-xscore",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-reports",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-xscore"
+   ],
+   "canAny": [
+    "xscore"
+   ]
+  },
+  "head-therapist-CTR": {
+   "role": "head",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-xscore",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-reports",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-xscore"
+   ],
+   "canAny": [
+    "xscore"
+   ]
+  },
+  "head-attendant-CTR": {
+   "role": "head",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-xscore",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-reports",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-xscore"
+   ],
+   "canAny": [
+    "xscore"
+   ]
+  },
+  "reception-CTR": {
+   "role": "reception",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-reviews",
+    "op-analytics-complaints",
+    "op-analytics-grading",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  },
+  "therapist-CTR": {
+   "role": "therapist",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  },
+  "attendant-CTR": {
+   "role": "attendant",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  },
+  "security-CTR": {
+   "role": "security",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  },
+  "spv-SHT": {
+   "role": "supervisor",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-revenue",
+    "op-analytics-pnl",
+    "op-analytics-capacity",
+    "op-analytics-waste",
+    "op-analytics-reviews",
+    "op-analytics-retention",
+    "op-analytics-complaints",
+    "op-analytics-grading",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-owner",
+    "op-strategic-xscore",
+    "op-strategic-capacity",
+    "op-strategic-customer",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-budget",
+    "op-reports",
+    "op-settings",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-owner",
+    "op-strategic-xscore",
+    "op-strategic-capacity",
+    "op-strategic-customer"
+   ],
+   "canAny": [
+    "owner",
+    "xscore",
+    "capacity",
+    "customer"
+   ]
+  },
+  "head-reception-SHT": {
+   "role": "head",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-reviews",
+    "op-analytics-complaints",
+    "op-analytics-grading",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-xscore",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-reports",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-xscore"
+   ],
+   "canAny": [
+    "xscore"
+   ]
+  },
+  "head-therapist-SHT": {
+   "role": "head",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-xscore",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-reports",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-xscore"
+   ],
+   "canAny": [
+    "xscore"
+   ]
+  },
+  "head-attendant-SHT": {
+   "role": "head",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-xscore",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-reports",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-xscore"
+   ],
+   "canAny": [
+    "xscore"
+   ]
+  },
+  "reception-SHT": {
+   "role": "reception",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-reviews",
+    "op-analytics-complaints",
+    "op-analytics-grading",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  },
+  "therapist-SHT": {
+   "role": "therapist",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  },
+  "attendant-SHT": {
+   "role": "attendant",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  },
+  "security-SHT": {
+   "role": "security",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  },
+  "spv-TRL": {
+   "role": "supervisor",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-revenue",
+    "op-analytics-pnl",
+    "op-analytics-capacity",
+    "op-analytics-waste",
+    "op-analytics-reviews",
+    "op-analytics-retention",
+    "op-analytics-complaints",
+    "op-analytics-grading",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-owner",
+    "op-strategic-xscore",
+    "op-strategic-capacity",
+    "op-strategic-customer",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-budget",
+    "op-reports",
+    "op-settings",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-owner",
+    "op-strategic-xscore",
+    "op-strategic-capacity",
+    "op-strategic-customer"
+   ],
+   "canAny": [
+    "owner",
+    "xscore",
+    "capacity",
+    "customer"
+   ]
+  },
+  "head-reception-TRL": {
+   "role": "head",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-reviews",
+    "op-analytics-complaints",
+    "op-analytics-grading",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-xscore",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-reports",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-xscore"
+   ],
+   "canAny": [
+    "xscore"
+   ]
+  },
+  "head-therapist-TRL": {
+   "role": "head",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-xscore",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-reports",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-xscore"
+   ],
+   "canAny": [
+    "xscore"
+   ]
+  },
+  "head-attendant-TRL": {
+   "role": "head",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-xscore",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-reports",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-xscore"
+   ],
+   "canAny": [
+    "xscore"
+   ]
+  },
+  "reception-TRL": {
+   "role": "reception",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-reviews",
+    "op-analytics-complaints",
+    "op-analytics-grading",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  },
+  "therapist-TRL": {
+   "role": "therapist",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  },
+  "attendant-TRL": {
+   "role": "attendant",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  },
+  "security-TRL": {
+   "role": "security",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  },
+  "spv-BSM": {
+   "role": "supervisor",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-revenue",
+    "op-analytics-pnl",
+    "op-analytics-capacity",
+    "op-analytics-waste",
+    "op-analytics-reviews",
+    "op-analytics-retention",
+    "op-analytics-complaints",
+    "op-analytics-grading",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-owner",
+    "op-strategic-xscore",
+    "op-strategic-capacity",
+    "op-strategic-customer",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-budget",
+    "op-reports",
+    "op-settings",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-owner",
+    "op-strategic-xscore",
+    "op-strategic-capacity",
+    "op-strategic-customer"
+   ],
+   "canAny": [
+    "owner",
+    "xscore",
+    "capacity",
+    "customer"
+   ]
+  },
+  "head-reception-BSM": {
+   "role": "head",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-reviews",
+    "op-analytics-complaints",
+    "op-analytics-grading",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-xscore",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-reports",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-xscore"
+   ],
+   "canAny": [
+    "xscore"
+   ]
+  },
+  "head-therapist-BSM": {
+   "role": "head",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-xscore",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-reports",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-xscore"
+   ],
+   "canAny": [
+    "xscore"
+   ]
+  },
+  "head-attendant-BSM": {
+   "role": "head",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-competency",
+    "op-analytics-grooming",
+    "op-analytics-process",
+    "op-strategic",
+    "op-strategic-xscore",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-reports",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [
+    "op-strategic",
+    "op-strategic-xscore"
+   ],
+   "canAny": [
+    "xscore"
+   ]
+  },
+  "reception-BSM": {
+   "role": "reception",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-reviews",
+    "op-analytics-complaints",
+    "op-analytics-grading",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-cases",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  },
+  "therapist-BSM": {
+   "role": "therapist",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-therapist",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  },
+  "attendant-BSM": {
+   "role": "attendant",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-waste",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-rooms",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  },
+  "security-BSM": {
+   "role": "security",
+   "links": [
+    "ops-dx",
+    "op-dashboard",
+    "op-daily",
+    "op-analytics-grooming",
+    "op-tasks",
+    "op-inventory",
+    "op-warehouse",
+    "op-communication",
+    "op-race",
+    "op-roadmap",
+    "op-validation"
+   ],
+   "strategic": [],
+   "canAny": []
+  }
+ },
+ "views": [
+  [
+   "owner",
+   "Ringkasan Strategis",
+   [
+    "manager",
+    "assistant",
+    "hospitality",
+    "supervisor"
+   ]
+  ],
+  [
+   "xscore",
+   "X-score Performa Tim",
+   [
+    "manager",
+    "assistant",
+    "hospitality",
+    "supervisor",
+    "head"
+   ]
+  ],
+  [
+   "capacity",
+   "Kapasitas & Terapis",
+   [
+    "manager",
+    "assistant",
+    "supervisor"
+   ]
+  ],
+  [
+   "customer",
+   "Customer Focus",
+   [
+    "manager",
+    "assistant",
+    "hospitality",
+    "supervisor"
+   ]
+  ],
+  [
+   "hpp",
+   "HPP & Profitabilitas",
+   [
+    "manager",
+    "assistant"
+   ]
+  ],
+  [
+   "finance",
+   "Kesehatan Keuangan",
+   [
+    "manager",
+    "assistant"
+   ]
+  ]
+ ],
+ "source": "main 77c934a (merge PR #30), sidebar Operational per akun, 30 Nov 2026"
+}

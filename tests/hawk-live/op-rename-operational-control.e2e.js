@@ -87,7 +87,7 @@ const OTHERS = { revenue: ['Revenue Overview', 'Revenue Overview'], pnl: ['Profi
   const titles = await ev(() => OPX.analytics.definitions.filter(d => d.id !== 'grooming').map(d => d.title).join('|'));
   ok('T13 Label & judul dashboard lain tidak berubah; tidak ada "Operational Control" lain', oth.length === 0 && !titles.includes(NAME), oth.join(' | '));
   await go('op-strategic');
-  ok('T14 Dashboard Strategis tetap tersedia', await ev(() => !!document.querySelector('#nav a[href="#op-strategic"]') && /DASHBOARD STRATEGIS/.test(document.querySelector('#view').innerText)));
+  ok('T14 Komponen Dashboard Strategis tetap ada di kode; menu disembunyikan dan rute dialihkan ke Command Center (NP-OP-NAV)', await ev(() => !document.querySelector('#nav a[href="#op-strategic"]') && !!OPX.pages.strategic && OPX.strategic.VIEWS.length === 6 && location.hash === '#op-dashboard'));
 
   /* T15 mobile */
   await p.setViewportSize({ width: 390, height: 844 }); await go('op-analytics-grooming');

@@ -81,15 +81,19 @@ const SAT = 'Customer Satisfaction';
   const leaks = [];
   for (const r of [...new Set(routes.concat(['op-strategic'], sv))].filter(r => r !== 'op-analytics-satisfaction')) { await go(r); const l = await satLinks(); if (l.length) leaks.push(r + ':' + l.join('/')); }
   ok(`T12 Tidak ada link/shortcut ke Customer Satisfaction di ${routes.length + sv.length} halaman Operational (Strategis, RACE, dashboard lain)`, leaks.length === 0, leaks.join(' '));
-  await go('op-strategic-customer'); await shot('AFTER-04-strategis-customer');
-  ok('T13 Strategis → Customer: tombol "Buka Hospitality Case" & "Rebooking" tetap, tombol Customer Satisfaction hilang', await ev(() => !!document.querySelector('#view a[href="#op-cases"]') && !!document.querySelector('#view a[href="#op-analytics-retention"]') && !document.querySelector('#view a[href="#op-analytics-satisfaction"]')));
+  /* NP-OP-NAV (30 Nov 2026): Dashboard Strategis disembunyikan; komponen yang disimpan diuji pada salinan halaman dengan menu dinyalakan. */
+  const stratOn = async (pg, extra = (b) => b) => pg.route('**/ops-strategic.js', async route => { const r = await route.fetch(); const body = extra((await r.text()).replace('NAV_HIDDEN: true', 'NAV_HIDDEN: false')); await route.fulfill({ response: r, body }); });
+  { const p4 = await ctx.newPage(); await stratOn(p4); await p4.goto(BASE + 'portal.html#op-dashboard'); await p4.waitForTimeout(500); await p4.evaluate(() => OPX.actions['account-select']({ dataset: { id: 'mgr-eni' } })); await p4.goto(BASE + 'portal.html#op-strategic-customer'); await p4.waitForTimeout(400);
+    if (SHOTS) await p4.screenshot({ path: path.join(SHOTS, 'AFTER-04-strategis-customer.png'), fullPage: true });
+    ok('T13 Strategis → Customer: tombol "Buka Hospitality Case" & "Rebooking" tetap, tombol Customer Satisfaction hilang', await p4.evaluate(() => !!document.querySelector('#view a[href="#op-cases"]') && !!document.querySelector('#view a[href="#op-analytics-retention"]') && !document.querySelector('#view a[href="#op-analytics-satisfaction"]')));
+    await p4.close(); }
   await go('op-race');
   const race = await ev(() => ({ rows: document.querySelectorAll('#view tbody tr').length, dash: document.querySelectorAll('#view [data-act="perf-source-dashboard"]').length, kontrak: document.querySelectorAll('#view [data-act="perf-indicator"]').length }));
   ok('T14 RACE Vegen: semua indikator & tombol Kontrak tetap; hanya 1 tombol Dashboard (indikator Satisfaction) yang hilang', race.kontrak === BL.race.kontrak && race.rows === BL.race.rows && race.dash === BL.race.dash - 1, JSON.stringify(race));
 
   /* T15 Ringkasan Owner: alasan kepuasan tetap tampil sebagai teks tanpa link (paksa ambang tinggi) */
   const p3 = await ctx.newPage();
-  await p3.route('**/ops-strategic.js', async route => { const r = await route.fetch(); const body = (await r.text()).replace('const FLAG = { sat: 95,', 'const FLAG = { sat: 101,'); await route.fulfill({ response: r, body }); });
+  await stratOn(p3, b => b.replace('const FLAG = { sat: 95,', 'const FLAG = { sat: 101,'));
   await p3.goto(BASE + 'portal.html#op-strategic-owner'); await p3.waitForTimeout(500);
   await p3.evaluate(() => OPX.actions['account-select']({ dataset: { id: 'mgr-eni' } })); await p3.goto(BASE + 'portal.html#op-strategic-owner'); await p3.waitForTimeout(400);
   const own = await p3.evaluate(() => ({ text: /Kepuasan di bawah 101%/.test(document.querySelector('#view').innerText), link: !!document.querySelector('#view a[href="#op-analytics-satisfaction"]') }));

@@ -163,9 +163,13 @@ if (H.analytics && H.pages.analytics) {
   register('analytics');
   if (H.strategic && H.pages.strategic) {
     const sBase = HL.REGISTRY[routeOf('strategic')];
-    HL.REGISTRY[routeOf('strategic')] = Object.assign((...a) => { H.ui.strategicId = null; return sBase(...a); }, sBase);
+    /* NP-OP-NAV: saat Dashboard Strategis disembunyikan, rute #op-strategic* diganti (replace, tanpa entri riwayat) ke
+       halaman default Operational; peran tanpa Command Center memakai menu pertama yang diizinkan. */
+    const stratHidden = () => !!H.strategic.NAV_HIDDEN;
+    const stratAway = () => { const to = '#' + routeOf(allowed('dashboard') ? 'dashboard' : firstAllowed()); queueMicrotask(() => location.replace(location.pathname + location.search + to)); return '<div class="opx" id="opx-root"><p class="muted small">Membuka halaman utama Operational…</p></div>'; };
+    HL.REGISTRY[routeOf('strategic')] = Object.assign((...a) => { if (stratHidden()) return stratAway(); H.ui.strategicId = null; return sBase(...a); }, sBase);
     H.strategic.VIEWS.forEach(v => {
-      const fn = () => { H.ui = H.ui || {}; H.ui.strategicId = v.id; queueMicrotask(H.mountPage); return `<div class="opx" id="opx-root" data-page="strategic" data-strategic="${esc(v.id)}"><p class="muted small">Memuat dashboard…</p></div>`; };
+      const fn = () => { if (stratHidden()) return stratAway(); H.ui = H.ui || {}; H.ui.strategicId = v.id; queueMicrotask(H.mountPage); return `<div class="opx" id="opx-root" data-page="strategic" data-strategic="${esc(v.id)}"><p class="muted small">Memuat dashboard…</p></div>`; };
       fn.title = () => v.title; fn.purpose = () => esc(v.q); fn.code = () => PHASE('strategic');
       HL.REGISTRY[STRAT + v.id] = fn;
     });
@@ -200,7 +204,7 @@ NAV.forEach(([id, title, , num, group]) => {
   else if (id === 'analytics' && DEFS.length) {
     DEFS.forEach(d => items.push([DASH + d.id, d.navLabel || d.title, PHASE(id), H.analytics.isNavHidden && H.analytics.isNavHidden(d.id) ? 'hidden' : 'ready'])); /* NP-HAWK-OP-DASHBOARD-002: A.NAV_HIDDEN */
     /* Owner 23 Nov 2026: dashboard tambahan (opsi strategis A03 Bab 07) ikut di Dashboard Library sebagai sub-grup */
-    if (H.strategic && H.pages.strategic) { items.push([routeOf('strategic'), H.pages.strategic.title, PHASE('strategic'), 'ready']); H.strategic.VIEWS.forEach(v => items.push([STRAT + v.id, v.nav, PHASE('strategic'), 'ready', '', true])); }
+    if (H.strategic && H.pages.strategic) { const st = H.strategic.NAV_HIDDEN ? 'hidden' : 'ready'; /* NP-OP-NAV: induk + 6 submenu disembunyikan */ items.push([routeOf('strategic'), H.pages.strategic.title, PHASE('strategic'), st]); H.strategic.VIEWS.forEach(v => items.push([STRAT + v.id, v.nav, PHASE('strategic'), st, '', true])); }
   }
   else items.push([routeOf(id), title, PHASE(id), 'ready']);
 });
@@ -212,7 +216,7 @@ HL.PORTALS.Operational.items = items;
 HL.HOME.Operational = 'op-dashboard';
 /* peta layar F7-01: Demo Center + 14 workspace Operational */
 HL.SCREENS.push(['DX-OPS', 'Operational · Demo Experience Center', 'Operational DX', 'ops-dx', 'ready', 'Tim Operational']);
-Object.keys(H.pages).filter(p => p !== 'demo').forEach(p => HL.SCREENS.push([PHASE(p), H.pages[p].title, 'Operational OP', routeOf(p), 'ready', 'Tim Operational']));
+Object.keys(H.pages).filter(p => p !== 'demo' && !(p === 'strategic' && H.strategic && H.strategic.NAV_HIDDEN)).forEach(p => HL.SCREENS.push([PHASE(p), H.pages[p].title, 'Operational OP', routeOf(p), 'ready', 'Tim Operational']));
 /* Paritas Looker: setiap kartu KPI membawa perubahan vs periode sebelumnya (Looker "▼ -24,9%").
    Periode sebelumnya = jumlah bulan penuh yang sama (mis. Okt → Sep), selain itu rentang hari sama tepat sebelum 'Dari'.
    Persentase dibandingkan dalam poin persen (pp). Hanya data terverifikasi, label DEMO tetap berlaku. */
