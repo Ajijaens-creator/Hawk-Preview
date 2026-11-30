@@ -62,6 +62,8 @@ H.mountPage = () => {
   const u = H.user();
   const outlet = H.isManager() ? H.state.outletId : u.outlet;
   H.state.outletId = outlet;
+  /* NP-OP-NAV-002: Therapist Workspace dibuka role lain (ganti role, bookmark, URL) → halaman default role tersebut, tanpa entri riwayat */
+  if (pid === 'therapist' && !H.therapistMenu()) { const home = H.roleHome(u) === 'therapist' ? 'dashboard' : H.roleHome(u), id = allowed(home) ? home : firstAllowed(); H.state.page = id; H.save(); location.replace(location.pathname + location.search + '#' + (id === 'analytics' && H.dashRoute ? H.dashRoute() : routeOf(id))); return; }
   if (!allowed(pid)) { root.innerHTML = contextBar(u, outlet) + denied(pid, u); H.demoAfterRender?.(); return; }
   H.state.page = pid;
   const page = H.pages[pid];
@@ -81,7 +83,7 @@ function roleChip(u) {
 function syncNav() {
   const nav = document.getElementById('nav');
   if (!nav) return;
-  nav.querySelectorAll('a[href^="#op-"]').forEach(a => { const r = a.getAttribute('href').slice(1), p = pageOf(r), d = dashOf(r); if (p && !OPEN.includes(p)) a.hidden = !H.has(p) || (!!d && !!H.analytics && !H.analytics.canViewDashboard(d)) || (!!stratOf(r) && !!H.strategic && !H.strategic.canView(stratOf(r))); });
+  nav.querySelectorAll('a[href^="#op-"]').forEach(a => { const r = a.getAttribute('href').slice(1), p = pageOf(r), d = dashOf(r); if (p && !OPEN.includes(p)) a.hidden = !H.has(p) || (!!d && !!H.analytics && !H.analytics.canViewDashboard(d)) || (!!stratOf(r) && !!H.strategic && !H.strategic.canView(stratOf(r))) || (p === 'therapist' && !H.therapistMenu()); /* NP-OP-NAV-002 */ });
   /* submenu Dashboard Library aktif = dashboard yang sedang dibuka (juga lewat rute lama #op-analytics) */
   const r = HL.parseHash().id;
   if (r === 'op-analytics' || dashOf(r)) {
