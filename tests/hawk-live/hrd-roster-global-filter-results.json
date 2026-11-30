@@ -1,0 +1,151 @@
+{
+ "pass": 29,
+ "fail": 0,
+ "out": [
+  {
+   "name": "TC-01 Tanpa API (offline): ringkasan + 4 kartu + tabel fungsi tetap, Global Filter tidak tampil",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-02 Sebelum login: form login, tanpa Global Filter dan tanpa nilai jabatan/lokasi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Persiapan: impor 40 karyawan fiktif",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-03 Global Filter paling atas, sebelum bar login, banner dan kartu",
+   "ok": true,
+   "info": "GF → USER → BANNER → KPI"
+  },
+  {
+   "name": "TC-04 Tepat dua dropdown: Outlet | Position",
+   "ok": true,
+   "info": "Outlet | Position"
+  },
+  {
+   "name": "TC-05 Business Unit, Department, Employee Status tidak ditampilkan (sumber belum ada)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-06 Default All Outlets / All Positions",
+   "ok": true,
+   "info": "All Outlets / All Positions"
+  },
+  {
+   "name": "TC-07 Pilihan Outlet = daftar lokasi penempatan dari server (bukan hardcode di halaman)",
+   "ok": true,
+   "info": "Spa Ubud, Spa Shanti, Spa Triloka, Spa Bisma, Office, Lokasi proyek, Lokasi lain"
+  },
+  {
+   "name": "TC-08 Pilihan Position = jabatan unik pada sumber, tanpa nilai kosong",
+   "ok": true,
+   "info": "Receptionist, Spa Supervisor, Staff \"Admin\" <b>& HR</b>, Therapist"
+  },
+  {
+   "name": "TC-09 Tanpa filter: semua 40 karyawan, 25 baris halaman 1",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-10 Outlet = Spa Ubud: hanya karyawan berlokasi Spa Ubud",
+   "ok": true,
+   "info": "10 orang"
+  },
+  {
+   "name": "TC-11 Fokus tetap di dropdown Outlet, tanpa tombol Terapkan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-12 Tidak bertingkat: pilihan Position tidak berubah setelah Outlet dipilih",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-13 Position = Therapist: hanya jabatan Therapist",
+   "ok": true,
+   "info": "8 orang"
+  },
+  {
+   "name": "TC-14 Kombinasi AND Outlet + Position",
+   "ok": true,
+   "info": "2 = 2"
+  },
+  {
+   "name": "TC-15 Kombinasi kosong → \"No Data\", tabel disembunyikan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-16 Kartu statistik tidak ikut berubah (formula tetap)",
+   "ok": true,
+   "info": "40 · 8 · 8 · 10"
+  },
+  {
+   "name": "TC-17 Kembali ke All: daftar kembali 40 dan pesan No Data hilang",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-18 Ganti filter mengembalikan ke halaman 1",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-19 Global Filter + pencarian lama berjalan bersama (AND), pilihan tetap",
+   "ok": true,
+   "info": "2 = 2"
+  },
+  {
+   "name": "TC-20 Global Filter + filter Penetapan lama (AND)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-21 Jabatan berkarakter khusus/HTML di-escape dan tersaring benar",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-22 Tidak ada tombol Reset Filter pada Global Filter",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-23 Arsip demo tetap bisa dibuka dan tidak terpengaruh Global Filter",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-24 Responsif tablet 900px tanpa scroll horizontal",
+   "ok": true,
+   "info": "scrollWidth 900"
+  },
+  {
+   "name": "TC-25 Responsif mobile 390px tanpa scroll horizontal",
+   "ok": true,
+   "info": "scrollWidth 390"
+  },
+  {
+   "name": "TC-26 Keluar: Global Filter dan daftar hilang, kembali ke ringkasan + login",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-27 Role Lihat saja: Global Filter tampil, Penempatan & Impor tetap tidak ada",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-28 Tanpa error console",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}
