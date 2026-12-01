@@ -83,6 +83,17 @@ const HR4 = (() => {
   const scopeApps = (hr, role) => { const f4 = ensure(hr), d = H.roleDef(role); if (['owner', 'hrd', 'hrd-ops', 'hg-lead'].includes(role)) return f4.apps; if (role === 'outlet-spv') return f4.apps.filter(a => vacOf(hr, a.vac)?.location === 'OUT-UBD' && (a.interview?.interviewers || []).includes(hr.roleEmp[role]) || ['Onboarding', 'Penempatan Aktif'].includes(a.stage) && vacOf(hr, a.vac)?.location === 'OUT-UBD'); if (role === 'ops-manager') return f4.apps.filter(a => /^OUT-/.test(vacOf(hr, a.vac)?.location || '')); return []; };
   const canSeeDocs = (role) => ['owner', 'hrd', 'hrd-ops'].includes(role);
 
+  /* Profil Karier: validasi field form (master posisi & outlet existing, tanpa master baru) */
+  function profileInput(input) {
+    const title = String(input.title || '').trim(); if (title.length < 3) throw new Error('Nama posisi minimal 3 karakter.');
+    const ps = H.pos(input.position); if (!ps) throw new Error('Pilih posisi dari master.');
+    const loc = input.outlet; if (![...H.OUTLETS.map(o => o.id), H.HQ.id].includes(loc)) throw new Error('Outlet/lokasi tidak dikenal.');
+    const count = Number(input.count); if (!(Number.isInteger(count) && count >= 1 && count <= 20)) throw new Error('Jumlah kebutuhan 1–20 orang.');
+    const resp = String(input.resp || '').trim(); if (resp.length < 10) throw new Error('Deskripsi pekerjaan minimal 10 karakter.');
+    return { title, position: ps.id, location: loc, count, resp, qual: String(input.qual || '').trim() };
+  }
+  /* posisi/outlet/jumlah dikunci bila lowongan sudah punya Permintaan Tenaga atau lamaran (nilai mengikuti approval & kapasitas shortlist) */
+  const editLock = (hr, v) => v.req ? `sudah tertaut ${v.req}` : (hr.f4?.apps || []).some(a => a.vac === v.id) ? 'sudah ada lamaran' : '';
   function update(state, hr, action, input, ctx) {
     const f4 = ensure(hr), { audit, by, role } = ctx;
     const staff = () => { if (!['owner', 'hrd', 'hrd-ops'].includes(role)) throw new Error(`Akses ditolak: ${H.roleDef(role).label} tidak mengelola rekrutmen.`); };
@@ -91,12 +102,19 @@ const HR4 = (() => {
     switch (action) {
       case 'req-create': {
         if (!['owner', 'hrd', 'hrd-ops', 'ops-manager', 'outlet-spv'].includes(role)) throw new Error('Akses ditolak: permintaan tenaga dari HRD, Operational Manager atau Supervisor.');
+        const prof = input.profile ? vacOf(hr, input.profile) : null;
+        if (input.profile) {
+          if (!prof) throw new Error(`Profil ${input.profile} tidak ditemukan.`);
+          if (prof.status !== 'Draf' || f4.reqs.some(x => x.vacancy === prof.id && x.status !== 'Ditolak')) throw new Error(`Profil ${prof.id} sudah punya Permintaan Tenaga atau tidak berstatus Draf.`);
+          input = { ...input, position: prof.position };
+        }
         const ps = H.pos(input.position); if (!ps) throw new Error('Pilih posisi.');
         const loc = input.outlet; if (![...H.OUTLETS.map(o => o.id), H.HQ.id].includes(loc)) throw new Error('Outlet/lokasi tidak dikenal.');
         if (role === 'outlet-spv' && loc !== 'OUT-UBD') throw new Error('Akses ditolak: Supervisor Ubud hanya untuk Spa Ubud.');
         const count = Number(input.count); if (!(count >= 1 && count <= 20)) throw new Error('Formasi 1–20 orang.');
         const r = { id: `REQ-HR-2611-${String(++f4.seq.req).padStart(3, '0')}`, outlet: loc, position: ps.id, count, shift: input.shift || 'Pagi/Sore', skills: input.skills || '', pic: 'EMP-0145', status: 'Menunggu Persetujuan', source: input.source || 'Manual (F4)', task: input.task || null, approvals: [], vacancy: null, criteriaVersion: 1, demo: true };
-        f4.reqs.push(r); audit(hr, by, 'Permintaan tenaga', `${r.id} · ${count} ${ps.name} · ${H.locName(loc)}`, { object: 'Rekrutmen', ref: r.id });
+        if (prof) { r.vacancy = prof.id; prof.req = r.id; (prof.revisions ||= []).push({ at: now(), by, note: `Permintaan Tenaga ${r.id} diajukan untuk publikasi` }); }
+        f4.reqs.push(r); audit(hr, by, 'Permintaan tenaga', `${r.id} · ${count} ${ps.name} · ${H.locName(loc)}${prof ? ` · profil ${prof.id}` : ''}`, { object: 'Rekrutmen', ref: r.id });
         return r.id;
       }
       case 'req-approve': {
@@ -118,8 +136,28 @@ const HR4 = (() => {
         const mode = input.mode === 'Internal' ? 'Internal' : 'Dipublikasikan';
         let v = r.vacancy && vacOf(hr, r.vacancy);
         if (!v) { v = { id: `VAC-2611-${String(++f4.seq.vac).padStart(3, '0')}`, title: H.pos(r.position).name, position: r.position, location: r.outlet, count: r.count, shift: r.shift, req: r.id, source: r.source, criteriaVersion: r.criteriaVersion, channels: ['WEB', 'IG', 'QR'], resp: input.resp || `Bergabung sebagai ${H.pos(r.position).name} di ${H.locName(r.outlet)}.`, demo: true }; hr.vacancies.push(v); r.vacancy = v.id; }
+        if (v.profile && !v.published) Object.assign(v, { location: r.outlet, count: r.count, shift: r.shift, criteriaVersion: r.criteriaVersion });
         const before = v.status || 'Draf'; v.status = mode; v.published = mode === 'Dipublikasikan' ? TODAY : v.published; v.closed = null;
         audit(hr, by, 'Publikasi lowongan', `${v.id} · ${v.title} · ${H.locName(v.location)} → ${mode}`, { object: 'Rekrutmen', ref: v.id, before, after: mode });
+        return v.id;
+      }
+      /* F4-NV01 Profil Karier: profil = lowongan Draf tanpa Permintaan Tenaga. Publikasi tetap lewat permintaan + approval. */
+      case 'profile-create': {
+        staff(); const f = profileInput(input);
+        const v = { id: `VAC-2611-${String(++f4.seq.vac).padStart(3, '0')}`, ...f, shift: f.location === H.HQ.id ? 'Kantor' : 'Pagi/Sore', req: null, source: 'Profil Karier', criteriaVersion: 1, channels: ['WEB', 'IG', 'QR'], status: 'Draf', profile: true, revisions: [{ at: now(), by, note: 'Profil dibuat (Draf)' }], demo: true };
+        hr.vacancies.push(v); audit(hr, by, 'Profil karier dibuat', `${v.id} · ${v.title} · ${H.locName(v.location)} · Draf`, { object: 'Rekrutmen', ref: v.id, after: 'Draf' });
+        return v.id;
+      }
+      case 'vac-edit': {
+        staff(); const v = vacOf(hr, input.id); if (!v) throw new Error('Lowongan tidak ditemukan.');
+        const lock = editLock(hr, v), f = profileInput({ position: v.position, outlet: v.location, count: v.count, ...input }, v);
+        const keys = ['title', 'resp', 'qual', ...(lock ? [] : ['position', 'location', 'count'])];
+        if (lock && (f.position !== v.position || f.location !== v.location || f.count !== v.count)) throw new Error(`Posisi, outlet dan jumlah dikunci: ${lock}.`);
+        const changes = keys.filter(k => String(v[k] ?? '') !== String(f[k] ?? '')).map(k => ({ field: k, before: v[k] ?? '', after: f[k] }));
+        if (!changes.length) throw new Error('Tidak ada perubahan.');
+        changes.forEach(c => { v[c.field] = c.after; });
+        (v.revisions ||= []).push({ at: now(), by, note: 'Edit: ' + changes.map(c => c.field).join(', '), changes });
+        audit(hr, by, 'Edit lowongan', `${v.id} · ${changes.map(c => c.field).join(', ')}`, { object: 'Rekrutmen', ref: v.id });
         return v.id;
       }
       case 'vac-close': { staff(); const v = vacOf(hr, input.id); if (!v) throw new Error('Lowongan tidak ditemukan.'); const b = v.status; v.status = 'Ditutup'; v.closed = TODAY; audit(hr, by, 'Tutup lowongan', v.id, { object: 'Rekrutmen', ref: v.id, before: b, after: 'Ditutup' }); return v.id; }
@@ -262,6 +300,6 @@ const HR4 = (() => {
   H.EXT.purge = (hr) => { prev.purge?.(hr); purge(hr); };
   H.EXT.keep = (hr) => { const k = prev.keep?.(hr) || {}; const k4 = keep(hr); if (k4) k.f4 = k4; return k; };
   H.EXT.ensure = (hr) => { if (hr.f2 && hr.f2.f4) { hr.f4 = hr.f2.f4; delete hr.f2.f4; } prev.ensure?.(hr); ensure(hr); };
-  return { STAGES, ENDS, CHANNELS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays };
+  return { STAGES, ENDS, CHANNELS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock };
 })();
 if (typeof module !== 'undefined') module.exports = HR4;

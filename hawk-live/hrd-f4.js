@@ -36,7 +36,74 @@ const head = (a, cur) => { const c = cand(a.cand), v = vac(a.vac); return `<sect
 /* ---------- NV01–NV03: pratinjau publik di dalam portal ---------- */
 const R = { land: 'hrd-rec-profile', job: 'hrd-career-job', apply: 'hrd-career-apply', href: (r, p) => `#${r}${qs(p)}` };
 const publicNote = `<p class="active-filters">Pratinjau halaman publik. Kandidat membuka <a href="karier.html" target="_blank" rel="noopener">karier.html</a> tanpa login internal. Lamaran masuk ke Pipeline yang sama.</p>`;
-register('hrd-rec-profile', (p) => publicNote + HRCAREER.landing(hr(), p, R), () => 'Landing Karier');
+/* F4-NV01 Profil Karier (NP-HAWK-HRD-F4-NV01-001, Opsi A): kelola profil & lowongan hanya untuk Owner/Manager HRD/Staf HRD (staff() existing).
+   Profil = lowongan Draf tanpa Permintaan Tenaga. Aktif = Dipublikasikan; Tidak Aktif = Draf, Internal, Ditutup (status asli tetap).
+   Publikasi tetap lewat Permintaan Tenaga + approval existing. Role lain & karier.html: pratinjau publik tidak berubah. */
+const ACTIVE = (v) => v.status === 'Dipublikasikan';
+const groupOf = (v) => ACTIVE(v) ? 'aktif' : 'nonaktif';
+const divOf = (v) => HR.pos(v.position)?.division;
+const statusBadge = (v) => `<span class="status-chip ${ACTIVE(v) ? 'ready' : 'pk-off'}" data-pk-badge>${ACTIVE(v) ? 'Aktif' : 'Tidak Aktif'}</span> <small class="muted" data-pk-raw>${esc(v.status || 'Draf')}</small>`;
+const pkSel = (name, opts, cur, label) => `<label>${label}<select name="${name}"><option value="">Semua</option>${opts.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+const pkConfirm = (label, action, data, v, body) => `<button type="button" role="menuitem" data-pk-confirm="${esc(label)}" data-pk-act="${action}" data-pk-data="${esc(JSON.stringify(data))}" data-pk-body="${esc(body)}">${label}</button>`;
+const pkOff = (label, why) => `<button type="button" role="menuitem" disabled aria-disabled="true">${label}</button><small class="muted pk-why">${esc(why)}</small>`;
+function pkMenu(v) {
+  const r = v.req ? HR4.reqOf(hr(), v.req) : null, name = `${v.id} · ${v.title}`;
+  const items = [`<a role="menuitem" href="#hrd-rec-profile${qs({ edit: v.id })}" data-pk-edit>Edit Lowongan</a>`];
+  if (ACTIVE(v)) items.push(pkConfirm('Nonaktifkan Lowongan', 'hr:vac-close', { id: v.id }, v, `${name} menjadi Tidak Aktif (Ditutup) dan tidak tampil di halaman karier publik. Record, deskripsi, kualifikasi dan histori kandidat tetap tersimpan.`));
+  else if (r && r.status === 'Disetujui') items.push(pkConfirm('Aktifkan Lowongan', 'hr:vac-publish', { req: r.id }, v, `${name} dipublikasikan ke halaman karier (Aktif) berdasarkan ${r.id} yang sudah disetujui.`));
+  else if (r && r.status === 'Menunggu Persetujuan') items.push(pkOff('Aktifkan Lowongan', `Menunggu persetujuan ${r.id}`));
+  else if (v.status === 'Draf') items.push(`<a role="menuitem" href="#hrd-rec-manage${qs({ profile: v.id, position: v.position, outlet: v.location, count: v.count })}" data-pk-activate>Aktifkan Lowongan</a><small class="muted pk-why">Ajukan Permintaan Tenaga, publikasi setelah disetujui</small>`);
+  else items.push(pkOff('Aktifkan Lowongan', 'Tidak ada Permintaan Tenaga yang disetujui'));
+  return `<details class="pk-menu"><summary aria-label="Aksi lainnya ${esc(v.id)}" title="Aksi lainnya">⋮</summary><div class="pk-menu-list" role="menu">${items.join('')}</div></details>`;
+}
+function profileForm(v) {
+  const lock = v ? HR4.editLock(hr(), v) : '', dis = lock ? 'disabled' : '';
+  const posOpts = HR.DIVISIONS.map(d => { const ps = HR.POSITIONS.filter(x => x.division === d.id); return ps.length ? `<optgroup label="${esc(d.name)}">${ps.map(x => `<option value="${x.id}" ${x.id === v?.position ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>` : ''; }).join('');
+  const rev = v?.revisions?.length ? '<h3>Riwayat revisi</h3>' + table(['Waktu', 'Oleh', 'Catatan'], v.revisions.slice().reverse().map(r => [r.at, esc(r.by), esc(r.note) + (r.changes ? '<br><small class="muted">' + r.changes.map(c => `${esc(c.field)}: “${esc(String(c.before).slice(0, 60))}” → “${esc(String(c.after).slice(0, 60))}”`).join('<br>') + '</small>' : '')])) : '';
+  return card(v ? `Edit Lowongan · ${esc(v.id)}` : 'Tambah Lowongan', `<form class="workflow-form pk-form" data-submit="hr:${v ? 'vac-edit' : 'profile-create'}" data-after="hrd-rec-profile" data-pk-form="${v ? 'edit' : 'add'}">
+    ${v ? `<input type="hidden" name="id" value="${esc(v.id)}">` : ''}
+    <label>Nama Posisi<input name="title" required minlength="3" value="${esc(v?.title || '')}" placeholder="mis. Senior Therapist"></label>
+    <label>Divisi · Posisi (master)<select name="position" required ${dis}>${v ? '' : '<option value="">Pilih posisi</option>'}${posOpts}</select></label>
+    <label>Outlet / Lokasi<select name="outlet" required ${dis}>${v ? '' : '<option value="">Pilih outlet</option>'}${[...HR.OUTLETS, HR.HQ].map(o => `<option value="${o.id}" ${o.id === v?.location ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>
+    <label>Jumlah Kebutuhan<input type="number" name="count" min="1" max="20" step="1" required value="${esc(v?.count || 1)}" ${dis}></label>
+    <label class="wide">Deskripsi Pekerjaan<textarea name="resp" rows="3" required minlength="10">${esc(v?.resp || '')}</textarea></label>
+    <label class="wide">Kualifikasi (opsional, satu baris per poin)<textarea name="qual" rows="3">${esc(v?.qual || '')}</textarea></label>
+    <p class="wide small">Status Lowongan: ${statusBadge(v || { status: 'Draf' })}${v ? '' : ' · profil disimpan sebagai Draf. Menjadi Aktif setelah Permintaan Tenaga disetujui dan dipublikasikan.'}</p>
+    ${lock ? `<p class="wide muted small" data-pk-lock>Posisi, outlet dan jumlah dikunci (${esc(lock)}).</p>` : ''}
+    <p class="wide muted small">Kualifikasi tampil di detail lowongan. Kriteria AI Screening per posisi tidak berubah; hasil screening dan histori kandidat sebelumnya tetap.</p>
+    <div class="actions wide"><a class="btn ghost" href="#hrd-rec-profile" data-pk-cancel>Batal</a><button class="btn">Simpan</button></div></form>` + rev);
+}
+function profileAdmin(p) {
+  const all = hr().vacancies, nOn = all.filter(ACTIVE).length;
+  const st = ['aktif', 'nonaktif'].includes(p.vstatus) ? p.vstatus : '';
+  const list = all.filter(v => (!p.division || divOf(v) === p.division) && (!p.position || v.position === p.position) && (!p.outlet || v.location === p.outlet) && (!st || groupOf(v) === st));
+  const ev = p.edit ? vac(p.edit) : null;
+  const panel = p.add ? profileForm(null) : p.edit ? (ev ? profileForm(ev) : empty('Lowongan tidak ditemukan', `${esc(p.edit)} tidak ada.`, false)) : '';
+  const cardOf = (v) => `<article class="card hr-vac pk-card" data-pk-vac="${esc(v.id)}" data-pk-status="${groupOf(v)}"><div class="pk-chips"><span class="status-chip planned">${esc(HR.locName(v.location))}</span> ${statusBadge(v)}</div><h3>${esc(v.title)}</h3><p class="small">${esc(HRCAREER.divName(divOf(v)))} · Shift ${esc(v.shift || '—')} · ${v.count} posisi</p><p class="small muted">${ACTIVE(v) ? `Dibuka ${esc(v.published || '—')}` : v.status === 'Ditutup' ? `Ditutup ${esc(v.closed || '—')}` : v.req ? `Permintaan ${esc(v.req)}` : 'Belum ada Permintaan Tenaga'} · ${esc(v.id)}</p><div class="pk-foot">${ACTIVE(v) ? `<a class="btn sm" href="#hrd-career-job${qs({ id: v.id })}">Lihat & lamar ›</a>` : v.status === 'Ditutup' ? `<a class="btn ghost sm" href="#hrd-career-job${qs({ id: v.id })}">Tautan lama ›</a>` : '<span></span>'}${pkMenu(v)}</div></article>`;
+  return `<div class="pk-head"><p class="active-filters">Kelola Profil Karier (internal). Kandidat di <a href="karier.html" target="_blank" rel="noopener">karier.html</a> hanya melihat lowongan Aktif.</p><a class="btn" href="#hrd-rec-profile?add=1" data-pk-add>+ Tambah Lowongan</a></div>${panel}${HRCAREER.hero()}
+    <section class="grid g3 pk-summary" aria-label="Ringkasan lowongan"><div class="card pk-sum" data-pk-sum="total"><div class="lbl">Total Lowongan</div><div class="val">${all.length}</div></div><div class="card pk-sum on" data-pk-sum="aktif"><div class="lbl">Aktif</div><div class="val">${nOn}</div></div><div class="card pk-sum off" data-pk-sum="nonaktif"><div class="lbl">Tidak Aktif</div><div class="val">${all.length - nOn}</div></div></section>
+    <form id="filters" class="filters" aria-label="Filter lowongan">${pkSel('division', [...new Set(all.map(divOf))].map(d => [d, HRCAREER.divName(d)]), p.division, 'Divisi')}${pkSel('position', [...new Set(all.map(v => v.position))].map(x => [x, HR.pos(x).name]), p.position, 'Posisi')}${pkSel('outlet', [...new Set(all.map(v => v.location))].map(o => [o, HR.locName(o)]), p.outlet, 'Outlet / lokasi')}${pkSel('vstatus', [['aktif', 'Aktif'], ['nonaktif', 'Tidak Aktif']], st, 'Status Lowongan')}<button type="button" class="btn ghost" data-action="filter-reset">Reset</button></form>
+    ${list.length ? `<div class="grid g3 hr-vacs">${list.map(cardOf).join('')}</div>` : empty('Belum ada lowongan yang cocok', 'Coba ubah filter status, divisi, posisi atau outlet.')}
+    <dialog class="pk-dialog" data-pk-dialog aria-labelledby="pk-dlg-t"><h2 id="pk-dlg-t"></h2><p data-pk-dlg-body></p><div class="actions"><button type="button" class="btn ghost" data-pk-dlg-cancel>Batal</button><button type="button" class="btn" data-pk-dlg-ok>Konfirmasi</button></div></dialog>`;
+}
+register('hrd-rec-profile', (p) => staff() ? profileAdmin(p) : publicNote + HRCAREER.landing(hr(), p, R), () => staff() ? 'Profil Karier' : 'Landing Karier');
+/* menu ⋮ dan dialog konfirmasi (tanpa dialog browser) */
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('[data-pk-confirm]');
+  if (c) {
+    const d = document.querySelector('[data-pk-dialog]'); if (!d) return;
+    c.closest('details')?.removeAttribute('open');
+    d.querySelector('h2').textContent = c.dataset.pkConfirm + '?';
+    d.querySelector('[data-pk-dlg-body]').textContent = c.dataset.pkBody;
+    const okb = d.querySelector('[data-pk-dlg-ok]'), data = JSON.parse(c.dataset.pkData);
+    okb.dataset.action = c.dataset.pkAct; okb.dataset.after = location.hash.slice(1) || 'hrd-rec-profile';
+    Object.entries(data).forEach(([k, v]) => { okb.dataset[k] = v; });
+    d.showModal(); okb.focus(); return;
+  }
+  if (e.target.closest('[data-pk-dlg-cancel]')) { e.target.closest('dialog').close(); return; }
+  document.querySelectorAll('details.pk-menu[open]').forEach(m => { if (!m.contains(e.target)) m.removeAttribute('open'); });
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('details.pk-menu[open]').forEach(m => { m.removeAttribute('open'); m.querySelector('summary').focus(); }); });
 register('hrd-career-job', (p) => publicNote + HRCAREER.job(hr(), p, R), (p) => p.id ? `Lowongan ${p.id}` : 'Detail Lowongan');
 register('hrd-career-apply', (p) => publicNote + HRCAREER.apply(hr(), p, R, { after: 'hrd-career-apply?done={id}' }), () => 'Formulir Lamaran');
 
@@ -48,7 +115,7 @@ function manage(params) {
   const top = tabs('hrd-rec-manage', tab, [['req', 'Permintaan tenaga'], ['vac', 'Lowongan']]);
   if (tab === 'req') {
     const nextStage = (r) => r.status !== 'Menunggu Persetujuan' ? '—' : r.approvals.length ? 'Manager HRD' : (HR.pos(r.position).division === 'DIV-OPS' ? 'Operational Manager' : 'Manager divisi');
-    return top + (canReq ? card('Buat permintaan tenaga', `<form class="workflow-form" data-submit="hr:req-create"><label>Posisi<select name="position">${HR.POSITIONS.map(p => `<option value="${p.id}" ${p.id === (params.position || 'POS-THR') ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label><label>Outlet / lokasi<select name="outlet">${[...HR.OUTLETS, HR.HQ].map(o => `<option value="${o.id}" ${o.id === (params.outlet || 'OUT-UBD') ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label><label>Formasi<input type="number" name="count" min="1" max="20" value="${esc(params.count || 2)}"></label><label>Shift<select name="shift"><option>Pagi/Sore</option><option>Pagi</option><option>Sore</option><option>Kantor</option></select></label><label>Skill<input name="skills" placeholder="mis. hot stone"></label><label>Sumber kebutuhan<input name="source" value="${esc(params.source || 'Manual (F4)')}"></label><input type="hidden" name="task" value="${esc(params.task || '')}"><button class="btn">Ajukan</button></form><p class="muted small">Persetujuan: Operational Manager / Manager divisi → Manager HRD. Kebutuhan dari Manpower (F5) membawa sumber dan Task ID.</p>`) : '') +
+    return top + (canReq ? card('Buat permintaan tenaga', `<form class="workflow-form" data-submit="hr:req-create"${params.profile ? ' data-after="hrd-rec-manage"' : ''}>${params.profile ? `<input type="hidden" name="profile" value="${esc(params.profile)}"><p class="active-filters" data-pk-req-note>Permintaan untuk mengaktifkan profil <b>${esc(params.profile)}</b> (Profil Karier). Posisi mengikuti profil; lowongan dipublikasikan setelah approval.</p>` : ''}<label>Posisi<select name="position">${HR.POSITIONS.map(p => `<option value="${p.id}" ${p.id === (params.position || 'POS-THR') ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label><label>Outlet / lokasi<select name="outlet">${[...HR.OUTLETS, HR.HQ].map(o => `<option value="${o.id}" ${o.id === (params.outlet || 'OUT-UBD') ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label><label>Formasi<input type="number" name="count" min="1" max="20" value="${esc(params.count || 2)}"></label><label>Shift<select name="shift"><option>Pagi/Sore</option><option>Pagi</option><option>Sore</option><option>Kantor</option></select></label><label>Skill<input name="skills" placeholder="mis. hot stone"></label><label>Sumber kebutuhan<input name="source" value="${esc(params.source || 'Manual (F4)')}"></label><input type="hidden" name="task" value="${esc(params.task || '')}"><button class="btn">Ajukan</button></form><p class="muted small">Persetujuan: Operational Manager / Manager divisi → Manager HRD. Kebutuhan dari Manpower (F5) membawa sumber dan Task ID.</p>`) : '') +
       card(`Permintaan · ${reqs.length}`, table(['Requisition ID', 'Posisi', 'Outlet', 'Formasi', 'Sumber', 'Status', 'Tahap berikut', 'Lowongan', 'Aksi'], reqs.map(r => [r.id, esc(HR.pos(r.position).name), esc(HR.locName(r.outlet)), r.count, esc(r.source) + (r.task ? ` · ${link('hrd-task' + qs({ id: r.task }), r.task)}` : ''), chip(r.status, r.status === 'Disetujui' ? 'ready' : r.status === 'Ditolak' ? 'bad' : 'sandbox'), nextStage(r), r.vacancy ? `${link('hrd-career-job' + qs({ id: r.vacancy }), r.vacancy)} · ${esc(vac(r.vacancy)?.status || '')}` : '—',
         r.status === 'Menunggu Persetujuan' ? `<button type="button" class="btn sm" data-action="hr:req-approve" data-id="${r.id}">Setujui tahap</button>` : r.status === 'Disetujui' && !r.vacancy && staff() ? `<button type="button" class="btn sm" data-action="hr:vac-publish" data-req="${r.id}" data-after="hrd-rec-manage?tab=vac">Publikasikan</button> <button type="button" class="btn ghost sm" data-action="hr:vac-publish" data-req="${r.id}" data-mode="Internal">Internal</button>` : r.vacancy && vac(r.vacancy)?.status !== 'Dipublikasikan' && staff() ? `<button type="button" class="btn sm" data-action="hr:vac-publish" data-req="${r.id}">Publikasikan</button>` : '—'])));
   }
@@ -161,7 +228,7 @@ set('hrd-recruit', 'F4-NV05'); set('hrd-rec-profile', 'F4-NV01', 'Profil · Kari
 const ix = items.findIndex(i => i[0] === 'hrd-rec-candidates');
 items.splice(ix + 1, 0, ['hrd-rec-schedule', 'Jadwal Interview', 'F4-NV07', 'ready', '', 'sub'], ['hrd-rec-interview', 'Interview & Praktik', 'F4-NV08', 'ready', '', 'sub'], ['hrd-rec-offer', 'Keputusan & Penawaran', 'F4-NV09', 'ready', '', 'sub'], ['hrd-rec-contract', 'Kontrak & Dokumen', 'F4-NV10', 'ready', '', 'sub'], ['hrd-rec-onboard', 'Onboarding', 'F4-NV11', 'ready', '', 'sub'], ['hrd-rec-place', 'Penempatan & Akun', 'F4-NV12', 'ready', '', 'sub'], ['hrd-career-job', 'Detail Lowongan', 'F4-NV02', 'hidden'], ['hrd-career-apply', 'Formulir Lamaran', 'F4-NV03', 'hidden']);
 Object.assign(H.PURPOSE, {
-  'hrd-rec-profile': 'Landing karier publik: lowongan aktif dengan filter divisi, posisi dan outlet. Halaman publik: karier.html.',
+  'hrd-rec-profile': 'HRD: kelola profil & lowongan (Aktif/Tidak Aktif, tambah, edit). Role lain: pratinjau landing karier publik (karier.html).',
   'hrd-career-job': 'Tanggung jawab, kualifikasi, outlet, shift, tombol Lamar, tautan & kode kanal.',
   'hrd-career-apply': 'Formulir per posisi (Therapist/Receptionist berbeda), tinjau sebelum kirim, konfirmasi. Retry tidak membuat lamaran ganda.',
   'hrd-rec-manage': 'Permintaan tenaga per outlet/divisi dengan persetujuan, lalu publikasi lowongan dengan tautan dan kanal.',
