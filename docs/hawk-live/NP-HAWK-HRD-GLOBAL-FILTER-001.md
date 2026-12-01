@@ -36,3 +36,17 @@ Permintaan: filter tampil tanpa login HRD, lewat pemilihan role.
 - Memakai parameter `outlet`/`position` filter arsip demo yang sudah ada, sehingga arsip terbuka otomatis dan tersaring. "No Data" untuk kombinasi kosong. Kartu dan tabel ringkasan tidak berubah.
 - Setelah login HRD, filter mode demo disembunyikan dan yang tampil adalah Global Filter data asli.
 - Uji: `hrd-roster-global-filter-demo.e2e.js` (18 cek).
+
+## NP-HAWK-HRD-F2-001 v1.2.1 + Addendum 1.2.2 · 5 Global Filter Mode Demo (PIC Ayu, persetujuan Aji 1 Des 2026)
+Addendum 1.2.2 (dari audit lanjutan 1 Des 2026, disetujui PIC):
+1. Business Unit memakai 2 unit demo existing (`HR.ENTITIES`: JAENS Spa, Office / HQ) untuk sementara.
+2. Department memakai 7 divisi demo (`HR.DIVISIONS`) sebagai simulasi, bukan Master Department resmi.
+3. Employee Status memakai lapisan sintetis terisolasi `SIM_STATUS` (hrd-f2.js): Active / Resigned / Terminated / End of Contract, ditetapkan deterministik dari nomor ID demo (Resigned = kelipatan 19, Terminated = kelipatan 23, End of Contract = kelipatan 13, sisanya Active). Tidak disimpan di data demo bersama dan tidak dibaca modul lain.
+4. Kolom "Status (simulasi)" hanya di tabel arsip demo F2-NV01.
+5. Satu hook opsional di `hrd.js` (filter roster): `H.HOOKS.rosterFilter(p, params)`. Tanpa parameter `status` hook mengembalikan true (perilaku identik).
+6. Perbedaan status simulasi antarmodul diterima sementara (profil NV02, jadwal, payroll tetap "Aktif"), diberi label "simulasi".
+7. Integration Ready: komponen `H.GF.render({ attr, fields, note })` menerima field dari adapter. Adapter saat ini `DEMO_GF`; sumber resmi (NP 1.3, termasuk 6 BU) cukup menambah adapter tanpa mengubah komponen.
+
+Catatan: dokumen NB / NV / NP 1.2.1 tidak tersedia di repo/project files saat development; acuan = handover 1 Des 2026 + addendum di atas.
+
+Uji: `hrd-roster-global-filter-demo.e2e.js` 30 cek (D-01–D-30), `hrd-roster-global-filter.e2e.js` 29 cek, regresi seluruh `hrd-*`, role-switcher, browser, portal-dx, mobile, i18n, fase2 lulus.

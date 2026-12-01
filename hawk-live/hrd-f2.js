@@ -93,34 +93,75 @@ function realSummary(open) {
     ${card('Usulan fungsi dari jabatan (bukan organisasi resmi)', table(['Fungsi', 'Jumlah'], [...REAL.groups.map(([g, n]) => [esc(g), num(n)]), ['<b>Total</b>', `<b>${num(REAL.groups.reduce((a, [, n]) => a + n, 0))}</b>`]]) + '<p class="muted small">Lokasi kerja, divisi resmi, business unit, cost center, status aktif, kontrak dan shift belum tercantum di sumber: semua 214 profil menunggu penetapan oleh HRD.</p>')}
     <p class="actions">${open ? `<a class="btn ghost" href="#hrd-roster?arsip=0" data-arsip-hide>Sembunyikan arsip · kembali ke data asli</a>` : `<a class="btn ghost" href="#hrd-roster?arsip=1" data-arsip-show>Tampilkan arsip demo</a>`}</p></section>`;
 }
-/* NP-HAWK-HRD-GLOBAL-FILTER-001 · mode demo (Aji 30 Nov 2026): Global Filter Outlet + Position tampil lewat pemilihan role.
-   Sumber pilihan & hasil = arsip demo sintetis sesuai cakupan role (HR.people), bukan data karyawan asli.
-   Memakai parameter outlet/position yang sudah dipakai filter arsip demo, jadi arsip terbuka otomatis dan tersaring.
-   Data asli tetap hanya setelah login HRD (Global Filter di hrd-online.js). Kartu & tabel ringkasan tidak ikut filter. */
+/* ---------- NP-HAWK-HRD-GLOBAL-FILTER-001 / NP-HAWK-HRD-F2-001 v1.2.1 + Addendum 1.2.2 · Global Filter F2-NV01 ----------
+   Komponen bersama (Integration Ready): H.GF.render menerima konfigurasi field dari luar (nama, label, default "All",
+   daftar pilihan, nilai aktif). Komponen tidak menyimpan master data; sumber data dipasang lewat adapter.
+   Saat ini hanya adapter MODE DEMO yang dipakai (tanpa login HRD). Sumber resmi (NP 1.3) cukup menyediakan adapter baru. */
+H.GF = H.GF || {
+  render({ attr, fields, note = '' }) {
+    const sel = (f) => `<label>${esc(f.label)}<select name="${f.name}" data-gf-field="${f.name}"><option value="">${esc(f.all)}</option>${f.options.map(([v, l]) => `<option value="${esc(v)}" ${v === f.value ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+    return `<form class="hro-global" ${attr} aria-label="Global Filter">${fields.map(sel).join('')}${note ? `<p class="muted small hro-global-note">${note}</p>` : ''}</form>`;
+  },
+  noData: () => '<p class="hro-empty" role="status" data-gf-nodata><b>No Data</b><span class="muted small">Tidak ada karyawan pada kombinasi filter ini.</span></p>'
+};
+/* Lapisan Employee Status SIMULASI (Addendum 1.2.2): terisolasi, hanya dibaca Global Filter F2-NV01 mode demo.
+   Tidak disimpan di data demo bersama (hr.people / localStorage) dan tidak dipakai modul HRD lain.
+   Label ditetapkan deterministik dari nomor ID demo; karyawan non-demo tidak mendapat status simulasi.
+   Perbedaan dengan status di layar lain (mis. profil NV02 tetap "Aktif") disetujui PIC sementara, diberi label "simulasi". */
+const SIM_STATUS = Object.freeze({
+  values: Object.freeze(['Active', 'Resigned', 'Terminated', 'End of Contract']),
+  statusOf(p) {
+    if (!p || !p.demo) return null; const n = Number(String(p.id).replace(/\D/g, '')); if (!n) return null;
+    return n % 19 === 0 ? 'Resigned' : n % 23 === 0 ? 'Terminated' : n % 13 === 0 ? 'End of Contract' : 'Active';
+  }
+});
+/* Adapter MODE DEMO: arsip demo sintetis sesuai cakupan role (HR.people). Department = 7 divisi demo (simulasi, bukan master resmi);
+   Business Unit = 2 unit demo (HR.ENTITIES) sementara. Parameter entity/outlet/division/position dipakai juga oleh filter arsip lama. */
+const DEMO_GF = {
+  fields(all) {
+    const used = (list, get) => list.filter(x => all.some(p => get(p) === x.id)).map(x => [x.id, x.name]);
+    return [
+      { name: 'entity', label: 'Business Unit', all: 'All Business Units', options: used(HR.ENTITIES, p => p.placement.entity), get: p => p.placement.entity },
+      { name: 'outlet', label: 'Outlet', all: 'All Outlets', options: used([...HR.OUTLETS, HR.HQ], p => p.placement.location), get: p => p.placement.location },
+      { name: 'division', label: 'Department', all: 'All Departments', options: HR.DIVISIONS.map(x => [x.id, x.name]), get: p => p.placement.division },
+      { name: 'position', label: 'Position', all: 'All Positions', options: used(HR.POSITIONS, p => p.placement.position), get: p => p.placement.position },
+      { name: 'status', label: 'Employee Status', all: 'All Status', options: SIM_STATUS.values.filter(v => all.some(p => SIM_STATUS.statusOf(p) === v)).map(v => [v, v + ' (simulasi)']), get: p => SIM_STATUS.statusOf(p) }
+    ];
+  }
+};
 function demoGlobalFilter(params) {
   const all = HR.people(hr(), role()); if (!all.length) return '';
-  const outs = [...HR.OUTLETS, HR.HQ].filter(o => all.some(p => p.placement.location === o.id)).map(o => [o.id, o.name]);
-  const poss = HR.POSITIONS.filter(x => all.some(p => p.placement.position === x.id)).map(x => [x.id, x.name]);
-  const o = outs.some(x => x[0] === params.outlet) ? params.outlet : '', ps = poss.some(x => x[0] === params.position) ? params.position : '';
-  const n = all.filter(p => (!o || p.placement.location === o) && (!ps || p.placement.position === ps)).length;
-  const sel = (name, label, allLabel, list, cur) => `<label>${label}<select name="${name}" data-gf-demo="${name}"><option value="">${allLabel}</option>${list.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-  return `<form class="hro-global" data-gf-demo-form aria-label="Global Filter">${sel('outlet', 'Outlet', 'All Outlets', outs, o)}${sel('position', 'Position', 'All Positions', poss, ps)}
-    <p class="muted small hro-global-note">Mode demo: pilihan dan hasil dari arsip demo (orang sintetis) sesuai cakupan role. Data karyawan asli hanya tampil setelah login HRD.</p></form>`
-    + ((o || ps) && !n ? '<p class="hro-empty" role="status" data-gf-nodata><b>No Data</b><span class="muted small">Tidak ada karyawan pada kombinasi filter ini.</span></p>' : '');
+  const fields = DEMO_GF.fields(all).map(f => ({ ...f, value: f.options.some(([v]) => v === params[f.name]) ? params[f.name] : '' }));
+  const active = fields.filter(f => f.value), n = all.filter(p => active.every(f => f.get(p) === f.value)).length;
+  return H.GF.render({ attr: 'data-gf-demo-form', fields, note: 'Mode demo: pilihan dan hasil dari arsip demo (orang sintetis) sesuai cakupan role. Department dan Employee Status bersifat simulasi. Data karyawan asli hanya tampil setelah login HRD.' })
+    + (active.length && !n ? H.GF.noData() : '');
+}
+/* Satu hook opsional di filter roster (hrd.js): hanya menyaring Employee Status simulasi bila parameter status diisi. */
+H.HOOKS.rosterFilter = (p, params) => !params.status || !SIM_STATUS.values.includes(params.status) || SIM_STATUS.statusOf(p) === params.status;
+/* Kolom "Status (simulasi)" dan parameter status pada arsip demo: ditambahkan di sisi F2 tanpa mengubah hrd.js lebih jauh. */
+function withSimStatus(html, params) {
+  const st = SIM_STATUS.values.includes(params.status) ? params.status : '';
+  const people = new Map(hr().people.map(p => [p.id, p]));
+  let out = html.replace('<th scope="col">Employee ID</th>', '<th scope="col">Employee ID</th><th scope="col">Status (simulasi)</th>')
+    .replace(/<tr><td>([A-Z]+-[A-Z0-9-]+)<\/td>/g, (m, id) => { const v = SIM_STATUS.statusOf(people.get(id)); return `${m}<td>${v ? `<span class="status-chip ${v === 'Active' ? 'ready' : 'sandbox'}">${esc(v)}</span> <span class="muted small">simulasi</span>` : '—'}</td>`; })
+    .replace(/colspan="(\d+)" class="empty-cell"/, (m, c) => `colspan="${Number(c) + 1}" class="empty-cell"`);
+  if (st) out = out.replace('<form id="filters" class="filters" aria-label="Filter roster">', `$&<input type="hidden" name="status" value="${esc(st)}">`)
+    .replace(/href="#hrd-roster\?([^"]*)"/g, (m, q) => /(^|&)status=/.test(q) ? m : `href="#hrd-roster?${q}&status=${encodeURIComponent(st)}"`);
+  return out;
 }
 document.addEventListener('change', (ev) => {
-  const c = ev.target.closest('[data-gf-demo]'); if (!c) return;
+  const c = ev.target.closest('[data-gf-demo-form] [data-gf-field]'); if (!c) return;
   ev.stopPropagation();
-  const { params } = H.parseHash(), k = c.dataset.gfDemo;
+  const { params } = H.parseHash(), k = c.dataset.gfField;
   H.go('hrd-roster', { ...params, [k]: c.value, page: '' }, true);
-  setTimeout(() => document.querySelector(`[data-gf-demo="${k}"]`)?.focus(), 60);
+  setTimeout(() => document.querySelector(`[data-gf-demo-form] [data-gf-field="${k}"]`)?.focus(), 60);
 }, true);
 const rosterF2 = (params) => {
   if (params.emp) return baseRoster(params) + detailTabs(params);
   if (params.real && H.HOOKS.realDetail) return H.HOOKS.realDetail(params);
-  const open = arsipOn(params);
+  const open = arsipOn(params) || !!params.entity;
   const real = H.HOOKS.realRoster ? H.HOOKS.realRoster(open, () => realSummary(open)) : realSummary(open);
-  return (real.includes('data-real-online') ? '' : demoGlobalFilter(params)) + real + (open ? `<section class="hr-arsip"><p class="demo-banner"><b>ARSIP DEMO · 158 orang sintetis.</b> Tidak termasuk headcount asli, tidak dipakai untuk payroll atau kinerja nyata.</p>${baseRoster(params)}</section>` : '');
+  return (real.includes('data-real-online') ? '' : demoGlobalFilter(params)) + real + (open ? `<section class="hr-arsip"><p class="demo-banner"><b>ARSIP DEMO · 158 orang sintetis.</b> Tidak termasuk headcount asli, tidak dipakai untuk payroll atau kinerja nyata.</p>${withSimStatus(baseRoster(params), params)}</section>` : '');
 };
 register('hrd-roster', rosterF2, (pr) => pr.emp || pr.real ? 'Detail Karyawan' : 'Direktori Karyawan');
 rosterF2.code = (pr) => pr.emp ? 'F2-NV02' : 'F2-NV01';

@@ -229,7 +229,7 @@ function roster(params) {
   const f = { outlet: params.outlet || '', division: params.division || '', position: params.position || '', shift: params.shift || '', contract: params.contract || '', entity: params.entity || '' };
   const shiftOf = (p) => H.HOOKS.shiftOf ? H.HOOKS.shiftOf(p.id) : p.shift;
   const q = (params.q || '').trim().toLowerCase();
-  const list = all.filter(p => (!f.outlet || p.placement.location === f.outlet) && (!f.division || p.placement.division === f.division) && (!f.position || p.placement.position === f.position) && (!f.shift || shiftOf(p) === f.shift) && (!f.contract || p.contract === f.contract) && (!f.entity || p.placement.entity === f.entity) && (!q || `${p.id} ${p.name}`.toLowerCase().includes(q)));
+  const list = all.filter(p => (!f.outlet || p.placement.location === f.outlet) && (!f.division || p.placement.division === f.division) && (!f.position || p.placement.position === f.position) && (!f.shift || shiftOf(p) === f.shift) && (!f.contract || p.contract === f.contract) && (!f.entity || p.placement.entity === f.entity) && (!q || `${p.id} ${p.name}`.toLowerCase().includes(q)) && (!H.HOOKS.rosterFilter || H.HOOKS.rosterFilter(p, params)));
   const opts = (list2, cur, all2) => `<option value="">${all2}</option>${list2.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}`;
   const locs = LOCS().filter(o => all.some(p => p.placement.location === o.id)).map(o => [o.id, o.name]);
   const divs = HR.DIVISIONS.filter(x => all.some(p => p.placement.division === x.id)).map(x => [x.id, x.name]);

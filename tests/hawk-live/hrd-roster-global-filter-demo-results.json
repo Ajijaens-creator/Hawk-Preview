@@ -1,5 +1,5 @@
 {
- "pass": 18,
+ "pass": 30,
  "fail": 0,
  "out": [
   {
@@ -8,12 +8,12 @@
    "info": "GF → SUMMARY"
   },
   {
-   "name": "D-02 Dua dropdown Outlet | Position, default All Outlets / All Positions",
+   "name": "D-02 Lima dropdown BU | Outlet | Department | Position | Employee Status, default All",
    "ok": true,
-   "info": ""
+   "info": "All Business Units / All Outlets / All Departments / All Positions / All Status"
   },
   {
-   "name": "D-03 Ditandai mode demo (data sintetis), tanpa tombol Reset",
+   "name": "D-03 Ditandai mode demo & simulasi, tanpa tombol Reset",
    "ok": true,
    "info": ""
   },
@@ -54,6 +54,66 @@
   },
   {
    "name": "D-11 Kombinasi kosong (Office + Therapist) → \"No Data\"",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D-19 Business Unit = 2 unit demo existing (HR.ENTITIES)",
+   "ok": true,
+   "info": "JAENS Spa, Office / HQ"
+  },
+  {
+   "name": "D-20 Department = 7 divisi demo sebagai simulasi",
+   "ok": true,
+   "info": "Operations, Finance & Accounting, Marketing, HRD & Human Growth, Production, PC, Commercial"
+  },
+  {
+   "name": "D-21 Employee Status: Active / Resigned / Terminated / End of Contract (simulasi)",
+   "ok": true,
+   "info": "Active (simulasi), Resigned (simulasi), Terminated (simulasi), End of Contract (simulasi)"
+  },
+  {
+   "name": "D-22 Business Unit = Office / HQ: arsip terbuka, hanya lokasi kantor",
+   "ok": true,
+   "info": "38 orang"
+  },
+  {
+   "name": "D-23 Department = Finance & Accounting: hanya divisi itu",
+   "ok": true,
+   "info": "12 orang"
+  },
+  {
+   "name": "D-24 Status = Resigned: hanya label Resigned (simulasi), kolom Status (simulasi) tampil",
+   "ok": true,
+   "info": "8 orang"
+  },
+  {
+   "name": "D-25 AND BU + Status",
+   "ok": true,
+   "info": "6 orang"
+  },
+  {
+   "name": "D-26 Pagination tetap membawa filter Status",
+   "ok": true,
+   "info": "132 orang"
+  },
+  {
+   "name": "D-27 Ubah filter arsip lama tidak menghapus Status global",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D-28 Tanpa parameter Status: hook netral, jumlah arsip tetap 158 (Manager HRD)",
+   "ok": true,
+   "info": "158 orang"
+  },
+  {
+   "name": "D-29 Data demo bersama tidak berubah (158 demo tetap \"Aktif\", tidak ada status simulasi tersimpan)",
+   "ok": true,
+   "info": "{\"n\":158,\"aktif\":true,\"sim\":false}"
+  },
+  {
+   "name": "D-30 Profil NV02 tidak diubah (tanpa label simulasi)",
    "ok": true,
    "info": ""
   },
