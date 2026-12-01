@@ -866,6 +866,7 @@
 .opx .an-axis-label{font-size:10px;fill:#9c9b8f;font-family:inherit}
 .opx .an-category-label{font-size:10px;fill:#707267;font-family:inherit}
 .opx .an-value-label{font-size:10px;fill:#4e614b;font-family:inherit;font-weight:600}
+.opx .an-data-label{font-size:11px;font-family:inherit;font-weight:650;font-variant-numeric:tabular-nums}
 .opx .an-donut-layout{display:grid;grid-template-columns:minmax(120px,1fr) minmax(115px,1fr);align-items:center;min-height:220px;gap:6px}
 .opx .an-donut{width:100%;display:block;max-width:230px;margin:auto}
 .opx .an-svg-center{font:600 21px Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-anchor:middle;fill:#46513f}

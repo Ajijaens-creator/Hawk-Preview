@@ -95,8 +95,50 @@
     let bars='';cats.forEach((cat,j)=>{const y=top+j*rowH+7,bh=stacked?28:Math.min(24,34/Math.max(1,series.length));bars+=`<text x="${left-12}" y="${y+17}" text-anchor="end" class="an-category-label"><title>${E(cat)}</title>${E(label(cat,20))}</text>`;let acc=0;series.forEach((s,i)=>{if(!valid(s.values[j])){bars+=`<text x="${left+6}" y="${y+Math.max(10,bh-7)+i*bh}" class="an-value-label">—</text>`;return;}const v=num(s.values[j]),x0=left+((stacked?acc:Math.min(0,v))-min)/range*plot,width=Math.abs(v)/range*plot,by=y+(stacked?0:i*bh);bars+=`<rect x="${x0.toFixed(2)}" y="${by}" width="${Math.max(0,width).toFixed(2)}" height="${Math.max(5,bh-3)}" rx="2" fill="${colour(s,i)}"><title>${E(cat)} · ${E(s.name)}: ${E(format(v,c.unit))}</title></rect>`;if((!stacked||series.length===1)&&cats.length<=8)bars+=`<text x="${(left+(Math.max(0,v)-min)/range*plot+6).toFixed(2)}" y="${by+Math.max(10,bh-7)}" class="an-value-label">${E(short(v,c.unit))}</text>`;acc+=v;});});
     return `<button class="an-visual-button" data-act="analytics-detail" ${attr(id,c.id)} aria-label="Buka detail ${E(c.title)}"><svg class="an-plot an-horizontal-plot" viewBox="0 0 ${w} ${height}" role="img" aria-label="${E(c.title)}">${grid}${bars}</svg></button>`;
   }
+  /* NP-HAWK-OP-DASHBOARD-008: opt-in data labels (c.dataLabels) — dipakai hanya oleh Diagram 02 "Profit by outlet".
+     Label horizontal satu per batang, nilai & format sama dengan batang/tooltip (short()), warna = warna seri.
+     Label yang bertabrakan dengan label lain dinaikkan (positif) / diturunkan (negatif). Skala & tinggi plot tidak berubah;
+     ruang label ditambahkan sebagai margin atas/bawah. Grafik lain tetap memakai verticalBars() apa adanya. */
+  function labelledBars(c,id){
+    const cats=c.categories||[],series=c.series||[];
+    const all=series.flatMap(s=>s.values.filter(valid).map(Number)),max=Math.max(1,...all),min=Math.min(0,...all),range=max-min;
+    const w=660,left=58,right=18,plotW=w-left-right,plotH=203,fs=11,gap=5,lineH=fs+3;
+    const py=v=>(max-v)/range*plotH; /* posisi relatif terhadap tepi atas plot */
+    const step=plotW/Math.max(1,cats.length),groupW=Math.min(step*.75,100),barW=groupW/Math.max(1,series.length);
+    const textW=t=>String(t).length*fs*.58+4;
+    const items=[];
+    cats.forEach((cat,j)=>{const x=left+j*step+(step-groupW)/2;series.forEach((s,i)=>{const cx=x+i*barW+barW/2,raw=s.values[j];
+      if(!valid(raw)){items.push({j,i,cx,missing:true,text:'—',dir:-1,base:py(0)-gap});return;}
+      const v=Number(raw),text=short(v,c.unit),neg=v<0;
+      items.push({j,i,cx,v,text,dir:neg?1:-1,base:neg?py(v)+gap+fs:py(Math.max(0,v))-gap});});});
+    /* hindari tabrakan: geser label menjauh dari batang sampai tidak menimpa label lain */
+    /* label lebih lebar dari batang: mulai di atas (positif) / di bawah (negatif) setiap batang yang dilintasinya */
+    const barBoxes=[];cats.forEach((_,j)=>{const x=left+j*step+(step-groupW)/2;series.forEach((s,i)=>{if(!valid(s.values[j]))return;const v=Number(s.values[j]);barBoxes.push({l:x+i*barW,r:x+i*barW+Math.max(2,barW-2),t:py(Math.max(0,v)),b:py(Math.min(0,v))});});});
+    const placed=[];
+    items.forEach(it=>{const hw=textW(it.text)/2;let yb=it.base;
+      /* batang tetangga yang lebih tinggi: geser label sedikit ke samping (tetap di atas batangnya sendiri); bila tidak cukup, naikkan */
+      const own={l:it.cx-barW/2+1,r:it.cx+barW/2-1},hits=()=>barBoxes.filter(b=>b.l<it.cx+it.dx+hw&&b.r>it.cx+it.dx-hw&&(it.dir<0?b.t<yb:b.b>yb-fs)&&!(b.l>=own.l-1.5&&b.r<=own.r+1.5));it.dx=0;
+      const blk=hits(),L=blk.filter(b=>b.r<=own.l+1),R=blk.filter(b=>b.l>=own.r-1),lim=barW/2-2;
+      if(L.length&&!R.length)it.dx=Math.min(lim,Math.max(...L.map(b=>b.r))+1-(it.cx-hw));
+      else if(R.length&&!L.length)it.dx=-Math.min(lim,(it.cx+hw)-Math.min(...R.map(b=>b.l))+1);
+      hits().forEach(b=>{if(it.dir<0)yb=Math.min(yb,b.t-gap);else yb=Math.max(yb,b.b+gap+fs);});it.base=yb;
+      for(let guard=0;guard<40;guard++){const hit=placed.find(p=>Math.abs(p.cx+p.dx-it.cx-it.dx)<(p.hw+hw)&&Math.abs(p.yb-yb)<lineH);if(!hit)break;yb=it.dir<0?Math.min(yb,hit.yb-lineH):Math.max(yb,hit.yb+lineH);}
+      it.yb=yb;it.hw=hw;it.shifted=yb!==it.base;placed.push(it);});
+    const minTop=Math.min(0,...items.map(it=>it.yb-fs)),maxBottom=Math.max(plotH,...items.map(it=>it.yb+3));
+    const top=Math.max(20,Math.ceil(-minTop)+8),extraBottom=Math.max(0,Math.ceil(maxBottom-plotH));
+    const bottom=57+extraBottom,h=top+plotH+bottom,y=v=>top+py(v);
+    let grid='';for(let i=0;i<=4;i++){const v=min+range*i/4,yy=y(v);grid+=`<line x1="${left}" y1="${yy}" x2="${w-right}" y2="${yy}" class="an-grid-line"/><text x="${left-10}" y="${yy+4}" text-anchor="end" class="an-axis-label">${E(short(v,c.unit))}</text>`;}
+    let bars='';
+    cats.forEach((cat,j)=>{const x=left+j*step+(step-groupW)/2;series.forEach((s,i)=>{if(!valid(s.values[j]))return;const v=Number(s.values[j]),yy=y(v),base=y(0),bh=Math.abs(base-yy);bars+=`<rect x="${(x+i*barW).toFixed(2)}" y="${Math.min(yy,base).toFixed(2)}" width="${Math.max(2,barW-2).toFixed(2)}" height="${bh.toFixed(2)}" rx="2" fill="${colour(s,i)}" data-series="${E(s.name)}" data-cat="${E(cat)}"><title>${E(cat)} · ${E(s.name)}: ${E(format(v,c.unit))}</title></rect>`;});
+      if(j%Math.max(1,Math.ceil(cats.length/8))===0||j===cats.length-1)bars+=`<text x="${left+j*step+step/2}" y="${top+plotH+22+extraBottom}" text-anchor="middle" class="an-category-label"><title>${E(cat)}</title>${E(label(axisLabel(cat),cats.length<=5?18:11))}</text>`;});
+    const labels=items.map(it=>{const s=series[it.i];
+      if(it.missing)return `<text x="${(it.cx+it.dx).toFixed(2)}" y="${(top+it.yb).toFixed(2)}" text-anchor="middle" class="an-value-label an-data-label-missing" data-series="${E(s.name)}" data-cat="${E(cats[it.j])}">—</text>`;
+      return `<text x="${(it.cx+it.dx).toFixed(2)}" y="${(top+it.yb).toFixed(2)}" text-anchor="middle" class="an-data-label" fill="${colour(s,it.i)}" data-series="${E(s.name)}" data-cat="${E(cats[it.j])}" data-value="${E(String(it.v))}"${it.shifted?' data-shifted="1"':''}>${E(it.text)}</text>`;}).join('');
+    return `<button class="an-visual-button" data-act="analytics-detail" ${attr(id,c.id)} aria-label="Buka detail ${E(c.title)}"><svg class="an-plot an-labelled-plot" viewBox="0 0 ${w} ${h}" role="img" aria-label="${E(c.title)}">${grid}<line x1="${left}" y1="${y(0)}" x2="${w-right}" y2="${y(0)}" class="an-baseline"/>${bars}${labels}</svg></button>`;
+  }
   function verticalBars(c,id){
     const cats=c.categories||[],series=c.series||[],stacked=c.type==='stacked';
+    if(c.dataLabels&&!stacked) return labelledBars(c,id);
     const max=Math.max(1,...(stacked?cats.map((_,i)=>series.reduce((a,s)=>a+Math.max(0,num(s.values[i])),0)):series.flatMap(s=>s.values.map(num)))),min=Math.min(0,...series.flatMap(s=>s.values.map(num)));
     const w=660,h=280,left=58,right=18,top=20,bottom=57,plotW=w-left-right,plotH=h-top-bottom,range=max-min;
     const y=v=>top+(max-v)/range*plotH;let grid='';for(let i=0;i<=4;i++){const v=min+range*i/4,yy=y(v);grid+=`<line x1="${left}" y1="${yy}" x2="${w-right}" y2="${yy}" class="an-grid-line"/><text x="${left-10}" y="${yy+4}" text-anchor="end" class="an-axis-label">${E(short(v,c.unit))}</text>`;}
