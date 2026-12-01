@@ -1,0 +1,137 @@
+{
+  "date": "2026-12-01T06:48:05.818Z",
+  "pass": 26,
+  "fail": 0,
+  "out": [
+    {
+      "name": "T01 Add Room hanya untuk Manager, Assistant & 4 Supervisor; Manage Rooms untuk semua role yang melihat Room & Facility (35 akun)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T02 Capability rooms.manage hanya di role manager, assistant, supervisor (D3); permission lain tidak berubah",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T03 24 room existing tetap (id, nama, status, label tipe); Room Code = id lama, tipe & kapasitas dari label lama, fasilitas kosong, Active",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T04 Monitoring card, tab status & Export Excel/PDF tetap ada (24 card Manager)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T05 Add Room: kode otomatis CTR-R07, field tersimpan, status operasional Closed + menunggu verifikasi, master Active",
+      "ok": true,
+      "info": "{\"id\":\"CTR-R07\",\"code\":\"CTR-R07\",\"outlet\":\"CTR\",\"status\":\"closed\",\"readinessVerified\":false,\"active\":true,\"cleanedAt\":\"—\",\"nextBooking\":\"—\",\"lastBy\":\"Eni Restini\",\"createdAt\":\"2026-12-01T06:47:11.412Z\",\"createdBy\":\"Eni Restini\",\"name\":\"Lotus Suite\",\"roomType\":\"VIP\",\"capacity\":2,\"beds\":2,\"floor\":\"Lantai 2 · sayap taman\",\"facilities\":[\"AC\",\"Jacuzzi\",\"Private Garden\"],\"photo\":\"data:image/jpeg\",\"description\":\"\",\"type\":\"VIP · 2 pax\"}"
+    },
+    {
+      "name": "T06 Room baru tampil di Room & Facility (card + foto) dan tercatat di audit trail",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T07 Validasi: nama wajib, nama duplikat per outlet (tanpa beda huruf), kapasitas & bed > 0 bilangan bulat, outlet & tipe valid; pesan error tampil dan data tidak tersimpan",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T08 Nama yang sama boleh di outlet lain; kode per outlet (SHT-R07)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T09 Manage Rooms: kolom sesuai NP",
+      "ok": true,
+      "info": "Room Code|Room Name|Outlet|Room Type|Capacity|Number of Beds|Facilities|Status|Action"
+    },
+    {
+      "name": "T10 Search room, filter outlet & filter room type berfungsi",
+      "ok": true,
+      "info": "{\"all\":26,\"q\":[\"CTR-R07\"],\"o\":[\"SHT-R01\",\"SHT-R02\",\"SHT-R03\",\"SHT-R04\",\"SHT-R05\",\"SHT-R06\",\"SHT-R07\"],\"t\":[\"SHT-R07\"]}"
+    },
+    {
+      "name": "T11 Edit Room: perubahan tersimpan (nama, kapasitas, fasilitas, label tipe); outlet & kode terkunci; nama duplikat ditolak",
+      "ok": true,
+      "info": "Room Name \"Room 01\" sudah dipakai di Ubud Center."
+    },
+    {
+      "name": "T12 Room baru tidak bisa dipakai appointment sebelum verifikasi; setelah Supervisor set Ready (form readiness) muncul di POS dan bisa di-booking",
+      "ok": true,
+      "info": "{\"before\":[\"CTR-R01\",\"CTR-R02\",\"CTR-R03\",\"CTR-R04\",\"CTR-R06\"],\"after\":[\"CTR-R01\",\"CTR-R02\",\"CTR-R03\",\"CTR-R04\",\"CTR-R06\",\"CTR-R07\"],\"booked\":{\"id\":\"BK-CTR-D662552\",\"roomId\":\"CTR-R07\",\"status\":\"booked\"},\"s\":\"ready\"}"
+    },
+    {
+      "name": "T13 Pilihan ruang POS dibaca dari Room Master per outlet (bukan daftar tetap): CTR tanpa Room 05 Maintenance, SHT punya SHT-R07 setelah verifikasi",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T14 Deactivate diblokir untuk room dengan treatment berjalan (CTR-R02) atau booking Booked/Check-in (CTR-R07), termasuk aksi langsung",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T15 Deactivate: master Inactive, status operasional tidak berubah, hilang dari card, POS & pilihan issue; histori booking & audit tetap",
+      "ok": true,
+      "info": "{\"n\":false,\"st\":[\"cleaning\",\"cleaning\"],\"c4\":6,\"lotus\":false,\"issueOpts\":[\"\",\"CTR-R01\",\"CTR-R02\",\"CTR-R03\",\"CTR-R04\",\"CTR-R05\",\"CTR-R06\"],\"hist\":{\"room\":\"CTR-R07\",\"name\":\"Lotus VIP Suite\",\"status\":\"completed\"}}"
+    },
+    {
+      "name": "T16 Manage Rooms filter Inactive menampilkan room nonaktif dengan aksi Activate",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T17 Activate: room kembali Active, muncul lagi di card & POS",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T18 Status master terpisah dari status operasional: room-state tidak mengubah Active; Active/Inactive tidak mengubah status operasional",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T19 Supervisor (setara SPA Manager): hanya outlet sendiri (SHT); tambah/edit/deaktivasi outlet lain ditolak",
+      "ok": true,
+      "info": "{\"codes\":[\"SHT-R01\",\"SHT-R02\",\"SHT-R03\",\"SHT-R04\",\"SHT-R05\",\"SHT-R06\",\"SHT-R07\"],\"outlets\":[\"SHT\"],\"forgeAdd\":{\"added\":0,\"changed\":false},\"forgeEdit\":{\"added\":0,\"changed\":false}}"
+    },
+    {
+      "name": "T20 Hospitality, Head, Reception, Therapist, Attendant: read-only (Detail saja, form terkunci, aksi langsung ditolak)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T21 Setelah reload data tetap; satu master (id unik, 27 room), booking & issue lama utuh",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T22 Export Excel tetap berjalan (room aktif)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T23 Portal lain (HRD, Finance, Commercial) tetap tampil normal",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T24 Mode EN: tombol & tabel Manage Rooms tetap tampil",
+      "ok": true,
+      "info": "{\"add\":true,\"manage\":true,\"lang\":\"en\"}"
+    },
+    {
+      "name": "T25 Laptop, tablet & mobile: monitoring, Manage Rooms & form tanpa scroll horizontal halaman",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T26 Tidak ada error konsol/JS",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}

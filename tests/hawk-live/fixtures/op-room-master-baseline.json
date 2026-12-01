@@ -1,0 +1,270 @@
+{
+ "source": "Hawk-Preview main c60d762, 1 Dec 2026 (audit Phase 1 NP-OP-ROOM-001)",
+ "rooms": [
+  {
+   "id": "CTR-R01",
+   "outlet": "CTR",
+   "name": "Room 01",
+   "type": "Couple \u00b7 2 pax",
+   "status": "ready",
+   "cleanedAt": "13:20",
+   "nextBooking": "14:30",
+   "note": "",
+   "lastBy": "Attendant Ubud Center"
+  },
+  {
+   "id": "CTR-R02",
+   "outlet": "CTR",
+   "name": "Room 02",
+   "type": "Single \u00b7 1 pax",
+   "status": "occupied",
+   "cleanedAt": "13:20",
+   "nextBooking": "\u2014",
+   "note": "",
+   "lastBy": "Attendant Ubud Center"
+  },
+  {
+   "id": "CTR-R03",
+   "outlet": "CTR",
+   "name": "Room 03",
+   "type": "Couple \u00b7 2 pax",
+   "status": "cleaning",
+   "cleanedAt": "13:55",
+   "nextBooking": "15:30",
+   "note": "",
+   "lastBy": "Attendant Ubud Center"
+  },
+  {
+   "id": "CTR-R04",
+   "outlet": "CTR",
+   "name": "Room 04",
+   "type": "Single \u00b7 1 pax",
+   "status": "ready",
+   "cleanedAt": "13:20",
+   "nextBooking": "16:15",
+   "note": "",
+   "lastBy": "Attendant Ubud Center"
+  },
+  {
+   "id": "CTR-R05",
+   "outlet": "CTR",
+   "name": "Room 05",
+   "type": "Couple \u00b7 2 pax",
+   "status": "maintenance",
+   "cleanedAt": "13:20",
+   "nextBooking": "\u2014",
+   "note": "Pemeriksaan AC dijadwalkan",
+   "lastBy": "Attendant Ubud Center"
+  },
+  {
+   "id": "CTR-R06",
+   "outlet": "CTR",
+   "name": "Room 06",
+   "type": "Single \u00b7 1 pax",
+   "status": "ready",
+   "cleanedAt": "13:20",
+   "nextBooking": "\u2014",
+   "note": "",
+   "lastBy": "Attendant Ubud Center"
+  },
+  {
+   "id": "SHT-R01",
+   "outlet": "SHT",
+   "name": "Room 01",
+   "type": "Couple \u00b7 2 pax",
+   "status": "ready",
+   "cleanedAt": "13:20",
+   "nextBooking": "14:30",
+   "note": "",
+   "lastBy": "Attendant Shanti"
+  },
+  {
+   "id": "SHT-R02",
+   "outlet": "SHT",
+   "name": "Room 02",
+   "type": "Single \u00b7 1 pax",
+   "status": "occupied",
+   "cleanedAt": "13:20",
+   "nextBooking": "\u2014",
+   "note": "",
+   "lastBy": "Attendant Shanti"
+  },
+  {
+   "id": "SHT-R03",
+   "outlet": "SHT",
+   "name": "Room 03",
+   "type": "Couple \u00b7 2 pax",
+   "status": "cleaning",
+   "cleanedAt": "13:55",
+   "nextBooking": "15:30",
+   "note": "",
+   "lastBy": "Attendant Shanti"
+  },
+  {
+   "id": "SHT-R04",
+   "outlet": "SHT",
+   "name": "Room 04",
+   "type": "Single \u00b7 1 pax",
+   "status": "ready",
+   "cleanedAt": "13:20",
+   "nextBooking": "16:15",
+   "note": "",
+   "lastBy": "Attendant Shanti"
+  },
+  {
+   "id": "SHT-R05",
+   "outlet": "SHT",
+   "name": "Room 05",
+   "type": "Couple \u00b7 2 pax",
+   "status": "maintenance",
+   "cleanedAt": "13:20",
+   "nextBooking": "\u2014",
+   "note": "Pemeriksaan AC dijadwalkan",
+   "lastBy": "Attendant Shanti"
+  },
+  {
+   "id": "SHT-R06",
+   "outlet": "SHT",
+   "name": "Room 06",
+   "type": "Single \u00b7 1 pax",
+   "status": "ready",
+   "cleanedAt": "13:20",
+   "nextBooking": "\u2014",
+   "note": "",
+   "lastBy": "Attendant Shanti"
+  },
+  {
+   "id": "TRL-R01",
+   "outlet": "TRL",
+   "name": "Room 01",
+   "type": "Couple \u00b7 2 pax",
+   "status": "ready",
+   "cleanedAt": "13:20",
+   "nextBooking": "14:30",
+   "note": "",
+   "lastBy": "Attendant Triloka"
+  },
+  {
+   "id": "TRL-R02",
+   "outlet": "TRL",
+   "name": "Room 02",
+   "type": "Single \u00b7 1 pax",
+   "status": "occupied",
+   "cleanedAt": "13:20",
+   "nextBooking": "\u2014",
+   "note": "",
+   "lastBy": "Attendant Triloka"
+  },
+  {
+   "id": "TRL-R03",
+   "outlet": "TRL",
+   "name": "Room 03",
+   "type": "Couple \u00b7 2 pax",
+   "status": "cleaning",
+   "cleanedAt": "13:55",
+   "nextBooking": "15:30",
+   "note": "",
+   "lastBy": "Attendant Triloka"
+  },
+  {
+   "id": "TRL-R04",
+   "outlet": "TRL",
+   "name": "Room 04",
+   "type": "Single \u00b7 1 pax",
+   "status": "ready",
+   "cleanedAt": "13:20",
+   "nextBooking": "16:15",
+   "note": "",
+   "lastBy": "Attendant Triloka"
+  },
+  {
+   "id": "TRL-R05",
+   "outlet": "TRL",
+   "name": "Room 05",
+   "type": "Couple \u00b7 2 pax",
+   "status": "maintenance",
+   "cleanedAt": "13:20",
+   "nextBooking": "\u2014",
+   "note": "Pemeriksaan AC dijadwalkan",
+   "lastBy": "Attendant Triloka"
+  },
+  {
+   "id": "TRL-R06",
+   "outlet": "TRL",
+   "name": "Room 06",
+   "type": "Single \u00b7 1 pax",
+   "status": "ready",
+   "cleanedAt": "13:20",
+   "nextBooking": "\u2014",
+   "note": "",
+   "lastBy": "Attendant Triloka"
+  },
+  {
+   "id": "BSM-R01",
+   "outlet": "BSM",
+   "name": "Room 01",
+   "type": "Couple \u00b7 2 pax",
+   "status": "ready",
+   "cleanedAt": "13:20",
+   "nextBooking": "14:30",
+   "note": "",
+   "lastBy": "Attendant Bisma"
+  },
+  {
+   "id": "BSM-R02",
+   "outlet": "BSM",
+   "name": "Room 02",
+   "type": "Single \u00b7 1 pax",
+   "status": "occupied",
+   "cleanedAt": "13:20",
+   "nextBooking": "\u2014",
+   "note": "",
+   "lastBy": "Attendant Bisma"
+  },
+  {
+   "id": "BSM-R03",
+   "outlet": "BSM",
+   "name": "Room 03",
+   "type": "Couple \u00b7 2 pax",
+   "status": "cleaning",
+   "cleanedAt": "13:55",
+   "nextBooking": "15:30",
+   "note": "",
+   "lastBy": "Attendant Bisma"
+  },
+  {
+   "id": "BSM-R04",
+   "outlet": "BSM",
+   "name": "Room 04",
+   "type": "Single \u00b7 1 pax",
+   "status": "ready",
+   "cleanedAt": "13:20",
+   "nextBooking": "16:15",
+   "note": "",
+   "lastBy": "Attendant Bisma"
+  },
+  {
+   "id": "BSM-R05",
+   "outlet": "BSM",
+   "name": "Room 05",
+   "type": "Couple \u00b7 2 pax",
+   "status": "maintenance",
+   "cleanedAt": "13:20",
+   "nextBooking": "\u2014",
+   "note": "Pemeriksaan AC dijadwalkan",
+   "lastBy": "Attendant Bisma"
+  },
+  {
+   "id": "BSM-R06",
+   "outlet": "BSM",
+   "name": "Room 06",
+   "type": "Single \u00b7 1 pax",
+   "status": "ready",
+   "cleanedAt": "13:20",
+   "nextBooking": "\u2014",
+   "note": "",
+   "lastBy": "Attendant Bisma"
+  }
+ ],
+ "bookingCount": 24
+}

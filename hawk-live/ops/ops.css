@@ -1242,3 +1242,18 @@ a.st-chip:hover { background: #f5e4b5; }
 @media(max-width:760px){.opx .an-kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))}.opx .an-kpi-row .an-kpi-target{grid-column:1/-1}}
 /* NP-OP-NAV-002: menu Therapist Workspace yang disembunyikan tidak menyisakan ruang kosong di PELAKSANAAN */
 #nav a[href="#op-therapist"][hidden]{display:none!important}
+/* NP-OP-ROOM-001 · Room Master Data */
+.opx .rm-table td small{display:block;margin-top:4px}
+.opx .rm-chips{display:flex;flex-wrap:wrap;gap:4px;max-width:240px}
+.opx .rm-chip{font-size:11px;border:1px solid #e3dccb;border-radius:999px;padding:2px 8px;background:#fbf8f0;white-space:nowrap}
+.opx .rm-act{white-space:nowrap}.opx .rm-act .btn+.btn{margin-left:6px}
+.opx .rm-facilities{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 12px;margin-top:6px}
+.opx .field .rm-check{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--ink)}
+.opx .rm-label{font-size:11px;font-weight:650;color:#6c6454}
+.opx .rm-photo{display:flex;gap:12px;align-items:flex-start}.opx .rm-photo img{width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #e3dccb}
+.opx .rm-photo>div{display:flex;flex-direction:column;gap:6px}
+.opx .rm-error{margin-top:10px;padding:10px 12px;border-radius:8px;background:#fdecea;color:#9b2c2c;font-size:13px}
+.opx .rm-block{margin:10px 0 8px 18px;font-size:13px}
+.opx .room-graphic img.room-photo{width:100%;height:88px;object-fit:cover;border-radius:8px}
+@media (max-width:640px){.opx .rm-facilities{grid-template-columns:repeat(2,minmax(0,1fr))}.opx .rm-filters select,.opx .rm-filters input{flex:1 1 100%;max-width:none}}
+.opx .rm-form input[readonly]{background:#f3f0e8;color:#6c6454}
