@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-01T06:48:05.818Z",
+  "date": "2026-12-01T07:01:50.566Z",
   "pass": 26,
   "fail": 0,
   "out": [
@@ -26,7 +26,7 @@
     {
       "name": "T05 Add Room: kode otomatis CTR-R07, field tersimpan, status operasional Closed + menunggu verifikasi, master Active",
       "ok": true,
-      "info": "{\"id\":\"CTR-R07\",\"code\":\"CTR-R07\",\"outlet\":\"CTR\",\"status\":\"closed\",\"readinessVerified\":false,\"active\":true,\"cleanedAt\":\"—\",\"nextBooking\":\"—\",\"lastBy\":\"Eni Restini\",\"createdAt\":\"2026-12-01T06:47:11.412Z\",\"createdBy\":\"Eni Restini\",\"name\":\"Lotus Suite\",\"roomType\":\"VIP\",\"capacity\":2,\"beds\":2,\"floor\":\"Lantai 2 · sayap taman\",\"facilities\":[\"AC\",\"Jacuzzi\",\"Private Garden\"],\"photo\":\"data:image/jpeg\",\"description\":\"\",\"type\":\"VIP · 2 pax\"}"
+      "info": "{\"id\":\"CTR-R07\",\"code\":\"CTR-R07\",\"outlet\":\"CTR\",\"status\":\"closed\",\"readinessVerified\":false,\"active\":true,\"cleanedAt\":\"—\",\"nextBooking\":\"—\",\"lastBy\":\"Eni Restini\",\"createdAt\":\"2026-12-01T07:00:56.396Z\",\"createdBy\":\"Eni Restini\",\"name\":\"Lotus Suite\",\"roomType\":\"VIP\",\"capacity\":2,\"beds\":2,\"floor\":\"Lantai 2 · sayap taman\",\"facilities\":[\"AC\",\"Jacuzzi\",\"Private Garden\"],\"photo\":\"data:image/jpeg\",\"description\":\"\",\"type\":\"VIP · 2 pax\"}"
     },
     {
       "name": "T06 Room baru tampil di Room & Facility (card + foto) dan tercatat di audit trail",
@@ -61,7 +61,7 @@
     {
       "name": "T12 Room baru tidak bisa dipakai appointment sebelum verifikasi; setelah Supervisor set Ready (form readiness) muncul di POS dan bisa di-booking",
       "ok": true,
-      "info": "{\"before\":[\"CTR-R01\",\"CTR-R02\",\"CTR-R03\",\"CTR-R04\",\"CTR-R06\"],\"after\":[\"CTR-R01\",\"CTR-R02\",\"CTR-R03\",\"CTR-R04\",\"CTR-R06\",\"CTR-R07\"],\"booked\":{\"id\":\"BK-CTR-D662552\",\"roomId\":\"CTR-R07\",\"status\":\"booked\"},\"s\":\"ready\"}"
+      "info": "{\"before\":[\"CTR-R01\",\"CTR-R02\",\"CTR-R03\",\"CTR-R04\",\"CTR-R06\"],\"after\":[\"CTR-R01\",\"CTR-R02\",\"CTR-R03\",\"CTR-R04\",\"CTR-R06\",\"CTR-R07\"],\"booked\":{\"id\":\"BK-CTR-D487503\",\"roomId\":\"CTR-R07\",\"status\":\"booked\"},\"s\":\"ready\"}"
     },
     {
       "name": "T13 Pilihan ruang POS dibaca dari Room Master per outlet (bukan daftar tetap): CTR tanpa Room 05 Maintenance, SHT punya SHT-R07 setelah verifikasi",
