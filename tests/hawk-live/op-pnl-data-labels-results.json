@@ -1,0 +1,142 @@
+{
+  "date": "2026-12-01T10:39:55.905Z",
+  "pass": 23,
+  "fail": 0,
+  "out": [
+    {
+      "name": "T01 Diagram 02 punya 12 label (4 outlet × Revenue, Expense, Net profit), satu per batang",
+      "ok": true,
+      "info": "100,2 jt 63,1 jt 37,1 jt 110,7 jt 71,4 jt 39,3 jt 121,3 jt 80 jt 41,2 jt 133 jt 89,8 jt 43,2 jt"
+    },
+    {
+      "name": "T02 Tiap label berada tepat di atas batangnya sendiri (titik tengah label di dalam lebar batang, jarak ≤ 12 px kecuali label yang dinaikkan karena tabrakan)",
+      "ok": true,
+      "info": "[]"
+    },
+    {
+      "name": "T03 Nilai label = nilai batang & tooltip (format ringkas yang sama dengan sumbu: \"100,2 jt\")",
+      "ok": true,
+      "info": "[\"Rp 100,2 jt→100,2 jt\",\"Rp 63,1 jt→63,1 jt\",\"Rp 37,1 jt→37,1 jt\",\"Rp 110,7 jt→110,7 jt\",\"Rp 71,4 jt→71,4 jt\",\"Rp 39,3 jt→39,3 jt\",\"Rp 121,3 jt→121,3 jt\",\"Rp 80 jt→80 jt\",\"Rp 41,2 jt→41,2 jt\",\"Rp 133 jt→133 jt\",\"Rp 89,8 jt→89,8 jt\",\"Rp 43,2 jt→43,2 jt\"]"
+    },
+    {
+      "name": "T04 Nilai label = tabel Detail (Revenue, Total expense, Net profit per outlet)",
+      "ok": true,
+      "info": "[{\"o\":\"Ubud Center\",\"rev\":\"Rp 100,2 jt\",\"exp\":\"Rp 63,1 jt\",\"np\":\"Rp 37,1 jt\"},{\"o\":\"Shanti\",\"rev\":\"Rp 110,7 jt\",\"exp\":\"Rp 71,4 jt\",\"np\":\"Rp 39,3 jt\"},{\"o\":\"Triloka\",\"rev\":\"Rp 121,3 jt\",\"exp\":\"Rp 80 jt\",\"np\":\"Rp 41,2 jt\"},{\"o\":\"Bisma\",\"rev\":\"Rp 133 jt\",\"exp\":\"Rp 89,8 jt\",\"np\":\"Rp 43,2 jt\"}]"
+    },
+    {
+      "name": "T05 Warna label = warna seri persis (Revenue #065b2b, Expense #dfa24d, Net profit #b64445), sama dengan batang & legend",
+      "ok": true,
+      "info": "[\"Revenue:rgb(6, 91, 43)\",\"Expense:rgb(223, 162, 77)\",\"Net profit:rgb(182, 68, 69)\"]"
+    },
+    {
+      "name": "T06 Label horizontal (tanpa rotasi), rata tengah, font HAWK 11 unit tebal 650",
+      "ok": true,
+      "info": "{\"s\":\"Revenue\",\"c\":\"Ubud Center\",\"v\":\"100180000\",\"text\":\"100,2 jt\",\"fill\":\"rgb(6, 91, 43)\",\"attrFill\":\"#065b2b\",\"size\":11,\"weight\":\"650\",\"rot\":null,\"anchor\":\"middle\",\"shifted\":false,\"missing\":false,\"box\":{\"l\":931.57958984375,\"r\":963.01708984375,\"t\":993.0076293945312,\"b\":1003.0076293945312}}"
+    },
+    {
+      "name": "T07 Tidak ada label yang saling menimpa, menimpa batang, atau terpotong di tepi diagram",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T08 Batang, tooltip, kategori, nilai sumbu, legend, kepala kartu, Insight & meta Diagram 02 sama dengan main",
+      "ok": true,
+      "info": "[]"
+    },
+    {
+      "name": "T09 Kartu KPI, tabel Detail di halaman dan Diagram 01, 03, 04 identik dengan main",
+      "ok": true,
+      "info": "profit-contribution,profit-trend,expense-outlet"
+    },
+    {
+      "name": "T10 Modal Detail Diagram 02 identik dengan main",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T11 Filter Oktober·Ubud Center, Jan–Okt 2026, September: label ikut nilai batang; kartu, tabel, Detail & diagram lain sama dengan main",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T12 Nilai nol tampil \"Rp 0\" tepat di atas garis dasar (tidak disembunyikan)",
+      "ok": true,
+      "info": "[[\"Rp 0\",2],[\"Rp 0\",2],[\"Rp 0\",2]] "
+    },
+    {
+      "name": "T13 Nilai negatif tetap bertanda (\"−15 jt\"), label di bawah batang yang turun dari garis dasar, tidak terpotong",
+      "ok": true,
+      "info": "−15 jt "
+    },
+    {
+      "name": "T14 Data tidak tersedia tampil \"—\" (bukan Rp 0, tanpa batang), seperti perilaku existing",
+      "ok": true,
+      "info": "[\"—\",\"—\",\"—\"]"
+    },
+    {
+      "name": "T15 Nilai besar memakai format ringkas existing (\"2,4 M\", \"2 M\", \"370 jt\") dan tidak terpotong",
+      "ok": true,
+      "info": "2,4 M 2 M 370 jt "
+    },
+    {
+      "name": "T16 Nilai berdekatan (100 / 99 / 98 jt): label bertabrakan dinaikkan bertingkat, tetap terbaca & tidak terpotong",
+      "ok": true,
+      "info": "[[\"100 jt\",false],[\"99 jt\",true],[\"98 jt\",false]] "
+    },
+    {
+      "name": "T17 Semua diagram lain di 14 dashboard Kinerja identik dengan main (renderer bersama tidak berubah)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T18 Label data hanya ada di Diagram 02 (tidak ada .an-data-label di diagram lain)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T19 35 akun: akses P&L, scope outlet dan nilai sama dengan main; label hanya untuk outlet dalam scope (Supervisor: 1 outlet × 3)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T20 Supervisor Bisma: 3 label (133 jt / 89,8 jt / 43,2 jt), tanpa tabrakan",
+      "ok": true,
+      "info": "133 jt 89,8 jt 43,2 jt"
+    },
+    {
+      "name": "T21 Mode EN: 12 label dengan nilai sama, tanpa tabrakan",
+      "ok": true,
+      "info": "100,2 jt 63,1 jt 37,1 jt 110,7 jt 71,4 jt 39,3 jt 121,3 jt 80 jt 41,2 jt 133 jt 89,8 jt 43,2 jt"
+    },
+    {
+      "name": "info laptop-1280",
+      "ok": true,
+      "info": "tinggi teks label ≈ 9.0 px"
+    },
+    {
+      "name": "info tablet-1024",
+      "ok": true,
+      "info": "tinggi teks label ≈ 7.0 px"
+    },
+    {
+      "name": "info tablet-768",
+      "ok": true,
+      "info": "tinggi teks label ≈ 7.0 px"
+    },
+    {
+      "name": "info mobile-390",
+      "ok": true,
+      "info": "tinggi teks label ≈ 7.0 px"
+    },
+    {
+      "name": "T22 Laptop, tablet & mobile 390: 12 label tanpa tabrakan/terpotong, tanpa scroll horizontal (ukuran kecil di HP = batasan D6)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T23 Tidak ada error konsol/JS",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}
