@@ -13,6 +13,8 @@ H.accounts=[{id:'mgr-eni',name:'Eni Restini',role:'manager',title:'Operational M
 H.outlets.forEach(o=>{const short=o.id==='CTR'?'Ubud':o.short;H.accounts.push({id:`spv-${o.id}`,name:({CTR:'Mila',SHT:'Tina',TRL:'Dewik',BSM:'Wahyudi'})[o.id],role:'supervisor',title:`Supervisor Spa ${short}`,dept:'management',outlet:o.id,initials:({CTR:'MI',SHT:'TI',TRL:'DW',BSM:'WY'})[o.id]});['reception','therapist','attendant'].forEach(d=>H.accounts.push({id:`head-${d}-${o.id}`,name:`Head ${d[0].toUpperCase()+d.slice(1)} ${short}`,role:'head',title:`Head Spa ${d[0].toUpperCase()+d.slice(1)}`,dept:d,outlet:o.id,initials:'H'+d[0].toUpperCase()}));['reception','therapist','attendant','security'].forEach(d=>H.accounts.push({id:`${d}-${o.id}`,name:`${{reception:'Reception',therapist:'Therapist',attendant:'Attendant',security:'Security'}[d]} ${short}`,role:d,title:`Spa ${d[0].toUpperCase()+d.slice(1)}`,dept:d,outlet:o.id,initials:d.slice(0,2).toUpperCase()}));});
 const menus=['dashboard','analytics','pos','daily','tasks','therapist','rooms','inventory','communication','race','budget','reports','settings'];
 const grants={manager:[...menus,'task.review','task.verify','inventory.verify','daily.signoff','settings.manage','export'],assistant:[...menus,'task.review','task.verify','inventory.verify','daily.signoff','settings.manage','export'],supervisor:[...menus,'task.review','task.verify','inventory.verify','daily.signoff'],head:['dashboard','daily','tasks','therapist','rooms','inventory','communication','race','reports','task.review'],reception:['dashboard','pos','daily','tasks','rooms','inventory','communication','race'],therapist:['dashboard','tasks','therapist','rooms','inventory','communication','race'],attendant:['dashboard','daily','tasks','rooms','inventory','communication','race'],security:['dashboard','daily','tasks','inventory','communication','race']};
+/* NP-OP-ROOM-001 D3 (Aji 1 Des 2026): kelola master room. Manager & Assistant semua outlet, Supervisor (setara SPA Manager) outlet sendiri. Role lain read-only. */
+['manager','assistant','supervisor'].forEach(role=>grants[role].push('rooms.manage'));
 H.defaultPermissions=grants;
 grants.hospitality=['dashboard','analytics','daily','tasks','rooms','communication','race','reports','settings','export'];
 ['head','reception','therapist','attendant','security'].forEach(role=>grants[role].push('analytics'));
@@ -27,6 +29,14 @@ H.outletName=id=>H.outlets.find(o=>o.id===id)?.short||'Semua outlet';
 H.accountName=id=>H.accounts.find(a=>a.id===id)?.name||id||'—';
 H.time=()=>new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Makassar',hour:'2-digit',minute:'2-digit'});
 H.currentOutlet=()=>H.isManager()?(H.state.outletId==='all'?'CTR':H.state.outletId):H.user().outlet;
+/* NP-OP-ROOM-001: satu Room Master = record room yang sudah ada (id tetap). Field master ditambahkan tanpa menghapus field lama.
+   Tipe & kapasitas diambil dari label lama ("Couple · 2 pax"); fasilitas/lantai/foto/deskripsi kosong (belum diisi). */
+H.ROOM_TYPES=['Single','Couple','Family','VIP'];
+H.ROOM_FACILITIES=['Bathtub','Shower','Toilet','AC','Jacuzzi','Sauna','Steam','Private Garden'];
+H.roomTypeLabel=r=>`${r.roomType} · ${r.capacity} pax`;
+H.normRoom=r=>{if(!r||r.code)return r;const t=String(r.type||'').split(' · '),cap=parseInt(t[1],10)||1,rt=H.ROOM_TYPES.find(x=>x.toLowerCase()===String(t[0]).trim().toLowerCase())||'Single';
+  return Object.assign(r,{code:r.id,roomType:rt,capacity:cap,beds:cap,floor:'',facilities:[],photo:'',description:'',active:true,readinessVerified:true});};
+H.roomActive=r=>!!r&&r.active!==false;
 H.seed=()=>{const d={tasks:[],rooms:[],bookings:[],issues:[],receipts:[],checklists:{},messages:[],audit:[],raceSessions:[],budgetRequests:[],briefings:[],handovers:[],closings:[],stock:[],team:[]};
 H.outlets.forEach((o,n)=>{
 ['ready','occupied','cleaning','ready','maintenance','ready'].forEach((status,i)=>d.rooms.push({id:`${o.id}-R0${i+1}`,outlet:o.id,name:`Room 0${i+1}`,type:i%2===0?'Couple · 2 pax':'Single · 1 pax',status,cleanedAt:i===2?'13:55':'13:20',nextBooking:i===2?'15:30':i===0?'14:30':'16:00',note:i===4?'Pemeriksaan AC dijadwalkan':'',lastBy:'Attendant '+o.short}));
@@ -40,8 +50,9 @@ d.checklists[o.id]={opening:[{id:'reception',label:'Reception & booking hari ini
 [{item:'Massage oil',unit:'liter',qty:8,min:5,max:20},{item:'Hand towel',unit:'pcs',qty:32,min:40,max:100},{item:'Disposable underwear',unit:'pcs',qty:80,min:30,max:150},{item:'Aromatherapy',unit:'botol',qty:0,min:2,max:8}].forEach((s,i)=>d.stock.push({...s,id:`SKU-${o.id}-${i+1}`,outlet:o.id}));
 ['reception','therapist','attendant','security'].forEach((dept,i)=>d.team.push({id:`${dept}-${o.id}`,outlet:o.id,dept,name:H.accountName(`${dept}-${o.id}`),shift:'09:00–17:00',checkIn:['08:43','08:47','08:51','08:30'][i],status:i===1?'Pelayanan':'Hadir',minutes:i===1?180:0}));
 d.messages.push({id:`MSG-${o.id}-01`,outlet:o.id,channel:'general',author:`spv-${o.id}`,text:'Prioritas shift sore: siapkan Room 03 dan verifikasi penerimaan linen. Semua detail ada di task masing-masing.',time:'13:45',taskId:`TSK-${o.id}-001`},{id:`MSG-${o.id}-02`,outlet:o.id,channel:'general',author:`attendant-${o.id}`,text:'Room 03 sedang dibersihkan. Target selesai 14:20.',time:'13:58',taskId:`TSK-${o.id}-001`});
-});return {version:H.version,accountId:'mgr-eni',outletId:'all',page:'dashboard',data:d,permissions:{},policies:{routine:'head',critical:'supervisor',headReview:true},qa:{}};};
+});d.rooms.forEach(H.normRoom);return {version:H.version,accountId:'mgr-eni',outletId:'all',page:'dashboard',data:d,permissions:{},policies:{routine:'head',critical:'supervisor',headReview:true},qa:{}};};
 try{const stored=JSON.parse(localStorage.getItem(H.storeKey));H.state=stored&&['1.0.0',H.version].includes(stored.version)&&stored.data?stored:H.seed();H.state.version=H.version;}catch(e){H.state=H.seed();}
+(H.state.data.rooms||[]).forEach(H.normRoom);
 H.save=()=>{try{localStorage.setItem(H.storeKey,JSON.stringify(H.state));}catch(e){H.toast('Penyimpanan browser tidak tersedia; perubahan hanya bertahan di sesi ini.');}};
 H.log=(action,entityId,detail,outlet=H.currentOutlet())=>{H.state.data.audit.unshift({id:'EV-'+Date.now()+'-'+Math.floor(Math.random()*1000),action,entityId,detail,actor:H.user().name,actorId:H.user().id,outlet,at:new Date().toISOString(),demo:true});H.state.data.audit=H.state.data.audit.slice(0,150);H.save();};
 H.toast=(text)=>{const t=document.createElement('div');t.className='toast';t.textContent=text;document.getElementById('toasts').append(t);setTimeout(()=>t.remove(),4800);};
