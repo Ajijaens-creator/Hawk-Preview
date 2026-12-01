@@ -5,12 +5,13 @@ const HRCAREER = (() => {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const qs = (o) => { const e = Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''); return e.length ? '?' + e.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&') : ''; };
   const divName = (id) => HR.DIVISIONS.find(d => d.id === id)?.name || id;
+  const hero = () => `<section class="card hr-career-hero"><p class="eyebrow">JAENS Spa · Karier</p><h2>Tumbuh bersama JAENS</h2><p>Lowongan aktif di Spa Ubud, Shanti, Triloka, Bisma dan Office Ubud. Lamar langsung tanpa akun. <span class="badge demo">DATA DEMO</span></p></section>`;
   /* R = { land, job, apply } nama rute; hrefFor(route, params) */
   function landing(hr, p, R) {
     const all = HR4.publicVacancies(hr);
     const list = all.filter(v => (!p.division || HR.pos(v.position).division === p.division) && (!p.position || v.position === p.position) && (!p.outlet || v.location === p.outlet));
     const sel = (name, opts, cur, label) => `<label>${label}<select name="${name}"><option value="">Semua</option>${opts.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-    return `<section class="card hr-career-hero"><p class="eyebrow">JAENS Spa · Karier</p><h2>Tumbuh bersama JAENS</h2><p>Lowongan aktif di Spa Ubud, Shanti, Triloka, Bisma dan Office Ubud. Lamar langsung tanpa akun. <span class="badge demo">DATA DEMO</span></p></section>
+    return `${hero()}
       <form id="filters" class="filters" aria-label="Filter lowongan" data-career-filter="1">${sel('division', [...new Set(all.map(v => HR.pos(v.position).division))].map(d => [d, divName(d)]), p.division, 'Divisi')}${sel('position', [...new Set(all.map(v => v.position))].map(x => [x, HR.pos(x).name]), p.position, 'Posisi')}${sel('outlet', [...new Set(all.map(v => v.location))].map(o => [o, HR.locName(o)]), p.outlet, 'Outlet / lokasi')}<button type="button" class="btn ghost" data-action="filter-reset">Reset</button></form>
       ${list.length ? `<div class="grid g3 hr-vacs">${list.map(v => `<a class="card hr-vac" href="${R.href(R.job, { id: v.id, ch: p.ch })}"><span class="status-chip planned">${esc(HR.locName(v.location))}</span><h3>${esc(v.title)}</h3><p class="small">${esc(divName(HR.pos(v.position).division))} · Shift ${esc(v.shift || '—')} · ${v.count} posisi</p><p class="small muted">Dibuka ${esc(v.published || '—')} · ${esc(v.id)}</p><span class="btn sm">Lihat & lamar ›</span></a>`).join('')}</div>`
         : `<section class="card hr-empty"><h2>Belum ada lowongan yang cocok</h2><p>Coba ubah filter atau kembali lagi nanti.</p><button type="button" class="btn" data-action="filter-reset">Reset filter</button></section>`}`;
@@ -24,7 +25,7 @@ const HRCAREER = (() => {
       <section class="card"><span class="status-chip ${closed ? 'bad' : 'ready'}">${closed ? 'Tidak menerima lamaran' : 'Dibuka'}</span><h2>${esc(v.title)} · ${esc(HR.locName(v.location))}</h2>
       <p class="small">${esc(v.id)} · ${esc(divName(HR.pos(v.position).division))} · Shift ${esc(v.shift || '—')} · ${v.count} posisi${ch ? ` · kanal <b>${esc(ch)}</b> (${esc(HR4.CHANNELS[ch])})` : ''}</p>
       <h3>Tanggung jawab</h3><p>${esc(v.resp || '—')}</p>
-      <h3>Kualifikasi</h3><ul>${f.criteria.map(c => `<li>${esc(c[1])}</li>`).join('')}</ul>
+      <h3>Kualifikasi</h3>${v.qual ? `<ul data-qual-text>${v.qual.split(/\n+/).filter(Boolean).map(l => `<li>${esc(l.replace(/^[-•*]\s*/, ''))}</li>`).join('')}</ul>` : ''}<ul>${f.criteria.map(c => `<li>${esc(c[1])}</li>`).join('')}</ul>
       ${closed ? `<p class="phase-banner">Lowongan ini ditutup ${esc(v.closed || '')}. Lamaran baru tidak diterima. Lihat lowongan lain yang masih dibuka.</p><a class="btn" href="${R.href(R.land, { ch })}">Lowongan aktif</a>` : `<a class="btn" href="${R.href(R.apply, { id: v.id, ch })}">Lamar sekarang</a>`}</section>
       <section class="card"><h3>Bagikan</h3><div class="hr-share"><div class="hr-qr" role="img" aria-label="QR simulasi untuk ${esc(v.id)}">${qrGrid(v.id)}</div><div><p class="small">Tautan: <code>${esc(url)}</code></p><p class="small">Website <code>&amp;ch=WEB</code> · Instagram <code>&amp;ch=IG</code> · QR outlet <code>&amp;ch=QR</code></p><p class="muted small">QR publik membutuhkan URL deployment yang dapat diakses kandidat (simulasi).</p></div></div></section>`;
   }
@@ -56,6 +57,6 @@ const HRCAREER = (() => {
     dl.innerHTML = [...new FormData(form)].filter(([k]) => !skip.includes(k)).map(([k, v]) => `<dt>${esc(form.querySelector(`[name="${k}"]`)?.closest('label')?.childNodes[0]?.textContent?.trim() || k)}</dt><dd>${esc(v || '—')}</dd>`).join('');
     box.hidden = false; form.querySelector('[data-career-send]').hidden = false; box.scrollIntoView?.({ block: 'nearest' });
   });
-  return { landing, job, apply, esc, qs };
+  return { landing, job, apply, esc, qs, hero, divName };
 })();
 if (typeof module !== 'undefined') module.exports = HRCAREER;

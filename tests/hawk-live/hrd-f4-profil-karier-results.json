@@ -1,0 +1,256 @@
+{
+ "pass": 50,
+ "fail": 0,
+ "out": [
+  {
+   "name": "T21 Operational Manager: pratinjau publik tanpa tombol Tambah, summary dan menu ⋮",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T21 Therapist: tidak melihat fitur kelola",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T21 Model menolak profile-create dari role non-HRD",
+   "ok": true,
+   "info": "Akses ditolak: Operational Manager tidak mengelola rekrutmen."
+  },
+  {
+   "name": "C03 Summary awal dihitung dari record: Total 4 · Aktif 2 · Tidak Aktif 2",
+   "ok": true,
+   "info": "4 / 2 / 2"
+  },
+  {
+   "name": "Banner existing dan tombol Lihat & lamar dipertahankan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C02 Filter Status Lowongan di kanan Outlet, sebelum Reset",
+   "ok": true,
+   "info": "Divisi | Posisi | Outlet / lokasi | Status Lowongan"
+  },
+  {
+   "name": "Status asli tetap tampil (Draf/Ditutup) di bawah badge Tidak Aktif",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T01 Klik Tambah Lowongan membuka form",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Form: Nama Posisi, Divisi·Posisi, Outlet, Jumlah, Deskripsi, Kualifikasi",
+   "ok": true,
+   "info": "Nama Posisi | Divisi · Posisi (master) | Outlet / Lokasi | Jumlah Kebutuhan | Deskripsi Pekerjaan | Kualifikasi (opsional, satu baris per poin)"
+  },
+  {
+   "name": "T03 Input tidak valid (deskripsi < 10) ditahan validasi, tidak tersimpan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T03 Model menolak jumlah 0 dan tidak menyimpan",
+   "ok": true,
+   "info": "Jumlah kebutuhan 1–20 orang."
+  },
+  {
+   "name": "T04 Batal menutup form tanpa menyimpan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T02 Data valid tersimpan sebagai profil Draf tanpa Permintaan Tenaga",
+   "ok": true,
+   "info": "VAC-2611-011"
+  },
+  {
+   "name": "T02 Daftar & summary diperbarui: Total 5 · Aktif 2 · Tidak Aktif 3",
+   "ok": true,
+   "info": "5 / 2 / 3"
+  },
+  {
+   "name": "Audit log mencatat pembuatan profil",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Profil Draf tidak tampil di halaman karier publik",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Halaman publik tanpa fitur kelola",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T06 Filter Aktif: hanya lowongan Dipublikasikan",
+   "ok": true,
+   "info": "aktif,aktif"
+  },
+  {
+   "name": "T10 Summary tidak ikut filter (semua lowongan yang bisa diakses)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T07 Filter Tidak Aktif: Draf, Internal, Ditutup",
+   "ok": true,
+   "info": "nonaktif,nonaktif,nonaktif"
+  },
+  {
+   "name": "T08 Kombinasi Tidak Aktif + Spa Shanti: 2 lowongan (Ditutup + profil baru)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T19 Tanpa hasil: empty state existing dengan Reset",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T09 Reset mengembalikan filter ke awal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T05 Filter Semua: seluruh lowongan tampil",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T11/T12 Menu ⋮ lowongan Aktif: Edit + Nonaktifkan, tanpa Hapus",
+   "ok": true,
+   "info": "Edit Lowongan | Nonaktifkan Lowongan"
+  },
+  {
+   "name": "Menu ⋮ tertutup saat klik di luar",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T13 Menu ⋮ lowongan Tidak Aktif: Edit + Aktifkan, tanpa Hapus",
+   "ok": true,
+   "info": "Edit Lowongan | Aktifkan Lowongan"
+  },
+  {
+   "name": "Ditutup tanpa Permintaan Tenaga: Aktifkan nonaktif dengan alasan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Dialog konfirmasi Nonaktifkan Lowongan? dengan Batal & Konfirmasi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Batal pada dialog tidak mengubah status",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T16 Nonaktifkan: Dipublikasikan → Ditutup tanpa menghapus record/deskripsi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T18 Histori kandidat lowongan tetap utuh",
+   "ok": true,
+   "info": "2 lamaran"
+  },
+  {
+   "name": "T17 Summary diperbarui: Aktif 1 · Tidak Aktif 4",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Dialog Aktifkan Lowongan?",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T15 Aktifkan memakai publikasi existing (REQ disetujui): kembali Dipublikasikan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Edit membuka form berisi data tersimpan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T14 Edit tersimpan + riwayat revisi (sebelum/sesudah)",
+   "ok": true,
+   "info": "Edit: resp, count"
+  },
+  {
+   "name": "Lowongan dengan permintaan/lamaran: posisi, outlet, jumlah dikunci",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Edit kualifikasi tidak mengubah hasil AI Screening sebelumnya",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T20 Simpan gagal (jumlah dikunci) tidak menampilkan sukses palsu",
+   "ok": true,
+   "info": "Posisi, outlet dan jumlah dikunci: sudah tertaut REQ-HR-2611-001."
+  },
+  {
+   "name": "Detail lowongan menampilkan kualifikasi PIC + kriteria screening existing",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Aktifkan profil Draf membuka form Permintaan Tenaga tertaut",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Permintaan dibuat, menunggu approval; profil tetap Draf",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Menu menampilkan Aktifkan nonaktif: menunggu persetujuan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Setelah approval existing, Aktifkan mempublikasikan profil (nilai dari permintaan)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T23 Profil yang dipublikasikan tampil di karier.html dan bisa dilamar",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T22 Responsif 900px tanpa scroll horizontal",
+   "ok": true,
+   "info": "900"
+  },
+  {
+   "name": "T22 Responsif 390px tanpa scroll horizontal",
+   "ok": true,
+   "info": "390"
+  },
+  {
+   "name": "Menu ⋮ tetap di dalam layar mobile",
+   "ok": true,
+   "info": "{\"x\":135,\"y\":318.5,\"width\":230,\"height\":80}"
+  },
+  {
+   "name": "T24 Tanpa error console",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}
