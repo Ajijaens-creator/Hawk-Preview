@@ -1,0 +1,267 @@
+{
+  "at": "2026-12-01T09:01:46.125Z",
+  "pass": 52,
+  "fail": 0,
+  "out": [
+    {
+      "name": "T01 Default (arsip tertutup): dashboard demo tidak tampil, ringkasan data asli 214 tetap",
+      "ok": true,
+      "info": "214 / 85 / 29 / 214"
+    },
+    {
+      "name": "T02 Arsip demo dibuka: dashboard di dalam arsip, di atas direktori existing",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T03 Label \"SIMULASI · DATA DEMO\" tampil jelas",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T04 Delapan komponen: Global Filter existing + 7 widget",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T05 Summary: Active 132 + Inactive 26 = Total 158 (overlay SIM_STATUS)",
+      "ok": true,
+      "info": "132/26/158"
+    },
+    {
+      "name": "T06 Summary: persentase ditampilkan (83,5% · 16,5% · 100%)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T07 Data Incomplete = Not Verified (tidak otomatis 100%/0%)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T08 Enam BU NV + Unassigned",
+      "ok": true,
+      "info": "Jaens Spa=100, Corporate / Office=32, Care Estate=na, Jaens Academy=na, J Fresh Laundry=na, Jaens Production=na, Unassigned=0"
+    },
+    {
+      "name": "T09 BU tanpa sumber = Data Unavailable (bukan 0); Unassigned 0 terverifikasi",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T10 Default BU = Active; total baris = 132",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T11 Tidak ada master BU baru (HR.ENTITIES tetap 2)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T12 Selector lokal BU Inactive → 26 record; widget lain tetap Active",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T13 Selector lokal BU All Records → 158",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T14 Outlet: tanpa hitung ganda (jumlah baris = Active 132), Supervisor di Office Ubud",
+      "ok": true,
+      "info": "Office Ubud=32, Spa Ubud=26, Spa Triloka=26, Spa Shanti=25, Spa Bisma=23, Unassigned=0"
+    },
+    {
+      "name": "T15 Keterangan Home Outlet = pendekatan lokasi penempatan (khusus demo)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T16 Employment Type: PKWT, PKWTT, DW, Intern, Unassigned; DW/Intern Data Unavailable",
+      "ok": true,
+      "info": "PKWT=33, PKWTT=99, Daily Worker (DW)=na, Intern (Trainee)=na, Unassigned=0"
+    },
+    {
+      "name": "T17 Donut chart dipakai",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T18 Probation tidak dipetakan ke PKWT/PKWTT → Unassigned",
+      "ok": true,
+      "info": "33→32 · Unassigned 0→1"
+    },
+    {
+      "name": "T19 Enam profile card demografi",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T20 Setiap card: kategori dominan + jumlah + persentase",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T21 Usia: Horizontal Bar + keterangan Estimated Age",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T22 Kelompok usia sesuai addendum",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T23 Grafik detail berubah per card: Usia/Pendidikan/Lama Kerja bar; Agama/Jenis Kelamin/Status Perkawinan donut",
+      "ok": true,
+      "info": "{\"age\":\"bar\",\"edu\":\"bar\",\"rel\":\"donut\",\"gender\":\"donut\",\"marital\":\"donut\",\"tenure\":\"bar\"}"
+    },
+    {
+      "name": "T24 Kelompok lama kerja sesuai addendum",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T25 Supresi kelompok kecil + supresi pelengkap (unit)",
+      "ok": true,
+      "info": "true,true,false,false | true,true,true,false"
+    },
+    {
+      "name": "T26 Filter sempit (Spa Ubud · Receptionist): kelompok 1–2 orang tampil \"< 3\" tanpa persentase",
+      "ok": true,
+      "info": "Buddha=masked, Hindu=masked, Katolik=masked, Unassigned=0"
+    },
+    {
+      "name": "T27 Tidak ada drill-down ke daftar orang dari dashboard",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T28 Global Status Resigned memengaruhi Summary (Active 0 · Inactive 8 · Total 8)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T29 Selector lokal dikunci (disabled) mengikuti Global Filter",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T30 Selector lokal tidak dapat memperluas cakupan: BU = 8 walau ?edb_bu=all",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T31 Lama kerja karyawan inactive = Data Unavailable (tanggal keluar tidak tersedia)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T32 Employee Trend memberi keterangan filter status belum dapat diterapkan",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T33 Global Active: Summary Active 132, Inactive 0; selector menunjukkan Active terkunci",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T34 Global Filter AND: Outlet Spa Ubud → Total 30 = jumlah direktori",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T35 Business Unit + Department: Corporate / Office · Finance & Accounting = 12",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T36 Trend default tahun berjalan 2026: tidak ada bulan mendatang (Des)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T37 Active, Exit, Net Growth = Data Unavailable; tanpa garis/bar merah",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T38 New Join 2023 = jumlah tanggal bergabung 2023 (12 bulan)",
+      "ok": true,
+      "info": "22"
+    },
+    {
+      "name": "T39 Completeness: 5 kategori; Employment 158/158; lainnya Not Verified",
+      "ok": true,
+      "info": "personal=nv, employment=158, contact=nv, emergency=nv, documents=nv"
+    },
+    {
+      "name": "T40 Persentase keseluruhan tidak ditampilkan (Not Verified); Complete = Not Verified; default All Records",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T41 Field terverifikasi kosong → Incomplete 1, sinkron dengan Summary",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T42 Tidak menampilkan gaji/THP/kontrak monitoring",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T43 Dataset demo bersama tidak berubah (158 orang, status model tetap \"Aktif\")",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T44 Saat data asli login aktif (stub data-real-online): dashboard demo tidak dirender",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T45 Fitur existing tetap: filter direktori, Ekspor CSV, Tambah/Impor, tabel status simulasi",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T46 Ringkasan data asli (214) tidak berubah",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T47 RBAC Supervisor Spa Ubud: cakupan = HR.people(outlet-spv); outlet lain 0",
+      "ok": true,
+      "info": "31 record"
+    },
+    {
+      "name": "T48 RBAC Therapist (ESS): dashboard tidak tampil",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T49 RBAC Finance Manager: dashboard tidak tampil",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T50 tablet 820px: panel dashboard tidak melebar keluar layar",
+      "ok": true,
+      "info": "0 panel"
+    },
+    {
+      "name": "T50 mobile 390px: panel dashboard tidak melebar keluar layar",
+      "ok": true,
+      "info": "0 panel"
+    },
+    {
+      "name": "T51 Tanpa error konsol",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}

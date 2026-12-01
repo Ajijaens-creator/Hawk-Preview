@@ -136,6 +136,8 @@ function demoGlobalFilter(params) {
   return H.GF.render({ attr: 'data-gf-demo-form', fields, note: 'Mode demo: pilihan dan hasil dari arsip demo (orang sintetis) sesuai cakupan role. Department dan Employee Status bersifat simulasi. Data karyawan asli hanya tampil setelah login HRD.' })
     + (active.length && !n ? H.GF.noData() : '');
 }
+/* NP-HAWK-HRD-EMPLOYEE-DASHBOARD-001: overlay status dibagikan (baca saja) ke Employee Dashboard demo (hrd-dashboard.js). */
+H.SIM_STATUS = SIM_STATUS;
 /* Satu hook opsional di filter roster (hrd.js): hanya menyaring Employee Status simulasi bila parameter status diisi. */
 H.HOOKS.rosterFilter = (p, params) => !params.status || !SIM_STATUS.values.includes(params.status) || SIM_STATUS.statusOf(p) === params.status;
 /* Kolom "Status (simulasi)" dan parameter status pada arsip demo: ditambahkan di sisi F2 tanpa mengubah hrd.js lebih jauh. */
@@ -161,7 +163,10 @@ const rosterF2 = (params) => {
   if (params.real && H.HOOKS.realDetail) return H.HOOKS.realDetail(params);
   const open = arsipOn(params) || !!params.entity;
   const real = H.HOOKS.realRoster ? H.HOOKS.realRoster(open, () => realSummary(open)) : realSummary(open);
-  return (real.includes('data-real-online') ? '' : demoGlobalFilter(params)) + real + (open ? `<section class="hr-arsip"><p class="demo-banner"><b>ARSIP DEMO · 158 orang sintetis.</b> Tidak termasuk headcount asli, tidak dipakai untuk payroll atau kinerja nyata.</p>${withSimStatus(baseRoster(params), params)}</section>` : '');
+  const online = real.includes('data-real-online');
+  /* Employee Dashboard (SIMULASI · DATA DEMO) hanya di dalam arsip demo dan tidak pernah saat data asli login aktif */
+  const dash = !online && H.HOOKS.empDashboard ? H.HOOKS.empDashboard(params) : '';
+  return (online ? '' : demoGlobalFilter(params)) + real + (open ? `<section class="hr-arsip"><p class="demo-banner"><b>ARSIP DEMO · 158 orang sintetis.</b> Tidak termasuk headcount asli, tidak dipakai untuk payroll atau kinerja nyata.</p>${dash}${withSimStatus(baseRoster(params), params)}</section>` : '');
 };
 register('hrd-roster', rosterF2, (pr) => pr.emp || pr.real ? 'Detail Karyawan' : 'Direktori Karyawan');
 rosterF2.code = (pr) => pr.emp ? 'F2-NV02' : 'F2-NV01';

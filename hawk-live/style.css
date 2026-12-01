@@ -625,3 +625,76 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .pk-dialog::backdrop { background: rgba(10, 10, 10, .55); }
 .pk-dialog h2 { margin: 0 0 8px; font-size: 18px; }
 .pk-form .wide { grid-column: 1 / -1; }
+
+/* ---------- NP-HAWK-HRD-EMPLOYEE-DASHBOARD-001 · Employee Dashboard (SIMULASI · DATA DEMO), scoped .edb ---------- */
+.edb { display: grid; gap: 14px; margin: 14px 0; }
+.edb-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.edb-top h2 { margin: 0; font-size: 17px; }
+.edb-sim { background: var(--black); color: var(--champagne); border: 1px solid var(--gold); border-radius: 99px; padding: 3px 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; }
+.edb-kpi.edb-k-light { background: #fff; }
+.edb-kpi.g-dark { background: var(--dark-grad); color: #fff; border: 0; }
+.edb-kpi.g-dark .lbl, .edb-kpi.g-dark .sub { color: #d8d2c4; }
+.edb-kpi.g-gold { background: var(--gold-grad); }
+.edb-kpi .sub { white-space: normal; }
+.edb-panel { display: grid; gap: 10px; align-content: start; }
+.edb-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.edb-head h2 { margin: 0; }
+.edb-head > div:last-child, .edb-head > p { margin: 0; }
+.edb-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; background: var(--canvas); }
+.edb-seg-btn { border: 0; background: transparent; padding: 5px 11px; font: inherit; font-size: 12px; font-weight: 650; color: var(--ink-2); cursor: pointer; min-height: 30px; }
+.edb-seg-btn.on { background: var(--black); color: var(--champagne); }
+.edb-seg-btn:disabled { cursor: not-allowed; opacity: 0.55; }
+.edb-lock { width: 100%; text-align: right; margin: 2px 0 0; }
+.edb-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.edb-bar-row { display: grid; grid-template-columns: minmax(110px, 1.1fr) minmax(60px, 2fr) minmax(92px, auto); gap: 10px; align-items: center; font-size: 13px; }
+.edb-bar-track { height: 12px; background: var(--line-2); border-radius: 99px; overflow: hidden; position: relative; }
+.edb-bar-fill { display: block; height: 100%; background: var(--black); border-radius: 99px; }
+.edb-bar-fill.gold { background: var(--gold-grad); }
+.edb-bar-na { display: block; height: 100%; background: repeating-linear-gradient(135deg, #f0ede6 0 6px, #e7e4dc 6px 9px); }
+.edb-bar-mask { display: block; height: 100%; width: 100%; background: repeating-linear-gradient(90deg, #d6d3cb 0 4px, transparent 4px 8px); }
+.edb-bar-val { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.edb-na { display: inline-block; font-size: 11px; font-weight: 700; color: var(--muted); background: #f1efe9; border: 1px dashed #cfc9ba; border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+.edb-donut { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 14px; align-items: center; }
+.edb-donut svg { width: 140px; height: 140px; }
+.edb-dn-big { font-size: 18px; font-weight: 800; fill: var(--ink); }
+.edb-dn-sub { font-size: 10px; fill: var(--muted); }
+.edb-legend, .edb-tlegend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.edb-legend li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.edb-lg-val { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.edb-sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.edb-sw.na { background: repeating-linear-gradient(135deg, #f0ede6 0 3px, #cfc9ba 3px 5px); }
+.edb-sw-line { width: 18px; height: 3px; background: var(--gold); display: inline-block; border-radius: 2px; opacity: 0.35; }
+.edb-tlegend { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.edb-tlegend li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.edb-dcards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.edb-dcard { display: grid; gap: 4px; text-align: left; border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 10px 12px; cursor: pointer; font: inherit; color: inherit; min-width: 0; }
+.edb-dcard.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201, 154, 46, 0.25); background: #fffaf0; }
+.edb-dc-lbl { font-size: 12px; color: var(--muted); font-weight: 650; }
+.edb-dc-val { display: grid; gap: 2px; min-width: 0; }
+.edb-dc-val b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edb-dc-val span { font-size: 12px; color: var(--ink-2); }
+.edb-detail h3 { display: flex; gap: 8px; align-items: center; }
+.edb-trend-wrap { overflow-x: auto; }
+.edb-trend-svg { width: 100%; min-width: 560px; height: auto; display: block; }
+.edb-ax { font-size: 10px; fill: var(--muted); }
+.edb-ax-v { font-size: 10px; fill: var(--ink-2); font-weight: 700; }
+.edb-year { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.edb-warn { color: var(--warn); background: var(--warn-bg); border-radius: 8px; padding: 6px 10px; }
+.edb-cmp { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; align-items: center; }
+.edb-ring { width: 120px; height: 120px; }
+.edb-ring-big { font-size: 20px; font-weight: 800; fill: var(--ink); }
+.edb-ring-nv { font-size: 11px; font-weight: 800; fill: var(--muted); }
+.edb-cmp-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.edb-cmp-stats div { background: var(--canvas); border-radius: 10px; padding: 8px 10px; }
+.edb-cmp-stats dt { font-size: 11.5px; color: var(--muted); }
+.edb-cmp-stats dd { margin: 2px 0 0; font-weight: 800; font-size: 16px; }
+@media (max-width: 1180px) { .edb-dcards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) {
+  .edb-dcards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .edb-donut { grid-template-columns: 1fr; justify-items: center; }
+  .edb-donut .edb-legend { width: 100%; }
+  .edb-bar-row { grid-template-columns: minmax(90px, 1fr) minmax(40px, 1fr) auto; gap: 8px; font-size: 12.5px; }
+  .edb-cmp { grid-template-columns: 1fr; justify-items: center; }
+  .edb-cmp-stats { width: 100%; }
+  .edb-lock { text-align: left; }
+}
