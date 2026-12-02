@@ -1,0 +1,617 @@
+{
+ "source": "Hawk-Preview main f342ad0, 2 Dec 2026",
+ "filters": {
+  "oktAll": {
+   "kpi": [
+    "TOTAL REVENUE\nRp 465,2 jt\n▲ +9,8%\nvs periode lalu\nNilai lebih tinggi lebih baik\nStandar belum ditetapkan",
+    "TOTAL EXPENSE\nRp 304,4 jt\n▲ +9,9%\nvs periode lalu\nBiaya lebih rendah tidak selalu lebih baik; bandingkan budget dan mutu layanan.\nStandar belum ditetapkan",
+    "NET PROFIT\nRp 160,8 jt\n▲ +9,8%\nvs periode lalu\nNilai lebih tinggi lebih baik\nStandar belum ditetapkan",
+    "VARIANCE TO TARGET\nRp −2 jt\n▼ −10%\nvs periode lalu\nSelisih laba aktual demo terhadap target laba demo.\nStandar belum ditetapkan"
+   ],
+   "tables": [
+    "4e3a4f64d56b7fb0"
+   ],
+   "others": [
+    [
+     "profit-contribution",
+     "ff1712aeef00a5b7"
+    ],
+    [
+     "profit-outlet",
+     "cf7da855f43d3be0"
+    ],
+    [
+     "expense-outlet",
+     "18922bf8a8790a9b"
+    ]
+   ],
+   "filters": "87e575b32de540c0",
+   "ui": [
+    "2026-10-01",
+    "2026-10-31",
+    "all"
+   ],
+   "details": {
+    "profit-contribution": "ee7693b160b38111",
+    "profit-outlet": "adaf0fcdb29f8b31",
+    "expense-outlet": "fb84c1d4363b7a16"
+   }
+  },
+  "oktCTR": {
+   "kpi": [
+    "TOTAL REVENUE\nRp 100,2 jt\n▲ +10,2%\nvs periode lalu\nNilai lebih tinggi lebih baik\nStandar belum ditetapkan",
+    "TOTAL EXPENSE\nRp 63,1 jt\n▲ +10,2%\nvs periode lalu\nBiaya lebih rendah tidak selalu lebih baik; bandingkan budget dan mutu layanan.\nStandar belum ditetapkan",
+    "NET PROFIT\nRp 37,1 jt\n▲ +10,2%\nvs periode lalu\nNilai lebih tinggi lebih baik\nStandar belum ditetapkan",
+    "VARIANCE TO TARGET\nRp 2 jt\n▲ +10,2%\nvs periode lalu\nSelisih laba aktual demo terhadap target laba demo.\nStandar belum ditetapkan"
+   ],
+   "tables": [
+    "f17b88ef21b5c52d"
+   ],
+   "others": [
+    [
+     "profit-contribution",
+     "393e9c49acbd5689"
+    ],
+    [
+     "profit-outlet",
+     "11bab5454d723cd3"
+    ],
+    [
+     "expense-outlet",
+     "315eaed075982728"
+    ]
+   ],
+   "filters": "954adb2cbc14a160",
+   "ui": [
+    "2026-10-01",
+    "2026-10-31",
+    "CTR"
+   ],
+   "details": {
+    "profit-contribution": "9553d0a10db39844",
+    "profit-outlet": "4348e7f64a053819",
+    "expense-outlet": "246f501bd3f7e927"
+   }
+  },
+  "janOkt": {
+   "kpi": [
+    "TOTAL REVENUE\nRp 4,1 M\nNilai lebih tinggi lebih baik\nStandar belum ditetapkan",
+    "TOTAL EXPENSE\nRp 2,7 M\nBiaya lebih rendah tidak selalu lebih baik; bandingkan budget dan mutu layanan.\nStandar belum ditetapkan",
+    "NET PROFIT\nRp 1,4 M\nNilai lebih tinggi lebih baik\nStandar belum ditetapkan",
+    "VARIANCE TO TARGET\nRp −17,4 jt\nSelisih laba aktual demo terhadap target laba demo.\nStandar belum ditetapkan"
+   ],
+   "tables": [
+    "6329fab66a484558"
+   ],
+   "others": [
+    [
+     "profit-contribution",
+     "7952e7a6d01f880e"
+    ],
+    [
+     "profit-outlet",
+     "a596b49f9c4e9d72"
+    ],
+    [
+     "expense-outlet",
+     "a26f4bf2487a5068"
+    ]
+   ],
+   "filters": "0d361f4fd2b8baed",
+   "ui": [
+    "2026-01-01",
+    "2026-10-31",
+    "all"
+   ],
+   "details": {
+    "profit-contribution": "9075034b2e00aa96",
+    "profit-outlet": "2a4c2564a089bf77",
+    "expense-outlet": "40da7f46a9c3a85a"
+   }
+  },
+  "sep": {
+   "kpi": [
+    "TOTAL REVENUE\nRp 423,5 jt\n▼ −7,1%\nvs periode lalu\nNilai lebih tinggi lebih baik\nStandar belum ditetapkan",
+    "TOTAL EXPENSE\nRp 277,1 jt\n▼ −7,1%\nvs periode lalu\nBiaya lebih rendah tidak selalu lebih baik; bandingkan budget dan mutu layanan.\nStandar belum ditetapkan",
+    "NET PROFIT\nRp 146,4 jt\n▼ −7,1%\nvs periode lalu\nNilai lebih tinggi lebih baik\nStandar belum ditetapkan",
+    "VARIANCE TO TARGET\nRp −1,8 jt\n▲ +7,2%\nvs periode lalu\nSelisih laba aktual demo terhadap target laba demo.\nStandar belum ditetapkan"
+   ],
+   "tables": [
+    "b7eb75ac26fd6ba0"
+   ],
+   "others": [
+    [
+     "profit-contribution",
+     "0591aabcffc9ad76"
+    ],
+    [
+     "profit-outlet",
+     "e41b4b010b7b5fcb"
+    ],
+    [
+     "expense-outlet",
+     "d468a2ff98f56f65"
+    ]
+   ],
+   "filters": "c3c2c2bf43174226",
+   "ui": [
+    "2026-09-01",
+    "2026-09-30",
+    "all"
+   ],
+   "details": {
+    "profit-contribution": "823fc37deebbd082",
+    "profit-outlet": "bbb5817dbd9fad95",
+    "expense-outlet": "e15d45d943acb3fa"
+   }
+  }
+ },
+ "allCharts": {
+  "revenue": [
+   [
+    "service-trend",
+    "7330f4b68c4ba3f4"
+   ],
+   [
+    "revenue-composition",
+    "6f10bb79084dd0a0"
+   ],
+   [
+    "revenue-outlet",
+    "4472f9bfe7b33b08"
+   ]
+  ],
+  "pnl": [
+   [
+    "profit-contribution",
+    "ff1712aeef00a5b7"
+   ],
+   [
+    "profit-outlet",
+    "cf7da855f43d3be0"
+   ],
+   [
+    "expense-outlet",
+    "18922bf8a8790a9b"
+   ]
+  ],
+  "capacity": [
+   [
+    "room-category",
+    "df802d834b460ab1"
+   ],
+   [
+    "utility-composition",
+    "398c652fb1c7991e"
+   ],
+   [
+    "absence-composition",
+    "0f7cf0536047b4c1"
+   ],
+   [
+    "room-outlet",
+    "49f04cdfeafb1577"
+   ]
+  ],
+  "waste": [
+   [
+    "waste-trend",
+    "7bb4864ce14eaa00"
+   ],
+   [
+    "waste-ytd",
+    "afe73dc0a0d8ac0e"
+   ],
+   [
+    "accuracy-outlet",
+    "bb5593d24339199e"
+   ],
+   [
+    "waste-contribution",
+    "efc496e6dd101b0f"
+   ]
+  ],
+  "reviews": [
+   [
+    "feedback-trend",
+    "aa66fe8d65409c59"
+   ],
+   [
+    "online-outlet",
+    "544b453e9d3ba6b9"
+   ],
+   [
+    "rating-distribution",
+    "512341ccab1d39f0"
+   ],
+   [
+    "offline-outlet",
+    "b63cc12eee4f44d2"
+   ],
+   [
+    "review-source",
+    "be4827cbf3e73c3c"
+   ]
+  ],
+  "satisfaction": [
+   [
+    "stars-outlet",
+    "d5981624fa7cf656"
+   ],
+   [
+    "satisfy-complain",
+    "010ccfb736795d3a"
+   ],
+   [
+    "satisfaction-contribution",
+    "233c6afb42e117cc"
+   ]
+  ],
+  "retention": [
+   [
+    "customer-outlet",
+    "68cbee51b7f4ccc3"
+   ],
+   [
+    "repeat-contribution",
+    "21dbec8cb1082254"
+   ]
+  ],
+  "complaints": [
+   [
+    "handling-outlet",
+    "5a5f250c5246d179"
+   ],
+   [
+    "complaint-contribution",
+    "4117bfb21f3ad2fa"
+   ],
+   [
+    "complaint-source",
+    "67d8978261511bde"
+   ]
+  ],
+  "tripadvisor": [
+   [
+    "review-contribution",
+    "e38009f5c8f71de1"
+   ],
+   [
+    "rank-outlet",
+    "31dfd67991fac6b5"
+   ],
+   [
+    "rating-outlet",
+    "3e9a09ff52fec97b"
+   ]
+  ],
+  "maintenance": [
+   [
+    "maintenance-status",
+    "cc93b85f9444aaeb"
+   ],
+   [
+    "maintenance-outlet",
+    "d1cb99d2be2a9072"
+   ],
+   [
+    "maintenance-category",
+    "f23d6223dc918c01"
+   ]
+  ],
+  "grading": [
+   [
+    "grading-status",
+    "485d2bcd89b1a058"
+   ],
+   [
+    "grading-phase",
+    "8f3f447e587b51da"
+   ]
+  ],
+  "competency": [
+   [
+    "competency-outlet",
+    "cb03cf0ace13626f"
+   ],
+   [
+    "competency-team",
+    "6a930999d0b1c4bb"
+   ]
+  ],
+  "grooming": [
+   [
+    "grooming-trend",
+    "657ec25c06837b19"
+   ],
+   [
+    "grooming-outlet",
+    "2e523e74117e6779"
+   ],
+   [
+    "grooming-contribution",
+    "25c59a37a05ecd82"
+   ]
+  ],
+  "process": [
+   [
+    "document-contribution",
+    "bda19bd442ca809c"
+   ],
+   [
+    "process-role",
+    "be8c4e68a0bde428"
+   ]
+  ]
+ },
+ "access": {
+  "mgr-eni": {
+   "can": true,
+   "outletId": "all",
+   "ytdOutlets": [
+    "BSM",
+    "CTR",
+    "SHT",
+    "TRL"
+   ],
+   "ytdRecords": 40,
+   "cards": 4
+  },
+  "asm-tika": {
+   "can": true,
+   "outletId": "all",
+   "ytdOutlets": [
+    "BSM",
+    "CTR",
+    "SHT",
+    "TRL"
+   ],
+   "ytdRecords": 40,
+   "cards": 4
+  },
+  "hosp-jro-okta": {
+   "can": true,
+   "outletId": "all",
+   "ytdOutlets": [
+    "BSM",
+    "CTR",
+    "SHT",
+    "TRL"
+   ],
+   "ytdRecords": 40,
+   "cards": 4
+  },
+  "spv-CTR": {
+   "can": true,
+   "outletId": "CTR",
+   "ytdOutlets": [
+    "CTR"
+   ],
+   "ytdRecords": 10,
+   "cards": 4
+  },
+  "head-reception-CTR": {
+   "can": false,
+   "outletId": "CTR",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "head-therapist-CTR": {
+   "can": false,
+   "outletId": "CTR",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "head-attendant-CTR": {
+   "can": false,
+   "outletId": "CTR",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "reception-CTR": {
+   "can": false,
+   "outletId": "CTR",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "therapist-CTR": {
+   "can": false,
+   "outletId": "CTR",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "attendant-CTR": {
+   "can": false,
+   "outletId": "CTR",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "security-CTR": {
+   "can": false,
+   "outletId": "CTR",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "spv-SHT": {
+   "can": true,
+   "outletId": "SHT",
+   "ytdOutlets": [
+    "SHT"
+   ],
+   "ytdRecords": 10,
+   "cards": 4
+  },
+  "head-reception-SHT": {
+   "can": false,
+   "outletId": "SHT",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "head-therapist-SHT": {
+   "can": false,
+   "outletId": "SHT",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "head-attendant-SHT": {
+   "can": false,
+   "outletId": "SHT",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "reception-SHT": {
+   "can": false,
+   "outletId": "SHT",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "therapist-SHT": {
+   "can": false,
+   "outletId": "SHT",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "attendant-SHT": {
+   "can": false,
+   "outletId": "SHT",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "security-SHT": {
+   "can": false,
+   "outletId": "SHT",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "spv-TRL": {
+   "can": true,
+   "outletId": "TRL",
+   "ytdOutlets": [
+    "TRL"
+   ],
+   "ytdRecords": 10,
+   "cards": 4
+  },
+  "head-reception-TRL": {
+   "can": false,
+   "outletId": "TRL",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "head-therapist-TRL": {
+   "can": false,
+   "outletId": "TRL",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "head-attendant-TRL": {
+   "can": false,
+   "outletId": "TRL",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "reception-TRL": {
+   "can": false,
+   "outletId": "TRL",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "therapist-TRL": {
+   "can": false,
+   "outletId": "TRL",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "attendant-TRL": {
+   "can": false,
+   "outletId": "TRL",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "security-TRL": {
+   "can": false,
+   "outletId": "TRL",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "spv-BSM": {
+   "can": true,
+   "outletId": "BSM",
+   "ytdOutlets": [
+    "BSM"
+   ],
+   "ytdRecords": 10,
+   "cards": 4
+  },
+  "head-reception-BSM": {
+   "can": false,
+   "outletId": "BSM",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "head-therapist-BSM": {
+   "can": false,
+   "outletId": "BSM",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "head-attendant-BSM": {
+   "can": false,
+   "outletId": "BSM",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "reception-BSM": {
+   "can": false,
+   "outletId": "BSM",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "therapist-BSM": {
+   "can": false,
+   "outletId": "BSM",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "attendant-BSM": {
+   "can": false,
+   "outletId": "BSM",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  },
+  "security-BSM": {
+   "can": false,
+   "outletId": "BSM",
+   "ytdOutlets": [],
+   "ytdRecords": 0,
+   "cards": 0
+  }
+ }
+}

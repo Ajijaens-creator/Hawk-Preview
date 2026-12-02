@@ -303,6 +303,43 @@
   /* NP-HAWK-OP-DASHBOARD-005: `header` (opsional) = teks header tabel yang tampil saja; `label` tetap dipakai CSV & Detail baris. */
   const col=(key,label,unit)=>({key,label,...(unit?{unit}:{})});
   function outletSeries(rows,fn){return H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>({id:o.id,label:o.short,value:fn(rows.filter(r=>r.outlet===o.id))}));}
+  /* NP-HAWK-OP-DASHBOARD-009 · Diagram 03 Net Profit Trend – YTD (hanya P&L).
+     Periode lokal diagram: 1 Jan tahun "Sampai tanggal" → "Sampai tanggal". Filter global TIDAK diubah; A.records(range) memakai
+     role & lingkup outlet yang sama. Net profit bulanan = Σ revenue − Σ expense ledger Finance terverifikasi (rumus existing).
+     Bulan tanpa ledger = null (bukan 0). Ledger Finance bertanggal akhir bulan, jadi bulan cutoff yang belum tutup buku = belum tersedia.
+     Warna terikat ke outlet (urutan master) = palet Diagram 01 untuk "Semua outlet". */
+  A.YTD_OUTLET_COLORS=['#075322','#e4a250','#b84442','#b3c567','#80a862','#ab6407','#5d8e99','#a78ab8'];
+  A.profitYtd=(cutoff)=>{
+    const to=/^\d{4}-\d{2}-\d{2}$/.test(cutoff||'')?cutoff:(H.ui.analyticsTo||'2026-10-31'),year=to.slice(0,4),from=year+'-01-01',lastM=Number(to.slice(5,7));
+    const rows=A.records('finance',true,{from,to}),val=(r,k)=>{const x=Number(r.values?.[k]);return Number.isFinite(x)?x:0;};
+    const monthDate=m=>new Date(Date.UTC(Number(year),m-1,15));
+    const months=Array.from({length:lastM},(_,i)=>{const m=i+1,key=year+'-'+String(m).padStart(2,'0');return {key,short:monthDate(m).toLocaleDateString('id-ID',{month:'short',timeZone:'UTC'}),long:monthDate(m).toLocaleDateString('id-ID',{month:'long',year:'numeric',timeZone:'UTC'})};});
+    const lastDay=new Date(Date.UTC(Number(year),lastM,0)).getUTCDate(),partial=Number(to.slice(8,10))<lastDay;
+    const outlets=H.outlets.map((o,oi)=>({o,oi})).filter(({o})=>H.scope([{outlet:o.id}]).length).map(({o,oi})=>{
+      const values=months.map(mo=>{const rr=rows.filter(r=>r.outlet===o.id&&r.date.slice(0,7)===mo.key);return rr.length?rr.reduce((a,r)=>a+val(r,'revenue')-val(r,'expense'),0):null;});
+      const available=values.filter(x=>x!==null).length;
+      return {id:o.id,label:o.short,color:A.YTD_OUTLET_COLORS[oi%A.YTD_OUTLET_COLORS.length],values,ytd:available?values.reduce((a,x)=>a+(x??0),0):null,available,complete:available===months.length};
+    });
+    const withData=outlets.filter(x=>x.available),total=withData.length?withData.reduce((a,x)=>a+x.ytd,0):null;
+    const fmtD=d=>new Date(d+'T12:00:00Z').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+    const monthName=m=>monthDate(m).toLocaleDateString('id-ID',{month:'long',timeZone:'UTC'});
+    const range=partial?`${fmtD(from)}–${fmtD(to)}`:lastM===1?`${monthName(1)} ${year}`:`${monthName(1)}–${monthName(lastM)} ${year}`;
+    const all=H.state.outletId==='all',scopeLabel=all?'All Outlet':outlets.length===1?outlets[0].label:outlets.map(x=>x.label).join(', ');
+    const missing=[];outlets.forEach(x=>x.values.forEach((v,i)=>{if(v===null)missing.push({outlet:x.label,month:months[i].long});}));
+    return {year,from,to,partial,months,outlets,total,complete:outlets.length>0&&outlets.every(x=>x.complete),missing,recordCount:rows.length,scopeAll:all,scopeLabel,rangeLabel:range,periodLabel:`${range} | ${all?'Semua outlet':scopeLabel}`};
+  };
+  function ytdInsight(y){
+    const f=v=>H.money(v),pts=[];y.outlets.forEach(o=>o.values.forEach((v,i)=>{if(v!==null)pts.push({o:o.label,m:y.months[i].long,v});}));
+    if(!pts.length)return 'Belum ada ledger Finance terverifikasi pada periode YTD ini; tidak ada nilai yang dihitung sebagai nol.';
+    const hi=pts.reduce((a,b)=>b.v>a.v?b:a),lo=pts.reduce((a,b)=>b.v<a.v?b:a);
+    const moves=y.outlets.map(o=>{const idx=o.values.map((v,i)=>v===null?-1:i).filter(i=>i>=0);if(idx.length<2)return null;const a=o.values[idx[idx.length-2]],b=o.values[idx[idx.length-1]];return {o:o.label,d:b-a,m:y.months[idx[idx.length-1]].long};}).filter(Boolean);
+    const up=moves.filter(x=>x.d>0).map(x=>x.o),down=moves.filter(x=>x.d<0).map(x=>x.o);
+    const ytdTop=y.outlets.filter(o=>o.ytd!==null).sort((a,b)=>b.ytd-a.ytd)[0];
+    return [`Periode ${y.rangeLabel}: net profit bulanan tertinggi ${hi.o} pada ${hi.m} (${f(hi.v)}), terendah ${lo.o} pada ${lo.m} (${f(lo.v)}).`,
+      moves.length?`Dibanding bulan sebelumnya pada titik terakhir: naik di ${up.length?up.join(', '):'—'}${down.length?'; turun di '+down.join(', '):''}.`:'',
+      ytdTop?`Net Profit YTD terbesar ${ytdTop.label} (${f(ytdTop.ytd)}); total ${y.scopeAll?'semua outlet':y.scopeLabel} ${f(y.total)}.`:'',
+      y.complete?'':`Cakupan belum lengkap (${y.missing.length} titik outlet-bulan belum tersedia); total YTD hanya dari data yang tersedia.`].filter(Boolean).join(' ');
+  }
   const makeOutletChart=(id,title,type,unit,rows,fn,extra={})=>{const os=outletSeries(rows,fn);return chart(id,title,type,unit,os.map(x=>x.label),[{name:title,values:os.map(x=>x.value)}],extra);};
   /* NP-HAWK-OP-DASHBOARD-007 · Diagram 04 Waste Contribution by Outlet: nilai waste BHP + Retail terverifikasi per outlet,
      memakai valuasi yang sama dengan kartu Total waste (quantity × unitCost). Hanya nilai gabungan; tanpa rincian BHP/Retail. */
@@ -353,8 +390,8 @@
     }else if(id==='pnl'){
       const rev=total('revenue'),expense=total('expense'),profit=rev-expense,target=total('profitTarget');
       m.cards=[card('revenue','Total revenue',r.length?rev:null,'currency','higher'),card('expense','Total expense',r.length?expense:null,'currency','range','Biaya lebih rendah tidak selalu lebih baik; bandingkan budget dan mutu layanan.'),card('profit','Net profit',r.length?profit:null,'currency','higher'),card('variance','Variance to target',r.length?profit-target:null,'currency','higher','Selisih laba aktual demo terhadap target laba demo.')];
-      const os=outletSeries(r,rr=>sum(rr,x=>v(x,'revenue')-v(x,'expense'))),trend=grouped(r,x=>x.date.slice(0,7),rr=>sum(rr,x=>v(x,'revenue')-v(x,'expense')));
-      m.charts=[chart('profit-contribution','Profit contribution','donut','currency',os.map(x=>x.label),[{name:'Net profit',values:os.map(x=>Math.max(0,x.value))}],{note:'Laba negatif tidak direpresentasikan sebagai luas donut; lihat tabel.'}),chart('profit-outlet','Profit by outlet','bar','currency',os.map(x=>x.label),['revenue','expense','profit'].map(k=>({name:{revenue:'Revenue',expense:'Expense',profit:'Net profit'}[k],values:outletSeries(r,rr=>sum(rr,x=>k==='profit'?v(x,'revenue')-v(x,'expense'):v(x,k))).map(x=>x.value)})),{metricKey:'profit',direction:'higher',dataLabels:true}),chart('profit-trend','Net profit trend','line','currency',trend.keys,[{name:'Net profit',values:trend.values}],{width:'full',metricKey:'profit',direction:'higher'}),makeOutletChart('expense-outlet','Expense by outlet','donut','currency',r,rr=>sum(rr,x=>v(x,'expense')))];
+      const os=outletSeries(r,rr=>sum(rr,x=>v(x,'revenue')-v(x,'expense')));
+      m.charts=[chart('profit-contribution','Profit contribution','donut','currency',os.map(x=>x.label),[{name:'Net profit',values:os.map(x=>Math.max(0,x.value))}],{note:'Laba negatif tidak direpresentasikan sebagai luas donut; lihat tabel.'}),chart('profit-outlet','Profit by outlet','bar','currency',os.map(x=>x.label),['revenue','expense','profit'].map(k=>({name:{revenue:'Revenue',expense:'Expense',profit:'Net profit'}[k],values:outletSeries(r,rr=>sum(rr,x=>k==='profit'?v(x,'revenue')-v(x,'expense'):v(x,k))).map(x=>x.value)})),{metricKey:'profit',direction:'higher',dataLabels:true}),(()=>{const y=A.profitYtd();return chart('profit-trend','Net Profit Trend – YTD','line','currency',y.months.map(m=>m.short),y.outlets.map(o=>({name:o.label,color:o.color,values:o.values})),{width:'full',direction:'higher',value:y.total,label:'Total Net Profit YTD',valueBasis:'Total Net Profit YTD ('+y.rangeLabel+')',ytd:y,insight:{focus:ytdInsight(y)}});})(),makeOutletChart('expense-outlet','Expense by outlet','donut','currency',r,rr=>sum(rr,x=>v(x,'expense')))];
       m.table=table([col('outlet','Outlet'),col('revenue','Revenue','currency'),col('expense','Total expense','currency'),col('profit','Net profit','currency'),col('advertising','Advertising & promotion','currency'),col('cleaning','Kebersihan','currency'),col('electricity','Listrik','currency'),col('people','People usage · snapshot terakhir','percent'),col('maintenance','Maintenance','currency')],outletSeries(r,rr=>rr).map(o=>({outlet:o.label,revenue:sum(o.value,x=>v(x,'revenue')),expense:sum(o.value,x=>v(x,'expense')),profit:sum(o.value,x=>v(x,'revenue')-v(x,'expense')),advertising:sum(o.value,x=>v(x,'advertising')),cleaning:sum(o.value,x=>v(x,'cleaning')),electricity:sum(o.value,x=>v(x,'electricity')),people:o.value.length?v(o.value.slice().sort((a,b)=>b.date.localeCompare(a.date))[0],'peopleUsagePercent'):null,maintenance:sum(o.value,x=>v(x,'maintenance'))})));
     }else if(id==='capacity'){
       const revenue=A.records('revenue').filter(x=>x.values.category==='Service'),days=new Set(r.map(x=>x.date)).size;
@@ -448,7 +485,7 @@
       m.charts=[chart('document-contribution','Document contribution','donut','number',docs.keys,[{name:'Dokumen',values:docs.values}]),chart('process-role','Business process completion by role','bar','number',deps.map(d=>({reception:'Front Office',therapist:'Therapist',attendant:'Attendant',security:'Security',management:'Management'}[d])),['Approved','Processed'].map(state=>({name:state,values:deps.map(dep=>latest.filter(x=>x.values.department===dep&&x.values.state===state).length)})))];
       m.table=table([col('document','Document ID'),col('title','Bisnis proses'),col('outlet','Outlet'),col('state','Status'),col('year','Tahun'),col('version','Versi'),col('department','Pemilik')],latest.map(x=>({document:x.values.documentRef,title:x.values.title,outlet:short(x.outlet),state:x.values.state,year:x.values.year,version:x.values.version,department:x.values.department})));
     }
-    if(!r.length){m.cards=m.cards.map(c=>({...c,value:null}));m.charts=m.charts.map(c=>({...c,categories:[],series:c.series.map(s=>({...s,values:[]}))}));m.table.rows=[];if(m.tables)m.tables.forEach(t=>t.rows=[]);if(m.outletCards)m.outletCards=[];}
+    if(!r.length){m.cards=m.cards.map(c=>({...c,value:null}));m.charts=m.charts.map(c=>c.ytd?c:({...c,categories:[],series:c.series.map(s=>({...s,values:[]}))}));/* NP-009: Diagram 03 YTD memakai periode lokalnya sendiri */m.table.rows=[];if(m.tables)m.tables.forEach(t=>t.rows=[]);if(m.outletCards)m.outletCards=[];}
     return m;
   };
   A.ensure();
