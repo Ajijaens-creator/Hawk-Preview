@@ -3,6 +3,7 @@
    Baseline (fixtures/op-pnl-data-labels-baseline.json) diambil dari main f6c362a dengan CAPTURE=1 (BASE menunjuk ke main).
    Keputusan Aji 1 Des 2026: label horizontal, warna label = warna seri persis (termasuk Expense #dfa24d). DATA DEMO / SIMULASI. */
 'use strict';
+/* NP-HAWK-OP-DASHBOARD-010 (2 Des 2026): Diagram 05 baru (profit-margin) dikecualikan dari perbandingan dengan baseline lama; diuji di op-pnl-margin.e2e.js. */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const BASE = process.env.BASE || 'http://localhost:8811/hawk-live/';
@@ -30,13 +31,13 @@ const SER = { Revenue: '#065b2b', Expense: '#dfa24d', 'Net profit': '#b64445' };
   /* Semua yang TIDAK boleh berubah di halaman P&L: kartu, tabel, diagram lain, dan bagian Diagram 02 selain label. */
   const pageSnap = async () => { const s = await ev(sel => {
     const d2 = document.querySelector(sel);
-    const others = [...document.querySelectorAll('#opx-root .an-chart-card')].filter(c => c !== d2).map(c => [c.dataset.chartId, c.outerHTML]);
+    const others = [...document.querySelectorAll('#opx-root .an-chart-card:not([data-chart-id="profit-margin"])')].filter(c => c !== d2).map(c => [c.dataset.chartId, c.outerHTML]);
     const rects = d2 ? [...d2.querySelectorAll('svg rect')].map(r => [r.getAttribute('fill'), r.getAttribute('x'), r.getAttribute('width'), r.getAttribute('height'), r.querySelector('title')?.textContent]) : [];
     return { kpi: [...document.querySelectorAll('#opx-root .an-kpi')].map(k => k.innerText), tables: [...document.querySelectorAll('#opx-root .an-report-main table')].map(t => t.outerHTML), others,
       d2: d2 ? { head: d2.querySelector('.an-chart-head').outerHTML, legend: d2.querySelector('.an-legend')?.outerHTML || '', insight: d2.querySelector('.an-insight-slot').outerHTML, meta: d2.querySelector('.an-chart-meta').outerHTML, rects, cats: [...d2.querySelectorAll('svg .an-category-label')].map(t => t.textContent), axis: [...d2.querySelectorAll('svg .an-axis-label')].map(t => t.textContent) } : null };
   }, D2); return { kpi: s.kpi, tables: s.tables.map(hash), others: s.others.map(([i, h]) => [i, hash(h)]), d2: s.d2 && { head: hash(s.d2.head), legend: hash(s.d2.legend), insight: hash(s.d2.insight), meta: hash(s.d2.meta), rects: s.d2.rects, cats: s.d2.cats, axis: s.d2.axis } }; };
   const detail = async () => { await p.click(D2 + ' .an-chart-head [data-act="analytics-detail"]'); await p.waitForTimeout(150); const t = await ev(() => document.querySelector('.modal')?.innerHTML || ''); await ev(() => OPX.closeModal && OPX.closeModal()); return hash(t); };
-  const allCharts = async () => { const res = {}; const ids = await ev(() => OPX.analytics.visibleDefinitions().map(d => d.id)); for (const id of ids) { await go('op-analytics-' + id); await ev(() => OPX.render()); const cs = await ev(() => [...document.querySelectorAll('#opx-root .an-chart-card')].map(c => [c.dataset.chartId, c.outerHTML])); res[id] = cs.filter(([c]) => c !== 'profit-outlet').map(([c, h]) => [c, hash(h)]); } return res; };
+  const allCharts = async () => { const res = {}; const ids = await ev(() => OPX.analytics.visibleDefinitions().map(d => d.id)); for (const id of ids) { await go('op-analytics-' + id); await ev(() => OPX.render()); const cs = await ev(() => [...document.querySelectorAll('#opx-root .an-chart-card:not([data-chart-id="profit-margin"])')].map(c => [c.dataset.chartId, c.outerHTML])); res[id] = cs.filter(([c]) => c !== 'profit-outlet').map(([c, h]) => [c, hash(h)]); } return res; };
   const labels = () => ev(sel => { const d2 = document.querySelector(sel); if (!d2) return null; const svg = d2.querySelector('svg.an-plot'), vb = svg.viewBox.baseVal; const R = b => ({ l: b.left, r: b.right, t: b.top, b: b.bottom });
     return { vb: [vb.width, vb.height], svg: R(svg.getBoundingClientRect()), base: (() => { const l = svg.querySelector('.an-baseline'); return l ? R(l.getBoundingClientRect()).t : null; })(),
       rects: [...svg.querySelectorAll('rect')].map(r => ({ s: r.dataset.series, c: r.dataset.cat, fill: r.getAttribute('fill'), tip: r.querySelector('title').textContent, box: R(r.getBoundingClientRect()) })),
@@ -56,7 +57,7 @@ const SER = { Revenue: '#065b2b', Expense: '#dfa24d', 'Net profit': '#b64445' };
     await setF('oktAll'); fx.allCharts = await allCharts();
     await go('op-analytics-pnl'); await ev(() => { document.documentElement.lang = 'en'; }); await p.click('.lang-tog [data-lang="en"]').catch(() => {}); await p.waitForTimeout(300); fx.en = await pageSnap(); await p.click('.lang-tog [data-lang="id"]').catch(() => {}); await p.waitForTimeout(300);
     const accounts = await ev(() => OPX.accounts.map(a => a.id));
-    for (const id of accounts) { await as(id); await ev(() => { OPX.ui.analyticsFrom = '2026-10-01'; OPX.ui.analyticsTo = '2026-10-31'; }); await go('op-analytics-pnl'); await ev(() => OPX.render()); fx.access[id] = await ev(() => { const can = OPX.analytics.canViewDashboard('pnl'); const m = can ? OPX.analytics.model('pnl') : null; const c = m && m.charts.find(x => x.id === 'profit-outlet'); return { can, outletId: OPX.state.outletId, cats: c ? c.categories : [], values: c ? c.series.map(s => s.values) : [], cards: document.querySelectorAll('#opx-root .an-chart-card').length }; }); }
+    for (const id of accounts) { await as(id); await ev(() => { OPX.ui.analyticsFrom = '2026-10-01'; OPX.ui.analyticsTo = '2026-10-31'; }); await go('op-analytics-pnl'); await ev(() => OPX.render()); fx.access[id] = await ev(() => { const can = OPX.analytics.canViewDashboard('pnl'); const m = can ? OPX.analytics.model('pnl') : null; const c = m && m.charts.find(x => x.id === 'profit-outlet'); return { can, outletId: OPX.state.outletId, cats: c ? c.categories : [], values: c ? c.series.map(s => s.values) : [], cards: document.querySelectorAll('#opx-root .an-chart-card:not([data-chart-id="profit-margin"])').length }; }); }
     fs.writeFileSync(FX, JSON.stringify(fx, null, 1)); console.log('baseline ditulis', FX); await browser.close(); return;
   }
   const BL = JSON.parse(fs.readFileSync(FX, 'utf8'));
@@ -123,7 +124,7 @@ const SER = { Revenue: '#065b2b', Expense: '#dfa24d', 'Net profit': '#b64445' };
   const accBad = [];
   for (const [id, b] of Object.entries(BL.access)) {
     await as(id); await ev(() => { OPX.ui.analyticsFrom = '2026-10-01'; OPX.ui.analyticsTo = '2026-10-31'; }); await go('op-analytics-pnl'); await ev(() => OPX.render());
-    const a = await ev(() => { const can = OPX.analytics.canViewDashboard('pnl'); const m = can ? OPX.analytics.model('pnl') : null; const c = m && m.charts.find(x => x.id === 'profit-outlet'); return { can, outletId: OPX.state.outletId, cats: c ? c.categories : [], values: c ? c.series.map(s => s.values) : [], cards: document.querySelectorAll('#opx-root .an-chart-card').length, labels: document.querySelectorAll('#opx-root [data-chart-id="profit-outlet"] .an-data-label').length }; });
+    const a = await ev(() => { const can = OPX.analytics.canViewDashboard('pnl'); const m = can ? OPX.analytics.model('pnl') : null; const c = m && m.charts.find(x => x.id === 'profit-outlet'); return { can, outletId: OPX.state.outletId, cats: c ? c.categories : [], values: c ? c.series.map(s => s.values) : [], cards: document.querySelectorAll('#opx-root .an-chart-card:not([data-chart-id="profit-margin"])').length, labels: document.querySelectorAll('#opx-root [data-chart-id="profit-outlet"] .an-data-label').length }; });
     const expLabels = b.can ? b.values.flat().filter(v => v !== null).length : 0;
     if (a.can !== b.can || a.outletId !== b.outletId || !same(a.cats, b.cats) || !same(a.values, b.values) || a.cards !== b.cards || a.labels !== expLabels) accBad.push(id + ':' + JSON.stringify(a));
   }

@@ -78,11 +78,11 @@ const D03 = {
   const sum3 = await ev(() => document.querySelector('#opx-root .an-chart-card[data-chart-id="revenue-outlet"] .an-insight-slot').innerText);
   ok('T14 Ringkasan insight Diagram 03 tetap generik', /Komposisi \/ distribusi|Standar belum ditetapkan|Sesuai|Perlu|Acuan/.test(sum3) && !/Porsi terbesar/.test(sum3), sum3.slice(0, 60));
 
-  /* T15 donut lain tidak terpengaruh */
+  /* T15 donut lain tidak terpengaruh. Diagram 05 P&L (NP-HAWK-OP-DASHBOARD-010) punya varian opt-in sendiri (margin), diuji di op-pnl-margin.e2e.js. */
   const others = [];
   for (const id of ['pnl', 'reviews', 'maintenance', 'grading', 'process']) {
     await go('op-analytics-' + id); await setF('all', '2026-10-01', '2026-10-31');
-    others.push(...await ev(() => [...document.querySelectorAll('#opx-root .an-chart-card')].filter(c => c.querySelector('svg.an-donut')).map(c => ({ id: c.dataset.chartId, cat: !!c.querySelector('.an-donut-category,.an-donut-sim'), caption: [...c.querySelectorAll('svg text')].map(t => t.textContent)[1] }))));
+    others.push(...await ev(() => [...document.querySelectorAll('#opx-root .an-chart-card:not([data-chart-id="profit-margin"])')].filter(c => c.querySelector('svg.an-donut')).map(c => ({ id: c.dataset.chartId, cat: !!c.querySelector('.an-donut-category,.an-donut-sim'), caption: [...c.querySelectorAll('svg text')].map(t => t.textContent)[1] }))));
   }
   ok('T15 Donut lain tetap memakai renderer bawaan (tanpa varian kategori, caption lama)', others.length >= 3 && others.every(o => !o.cat && ['total demo', 'distribusi'].includes(o.caption)), others.map(o => o.id + ':' + o.caption).join(', '));
 

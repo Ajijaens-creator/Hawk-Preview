@@ -1279,3 +1279,35 @@ a.st-chip:hover { background: #f5e4b5; }
 .opx .room-graphic img.room-photo{width:100%;height:88px;object-fit:cover;border-radius:8px}
 @media (max-width:640px){.opx .rm-facilities{grid-template-columns:repeat(2,minmax(0,1fr))}.opx .rm-filters select,.opx .rm-filters input{flex:1 1 100%;max-width:none}}
 .opx .rm-form input[readonly]{background:#f3f0e8;color:#6c6454}
+/* NP-HAWK-OP-DASHBOARD-010 · Diagram 05 Net Profit Margin & Achievement (opt-in, variant margin). Token warna existing (--red/--green). */
+.opx .an-margin{display:grid;grid-template-columns:190px minmax(0,1fr);gap:8px 18px;align-items:center;padding:4px 0 12px}
+.opx .an-margin-donut{display:flex;justify-content:center;width:auto;margin:0}
+.opx .an-margin-donut .an-donut{width:190px;height:190px;max-width:100%}
+.opx .an-margin-c1{font-size:19px;font-weight:700;fill:#2b2721;text-anchor:middle}
+.opx .an-margin-c2{font-size:9.5px;font-weight:500;fill:#7b7366;text-anchor:middle}
+.opx .an-margin-rows{min-width:0}
+.opx .an-margin-row{display:grid;grid-template-columns:minmax(0,1fr) auto 62px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #f1ede4;font-size:12px}
+.opx .an-margin-row:last-child{border-bottom:0}
+.opx .an-margin-row span{display:flex;flex-wrap:wrap;align-items:center;gap:0 7px;color:#3c372f;min-width:0}
+.opx .an-margin-row span small{color:#8a8273;font-size:10.5px;white-space:nowrap}
+.opx .an-margin-row i{flex:0 0 10px;width:10px;height:10px;border-radius:2px;display:inline-block}
+.opx .an-margin-row b{font-weight:650;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.opx .an-margin-row b.neg{color:var(--red)}
+.opx .an-margin-row em{font-style:normal;text-align:right;color:#5c564b;white-space:nowrap;font-variant-numeric:tabular-nums}
+.opx .an-margin-row.base span,.opx .an-margin-row.base b,.opx .an-margin-row.base em{color:#7b7366}
+.opx .an-margin-bottom{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
+.opx .an-margin-target{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opx .an-margin-target div{border:1px solid #ece6da;border-radius:8px;padding:7px 10px;background:#fcfbf8;min-width:0}
+.opx .an-margin-target small{display:block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:#8a8273;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opx .an-margin-target strong{display:block;font-size:15px;font-weight:700;color:#2b2721;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
+.opx .an-margin-target .neg strong{color:var(--red)}.opx .an-margin-target .pos strong{color:var(--green)}
+.opx .an-margin-status{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:650}
+.opx .an-margin-status.no{background:var(--red-bg);color:var(--red)}.opx .an-margin-status.yes{background:var(--green-bg);color:var(--green)}.opx .an-margin-status.na{background:#f1efe9;color:#6f685c}
+.opx .an-margin-info{padding:14px 10px;border:1px dashed #e0d7c6;border-radius:10px;background:#fcfaf5;text-align:center;color:#5c564b;font-size:11.5px;line-height:1.5}
+.opx .an-margin-info strong{display:block;font-size:17px;color:var(--red);margin-bottom:4px}
+/* D1 (Aji, 2 Des): kotak Diagram 04 & 05 sejajar tinggi; isi D04 tidak berubah, insight & footer turun ke dasar kartu. */
+.opx .an-chart-card[data-chart-id="profit-margin"],.opx .an-chart-card[data-chart-id="expense-outlet"]:has(+ .an-chart-card[data-chart-id="profit-margin"]){display:flex;flex-direction:column}
+.opx .an-chart-card[data-chart-id="profit-margin"]>.an-insight-slot,.opx .an-chart-card[data-chart-id="expense-outlet"]:has(+ .an-chart-card[data-chart-id="profit-margin"])>.an-insight-slot{margin-top:auto}
+.opx .an-chart-card[data-chart-id="profit-margin"]{container-type:inline-size}
+@container (max-width:500px){.opx .an-margin{grid-template-columns:1fr}.opx .an-margin-donut{justify-self:center}}
+@container (max-width:360px){.opx .an-margin-target strong{font-size:13px}.opx .an-margin-target div{padding:6px 7px}.opx .an-margin-target small{font-size:8.5px;letter-spacing:.02em}}
