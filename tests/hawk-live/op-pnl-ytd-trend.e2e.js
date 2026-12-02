@@ -3,6 +3,7 @@
    Baseline (fixtures/op-pnl-ytd-trend-baseline.json) diambil dari main f342ad0 dengan CAPTURE=1 (BASE menunjuk ke main).
    Keputusan Aji 2 Des 2026 ("oke" untuk D1–D9). Fixture nilai hanya disuntikkan di halaman tes, lalu dikembalikan. DATA DEMO / SIMULASI. */
 'use strict';
+/* NP-HAWK-OP-DASHBOARD-010 (2 Des 2026): Diagram 05 baru (profit-margin) dikecualikan dari perbandingan dengan baseline lama; diuji di op-pnl-margin.e2e.js. */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const BASE = process.env.BASE || 'http://localhost:8811/hawk-live/';
@@ -27,10 +28,10 @@ const FILTERS = { oktAll: ['2026-10-01', '2026-10-31', 'all'], oktCTR: ['2026-10
   const setF = (k) => setP(...FILTERS[k]);
   const D3 = '#opx-root [data-chart-id="profit-trend"]';
   /* Semua yang tidak boleh berubah: KPI, tabel, Diagram 01/02/04 (termasuk label NP-008 di Diagram 02). */
-  const pageSnap = async () => { const s = await ev(() => ({ kpi: [...document.querySelectorAll('#opx-root .an-kpi')].map(k => k.innerText), tables: [...document.querySelectorAll('#opx-root .an-report-main table')].map(t => t.outerHTML), others: [...document.querySelectorAll('#opx-root .an-chart-card')].filter(c => c.dataset.chartId !== 'profit-trend').map(c => [c.dataset.chartId, c.outerHTML]), filters: document.querySelector('#opx-root .an-filters')?.outerHTML || '', ui: [OPX.ui.analyticsFrom, OPX.ui.analyticsTo, OPX.state.outletId] }));
+  const pageSnap = async () => { const s = await ev(() => ({ kpi: [...document.querySelectorAll('#opx-root .an-kpi')].map(k => k.innerText), tables: [...document.querySelectorAll('#opx-root .an-report-main table')].map(t => t.outerHTML), others: [...document.querySelectorAll('#opx-root .an-chart-card:not([data-chart-id="profit-margin"])')].filter(c => c.dataset.chartId !== 'profit-trend').map(c => [c.dataset.chartId, c.outerHTML]), filters: document.querySelector('#opx-root .an-filters')?.outerHTML || '', ui: [OPX.ui.analyticsFrom, OPX.ui.analyticsTo, OPX.state.outletId] }));
     return { kpi: s.kpi, tables: s.tables.map(hash), others: s.others.map(([i, h]) => [i, hash(h)]), filters: hash(s.filters), ui: s.ui }; };
   const detailOf = async (chartId) => { await p.click(`#opx-root [data-chart-id="${chartId}"] .an-chart-head [data-act="analytics-detail"]`); await p.waitForTimeout(150); const t = await ev(() => document.querySelector('.modal')?.innerHTML || ''); await ev(() => OPX.closeModal && OPX.closeModal()); return t; };
-  const allCharts = async () => { const res = {}; const ids = await ev(() => OPX.analytics.visibleDefinitions().map(d => d.id)); for (const id of ids) { await go('op-analytics-' + id); await ev(() => OPX.render()); const cs = await ev(() => [...document.querySelectorAll('#opx-root .an-chart-card')].map(c => [c.dataset.chartId, c.outerHTML])); res[id] = cs.filter(([c]) => c !== 'profit-trend').map(([c, h]) => [c, hash(h)]); } return res; };
+  const allCharts = async () => { const res = {}; const ids = await ev(() => OPX.analytics.visibleDefinitions().map(d => d.id)); for (const id of ids) { await go('op-analytics-' + id); await ev(() => OPX.render()); const cs = await ev(() => [...document.querySelectorAll('#opx-root .an-chart-card:not([data-chart-id="profit-margin"])')].map(c => [c.dataset.chartId, c.outerHTML])); res[id] = cs.filter(([c]) => c !== 'profit-trend').map(([c, h]) => [c, hash(h)]); } return res; };
 
   await go('op-dashboard'); await ev(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
   await as('mgr-eni');
@@ -40,7 +41,7 @@ const FILTERS = { oktAll: ['2026-10-01', '2026-10-31', 'all'], oktCTR: ['2026-10
     for (const k of Object.keys(FILTERS)) { await setF(k); fx.filters[k] = await pageSnap(); fx.filters[k].details = {}; for (const c of ['profit-contribution', 'profit-outlet', 'expense-outlet']) fx.filters[k].details[c] = hash(await detailOf(c)); }
     await setF('oktAll'); fx.allCharts = await allCharts();
     const accounts = await ev(() => OPX.accounts.map(a => a.id));
-    for (const id of accounts) { await as(id); await ev(() => { OPX.ui.analyticsFrom = '2026-10-01'; OPX.ui.analyticsTo = '2026-10-31'; }); await go('op-analytics-pnl'); await ev(() => OPX.render()); fx.access[id] = await ev(() => { const can = OPX.analytics.canViewDashboard('pnl'); const r = can ? OPX.analytics.records('finance', true, { from: '2026-01-01', to: '2026-10-31' }) : []; return { can, outletId: OPX.state.outletId, ytdOutlets: [...new Set(r.map(x => x.outlet))].sort(), ytdRecords: r.length, cards: document.querySelectorAll('#opx-root .an-chart-card').length }; }); }
+    for (const id of accounts) { await as(id); await ev(() => { OPX.ui.analyticsFrom = '2026-10-01'; OPX.ui.analyticsTo = '2026-10-31'; }); await go('op-analytics-pnl'); await ev(() => OPX.render()); fx.access[id] = await ev(() => { const can = OPX.analytics.canViewDashboard('pnl'); const r = can ? OPX.analytics.records('finance', true, { from: '2026-01-01', to: '2026-10-31' }) : []; return { can, outletId: OPX.state.outletId, ytdOutlets: [...new Set(r.map(x => x.outlet))].sort(), ytdRecords: r.length, cards: document.querySelectorAll('#opx-root .an-chart-card:not([data-chart-id="profit-margin"])').length }; }); }
     fs.writeFileSync(FX, JSON.stringify(fx, null, 1)); console.log('baseline ditulis', FX); await browser.close(); return;
   }
   const BL = JSON.parse(fs.readFileSync(FX, 'utf8'));
@@ -131,7 +132,7 @@ const FILTERS = { oktAll: ['2026-10-01', '2026-10-31', 'all'], oktCTR: ['2026-10
   const accBad = [];
   for (const [id, b] of Object.entries(BL.access)) {
     await as(id); await ev(() => { OPX.ui.analyticsFrom = '2026-10-01'; OPX.ui.analyticsTo = '2026-10-31'; }); await go('op-analytics-pnl'); await ev(() => OPX.render());
-    const a = await ev(() => { const can = OPX.analytics.canViewDashboard('pnl'); const c = can ? OPX.analytics.model('pnl').charts.find(x => x.id === 'profit-trend') : null; return { can, outletId: OPX.state.outletId, d3: c ? c.ytd.outlets.filter(o => o.available).map(o => o.id).sort() : [], recs: c ? c.ytd.recordCount : 0, cards: document.querySelectorAll('#opx-root .an-chart-card').length, lines: document.querySelectorAll('#opx-root [data-chart-id="profit-trend"] .an-ytd-series').length }; });
+    const a = await ev(() => { const can = OPX.analytics.canViewDashboard('pnl'); const c = can ? OPX.analytics.model('pnl').charts.find(x => x.id === 'profit-trend') : null; return { can, outletId: OPX.state.outletId, d3: c ? c.ytd.outlets.filter(o => o.available).map(o => o.id).sort() : [], recs: c ? c.ytd.recordCount : 0, cards: document.querySelectorAll('#opx-root .an-chart-card:not([data-chart-id="profit-margin"])').length, lines: document.querySelectorAll('#opx-root [data-chart-id="profit-trend"] .an-ytd-series').length }; });
     if (a.can !== b.can || a.outletId !== b.outletId || a.cards !== b.cards || !same(a.d3, b.ytdOutlets) || a.recs !== b.ytdRecords || a.lines !== b.ytdOutlets.length) accBad.push(id + ':' + JSON.stringify(a));
   }
   ok(`T22 ${Object.keys(BL.access).length} akun: akses P&L & scope sama dengan main; data historis Diagram 03 hanya outlet dalam akses (Supervisor 1 garis, 10 ledger)`, accBad.length === 0, accBad.slice(0, 3).join(' '));

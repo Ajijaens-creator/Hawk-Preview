@@ -78,8 +78,47 @@
     const warn=[negatives.length?`Nilai negatif pada ${negatives.join(', ')} (refund melebihi penjualan) ditampilkan apa adanya dan tidak digambar pada lingkaran.`:'',total>0?'':'Total revenue nol atau negatif pada filter ini, sehingga persentase tidak dihitung.'].filter(Boolean);
     return `<div class="an-donut-layout an-donut-category"><button class="an-visual-button" data-act="analytics-detail" ${attr(id,c.id)} aria-label="Buka detail ${E(c.title)}"><svg class="an-donut" viewBox="0 0 232 232" role="img" aria-label="${E(c.title)}"><circle cx="116" cy="116" r="74" fill="none" stroke="#f1f0e9" stroke-width="45"/>${segments}<text x="116" y="109" class="an-svg-center">${E(short(total,c.unit))}</text><text x="116" y="130" class="an-svg-caption">${E(c.centerLabel||'Total')}</text></svg></button><div class="an-donut-legend an-donut-legend-2">${raw.map((v,i)=>`<button class="an-donut-row" data-act="analytics-detail" ${attr(id,c.id,`data-category="${E(c.categories[i])}"`)}><i style="background:${color(i)}"></i><span>${E(c.categories[i])}</span><strong>${E(share(v))}</strong><small>${E(v===null?'—':format(v,c.unit))}</small></button>`).join('')}</div></div>${warn.length?`<p class="an-donut-warn" role="status">${E(warn.join(' '))}</p>`:''}${c.simulated?'<p class="an-donut-sim"><b>SIMULASI</b> Package, Gift Card (redeem) dan Member belum tersedia di sumber POS; pembagian kategori dibuat dari transaksi demo. Total sama dengan kartu Total revenue.</p>':''}`;
   }
+  /* NP-HAWK-OP-DASHBOARD-010 · varian opt-in (c.variant==='margin'), hanya Diagram 05 P&L "Net Profit Margin & Achievement".
+     Donut 2 segmen (Expense + Net Profit) dengan Revenue sebagai basis 100% — Revenue bukan segmen. Donut hanya digambar bila
+     komposisi valid (mg.donut); selain itu tampil keterangan, nilai tetap apa adanya. Tanpa persentase pencapaian / progress bar. */
+  const MINUS='−';
+  function pct2(v){if(v===null||v===undefined||!Number.isFinite(Number(v)))return 'N/A';const n=Number(v),r=Math.round(n*100)/100;return (r<0?MINUS:'')+Math.abs(r).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';}
+  function ppAbs(v){const a=Math.abs(Number(v));let d=2;while(d<6&&a>0&&Math.round(a*10**d)===0)d++;return a.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});}
+  function ppText(v){if(v===null||v===undefined||!Number.isFinite(Number(v)))return 'N/A';const n=Number(v);return (n>0?'+':n<0?MINUS:'')+ppAbs(n)+' pp';}
+  function moneyShort(v){if(v===null||v===undefined||!Number.isFinite(Number(v)))return '—';const n=Number(v),t=A.format(Math.abs(n),'currency');return n<0?t.replace(/^Rp\s?/,'Rp '+MINUS):t;}
+  const MARGIN_STATUS={above:['Melampaui target','yes'],achieved:['Target tercapai','yes'],below:['Target belum tercapai','no']};
+  A.marginText=mg=>{ /* kalimat insight deterministik, dipakai kartu & modal */
+    if(mg.reason==='missing')return 'Data Revenue, Expense atau Net Profit belum lengkap pada filter ini, sehingga margin dan status target tidak ditampilkan.';
+    if(mg.reason==='revenue')return 'Revenue nol atau negatif pada filter ini, sehingga persentase, margin dan status target tidak dapat dihitung (N/A).';
+    if(mg.status==='above')return `Melampaui target. Net Profit Margin telah melampaui target sebesar ${ppAbs(mg.gap)} poin persentase.`;
+    if(mg.status==='achieved')return 'Target tercapai. Net Profit Margin telah mencapai target sebesar 35%.';
+    const rounded=pct2(mg.margin)===pct2(mg.target)?` (tampil ${pct2(mg.margin)} karena pembulatan)`:'';
+    return `Target belum tercapai. Net Profit Margin masih kurang ${ppAbs(mg.gap)} poin persentase untuk mencapai target ${mg.target}%${rounded}.`;
+  };
+  function marginInfo(mg){
+    if(mg.reason==='loss')return `<strong>${E(pct2(mg.margin))}</strong>Rugi: Expense melebihi Revenue, sehingga komposisi tidak dapat ditampilkan sebagai donut. Nilai ditampilkan apa adanya.`;
+    if(mg.reason==='revenue')return '<strong>N/A</strong>Revenue nol atau negatif, sehingga komposisi dan margin tidak dapat dihitung. Nilai ditampilkan apa adanya.';
+    if(mg.reason==='negative-expense')return '<strong>Komposisi tidak valid</strong>Expense bernilai negatif, sehingga komposisi revenue tidak dapat digambarkan. Periksa data sumber Finance.';
+    if(mg.reason==='mismatch')return `<strong>Komposisi tidak valid</strong>Expense + Net Profit (${E(H.money(mg.expense+mg.netProfit))}) tidak sama dengan Revenue (${E(H.money(mg.revenue))}). Donut tidak dipaksakan menjadi 100%; periksa data sumber Finance.`;
+    return '<strong>N/A</strong>Data belum lengkap, sehingga komposisi tidak dapat ditampilkan.';
+  }
+  function marginDonut(c,id){
+    const mg=c.margin,col=c.colors||['#dfa24d','#065b2b'],ring=2*Math.PI*74;
+    let visual;
+    if(mg.donut){
+      const l1=mg.revenue>0?mg.expense/mg.revenue*ring:0,l2=ring-l1,seg=(len,off,color,name,v,pc)=>len>0?`<circle class="an-margin-seg" data-seg="${E(name)}" cx="116" cy="116" r="74" fill="none" stroke="${color}" stroke-width="45" stroke-dasharray="${len.toFixed(3)} ${(ring-len).toFixed(3)}" stroke-dashoffset="${(-off).toFixed(3)}" transform="rotate(-90 116 116)"><title>${E(name)}: ${E(H.money(v))} (${E(pct2(pc))} dari Revenue)</title></circle>`:'';
+      visual=`<button class="an-visual-button an-margin-donut" data-act="analytics-detail" ${attr(id,c.id)} aria-label="Buka detail ${E(c.title)}"><svg class="an-donut" viewBox="0 0 232 232" role="img" aria-label="${E(c.title)}: Net Profit Margin ${E(pct2(mg.margin))}"><circle cx="116" cy="116" r="74" fill="none" stroke="#f1f0e9" stroke-width="45"/>${seg(l1,0,col[0],'Expense',mg.expense,mg.expensePct)}${seg(l2,l1,col[1],'Net Profit',mg.netProfit,mg.margin)}<text x="116" y="114" class="an-margin-c1">${E(pct2(mg.margin))}</text><text x="116" y="132" class="an-margin-c2">Net Profit</text><text x="116" y="145" class="an-margin-c2">Margin</text></svg></button>`;
+    }else visual=`<div class="an-margin-info" role="status" data-reason="${E(mg.reason||'')}">${marginInfo(mg)}</div>`;
+    const row=(key,name,color,v,pc,extra='')=>`<div class="an-margin-row${extra}" data-row="${key}"><span><i style="background:${color}"></i>${E(name)}${key==='revenue'?' <small>(basis 100%)</small>':''}</span><b${v!==null&&v<0?' class="neg"':''} title="${E(v===null?'Belum tersedia':H.money(v))}">${E(moneyShort(v))}</b><em>${E(key==='revenue'?(mg.revenuePct===null?'N/A':'100%'):pct2(pc))}</em></div>`;
+    const rows=`<div class="an-margin-rows">${row('revenue','Revenue','#c9c3b6',mg.revenue,null,' base')}${row('expense','Expense',col[0],mg.expense,mg.expensePct)}${row('profit','Net Profit',col[1],mg.netProfit,mg.margin)}</div>`;
+    const gapCls=mg.gap===null?'':mg.gap<0?' neg':' pos',st=MARGIN_STATUS[mg.status];
+    const target=`<div class="an-margin-target"><div data-k="actual"><small>Actual Margin</small><strong>${E(pct2(mg.margin))}</strong></div><div data-k="target"><small>Target Margin</small><strong>${E(mg.target)}%</strong></div><div data-k="gap" class="${gapCls.trim()}"><small>Gap to Target</small><strong>${E(ppText(mg.gap))}</strong></div></div>`;
+    const status=st?`<span class="an-margin-status ${st[1]}" data-status="${E(mg.status)}">${st[1]==='yes'?'✓':'!'} ${E(st[0])}</span>`:'<span class="an-margin-status na" data-status="na">Status target tidak tersedia</span>';
+    return `<div class="an-margin" data-margin-reason="${E(mg.reason||'valid')}">${visual}${rows}<div class="an-margin-bottom">${target}${status}</div></div>`;
+  }
   function donut(c,id){
     if(c.variant==='category')return categoryDonut(c,id);
+    if(c.variant==='margin')return marginDonut(c,id);
     const vals=(c.series?.[0]?.values||[]).map(v=>valid(v)?Math.max(0,num(v)):null),total=vals.reduce((a,b)=>a+num(b),0);
     if(!total)return '<div class="an-empty-chart"><strong>Total nol pada periode ini</strong><p>Komposisi tidak dapat dihitung saat penyebut nol. Nilai nol tetap berbeda dari data yang belum tersedia.</p></div>';
     let offset=0; const ring=2*Math.PI*74;
