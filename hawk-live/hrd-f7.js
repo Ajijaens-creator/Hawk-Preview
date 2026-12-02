@@ -45,16 +45,92 @@ function dashboard(params) {
     (exc.length && MGR() ? card('Di luar periode', table(['Karyawan', 'Keterangan'], exc.map(e => [esc(empName(e.emp)) + ' · ' + e.emp, esc(e.excluded)]))) : '');
 }
 
-/* ---------- NV02 Komponen & Aturan ---------- */
+/* ---------- NV02 Komponen & Aturan (NP-HAWK-HRD-F7-002 · DEMO MODE) ----------
+   18 komponen awal sesuai NV F7-NV02 Rev 1.3. Lapisan tampilan: slip(), RULES0 dan versi aturan existing tidak diubah.
+   Status Active/Inactive dan komponen tambahan hanya state demo; tidak ada request ke API. */
+const nv02Toggle = (c) => {
+  const on = c.status === 'Active', to = on ? 'Inactive' : 'Active';
+  const lock = on && c.locked;
+  return `<button type="button" class="pay-switch${on ? ' on' : ''}" role="switch" aria-checked="${on}" aria-label="Status ${esc(c.name)}: ${c.status}" data-nv02-toggle data-id="${esc(c.id)}" data-name="${esc(c.name)}" data-to="${to}"${lock ? ' disabled title="Komponen wajib, tidak dapat dinonaktifkan"' : ''}><span class="knob" aria-hidden="true"></span><span class="lbl">${c.status}</span></button>${lock ? '<small class="muted pay-lock">wajib</small>' : ''}`;
+};
+const nv02Formula = (c) => {
+  const extra = c.basis === 'thr' ? `<br>${chip('USULAN SIMULASI', 'sandbox')} <small class="muted">bukan formula payroll aktual; validasi regulasi diperlukan</small>`
+    : c.basis === 'verify' ? `<br>${chip('TO VERIFY', 'planned')}`
+    : c.existing && c.basis === 'flex' ? `<br><small class="muted">Rumus existing tetap dipakai simulasi slip: ${esc(c.existing)}</small>`
+    : c.ref ? `<br><small class="muted">${esc(c.note)}</small>` : c.note && c.demo && !c.added ? `<br><small class="muted">${esc(c.note)}</small>` : c.added ? `<br><small class="muted">${esc(c.note)}</small>` : '';
+  return `${c.basis === 'flex' ? `<b data-nv02-flex>${esc(c.formula)}</b>` : esc(c.formula)}${extra}`;
+};
+function nv02AddForm(rows) {
+  const names = JSON.stringify(rows.map(r => r.name.trim().toLowerCase()).concat(f7().rules.map(r => r.name.trim().toLowerCase())));
+  return card('Tambah Komponen Payroll', `<p class="muted small">${chip('DEMO MODE', 'sandbox')} Disimpan ke state demo browser. Tidak dikirim ke API payroll aktual dan tidak masuk slip.</p>
+    <form class="workflow-form" data-nv02-form data-submit="hr:component-add" data-after="hrd-pay-rules?added={id}" data-names='${esc(names)}' novalidate>
+      <label>Rule ID<input name="rid" value="${esc(HR7.nextComponentId(f7()))}" readonly aria-readonly="true"><small class="muted">Auto generate · identitas demo</small></label>
+      <label>Nama Komponen *<input name="name" required minlength="3" maxlength="60" autocomplete="off" aria-describedby="nv02-name-err"><small class="field-err" id="nv02-name-err" data-nv02-err="name" role="alert"></small></label>
+      <label>Jenis Komponen *<select name="kind" required><option value="Pendapatan">Pendapatan</option><option value="Potongan">Potongan</option></select></label>
+      <label>Rumus / Ketentuan<textarea name="formula" rows="2" maxlength="300">${HR7.FLEX}</textarea><small class="muted">Teks keterangan saja, tidak dieksekusi sebagai rumus.</small></label>
+      <label>Tanggal Efektif *<input type="date" name="from" required aria-describedby="nv02-from-err"><small class="field-err" id="nv02-from-err" data-nv02-err="from" role="alert"></small></label>
+      <label>Versi<input name="ver" value="v1" readonly aria-readonly="true"></label>
+      <label>COA<input name="coa" maxlength="60" placeholder="TO VERIFY Finance"><small class="muted">Opsional · kosong = TO VERIFY Finance</small></label>
+      <label>Status<select name="status"><option value="Active">Active</option><option value="Inactive">Inactive</option></select></label>
+      <div class="actions"><a class="btn ghost" href="#hrd-pay-rules" data-nv02-cancel>Batal</a><button class="btn" type="submit" data-nv02-save disabled>Simpan</button></div>
+    </form>`, 'pay-nv02-form');
+}
+function thrCard() {
+  const base = 3600000, rows = [1, 6, 11, 12, 24].map(m => [`${m} bulan`, rp(HR7.thrDemo(base, m)), m < 12 ? `${m} ÷ 12 × ${rp(base)}` : `1 × ${rp(base)}`]);
+  return card('Usulan THR · simulasi Demo Mode', `<p>${chip('USULAN SIMULASI', 'sandbox')} Dasar perhitungan <b>Gaji Pokok saja</b> (usulan PIC). Tidak memasukkan Tunjangan Jabatan, Transport, Makan maupun pendapatan tambahan lain.</p>` +
+    table(['Masa kerja', 'THR (contoh Gaji Pokok Rp3.600.000)', 'Perhitungan'], rows) +
+    '<p class="muted small">Bukan formula payroll aktual dan belum dinyatakan sesuai regulasi. Rumus existing pada riwayat versi (gaji pokok + tunjangan tetap) tidak diubah. Bila ada tunjangan tetap yang wajib menjadi dasar THR, perlu keputusan PIC dan Owner. Jadwal pembayaran dan histori THR tidak berubah.</p>', 'pay-thr');
+}
+function nv02Dialog() {
+  return `<dialog class="pk-dialog" data-nv02-dialog aria-labelledby="nv02-dlg-t"><h2 id="nv02-dlg-t"></h2><p data-nv02-dlg-body></p><p class="muted small" data-nv02-dlg-note></p><div class="actions"><button type="button" class="btn ghost" data-nv02-dlg-cancel>Batal</button><button type="button" class="btn" data-nv02-dlg-ok data-action="hr:component-status" data-after="hrd-pay-rules">Konfirmasi</button></div></dialog>`;
+}
 function rules(params) {
   const h = hr(), r = params.id && f7().rules.find(x => x.id === params.id);
   const ex = HR7.slip(h, 'EMP-0001', '2610');
-  return demo() + (r ? card(`${r.id} · ${esc(r.name)}`, table(['Versi', 'Efektif', 'Rumus', 'Nilai', 'Oleh', 'Alasan'], r.versions.map(v => [`v${v.v}`, HR7.PERIODS[v.from]?.label || v.from, esc(v.formula), v.value ?? '—', esc(v.by), esc(v.note)])) +
+  const rows = HR7.components(h), sum = HR7.componentSummary(rows), shown = rows.find(c => c.id === params.id);
+  const detail = r ? card(`${r.id} · ${esc(shown ? shown.name : r.name)}${shown?.renamed ? ` <small class="muted">(nama sebelumnya: ${esc(shown.renamed)})</small>` : ''}`, table(['Versi', 'Efektif', 'Rumus', 'Nilai', 'Oleh', 'Alasan'], r.versions.map(v => [`v${v.v}`, HR7.PERIODS[v.from]?.label || v.from, esc(v.formula), v.value ?? '—', esc(v.by), esc(v.note)])) +
+    (HR7.NV02_HIDDEN.includes(r.id) ? `<p class="muted small">${chip('Disembunyikan dari daftar', 'sandbox')} Tetap aktif dan dipakai perhitungan simulasi; tidak dihapus atau dinonaktifkan.</p>` : '') +
     `<p>Periode Oktober (dikunci) merujuk v${f7().batches.find(b => b.period === '2610').snapshot.versions[r.id] || 1}. November memakai v${HR7.ruleAt(f7(), r.id, '2611').v}. COA: ${esc(r.coa)}</p>` +
-    `<form class="workflow-form" data-submit="hr:rule-version" data-after="hrd-pay-rules?id=${r.id}"><input type="hidden" name="id" value="${r.id}"><label>Nilai baru<input name="value" value="${esc(r.versions[r.versions.length - 1].value ?? '')}"></label><label>Efektif periode<select name="from"><option value="2611">November 2026</option><option value="2612">Desember 2026</option><option value="2610">Oktober 2026 (dikunci)</option></select></label><label>Alasan<input name="note" placeholder="mis. kenaikan komisi hot stone"></label><button class="btn">Simpan versi aturan</button></form>`) : '') +
-    card('Komponen & aturan', table(['Rule ID', 'Komponen', 'Jenis', 'Rumus (versi terakhir)', 'Versi', 'COA'], f7().rules.map(x => [link('hrd-pay-rules' + qs({ id: x.id }), x.id), esc(x.name), x.kind, esc(x.versions[x.versions.length - 1].formula), `v${x.versions[x.versions.length - 1].v}`, esc(x.coa)]))) +
-    card(`Contoh perhitungan · ${esc(ex.name)} · Oktober 2026`, table(['Komponen', 'Nominal', 'Aturan', 'Keterangan'], [...ex.earnings.map(([n, v, r2, k]) => [esc(n), rp(v), r2, esc(k)]), ['<b>Bruto</b>', `<b>${rp(ex.gross)}</b>`, '', ''], ...ex.ded.map(([n, v, r2, k]) => [esc(n), '−' + rp(v), r2, esc(k)]), ['<b>Take-home pay</b>', `<b>${rp(ex.thp)}</b>`, '', 'sama dengan THP roster F1']]) + '<p class="muted small">Template slip: TPL-LAYOUT (Pengaturan › Layout & Template). Gaji pokok dummy adalah hasil kalibrasi THP, bukan acuan UMK.</p>');
+    `<form class="workflow-form" data-submit="hr:rule-version" data-after="hrd-pay-rules?id=${r.id}"><input type="hidden" name="id" value="${r.id}"><label>Nilai baru<input name="value" value="${esc(r.versions[r.versions.length - 1].value ?? '')}"></label><label>Efektif periode<select name="from"><option value="2611">November 2026</option><option value="2612">Desember 2026</option><option value="2610">Oktober 2026 (dikunci)</option></select></label><label>Alasan<input name="note" placeholder="mis. kenaikan komisi hot stone"></label><button class="btn">Simpan versi aturan</button></form>`) + (r.id === 'RUL-THR' ? thrCard() : '') : '';
+  const idCell = (c) => c.demo ? `<span class="mono">${esc(c.id)}</span>${c.added ? ' ' + chip('baru', 'ready') : ''}` : link('hrd-pay-rules' + qs({ id: c.id }), c.id);
+  const list = `<div class="pay-nv02-bar"><p class="muted small">${chip('DEMO MODE', 'sandbox')} Susunan komponen F7-NV02 Rev 1.3. Status hanya simulasi dan tidak mengubah slip, histori payroll, maupun data aktual.</p><a class="btn" href="#hrd-pay-rules${qs({ add: 1 })}" data-nv02-add>+ Tambah Komponen</a></div>` +
+    table(['Rule ID', 'Komponen', 'Jenis', 'Rumus (Versi Terakhir)', 'Versi', 'COA', 'Status'], rows.map(c => [idCell(c), `${esc(c.name)}${c.renamed ? `<br><small class="muted">sebelumnya: ${esc(c.renamed)}</small>` : ''}`, c.kind, nv02Formula(c), c.version, esc(c.coa), nv02Toggle(c)]), 'pay-nv02') +
+    `<p class="pay-nv02-sum" data-nv02-sum aria-live="polite"><b>Total ${sum.total} komponen</b> · Pendapatan ${sum.earn} · Potongan ${sum.ded} · Pengali ${sum.mult} · Berbasis aturan ${sum.rule} · Nominal Fleksibel ${sum.flex}${sum.custom ? ` · Rumus lain (demo) ${sum.custom}` : ''} · <span class="ok">Active ${sum.active}</span> · Inactive ${sum.inactive}</p>` +
+    `<p class="muted small">Tidak ada tombol hapus: komponen Inactive tetap tercatat dan dapat diaktifkan kembali. Reimburse via payroll, serta RUL-TUNJ dan RUL-BPJS (ditampilkan terpisah) disembunyikan dari daftar ini tanpa dihapus; perhitungan simulasi tetap memakainya. COA komponen baru menunggu konfirmasi Finance.</p>`;
+  return demo() + detail + (params.add ? nv02AddForm(rows) : '') + card('Komponen & aturan', list) + nv02Dialog() +
+    card(`Contoh perhitungan · ${esc(ex.name)} · Oktober 2026`, table(['Komponen', 'Nominal', 'Aturan', 'Keterangan'], [...ex.earnings.map(([n, v, r2, k]) => [esc(n), rp(v), r2, esc(k)]), ['<b>Bruto</b>', `<b>${rp(ex.gross)}</b>`, '', ''], ...ex.ded.map(([n, v, r2, k]) => [esc(n), '−' + rp(v), r2, esc(k)]), ['<b>Take-home pay</b>', `<b>${rp(ex.thp)}</b>`, '', 'sama dengan THP roster F1']]) + '<p class="muted small">Template slip: TPL-LAYOUT (Pengaturan › Layout & Template). Gaji pokok dummy adalah hasil kalibrasi THP, bukan acuan UMK. Contoh slip memakai aturan existing (Tunjangan dan BPJS gabungan).</p>');
 }
+/* NV02: dialog konfirmasi status + validasi form tambah komponen (tanpa dialog browser) */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-nv02-toggle]');
+  if (t && !t.disabled) {
+    const d = document.querySelector('[data-nv02-dialog]'); if (!d) return;
+    const off = t.dataset.to === 'Inactive', n = t.dataset.name;
+    d.querySelector('h2').textContent = off ? 'Nonaktifkan Komponen?' : 'Aktifkan Komponen?';
+    d.querySelector('[data-nv02-dlg-body]').textContent = off ? `Apakah Anda yakin ingin menonaktifkan komponen ${n}?` : `Apakah Anda yakin ingin mengaktifkan kembali komponen ${n}?`;
+    d.querySelector('[data-nv02-dlg-note]').textContent = off ? 'Komponen tidak akan digunakan pada payroll baru. Histori payroll sebelumnya tetap tersimpan. (Simulasi demo)' : 'Komponen akan tersedia kembali untuk payroll baru sesuai aturan. Histori tidak berubah. (Simulasi demo)';
+    const ok = d.querySelector('[data-nv02-dlg-ok]'); ok.textContent = off ? 'Nonaktifkan' : 'Aktifkan'; ok.dataset.id = t.dataset.id; ok.dataset.status = t.dataset.to;
+    d.showModal(); ok.focus(); return;
+  }
+  if (e.target.closest('[data-nv02-dlg-cancel]')) e.target.closest('dialog').close();
+  if (e.target.closest('[data-nv02-dlg-ok]')) e.target.closest('dialog').close();
+});
+const nv02Check = (form) => {
+  const nm = form.elements.namedItem('name'), names = JSON.parse(form.dataset.names || '[]'), name = nm.value.trim().replace(/\s+/g, ' ').toLowerCase(), from = form.elements.namedItem('from').value;
+  const dup = !!name && names.includes(name), short = name.length > 0 && name.length < 3;
+  form.querySelector('[data-nv02-err="name"]').textContent = dup ? 'Nama komponen sudah ada. Gunakan nama lain.' : short ? 'Minimal 3 karakter.' : '';
+  nm.setAttribute('aria-invalid', String(dup || short));
+  form.querySelector('[data-nv02-save]').disabled = !name || short || dup || !from;
+  return !(dup || short || !name || !from);
+};
+document.addEventListener('input', (e) => { const f = e.target.closest('[data-nv02-form]'); if (f) nv02Check(f); });
+document.addEventListener('change', (e) => { const f = e.target.closest('[data-nv02-form]'); if (f) nv02Check(f); });
+document.addEventListener('submit', (e) => {
+  const f = e.target.closest('[data-nv02-form]'); if (!f || nv02Check(f)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (!f.elements.namedItem('name').value.trim()) f.querySelector('[data-nv02-err="name"]').textContent = 'Nama Komponen wajib diisi.';
+  if (!f.elements.namedItem('from').value) f.querySelector('[data-nv02-err="from"]').textContent = 'Tanggal Efektif wajib diisi.';
+}, true);
 
 /* ---------- NV03 Rekonsiliasi Komisi POS ---------- */
 function commission(params) {
