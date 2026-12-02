@@ -145,7 +145,13 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('T43 Dataset demo bersama tidak berubah (158 orang, status model tetap "Aktif")', await p.evaluate(() => { const h = window.HL.state.hr; return h.people.length === 158 && h.people.every(q => q.status === 'Aktif'); }));
   await p.evaluate(() => { window.__rr = window.HL.HOOKS.realRoster; window.HL.HOOKS.realRoster = () => '<section class="hr-real" data-real-online><p>stub data asli</p></section>'; });
   await rerender(); await p.waitForTimeout(200);
-  ok('T44 Saat data asli login aktif (stub data-real-online): dashboard demo tidak dirender', await p.locator(D).count() === 0 && await p.locator('[data-gf-demo-form]').count() === 0);
+  const iso = await p.evaluate(() => { const r = document.querySelector('[data-real-online]'), a = document.querySelector('.hr-arsip[data-arsip-online]'), d = document.querySelector('[data-edb]'), g = document.querySelector('[data-gf-demo-form]');
+    return { arsip: !!a, dashInArsip: !!d && a.contains(d), gfInArsip: !!g && a.contains(g), noDemoInReal: !r.querySelector('[data-edb], [data-gf-demo-form]'), sep: !!(r.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) }; });
+  ok('T44 Login HRD aktif (stub data-real-online) + arsip dibuka: Global Filter demo & dashboard tampil di bagian Arsip Demo, terpisah dari data asli', Object.values(iso).every(Boolean), JSON.stringify(iso));
+  ok('T44b Login HRD aktif: Global Filter demo tetap mengikuti pemilihan role', (await (async () => { await setRole('outlet-spv'); await go('?arsip=1'); const n = await sum('total'); await setRole('hrd'); await go('?arsip=1'); return n; })()) === String(await p.evaluate(() => HR.people(window.HL.state.hr, 'outlet-spv').length)));
+  await go('?arsip=0');
+  ok('T44c Login HRD aktif + arsip ditutup: tidak ada data demo di halaman data asli', await p.locator(D).count() === 0 && await p.locator('[data-gf-demo-form]').count() === 0);
+  await go('?arsip=1');
   await p.evaluate(() => { window.HL.HOOKS.realRoster = window.__rr; }); await rerender(); await p.waitForTimeout(200);
   ok('T45 Fitur existing tetap: filter direktori, Ekspor CSV, Tambah/Impor, tabel status simulasi', await p.locator('.hr-arsip #filters').count() === 1 && await p.locator('[data-hr-export]').count() === 1 && await p.locator('a[href="#hrd-import"]').count() >= 1 && /Status \(simulasi\)/.test(await p.locator('.hr-arsip .tbl thead').innerText()));
   ok('T46 Ringkasan data asli (214) tidak berubah', JSON.stringify(await p.locator('[data-real-summary] .kpi .val').allInnerTexts()) === JSON.stringify(k0));

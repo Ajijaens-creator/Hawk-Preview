@@ -12,7 +12,8 @@ T2 Actual Data Integration: **BLOCKED / DEFERRED** (NP terpisah).
 
 ## Penempatan dan isolasi
 - Dashboard tampil **di dalam bagian Arsip Demo** (`?arsip=1`, atau saat Global Filter dipakai), di atas tabel direktori existing. Halaman default (ringkasan 214 data asli) tidak berubah.
-- Tidak dirender ketika data asli login aktif (`data-real-online`). Tidak dirender untuk role tanpa izin `people` atau dengan cakupan `self` (ESS).
+- Mengikuti pemilihan role (role picker), tanpa login HRD. **Revisi Aji 2026-12-01:** saat login HRD (data asli) aktif, Global Filter demo dan dashboard tetap tersedia lewat "Tampilkan arsip demo". Keduanya dipindah ke dalam bagian Arsip Demo, di bawah dan terpisah dari direktori data asli beserta filternya (Outlet + Position). Saat arsip ditutup, halaman data asli tidak memuat data demo apa pun.
+- Tidak dirender untuk role tanpa izin `people` atau dengan cakupan `self` (ESS).
 - Cakupan memakai `HR.people(role)` existing. Status memakai overlay `SIM_STATUS` existing (baca saja). Tidak ada penulisan ke state, localStorage, API atau model. Gaji/THP tidak dibaca.
 - Dashboard hanya dipasang di `hrd.html` (sesuai scope addendum). Halaman portal lain yang juga memuat `hrd-f2.js` tetap menampilkan arsip seperti sebelumnya.
 
