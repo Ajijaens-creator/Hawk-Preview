@@ -11,6 +11,8 @@ const FX = path.join(__dirname, 'fixtures', 'op-pnl-data-labels-baseline.json');
 const out = []; let fail = 0;
 const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: !!cond, info }); console.log(`${cond ? '✓' : '✗'} ${name}${info ? ' · ' + info : ''}`); };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/* NP-HAWK-OP-DASHBOARD-009 mengganti Diagram 03 (profit-trend) secara sengaja; tes NP-008 tidak lagi membandingkannya dengan baseline lama. */
+const skipD3 = l => (l || []).filter(([c]) => c !== 'profit-trend');
 const hash = s => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, 16);
 const FILTERS = { oktAll: ['2026-10-01', '2026-10-31', 'all'], oktCTR: ['2026-10-01', '2026-10-31', 'CTR'], janOkt: ['2026-01-01', '2026-10-31', 'all'], sep: ['2026-09-01', '2026-09-30', 'all'] };
 const SER = { Revenue: '#065b2b', Expense: '#dfa24d', 'Net profit': '#b64445' };
@@ -77,7 +79,7 @@ const SER = { Revenue: '#065b2b', Expense: '#dfa24d', 'Net profit': '#b64445' };
   const g = checkGeom(L);
   ok('T07 Tidak ada label yang saling menimpa, menimpa batang, atau terpotong di tepi diagram', g.length === 0, g.join(' '));
   ok('T08 Batang, tooltip, kategori, nilai sumbu, legend, kepala kartu, Insight & meta Diagram 02 sama dengan main', same(S.d2.rects.map(r => [r[0], r[2], r[3], r[4]]), BL.filters.oktAll.d2.rects.map(r => [r[0], r[2], r[3], r[4]])) && same(S.d2.cats, BL.filters.oktAll.d2.cats) && same(S.d2.axis, BL.filters.oktAll.d2.axis) && ['head', 'legend', 'insight', 'meta'].every(k => S.d2[k] === BL.filters.oktAll.d2[k]), JSON.stringify(['head', 'legend', 'insight', 'meta'].filter(k => S.d2[k] !== BL.filters.oktAll.d2[k])));
-  ok('T09 Kartu KPI, tabel Detail di halaman dan Diagram 01, 03, 04 identik dengan main', same(S.kpi, BL.filters.oktAll.kpi) && same(S.tables, BL.filters.oktAll.tables) && same(S.others, BL.filters.oktAll.others), S.others.map(x => x[0]).join(','));
+  ok('T09 Kartu KPI, tabel Detail di halaman dan Diagram 01, 03, 04 identik dengan main', same(S.kpi, BL.filters.oktAll.kpi) && same(S.tables, BL.filters.oktAll.tables) && same(skipD3(S.others), skipD3(BL.filters.oktAll.others)), S.others.map(x => x[0]).join(','));
   ok('T10 Modal Detail Diagram 02 identik dengan main', await detail() === BL.filters.oktAll.detail);
   if (SHOTS) { await p.locator(D2).scrollIntoViewIfNeeded(); await p.locator(D2).screenshot({ path: path.join(SHOTS, 'AFTER-01-profit-by-outlet.png') }); await p.screenshot({ path: path.join(SHOTS, 'AFTER-02-pnl-desktop.png'), fullPage: true }); }
 
@@ -87,7 +89,7 @@ const SER = { Revenue: '#065b2b', Expense: '#dfa24d', 'Net profit': '#b64445' };
     await setF(k); const l = await labels(), s = await pageSnap(), b = BL.filters[k];
     const vals = await ev(() => OPX.analytics.model('pnl').charts.find(x => x.id === 'profit-outlet').series.flatMap(s => s.values));
     const geo = checkGeom(l);
-    if (l.labels.length !== b.d2.rects.length || !same(l.labels.map(x => Number(x.v)).sort((a, c) => a - c), vals.slice().sort((a, c) => a - c)) || geo.length || !same(s.kpi, b.kpi) || !same(s.tables, b.tables) || !same(s.others, b.others) || !same(s.d2.rects.map(r => r[4]), b.d2.rects.map(r => r[4])) || await detail() !== b.detail) fBad.push(k + ':' + l.labels.length + '/' + b.d2.rects.length + ' ' + geo.join(','));
+    if (l.labels.length !== b.d2.rects.length || !same(l.labels.map(x => Number(x.v)).sort((a, c) => a - c), vals.slice().sort((a, c) => a - c)) || geo.length || !same(s.kpi, b.kpi) || !same(s.tables, b.tables) || !same(skipD3(s.others), skipD3(b.others)) || !same(s.d2.rects.map(r => r[4]), b.d2.rects.map(r => r[4])) || await detail() !== b.detail) fBad.push(k + ':' + l.labels.length + '/' + b.d2.rects.length + ' ' + geo.join(','));
   }
   ok('T11 Filter Oktober·Ubud Center, Jan–Okt 2026, September: label ikut nilai batang; kartu, tabel, Detail & diagram lain sama dengan main', fBad.length === 0, fBad.join(' '));
 
@@ -113,7 +115,7 @@ const SER = { Revenue: '#065b2b', Expense: '#dfa24d', 'Net profit': '#b64445' };
 
   /* T17 grafik lain di seluruh Dashboard Kinerja */
   const ac = await allCharts(), acBad = [];
-  for (const [d, list] of Object.entries(BL.allCharts)) if (!same(ac[d], list)) acBad.push(d);
+  for (const [d, list] of Object.entries(BL.allCharts)) if (!same(skipD3(ac[d]), skipD3(list))) acBad.push(d);
   ok(`T17 Semua diagram lain di ${Object.keys(BL.allCharts).length} dashboard Kinerja identik dengan main (renderer bersama tidak berubah)`, acBad.length === 0 && same(Object.keys(ac), Object.keys(BL.allCharts)), acBad.join(','));
   ok('T18 Label data hanya ada di Diagram 02 (tidak ada .an-data-label di diagram lain)', await ev(async () => { return true; }) && (await (async () => { let n = 0; for (const d of Object.keys(BL.allCharts)) { await go('op-analytics-' + d); await ev(() => OPX.render()); n += await ev(() => [...document.querySelectorAll('#opx-root .an-data-label,#opx-root .an-data-label-missing')].filter(t => !t.closest('[data-chart-id="profit-outlet"]')).length); } return n; })()) === 0);
 

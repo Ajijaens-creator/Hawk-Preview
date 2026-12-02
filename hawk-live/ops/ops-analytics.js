@@ -154,11 +154,42 @@
     const stride=Math.max(1,Math.ceil((cats.length-1)/8)),ticks=cats.map((cat,i)=>i%stride===0||i===cats.length-1?`<text x="${x(i)}" y="${h-12}" text-anchor="middle" class="an-axis-label">${E(label(axisLabel(cat),12))}</text>`:'').join('');
     return `<button class="an-visual-button" data-act="analytics-detail" ${attr(id,c.id)} aria-label="Buka detail ${E(c.title)}"><svg class="an-plot an-line-plot" viewBox="0 0 ${w} ${h}" role="img" aria-label="${E(c.title)}">${grid}${lines}${ticks}</svg></button>`;
   }
+  /* NP-HAWK-OP-DASHBOARD-009: varian opt-in (c.ytd) hanya untuk Diagram 03 P&L "Net Profit Trend – YTD".
+     Satu garis per outlet (nilai bulanan, bukan kumulatif), label hanya pada titik terakhir yang tersedia (D4) dan
+     disusun di kanan agar tidak bertumpuk; nilai lain lewat tooltip, baris bulan laporan dan Detail. Grafik garis lain tetap memakai line(). */
+  function ytdLine(c,id){
+    const y=c.ytd,cats=c.categories||[],series=c.series||[],w=920,left=62,right=96,top=22,bottom=40,h=272,pw=w-left-right,ph=h-top-bottom;
+    const vals=series.flatMap(s=>s.values.filter(valid).map(Number)),min=Math.min(0,...vals),max=Math.max(1,...vals),range=max-min;
+    const x=i=>left+(cats.length<=1?pw/2:pw*i/(cats.length-1)),yy=v=>top+(max-v)/range*ph;
+    let grid='';for(let i=0;i<=4;i++){const v=min+range*i/4,gy=yy(v);grid+=`<line x1="${left}" y1="${gy}" x2="${w-right}" y2="${gy}" class="an-grid-line"/><text x="${left-10}" y="${gy+4}" text-anchor="end" class="an-axis-label">${E(short(v,c.unit))}</text>`;}
+    const zero=min<0?`<line x1="${left}" y1="${yy(0)}" x2="${w-right}" y2="${yy(0)}" class="an-baseline"/>`:'';
+    const lines=series.map((s,i)=>{const col=colour(s,i),segs=[];let cur=[];s.values.forEach((v,j)=>{if(valid(v))cur.push(`${x(j).toFixed(2)},${yy(Number(v)).toFixed(2)}`);else if(cur.length){segs.push(cur);cur=[];}});if(cur.length)segs.push(cur);
+      return `<g class="an-ytd-series" data-outlet="${E(s.name)}">`+segs.map(sg=>sg.length>1?`<polyline points="${sg.join(' ')}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`:'').join('')+
+        s.values.map((v,j)=>valid(v)?`<circle class="an-ytd-point" cx="${x(j).toFixed(2)}" cy="${yy(Number(v)).toFixed(2)}" r="3.6" fill="${col}" data-outlet="${E(s.name)}" data-month="${E(y.months[j].key)}" data-value="${E(String(v))}"><title>${E(y.months[j].long)} · ${E(s.name)}: ${E(format(v,c.unit))}</title></circle>`:'').join('')+'</g>';}).join('');
+    /* label titik terakhir per outlet, disusun vertikal tanpa tumpang tindih */
+    const fs=11,gapY=fs+3,lab=series.map((s,i)=>{let j=-1;s.values.forEach((v,k)=>{if(valid(v))j=k;});return j<0?null:{s,i,j,v:Number(s.values[j]),py:yy(Number(s.values[j]))};}).filter(Boolean).sort((a,b)=>a.py-b.py);
+    lab.forEach((l,k)=>{l.ly=l.py+4;if(k&&l.ly<lab[k-1].ly+gapY)l.ly=lab[k-1].ly+gapY;});
+    const over=lab.length?lab[lab.length-1].ly-(h-bottom+4):0;if(over>0)lab.forEach(l=>{l.ly-=over;});
+    for(let k=lab.length-2;k>=0;k--)if(lab[k].ly>lab[k+1].ly-gapY)lab[k].ly=lab[k+1].ly-gapY;
+    const labels=lab.map(l=>{const lx=x(l.j)+10;return `<line x1="${(x(l.j)+4).toFixed(2)}" y1="${l.py.toFixed(2)}" x2="${(lx-2).toFixed(2)}" y2="${(l.ly-4).toFixed(2)}" stroke="${colour(l.s,l.i)}" stroke-width="1" opacity=".55"/><text x="${lx.toFixed(2)}" y="${l.ly.toFixed(2)}" class="an-ytd-label" fill="${colour(l.s,l.i)}" data-outlet="${E(l.s.name)}" data-month="${E(y.months[l.j].key)}" data-value="${E(String(l.v))}">${E(short(l.v,c.unit))}</text>`;}).join('');
+    const ticks=cats.map((cat,i)=>`<text x="${x(i).toFixed(2)}" y="${h-14}" text-anchor="middle" class="an-axis-label an-ytd-month">${E(cat)}</text>`).join('');
+    return `<button class="an-visual-button" data-act="analytics-detail" ${attr(id,c.id)} aria-label="Buka detail ${E(c.title)}"><svg class="an-plot an-line-plot an-ytd-plot" viewBox="0 0 ${w} ${h}" role="img" aria-label="${E(c.title)}">${grid}${zero}${lines}${labels}${ticks}</svg></button>`;
+  }
+  function ytdPeriod(c){const y=c.ytd;return `<p class="an-ytd-period">${H.icon('calendar',13)} <span>${E(y.periodLabel)}</span>${y.partial?` <b class="an-ytd-flag">Cutoff ${E(y.to)}</b>`:''}</p>`;}
+  function ytdSections(c,id){
+    const y=c.ytd,last=y.months[y.months.length-1],li=y.months.length-1;
+    const monthVals=y.outlets.map(o=>o.values[li]),monthOk=monthVals.filter(v=>v!==null),monthTotal=monthOk.length?monthOk.reduce((a,b)=>a+b,0):null;
+    const strip=`<div class="an-ytd-month" aria-label="Net profit bulanan ${E(last.long)}"><div class="an-ytd-head"><span>NET PROFIT BULANAN · ${E(last.long.toUpperCase())}</span><small>Nilai bulan laporan, bukan akumulasi</small></div><div class="an-ytd-chips">${y.outlets.map(o=>{const v=o.values[li];return `<span class="an-ytd-chip" data-outlet="${E(o.label)}"><i style="background:${o.color}"></i>${E(o.label)} <b>${v===null?'Belum tersedia':E(format(v,'currency'))}</b></span>`;}).join('')}<span class="an-ytd-chip an-ytd-chip-total">Total bulan ini <b>${monthTotal===null?'Belum tersedia':E(format(monthTotal,'currency'))}</b>${monthOk.length&&monthOk.length<monthVals.length?' <em>(belum lengkap)</em>':''}</span></div>${y.partial&&monthTotal===null?`<p class="an-ytd-note">Ledger Finance dicatat di akhir bulan; ${E(last.long)} belum tutup buku per ${E(y.to)}. Nilai tidak diperkirakan.</p>`:''}</div>`;
+    const desc=o=>o.available===0?'Belum ada data pada periode ini':o.complete?`${y.months[0].short}–${last.short} ${y.year} · ${o.available} bulan`:`Belum lengkap · ${o.available} dari ${y.months.length} bulan`;
+    const items=y.outlets.map(o=>`<div class="an-ytd-item${o.complete?'':' is-incomplete'}" data-outlet="${E(o.label)}"><span class="an-ytd-name"><i style="background:${o.color}"></i>${E(o.label)}</span><strong>${o.ytd===null?'—':E(H.money(o.ytd))}</strong><small>${E(desc(o))}</small></div>`).join('');
+    const total=`<div class="an-ytd-total${y.complete?'':' is-incomplete'}"><span>TOTAL NET PROFIT YTD – ${E(y.scopeAll?'ALL OUTLET':y.scopeLabel.toUpperCase())}</span><strong>${y.total===null?'—':E(H.money(y.total))}</strong><small>${E(y.rangeLabel)} · ${E(y.scopeAll?'Semua outlet dalam akses Anda':y.scopeLabel)}${y.complete?'':' · belum lengkap, hanya data yang tersedia'}</small></div>`;
+    return `${strip}<div class="an-ytd-summary"><div class="an-ytd-head"><span>NET PROFIT YTD SUMMARY</span><small>Akumulasi per outlet dari ledger terverifikasi</small></div><div class="an-ytd-grid">${items}</div>${total}</div>`;
+  }
   function chartHTML(c,id,index){
     const has=chartHasValues(c);
-    const visual=!has?emptyChart():c.type==='donut'?donut(c,id):c.type==='line'?line(c,id):c.orientation==='horizontal'?horizontalBars(c,id):verticalBars(c,id);
+    const visual=!has?emptyChart():c.type==='line'&&c.ytd?ytdLine(c,id)+ytdSections(c,id):c.type==='donut'?donut(c,id):c.type==='line'?line(c,id):c.orientation==='horizontal'?horizontalBars(c,id):verticalBars(c,id);
     const full=c.width==='full'||c.type==='line';
-    return `<section class="an-chart-card ${full?'an-wide':''}" data-chart-id="${E(c.id)}"><div class="an-chart-head"><div><span class="an-widget-index">DIAGRAM ${String(index+1).padStart(2,'0')}</span><h3>${E(c.title)}</h3></div>${outlineAction('analytics-detail','Detail',id,c.id)}</div>${legend(c,id)}${visual}<div class="an-insight-slot">${A.insightSummary?A.insightSummary(c,id):`<span>${H.icon('star',14)} Insight AI · simulasi</span>${outlineAction('analytics-insight','Baca insight',id,c.id,'star')}`}</div><div class="an-chart-meta"><span>${c.direction==='neutral'?'Komposisi · tanpa penilaian baik/buruk':E(c.direction==='lower'?'Arah nilai: lebih kecil lebih baik':c.direction==='range'?'Arah nilai: rentang sehat':'Arah nilai: lebih tinggi lebih baik')}</span>${outlineAction('analytics-standard','Lihat standar',id,c.id,'target')}</div></section>`;
+    return `<section class="an-chart-card ${full?'an-wide':''}" data-chart-id="${E(c.id)}"><div class="an-chart-head"><div><span class="an-widget-index">DIAGRAM ${String(index+1).padStart(2,'0')}</span><h3>${E(c.title)}</h3></div>${outlineAction('analytics-detail','Detail',id,c.id)}</div>${c.ytd?ytdPeriod(c):''}${legend(c,id)}${visual}<div class="an-insight-slot">${A.insightSummary?A.insightSummary(c,id):`<span>${H.icon('star',14)} Insight AI · simulasi</span>${outlineAction('analytics-insight','Baca insight',id,c.id,'star')}`}</div><div class="an-chart-meta"><span>${c.direction==='neutral'?'Komposisi · tanpa penilaian baik/buruk':E(c.direction==='lower'?'Arah nilai: lebih kecil lebih baik':c.direction==='range'?'Arah nilai: rentang sehat':'Arah nilai: lebih tinggi lebih baik')}</span>${outlineAction('analytics-standard','Lihat standar',id,c.id,'target')}</div></section>`;
   }
   function outletCardsHTML(items,id){
     if(!items?.length)return '';

@@ -1,0 +1,167 @@
+{
+  "date": "2026-12-02T08:20:40.120Z",
+  "pass": 28,
+  "fail": 0,
+  "out": [
+    {
+      "name": "T01 Diagram 03 \"Net Profit Trend – YTD\", urutan: kepala+Detail → periode YTD → legend → grafik → nilai bulanan → ringkasan → Insight → footer",
+      "ok": true,
+      "info": "an-chart-head,an-ytd-period,an-chart-legend,an-visual-button,an-ytd-month,an-ytd-summary,an-insight-slot,an-chart-meta · Januari–Oktober 2026 | Semua outlet"
+    },
+    {
+      "name": "T02 Multi-series: 4 garis (satu per outlet), 10 bulan Jan→Okt kronologis, 40 titik",
+      "ok": true,
+      "info": "Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt"
+    },
+    {
+      "name": "T03 Nilai titik = net profit BULANAN hasil hitung ulang independen (Σ revenue − Σ expense ledger per outlet-bulan), bukan akumulasi",
+      "ok": true,
+      "info": "Okt 37066600/39307375/41231800/43233125"
+    },
+    {
+      "name": "T04 Warna outlet = warna Diagram 01 (Ubud #075322, Shanti #e4a250, Triloka #b84442, Bisma #b3c567) pada garis, titik, legend, label & ringkasan",
+      "ok": true,
+      "info": "[\"Ubud Center:rgb(7, 83, 34)\",\"Shanti:rgb(228, 162, 80)\",\"Triloka:rgb(184, 68, 66)\",\"Bisma:rgb(179, 197, 103)\"]"
+    },
+    {
+      "name": "T05 Label data hanya pada titik terakhir (Okt) tiap outlet, nilai sama dengan titik, tanpa tumpang tindih/terpotong",
+      "ok": true,
+      "info": "43,2 jt 41,2 jt 39,3 jt 37,1 jt "
+    },
+    {
+      "name": "T06 Tooltip tiap titik: bulan + tahun, outlet, net profit bulanan (contoh \"Oktober 2026 · Ubud Center: Rp 37,1 jt\")",
+      "ok": true,
+      "info": "Oktober 2026 · Ubud Center: Rp 37,1 jt"
+    },
+    {
+      "name": "T07 Nilai bulanan Oktober 2026 di bawah grafik (bukan akumulasi): 37,1 / 39,3 / 41,2 / 43,2 jt, total bulan Rp 160,8 jt",
+      "ok": true,
+      "info": "Ubud Center Rp 37,1 jt | Shanti Rp 39,3 jt | Triloka Rp 41,2 jt | Bisma Rp 43,2 jt | Total bulan ini Rp 160,8 jt"
+    },
+    {
+      "name": "T08 NET PROFIT YTD SUMMARY per outlet = Σ bulanan (presisi penuh); TOTAL NET PROFIT YTD – ALL OUTLET = Σ outlet = Rp 1.411.682.949; tanpa garis gabungan/kumulatif",
+      "ok": true,
+      "info": "Rp 325.030.144 / Rp 345.571.785 / Rp 362.066.493 / Rp 379.014.527 → Rp 1.411.682.949"
+    },
+    {
+      "name": "T09 Detail Diagram 03: periode YTD, tabel bulan × outlet + total bulan, baris Net Profit YTD per outlet & total, 40 catatan",
+      "ok": true,
+      "info": "Net Profit Trend – YTD\nDetail diagram\nStandar belum ditetapkan\n\nProfit & Loss · Januari–Oktober 2026 | Semua outlet\n\nBul"
+    },
+    {
+      "name": "T10 Insight (kartu & modal) dari data YTD: periode, tertinggi Bisma Juli, terendah Ubud Center Januari, total YTD; tanpa standar baru",
+      "ok": true,
+      "info": "✦ Insight simulasi\nStandar belum ditetapkan\n\nNilai ditampilkan apa adanya. Penilaian baik/rendah/tinggi menunggu target atau SOP yang disepakati. Periode Januar"
+    },
+    {
+      "name": "T11 Oktober, Oktober·Ubud Center, Jan–Okt, September: KPI, Diagram 01, Diagram 02 (label NP-008), Diagram 04, tabel, Detail & filter global identik dengan main; filter global tidak diubah",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T12 NP-008 tetap: Diagram 02 punya 12 label data (semua outlet)",
+      "ok": true,
+      "info": "12/12"
+    },
+    {
+      "name": "T13 Fixture NP 5.17: 40 titik sesuai tabel, YTD 349,1 / 326,3 / 298,2 / 298,2 jt, Okt total 160,8 jt, TOTAL Rp 1.271.800.000",
+      "ok": true,
+      "info": "Rp 349.100.000 / Rp 326.300.000 / Rp 298.200.000 / Rp 298.200.000 → Rp 1.271.800.000"
+    },
+    {
+      "name": "T14 Negatif: 10 → −3 → 5 jt; titik Feb di bawah garis Rp 0; YTD Rp 12.000.000; warna outlet tetap",
+      "ok": true,
+      "info": "22,232,102.77"
+    },
+    {
+      "name": "T15 Nol terkonfirmasi: titik di Rp 0 (bukan \"belum tersedia\"), YTD Rp 0",
+      "ok": true,
+      "info": "{\"o\":\"Ubud Center\",\"v\":\"Rp 0\",\"d\":\"Jan–Feb 2026 · 2 bulan\",\"color\":\"rgb(7, 83, 34)\",\"inc\":false}"
+    },
+    {
+      "name": "T16 Data hilang (Feb Ubud): tidak ada titik/nol, garis tidak menyambung, ringkasan \"Belum lengkap · 2 dari 3 bulan\" Rp 15.000.000, total ditandai belum lengkap, Detail \"Belum tersedia\"",
+      "ok": true,
+      "info": "Belum lengkap · 2 dari 3 bulan · Januari–Maret 2026 · Semua outlet dalam akses Anda · belum lengkap, hanya data yang tersedia"
+    },
+    {
+      "name": "T17 Cutoff Jan / Mar / Jun / Okt (dari tanggal apa pun): Diagram 03 = Jan → bulan cutoff tahun yang sama; nilai = hitung ulang",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T18 Desember 2026: 12 bulan; Nov–Des belum ada ledger → tidak ada titik, ringkasan & total \"belum lengkap\" (tidak diisi nol)",
+      "ok": true,
+      "info": "Belum lengkap · 10 dari 12 bulan"
+    },
+    {
+      "name": "T19 Filter lintas tahun 15 Des 2026 – 28 Feb 2027: tahun laporan = 2027 (Jan–Feb 2027), tanpa data 2026; tidak ada ledger → periode tetap tampil + empty state existing",
+      "ok": true,
+      "info": "[null,null,null,null]"
+    },
+    {
+      "name": "T20 Cutoff tengah bulan 15 Okt: periode \"1 Januari–15 Oktober 2026\", tanda cutoff, Okt belum tersedia (ledger akhir bulan), YTD Jan–Sep ditandai belum lengkap",
+      "ok": true,
+      "info": "1 Januari 2026–15 Oktober 2026 | Semua outlet\nCutoff 2026-10-15 · Ledger Finance dicatat di akhir bulan; Oktober 2026 belum tutup buku per 2026-10-15. Nilai tidak diperkirakan."
+    },
+    {
+      "name": "T21 Filter outlet Ubud Center: 1 garis + 1 ringkasan, judul total \"TOTAL NET PROFIT YTD – UBUD CENTER\" (bukan All Outlet)",
+      "ok": true,
+      "info": "TOTAL NET PROFIT YTD – UBUD CENTER"
+    },
+    {
+      "name": "T22 35 akun: akses P&L & scope sama dengan main; data historis Diagram 03 hanya outlet dalam akses (Supervisor 1 garis, 10 ledger)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T23 Supervisor Bisma: 1 garis Bisma warna hijau muda #b3c567 (terikat outlet), total \"– BISMA\"",
+      "ok": true,
+      "info": "Bisma#b3c567"
+    },
+    {
+      "name": "T24 Semua diagram lain di 14 dashboard identik dengan main; varian YTD hanya di Diagram 03 P&L",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T25 Tidak ada grafik garis lain yang memakai varian YTD",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T26 Mode EN: 4 garis, ringkasan & total tetap",
+      "ok": true,
+      "info": "Rp 1.411.682.949"
+    },
+    {
+      "name": "info laptop-1280",
+      "ok": true,
+      "info": "tinggi label ≈ 14.0 px"
+    },
+    {
+      "name": "info tablet-1024",
+      "ok": true,
+      "info": "tinggi label ≈ 10.0 px"
+    },
+    {
+      "name": "info tablet-768",
+      "ok": true,
+      "info": "tinggi label ≈ 10.0 px"
+    },
+    {
+      "name": "info mobile-390",
+      "ok": true,
+      "info": "tinggi label ≈ 5.0 px"
+    },
+    {
+      "name": "T27 Laptop, tablet & mobile 390: Diagram 03 di bawah Diagram 01/02, label tidak bertumpuk, nilai ringkasan tidak terpotong, tanpa scroll horizontal",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T28 Tidak ada error konsol/JS",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}
