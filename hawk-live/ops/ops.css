@@ -883,14 +883,11 @@
 .opx .an-ytd-chip em{font-style:normal;color:#8a5a12}
 .opx .an-ytd-note{font-size:11px;color:#8a5a12;margin:6px 0 0}
 .opx .an-ytd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
-.opx .an-ytd-item,.opx .an-ytd-total{border:1px solid #ece9df;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.opx .an-ytd-item{border:1px solid #ece9df;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-width:0}
 .opx .an-ytd-name{display:flex;align-items:center;gap:6px;font-size:12px;color:#4e614b}
-.opx .an-ytd-item strong,.opx .an-ytd-total strong{font-size:16px;color:#1f2b1d;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.opx .an-ytd-item small,.opx .an-ytd-total small{font-size:11px;color:#7a8577}
-.opx .an-ytd-item.is-incomplete small,.opx .an-ytd-total.is-incomplete small{color:#8a5a12}
-.opx .an-ytd-total{margin-top:8px;background:#f6f4ec}
-.opx .an-ytd-total span{font-size:11px;font-weight:700;letter-spacing:.06em;color:#3c4a39}
-.opx .an-ytd-total strong{font-size:18px}
+.opx .an-ytd-item strong{font-size:16px;color:#1f2b1d;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.opx .an-ytd-item small{font-size:11px;color:#7a8577}
+.opx .an-ytd-item.is-incomplete small{color:#8a5a12}
 .opx .an-donut-layout{display:grid;grid-template-columns:minmax(120px,1fr) minmax(115px,1fr);align-items:center;min-height:220px;gap:6px}
 .opx .an-donut{width:100%;display:block;max-width:230px;margin:auto}
 .opx .an-svg-center{font:600 21px Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-anchor:middle;fill:#46513f}

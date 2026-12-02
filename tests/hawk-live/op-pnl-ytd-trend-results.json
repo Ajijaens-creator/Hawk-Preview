@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-02T08:20:40.120Z",
+  "date": "2026-12-02T08:29:39.872Z",
   "pass": 28,
   "fail": 0,
   "out": [
@@ -39,9 +39,9 @@
       "info": "Ubud Center Rp 37,1 jt | Shanti Rp 39,3 jt | Triloka Rp 41,2 jt | Bisma Rp 43,2 jt | Total bulan ini Rp 160,8 jt"
     },
     {
-      "name": "T08 NET PROFIT YTD SUMMARY per outlet = Σ bulanan (presisi penuh); TOTAL NET PROFIT YTD – ALL OUTLET = Σ outlet = Rp 1.411.682.949; tanpa garis gabungan/kumulatif",
+      "name": "T08 NET PROFIT YTD SUMMARY per outlet = Σ bulanan (presisi penuh); kotak TOTAL NET PROFIT YTD dihapus dari diagram (permintaan Aji 2 Des); total model = Σ outlet = Rp 1.411.682.949; tanpa garis gabungan/kumulatif",
       "ok": true,
-      "info": "Rp 325.030.144 / Rp 345.571.785 / Rp 362.066.493 / Rp 379.014.527 → Rp 1.411.682.949"
+      "info": "Rp 325.030.144 / Rp 345.571.785 / Rp 362.066.493 / Rp 379.014.527 → model 1411682949 · box false"
     },
     {
       "name": "T09 Detail Diagram 03: periode YTD, tabel bulan × outlet + total bulan, baris Net Profit YTD per outlet & total, 40 catatan",
@@ -64,9 +64,9 @@
       "info": "12/12"
     },
     {
-      "name": "T13 Fixture NP 5.17: 40 titik sesuai tabel, YTD 349,1 / 326,3 / 298,2 / 298,2 jt, Okt total 160,8 jt, TOTAL Rp 1.271.800.000",
+      "name": "T13 Fixture NP 5.17: 40 titik sesuai tabel, YTD 349,1 / 326,3 / 298,2 / 298,2 jt, Okt total 160,8 jt, total model Rp 1.271.800.000 (tanpa kotak total)",
       "ok": true,
-      "info": "Rp 349.100.000 / Rp 326.300.000 / Rp 298.200.000 / Rp 298.200.000 → Rp 1.271.800.000"
+      "info": "Rp 349.100.000 / Rp 326.300.000 / Rp 298.200.000 / Rp 298.200.000 → 1271800000"
     },
     {
       "name": "T14 Negatif: 10 → −3 → 5 jt; titik Feb di bawah garis Rp 0; YTD Rp 12.000.000; warna outlet tetap",
@@ -79,9 +79,9 @@
       "info": "{\"o\":\"Ubud Center\",\"v\":\"Rp 0\",\"d\":\"Jan–Feb 2026 · 2 bulan\",\"color\":\"rgb(7, 83, 34)\",\"inc\":false}"
     },
     {
-      "name": "T16 Data hilang (Feb Ubud): tidak ada titik/nol, garis tidak menyambung, ringkasan \"Belum lengkap · 2 dari 3 bulan\" Rp 15.000.000, total ditandai belum lengkap, Detail \"Belum tersedia\"",
+      "name": "T16 Data hilang (Feb Ubud): tidak ada titik/nol, garis tidak menyambung, ringkasan \"Belum lengkap · 2 dari 3 bulan\" Rp 15.000.000, total model ditandai belum lengkap, Detail \"Belum tersedia\"",
       "ok": true,
-      "info": "Belum lengkap · 2 dari 3 bulan · Januari–Maret 2026 · Semua outlet dalam akses Anda · belum lengkap, hanya data yang tersedia"
+      "info": "Belum lengkap · 2 dari 3 bulan · total inc true"
     },
     {
       "name": "T17 Cutoff Jan / Mar / Jun / Okt (dari tanggal apa pun): Diagram 03 = Jan → bulan cutoff tahun yang sama; nilai = hitung ulang",
@@ -104,9 +104,9 @@
       "info": "1 Januari 2026–15 Oktober 2026 | Semua outlet\nCutoff 2026-10-15 · Ledger Finance dicatat di akhir bulan; Oktober 2026 belum tutup buku per 2026-10-15. Nilai tidak diperkirakan."
     },
     {
-      "name": "T21 Filter outlet Ubud Center: 1 garis + 1 ringkasan, judul total \"TOTAL NET PROFIT YTD – UBUD CENTER\" (bukan All Outlet)",
+      "name": "T21 Filter outlet Ubud Center: 1 garis + 1 ringkasan, total model = YTD Ubud Center (scope Ubud Center), tanpa kotak total",
       "ok": true,
-      "info": "TOTAL NET PROFIT YTD – UBUD CENTER"
+      "info": "Ubud Center 325030144"
     },
     {
       "name": "T22 35 akun: akses P&L & scope sama dengan main; data historis Diagram 03 hanya outlet dalam akses (Supervisor 1 garis, 10 ledger)",
@@ -114,7 +114,7 @@
       "info": ""
     },
     {
-      "name": "T23 Supervisor Bisma: 1 garis Bisma warna hijau muda #b3c567 (terikat outlet), total \"– BISMA\"",
+      "name": "T23 Supervisor Bisma: 1 garis Bisma warna hijau muda #b3c567 (terikat outlet), total model scope Bisma, tanpa kotak total",
       "ok": true,
       "info": "Bisma#b3c567"
     },
@@ -129,9 +129,9 @@
       "info": ""
     },
     {
-      "name": "T26 Mode EN: 4 garis, ringkasan & total tetap",
+      "name": "T26 Mode EN: 4 garis, ringkasan tetap, total model tetap, tanpa kotak total",
       "ok": true,
-      "info": "Rp 1.411.682.949"
+      "info": 1411682949
     },
     {
       "name": "info laptop-1280",
