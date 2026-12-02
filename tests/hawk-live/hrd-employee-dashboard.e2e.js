@@ -28,11 +28,12 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await p.goto(BASE + 'hrd.html#hrd-roster'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(700);
   await go(''); await setRole('hrd');
   const k0 = await p.locator('[data-real-summary] .kpi .val').allInnerTexts();
-  ok('T01 Default (arsip tertutup): dashboard demo tidak tampil, ringkasan data asli 214 tetap', await p.locator(D).count() === 0 && k0[0].replace(/\D/g, '') === '214', k0.join(' / '));
+  const top = await p.evaluate(() => { const g = document.querySelector('[data-gf-demo-form]'), d = document.querySelector('[data-edb]'), r = document.querySelector('[data-real-summary]'); return !!g && !!d && !!r && !document.querySelector('.hr-arsip') && !!(g.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING) && !r.contains(d); });
+  ok('T01 Default (arsip tertutup, Aji 2026-12-02): Global Filter demo + dashboard langsung tampil lewat pemilihan role, terpisah dari ringkasan data asli 214', top && k0[0].replace(/\D/g, '') === '214', k0.join(' / '));
   await shot('ED-00-before-default-page', null);
   await go('?arsip=1');
-  const place = await p.evaluate(() => { const d = document.querySelector('[data-edb]'), a = document.querySelector('.hr-arsip'), f = document.querySelector('.hr-arsip #filters'); return !!d && a.contains(d) && !!f && !!(d.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING); });
-  ok('T02 Arsip demo dibuka: dashboard di dalam arsip, di atas direktori existing', place);
+  const place = await p.evaluate(() => { const d = document.querySelectorAll('[data-edb]'), f = document.querySelector('.hr-arsip #filters'); return d.length === 1 && !!f && !!(d[0].compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING); });
+  ok('T02 Arsip demo dibuka: satu dashboard, di atas direktori arsip existing', place);
   ok('T03 Label "SIMULASI · DATA DEMO" tampil jelas', (await p.locator(`${D} [data-edb-sim]`).innerText()).trim() === 'SIMULASI · DATA DEMO');
   ok('T04 Delapan komponen: Global Filter existing + 7 widget', await p.locator('[data-gf-demo-form]').count() === 1 && (await p.locator(`${D} [data-edb-widget]`).evaluateAll(e => e.map(x => x.dataset.edbWidget))).join(',') === 'summary,bu,outlet,demographics,type,completeness,trend');
   await shot('ED-01-full-dashboard-desktop', D);
@@ -150,7 +151,8 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('T44 Login HRD aktif (stub data-real-online) + arsip dibuka: Global Filter demo & dashboard tampil di bagian Arsip Demo, terpisah dari data asli', Object.values(iso).every(Boolean), JSON.stringify(iso));
   ok('T44b Login HRD aktif: Global Filter demo tetap mengikuti pemilihan role', (await (async () => { await setRole('outlet-spv'); await go('?arsip=1'); const n = await sum('total'); await setRole('hrd'); await go('?arsip=1'); return n; })()) === String(await p.evaluate(() => HR.people(window.HL.state.hr, 'outlet-spv').length)));
   await go('?arsip=0');
-  ok('T44c Login HRD aktif + arsip ditutup: tidak ada data demo di halaman data asli', await p.locator(D).count() === 0 && await p.locator('[data-gf-demo-form]').count() === 0);
+  const iso2 = await p.evaluate(() => { const r = document.querySelector('[data-real-online]'), b = document.querySelector('[data-demo-dashboard]'); return { block: !!b, noDemoInReal: !r.querySelector('[data-edb], [data-gf-demo-form]'), after: !!b && !!(r.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING), oneDash: document.querySelectorAll('[data-edb]').length === 1, noArchiveTable: !document.querySelector('.hr-arsip #filters') }; });
+  ok('T44c Login HRD aktif + arsip ditutup: dashboard demo tetap tampil di blok demo terpisah di bawah data asli, tabel arsip tidak dimuat', Object.values(iso2).every(Boolean), JSON.stringify(iso2));
   await go('?arsip=1');
   await p.evaluate(() => { window.HL.HOOKS.realRoster = window.__rr; }); await rerender(); await p.waitForTimeout(200);
   ok('T45 Fitur existing tetap: filter direktori, Ekspor CSV, Tambah/Impor, tabel status simulasi', await p.locator('.hr-arsip #filters').count() === 1 && await p.locator('[data-hr-export]').count() === 1 && await p.locator('a[href="#hrd-import"]').count() >= 1 && /Status \(simulasi\)/.test(await p.locator('.hr-arsip .tbl thead').innerText()));

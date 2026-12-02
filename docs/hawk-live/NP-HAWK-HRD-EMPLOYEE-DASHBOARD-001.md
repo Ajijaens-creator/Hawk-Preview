@@ -11,11 +11,13 @@ T2 Actual Data Integration: **BLOCKED / DEFERRED** (NP terpisah).
 | Actual Data Integration (214 record asli) | Tidak dikerjakan. Butuh sumber data resmi, API agregat, mapping, assessment privasi/RBAC, persetujuan Owner |
 
 ## Penempatan dan isolasi
-- Dashboard tampil **di dalam bagian Arsip Demo** (`?arsip=1`, atau saat Global Filter dipakai), di atas tabel direktori existing. Halaman default (ringkasan 214 data asli) tidak berubah.
+- **Revisi Aji 2026-12-02 ("tampilan masih sama"):** Global Filter demo dan dashboard langsung tampil di Direktori Karyawan mengikuti pemilihan role, tanpa membuka arsip dan tanpa login HRD. Tabel arsip 158 orang tetap di balik "Tampilkan arsip demo". Ringkasan 214 data asli tetap di bagian sendiri, angka tidak dicampur.
+- Saat login HRD aktif, Global Filter demo dan dashboard tampil di blok "Dashboard Demo" tersendiri di bawah data asli.
+- Dashboard kini juga dimuat di `index.html` dan `portal.html` (halaman role picker), bukan hanya `hrd.html`.
 - Mengikuti pemilihan role (role picker), tanpa login HRD. **Revisi Aji 2026-12-01:** saat login HRD (data asli) aktif, Global Filter demo dan dashboard tetap tersedia lewat "Tampilkan arsip demo". Keduanya dipindah ke dalam bagian Arsip Demo, di bawah dan terpisah dari direktori data asli beserta filternya (Outlet + Position). Saat arsip ditutup, halaman data asli tidak memuat data demo apa pun.
 - Tidak dirender untuk role tanpa izin `people` atau dengan cakupan `self` (ESS).
 - Cakupan memakai `HR.people(role)` existing. Status memakai overlay `SIM_STATUS` existing (baca saja). Tidak ada penulisan ke state, localStorage, API atau model. Gaji/THP tidak dibaca.
-- Dashboard hanya dipasang di `hrd.html` (sesuai scope addendum). Halaman portal lain yang juga memuat `hrd-f2.js` tetap menampilkan arsip seperti sebelumnya.
+- Dashboard dipasang di `hrd.html`, `index.html` dan `portal.html`. Halaman portal Commercial, Finance, Operational dan Sales tidak diubah.
 
 ## Komponen
 | # | Komponen | Implementasi demo |
@@ -38,7 +40,7 @@ T2 Actual Data Integration: **BLOCKED / DEFERRED** (NP terpisah).
 ## File
 - `hawk-live/hrd-dashboard.js` (baru)
 - `hawk-live/hrd-f2.js` (ekspor `H.SIM_STATUS`; sisip dashboard di arsip demo)
-- `hawk-live/hrd.html` (satu tag script)
+- `hawk-live/hrd.html`, `hawk-live/index.html`, `hawk-live/portal.html` (satu tag script masing-masing)
 - `hawk-live/style.css` (kelas `.edb-*`)
 - `tests/hawk-live/hrd-employee-dashboard.e2e.js` (baru)
 
