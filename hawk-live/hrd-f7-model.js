@@ -172,6 +172,57 @@ const HR7 = (() => {
   function seed(hr) {
     return { seeded: true, rules: JSON.parse(JSON.stringify(RULES0)), batches: [{ id: batchId('2610'), period: '2610', version: 3, status: 'Dikunci', reviewer: 'Manager HRD', approvedAt: '2026-10-29 15:00', snapshot: null, payments: {}, handoff: { id: 'JRN-PAY-2610-01', status: 'Diterima Finance', sent: '2026-10-30 09:00', ack: '2026-10-30 14:10', attempts: 1, variance: 0 }, history: [['2026-10-25 10:00', 'Draf dibuat'], ['2026-10-27 16:00', 'Regenerasi v2: lembur disetujui'], ['2026-10-28 11:00', 'Regenerasi v3: kasbon'], ['2026-10-29 15:00', 'Disetujui & dikunci Manager HRD']], demo: true }], advances: seedAdv(), reimburse: seedRmb(), budget: { id: 'BUD-2026-v1', ratio: 0.25, upper: 0.30, by: 'Manager HRD', at: '2026-01-10' }, scenarios: [], seq: { sim: 0, ksb: 1, rmb: 3, pay: 0 } };
   }
+  /* ---------- NP-HAWK-HRD-F7-002 · F7-NV02 Master Komponen (DEMO MODE) ----------
+     Lapisan tampilan di atas RULES0. Mesin slip, ruleAt() dan versi aturan existing TIDAK diubah:
+     RUL-TUNJ dan RUL-BPJS tetap dihitung slip (dipecah hanya di daftar), RUL-RMB hanya disembunyikan (bukan dihapus/dinonaktifkan).
+     Status Active/Inactive dan komponen tambahan adalah state demo (localStorage) dan tidak dibaca oleh slip(). */
+  const FLEX = 'Nominal Fleksibel';
+  const THR_PROPOSAL = 'Usulan simulasi: masa kerja 1 s/d < 12 bulan = masa kerja (bulan) ÷ 12 × Gaji Pokok · ≥ 12 bulan = 1 × Gaji Pokok. Dasar: Gaji Pokok saja.';
+  const NV02_HIDDEN = ['RUL-TUNJ', 'RUL-BPJS', 'RUL-RMB'];
+  const NV02_LOCKED = ['RUL-GAPOK', 'RUL-BPJSTK-D', 'RUL-BPJSKS-D', 'RUL-PPH'];
+  const COA_TBD = 'TO VERIFY Finance';
+  /* [id, nama tampilan, jenis, basis: rule|flex|thr|verify, rule existing yang dirujuk, catatan] */
+  const NV02 = [
+    ['RUL-GAPOK', 'Gaji Pokok', 'Pendapatan', 'rule'],
+    ['RUL-JAB-D', 'Tunjangan Jabatan', 'Pendapatan', 'verify', null, 'Aturan existing belum ditemukan. Uplift Rp500.000 Supervisor/Manager ada di dalam RUL-TUNJ; perlu konfirmasi PIC.'],
+    ['RUL-TRP-D', 'Tunjangan Transport', 'Pendapatan', 'flex', 'RUL-TUNJ', 'Pecahan tampilan RUL-TUNJ; slip simulasi tetap memakai RUL-TUNJ gabungan.'],
+    ['RUL-MKN-D', 'Tunjangan Makan', 'Pendapatan', 'flex', 'RUL-TUNJ', 'Pecahan tampilan RUL-TUNJ; slip simulasi tetap memakai RUL-TUNJ gabungan.'],
+    ['RUL-KOM', 'Komisi Therapist', 'Pendapatan', 'flex'],
+    ['RUL-INC-D', 'Incentive', 'Pendapatan', 'flex', null, 'Sumber data perlu konfirmasi PIC terkait.'],
+    ['RUL-COM-D', 'Commission', 'Pendapatan', 'flex', null, 'Terpisah dari Komisi Therapist; tidak menghitung transaksi yang sama. Sumber data perlu konfirmasi.'],
+    ['RUL-BON-D', 'Bonus Kerja', 'Pendapatan', 'flex', null, 'Sumber data perlu konfirmasi PIC terkait.'],
+    ['RUL-LBR', 'Lembur', 'Pendapatan', 'flex'],
+    ['RUL-THR', 'THR', 'Pendapatan', 'thr'],
+    ['RUL-BPJSTK-D', 'BPJS Ketenagakerjaan', 'Potongan', 'flex', 'RUL-BPJS', 'Pecahan tampilan RUL-BPJS; iuran perusahaan tidak memotong take-home pay.'],
+    ['RUL-BPJSKS-D', 'BPJS Kesehatan', 'Potongan', 'flex', 'RUL-BPJS', 'Pecahan tampilan RUL-BPJS; iuran perusahaan tidak memotong take-home pay.'],
+    ['RUL-PPH', 'PPh 21', 'Potongan', 'flex'],
+    ['RUL-KSB', 'Cicilan Kasbon', 'Potongan', 'flex'],
+    ['RUL-KOP-D', 'Cicilan Koperasi', 'Potongan', 'flex', null, 'Integrasi koperasi aktual belum ada.'],
+    ['RUL-DND-D', 'Denda Meeting', 'Potongan', 'flex', null, 'Tidak dipotong pada payroll sebelum dasar kebijakan, legalitas dan mekanisme disetujui.'],
+    ['RUL-UNP', 'Unpaid Leave', 'Potongan', 'rule'],
+    ['RUL-PRO', 'Prorata', 'Pengali', 'flex', null, 'Tetap bertipe pengali; fungsi dan rumus existing tidak diubah.']
+  ];
+  function nv02State(f7) { if (!f7.nv02) f7.nv02 = { status: {}, added: [], seq: 0 }; return f7.nv02; }
+  function components(hr) {
+    const f7 = ensure(hr), st = nv02State(f7);
+    const base = NV02.map(([id, name, kind, basis, ref, note]) => {
+      const r = f7.rules.find(x => x.id === id), last = r && r.versions[r.versions.length - 1], src = ref && f7.rules.find(x => x.id === ref);
+      const formula = basis === 'thr' ? THR_PROPOSAL : basis === 'verify' ? 'TO VERIFY · aturan existing belum ditemukan' : basis === 'rule' ? last.formula : id === 'RUL-PRO' ? `${FLEX} · tetap pengali` : FLEX;
+      return { id, name, kind, basis, formula, existing: last ? last.formula : null, ref: ref || null, note: note || '', demo: !r,
+        version: last ? `v${last.v}` : 'v1 (demo)', coa: r ? r.coa : src ? `${COA_TBD} · ref. ${src.coa}` : COA_TBD,
+        status: st.status[id] || 'Active', locked: NV02_LOCKED.includes(id), renamed: r && r.name.toLowerCase() !== name.toLowerCase() ? r.name : null };
+    });
+    return base.concat(st.added.map(a => ({ id: a.id, name: a.name, kind: a.kind, basis: a.formula.trim() === FLEX ? 'flex' : 'custom', formula: a.formula, existing: null, ref: null, note: `Ditambahkan ${a.at} oleh ${a.by} · efektif ${a.from}`, demo: true, added: true, version: 'v1 (demo)', coa: a.coa || COA_TBD, status: st.status[a.id] || a.status, locked: false, renamed: null })));
+  }
+  function componentSummary(rows) {
+    const n = (f) => rows.filter(f).length;
+    return { total: rows.length, earn: n(r => r.kind === 'Pendapatan'), ded: n(r => r.kind === 'Potongan'), mult: n(r => r.kind === 'Pengali'), rule: n(r => ['rule', 'thr', 'verify'].includes(r.basis)), flex: n(r => r.basis === 'flex'), custom: n(r => r.basis === 'custom'), active: n(r => r.status === 'Active'), inactive: n(r => r.status === 'Inactive') };
+  }
+  const normName = (x) => String(x || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  function nextComponentId(f7) { const st = nv02State(f7), used = new Set([...f7.rules.map(r => r.id), ...NV02.map(r => r[0]), ...st.added.map(a => a.id)]); let k = st.seq; let id; do { k += 1; id = `RUL-USR-${String(k).padStart(2, '0')}`; } while (used.has(id)); return id; }
+  /* THR usulan PIC (DEMO): dasar gaji pokok saja; bukan rumus payroll aktual, belum divalidasi regulasi. */
+  const thrDemo = (base, months) => months < 1 ? 0 : months < 12 ? R(months / 12 * base) : R(base);
+
   let building = false;
   function ensure(hr) {
     if (hr.f2 && hr.f2.f7) { hr.f7 = hr.f2.f7; delete hr.f2.f7; }
@@ -193,6 +244,31 @@ const HR7 = (() => {
         const v = r.versions[r.versions.length - 1].v + 1; r.versions.push({ v, from, formula: input.formula || r.versions[r.versions.length - 1].formula, value: input.value === '' || input.value === undefined ? r.versions[r.versions.length - 1].value : Number(input.value), by, at: now(), note });
         audit(hr, by, 'Versi aturan payroll', `${r.id} v${v} efektif ${from} · ${note}`, { object: 'Payroll', ref: r.id, before: `v${v - 1}`, after: `v${v}` });
         return `${r.id}-v${v}`;
+      }
+      case 'component-add': {
+        mgr(); const st = nv02State(f7), rows = components(hr);
+        const name = String(input.name || '').trim().replace(/\s+/g, ' ');
+        if (name.length < 3) throw new Error('Nama Komponen wajib diisi (minimal 3 karakter).');
+        if (name.length > 60) throw new Error('Nama Komponen maksimal 60 karakter.');
+        if (rows.some(r => normName(r.name) === normName(name)) || f7.rules.some(r => normName(r.name) === normName(name))) throw new Error(`Komponen "${name}" sudah ada. Gunakan nama lain.`);
+        const kind = String(input.kind || ''); if (!['Pendapatan', 'Potongan'].includes(kind)) throw new Error('Jenis Komponen wajib dipilih (Pendapatan atau Potongan).');
+        const from = String(input.from || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) throw new Error('Tanggal Efektif wajib diisi.');
+        const formula = String(input.formula || '').trim() || FLEX; if (formula.length > 300) throw new Error('Rumus / Ketentuan maksimal 300 karakter.');
+        const status = input.status === 'Inactive' ? 'Inactive' : 'Active';
+        const id = nextComponentId(f7); if (rows.some(r => r.id === id)) throw new Error('Rule ID demo bentrok; muat ulang halaman.');
+        st.seq = Number(id.slice(-2)); st.added.push({ id, name, kind, formula, from, coa: String(input.coa || '').trim().slice(0, 60) || COA_TBD, status, by, at: now() });
+        audit(hr, by, 'Tambah komponen payroll (demo)', `${id} ${name} · ${kind} · ${status}`, { object: 'Payroll', ref: id, before: '—', after: status });
+        return id;
+      }
+      case 'component-status': {
+        mgr(); const st = nv02State(f7), row = components(hr).find(r => r.id === input.id);
+        if (!row) throw new Error('Komponen tidak dikenal.');
+        const to = input.status === 'Inactive' ? 'Inactive' : 'Active';
+        if (to === 'Inactive' && row.locked) throw new Error(`${row.name} adalah komponen wajib dan tidak dapat dinonaktifkan.`);
+        if (row.status === to) return row.id;
+        st.status[row.id] = to;
+        audit(hr, by, 'Status komponen payroll (demo)', `${row.id} ${row.name}: ${row.status} → ${to}`, { object: 'Payroll', ref: row.id, before: row.status, after: to });
+        return row.id;
       }
       case 'pay-generate': {
         mgr(); const period = String(input.period || '2611'); let b = batchOf(hr, period);
@@ -306,6 +382,6 @@ const HR7 = (() => {
     const t = totals(ls); const debit = t.gross + t.employer, credit = t.thp + t.pph + t.bpjs + t.employer + t.ksb;
     return { id: `JRN-${batchId(period)}`, centers: Object.values(by), debit, credit, lines: [['2101', 'Utang Gaji (THP)', t.thp], ['2102', 'Utang PPh 21', t.pph], ['2103', 'Utang BPJS (karyawan + perusahaan)', t.bpjs + t.employer], ['1104', 'Piutang Karyawan (cicilan kasbon)', t.ksb]], balanced: Math.abs(debit - credit) < 1 };
   }
-  return { PERIODS, MONTHS, SEASON, REPORTS, COA, ensure, ruleAt, pphRate, slip, batchOf, batchLines, excluded, totals, anomalies, sources, adjustments, unpaidOf, nextPeriod, commissionLines, activity, baseOf, ledger, budgetYear, ratios, journal, batchId };
+  return { PERIODS, MONTHS, SEASON, REPORTS, COA, ensure, ruleAt, pphRate, slip, batchOf, batchLines, excluded, totals, anomalies, sources, adjustments, unpaidOf, nextPeriod, commissionLines, activity, baseOf, ledger, budgetYear, ratios, journal, batchId, components, componentSummary, nextComponentId, thrDemo, NV02_HIDDEN, NV02_LOCKED, FLEX };
 })();
 if (typeof module !== 'undefined') module.exports = HR7;

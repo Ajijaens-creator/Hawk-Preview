@@ -698,3 +698,30 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   .edb-cmp-stats { width: 100%; }
   .edb-lock { text-align: left; }
 }
+
+/* NP-HAWK-HRD-F7-002 · F7-NV02 Master Komponen (demo) */
+.pay-nv02-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.pay-nv02-bar p { margin: 0; flex: 1 1 320px; }
+.pay-nv02-bar .btn { margin-left: auto; }
+.tbl.pay-nv02 td:last-child, .tbl.pay-nv02 th:last-child { text-align: right; white-space: nowrap; }
+.tbl.pay-nv02 td { white-space: normal; vertical-align: top; }
+.tbl.pay-nv02 td:first-child { white-space: nowrap; }
+.tbl.pay-nv02 td:nth-child(4) { min-width: 260px; max-width: 420px; }
+.tbl.pay-nv02 td:nth-child(6) { min-width: 140px; max-width: 220px; }
+.pay-nv02 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.pay-switch { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.pay-switch .knob { position: relative; width: 36px; height: 20px; border-radius: 99px; background: #c9c6bd; transition: background .15s; flex: none; }
+.pay-switch .knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.pay-switch.on .knob { background: #1f9d55; }
+.pay-switch.on .knob::after { transform: translateX(16px); }
+.pay-switch.on .lbl { color: #1f7a45; }
+.pay-switch:disabled { cursor: not-allowed; opacity: .75; }
+.pay-switch:focus-visible { outline: 2px solid var(--gold, #c9a227); outline-offset: 2px; border-radius: 6px; }
+.pay-lock { display: block; font-size: 11px; }
+.pay-nv02-sum { margin: 10px 0 4px; font-size: 13px; }
+.pay-nv02-sum .ok { color: #1f7a45; font-weight: 700; }
+.pay-nv02-form .field-err { color: var(--bad); font-weight: 600; min-height: 0; }
+.pay-nv02-form textarea { width: 100%; font: inherit; }
+@media (max-width: 720px) {
+  .pay-nv02-bar .btn { margin-left: 0; width: 100%; justify-content: center; }
+}

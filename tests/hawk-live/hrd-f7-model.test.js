@@ -116,4 +116,16 @@ ok('Finance/Owner tidak bisa generate payroll', throws(() => U('finance-manager'
 HR.update(st, 'dummy-delete', { by: 'hrd', role: 'hrd', confirm: 'HAPUS DUMMY' });
 HR.update(st, 'dummy-load', { by: 'hrd', role: 'hrd' });
 ok('Hapus & muat ulang dummy: batch November/kasbon/skenario demo bersih, Oktober dikalibrasi ulang', !HR7.batchOf(hr(), '2611') && hr().f7.scenarios.length === 0 && hr().f7.advances.length === 1 && HR7.totals(HR7.batchLines(hr(), '2610')).thp === t10.thp);
+/* NP-HAWK-HRD-F7-002 · F7-NV02 komponen demo: lapisan tampilan, mesin slip tidak berubah */
+{
+  const c0 = HR7.components(hr()), s0 = HR7.componentSummary(c0), thpBefore = HR7.totals(HR7.batchLines(hr(), '2610')).thp;
+  ok('NV02: 18 komponen awal (10/7/1, 4 berbasis aturan, 14 Nominal Fleksibel), RUL-RMB/TUNJ/BPJS tidak di daftar', s0.total === 18 && s0.earn === 10 && s0.ded === 7 && s0.mult === 1 && s0.rule === 4 && s0.flex === 14 && !c0.some(c => HR7.NV02_HIDDEN.includes(c.id)));
+  ok('NV02: Tambah komponen & status ditolak untuk non-Manager HRD', throws(() => U('finance-manager', 'component-add', { name: 'Uji', kind: 'Pendapatan', from: '2026-12-01' }), /Akses ditolak/) && throws(() => U('owner', 'component-status', { id: 'RUL-LBR', status: 'Inactive' }), /Akses ditolak/));
+  ok('NV02: validasi wajib, duplikat (termasuk nama rule tersembunyi) dan kunci komponen wajib', throws(() => U('hrd', 'component-add', { name: '', kind: 'Pendapatan', from: '2026-12-01' }), /wajib/) && throws(() => U('hrd', 'component-add', { name: 'Bonus  kerja', kind: 'Pendapatan', from: '2026-12-01' }), /sudah ada/) && throws(() => U('hrd', 'component-add', { name: 'Reimburse via payroll', kind: 'Pendapatan', from: '2026-12-01' }), /sudah ada/) && throws(() => U('hrd', 'component-add', { name: 'Uang Kerajinan', kind: 'Pengali', from: '2026-12-01' }), /Jenis/) && throws(() => U('hrd', 'component-status', { id: 'RUL-PPH', status: 'Inactive' }), /wajib/));
+  const id = U('hrd', 'component-add', { name: 'Uang Kerajinan', kind: 'Pendapatan', from: '2026-12-01' }); U('hrd', 'component-status', { id: 'RUL-LBR', status: 'Inactive' });
+  const s1 = HR7.componentSummary(HR7.components(hr()));
+  ok('NV02: komponen baru RUL-USR-01 v1 + status Inactive tercatat; total 19', id === 'RUL-USR-01' && s1.total === 19 && s1.inactive === 1 && HR7.components(hr()).find(c => c.id === id).version === 'v1 (demo)');
+  ok('NV02: slip/THP, 11 rule existing dan versinya tidak berubah', HR7.totals(HR7.batchLines(hr(), '2610')).thp === thpBefore && hr().f7.rules.length === 11 && HR7.slip(hr(), 'EMP-0001', '2611').earnings.some(e => e[2] === 'RUL-TUNJ'));
+  ok('NV02: THR usulan (gaji pokok saja) 1/6/11/12/24 bln dari Rp3,6 jt', [1, 6, 11, 12, 24].map(m => HR7.thrDemo(3600000, m)).join() === '300000,1800000,3300000,3600000,3600000');
+}
 console.log(`\n${pass} lulus, ${fail} gagal`); process.exit(fail ? 1 : 0);
