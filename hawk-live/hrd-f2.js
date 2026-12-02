@@ -164,11 +164,14 @@ const rosterF2 = (params) => {
   const open = arsipOn(params) || !!params.entity;
   const real = H.HOOKS.realRoster ? H.HOOKS.realRoster(open, () => realSummary(open)) : realSummary(open);
   const online = real.includes('data-real-online');
-  /* Employee Dashboard (SIMULASI · DATA DEMO) hanya di dalam arsip demo, mengikuti pemilihan role.
-     Aji 2026-12-01: tetap tersedia saat login HRD aktif. Dalam kondisi itu Global Filter demo dan dashboard dipindah ke dalam
-     bagian Arsip Demo (terpisah dari direktori data asli dan filternya), tanpa mencampur angka asli dan demo. */
-  const dash = open && H.HOOKS.empDashboard ? H.HOOKS.empDashboard(params) : '';
-  return (online ? '' : demoGlobalFilter(params)) + real + (open ? `<section class="hr-arsip"${online ? ' data-arsip-online' : ''}><p class="demo-banner"><b>ARSIP DEMO · 158 orang sintetis.</b> Tidak termasuk headcount asli, tidak dipakai untuk payroll atau kinerja nyata.${online ? ' Filter dan dashboard di bagian ini hanya untuk data demo (pemilihan role), terpisah dari data asli di atas.' : ''}</p>${online ? demoGlobalFilter(params) : ''}${dash}${withSimStatus(baseRoster(params), params)}</section>` : '');
+  /* Employee Dashboard (SIMULASI · DATA DEMO) mengikuti pemilihan role.
+     Aji 2026-12-02: Global Filter demo dan dashboard langsung tampil di Direktori Karyawan tanpa harus membuka arsip atau login HRD.
+     Saat login HRD aktif, keduanya berada di blok demo tersendiri di bawah data asli (angka asli dan demo tidak dicampur).
+     Tabel arsip 158 orang tetap di balik "Tampilkan arsip demo". */
+  const dash = H.HOOKS.empDashboard ? H.HOOKS.empDashboard(params) : '';
+  const demoTop = online ? '' : demoGlobalFilter(params) + dash;
+  const demoBlock = online && dash ? `<section class="hr-arsip" data-demo-dashboard data-arsip-online><p class="demo-banner"><b>DASHBOARD DEMO · 158 orang sintetis (pemilihan role).</b> Terpisah dari data karyawan asli di atas; tidak termasuk headcount asli.</p>${demoGlobalFilter(params)}${dash}</section>` : '';
+  return demoTop + real + demoBlock + (open ? `<section class="hr-arsip"${online ? ' data-arsip-online' : ''}><p class="demo-banner"><b>ARSIP DEMO · 158 orang sintetis.</b> Tidak termasuk headcount asli, tidak dipakai untuk payroll atau kinerja nyata.</p>${online && !dash ? demoGlobalFilter(params) : ''}${withSimStatus(baseRoster(params), params)}</section>` : '');
 };
 register('hrd-roster', rosterF2, (pr) => pr.emp || pr.real ? 'Detail Karyawan' : 'Direktori Karyawan');
 rosterF2.code = (pr) => pr.emp ? 'F2-NV02' : 'F2-NV01';
