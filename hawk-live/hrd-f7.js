@@ -132,22 +132,74 @@ document.addEventListener('submit', (e) => {
   if (!f.elements.namedItem('from').value) f.querySelector('[data-nv02-err="from"]').textContent = 'Tanggal Efektif wajib diisi.';
 }, true);
 
-/* ---------- NV03 Rekonsiliasi Komisi POS ---------- */
+/* ---------- NV03 Rekonsiliasi Komisi POS (NP F7-NV03 · DEMO) ----------
+   Periode komisi 26–25 (khusus NV03, keputusan Owner 2026-12-02). Simulasi: tidak mengubah slip/batch/POS. */
+const NV03_OUT = [['', 'All Outlet'], ['OUT-UBD', 'Spa Ubud'], ['OUT-SHT', 'Spa Shanti'], ['OUT-TRL', 'Spa Triloka'], ['OUT-BSM', 'Spa Bisma']];
+const nv03Def = () => { const d = HR.TODAY || '2026-11-13'; let m = +d.slice(5, 7), y = +d.slice(0, 4); if (+d.slice(8, 10) > 25) { m += 1; if (m > 12) { m = 1; y += 1; } } return { m, y }; };
+const nv03Q = (params) => { const d = nv03Def(); const m = +params.m >= 1 && +params.m <= 12 ? +params.m : d.m, y = [2025, 2026, 2027].includes(+params.y) ? +params.y : d.y, outlet = NV03_OUT.some(o => o[0] === params.outlet) ? params.outlet || '' : ''; return { m, y, outlet }; };
+const jam = (mins) => `${(mins / 60).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jam`;
+const outName = (o) => o ? HR.locName(o) : 'All Outlet';
 function commission(params) {
-  const h = hr(), all = HR7.commissionLines(h, '2611');
-  const o = params.outlet || 'OUT-UBD', emp = params.emp;
-  let ls = all.filter(c => c.outlet === o && (!emp || c.emp === emp));
-  const tot = ls.reduce((s, c) => s + c.amount, 0);
-  const by = {}; ls.forEach(c => { by[c.emp] = by[c.emp] || { emp: c.emp, home: c.home, n: 0, hours: 0, amount: 0, rev: 0 }; by[c.emp].n++; if (c.amount > 0) by[c.emp].hours += c.dur / 60; by[c.emp].amount += c.amount; if (c.refund) by[c.emp].rev++; });
-  const four = ls.filter(c => c.four), fourTx = [...new Set(four.map(c => c.tx))];
-  const adj = HR7.adjustments(h);
-  return demo(' · komisi November provisional dari POS F5 Minggu 46') + `<form id="filters" class="filters" aria-label="Filter komisi"><label>Outlet<select name="outlet">${HR.OUTLETS.map(x => `<option value="${x.id}" ${x.id === o ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>${emp ? `<input type="hidden" name="emp" value="${emp}">` : ''}<button type="button" class="btn ghost" data-action="filter-reset">Reset</button></form>` +
-    kpiLinks([['Total komisi outlet', rp(tot), '#hrd-mp-pos' + qs({ outlet: o }), `${ls.length} baris layanan · aturan ${HR7.ruleAt(f7(), 'RUL-KOM', '2611').v === 1 ? 'RUL-KOM v1' : 'RUL-KOM v' + HR7.ruleAt(f7(), 'RUL-KOM', '2611').v}`], ['Four Hands', `${fourTx.length} transaksi`, '#hrd-pay-commission' + qs({ outlet: o, view: 'four' }), 'dibagi per alokasi durasi'], ['Refund dibalik', ls.filter(c => c.refund).length, '#hrd-mp-pos' + qs({ outlet: o, status: 'Refund' }), 'komisi 0 · layanan tetap selesai'], ['Penyesuaian setelah kunci', adj.length, '#hrd-pay-commission' + qs({ outlet: o, view: 'adj' }), 'masuk periode berikut']]) +
-    (params.view === 'four' ? card('Pembagian Four Hands', table(['Transaction ID', 'Service Line ID', 'Therapist', 'Durasi', 'Komisi'], four.map(c => [c.tx, link('hrd-mp-pos' + qs({ line: c.line }), c.line), esc(empName(c.emp)), `${c.dur} mnt`, rp(c.amount)])) + `<p>Total ${fourTx.length} transaksi = ${rp(four.reduce((s, c) => s + c.amount, 0))} (jumlah semua bagian).</p>`) : '') +
-    (params.view === 'adj' ? card('Penyesuaian (koreksi terlambat)', adj.length ? table(['Adjustment ID', 'Karyawan', 'Baris asal', 'Nilai', 'Dari → ke', 'Alasan', 'Aturan'], adj.map(a => [a.id, esc(empName(a.emp)), link('hrd-mp-pos' + qs({ line: a.ref }), a.ref), rp(a.amount), `${a.fromPeriod} → ${a.toPeriod}`, esc(a.reason), a.rule])) : '<p>Belum ada refund setelah penguncian.</p>') : '') +
-    card(`Per therapist · ${esc(HR.locName(o))}`, table(['Therapist', 'Outlet induk', 'Baris', 'Jam berkomisi', 'Refund', 'Komisi', 'Rincian'], Object.values(by).sort((a, b) => b.amount - a.amount).map(x => [esc(empName(x.emp)) + ' · ' + x.emp, x.home === o ? esc(HR.locName(x.home)) : `${chip('Bantuan', 'planned')} ${esc(HR.locName(x.home))}`, x.n, `${Math.round(x.hours * 10) / 10} jam`, x.rev, rp(x.amount), link('hrd-pay-commission' + qs({ outlet: o, emp: x.emp }), 'baris')])) + `<p class="muted small">Komisi dihitung di outlet aktual layanan (bantuan dari outlet lain tetap dibayar ke therapist). Replay batch POS tidak menambah komisi karena kunci = Service Line ID. Komisi Oktober (ditutup) memakai ringkasan bulanan.</p>`) +
-    (emp ? card(`Baris komisi ${esc(empName(emp))}`, table(['Commission Line ID', 'Service Line ID', 'Tanggal', 'Layanan', 'Durasi', 'Status', 'Komisi'], ls.map(c => [c.id, link('hrd-mp-pos' + qs({ line: c.line }), c.line), c.date, esc(c.svc), `${c.dur} mnt`, esc(c.status), rp(c.amount)]))) : '');
+  const h = hr(), Q = nv03Q(params), r = HR7.recon(h, { month: Q.m, year: Q.y, outlet: Q.outlet }), P = r.period, c = r.cards;
+  const base = { m: Q.m, y: Q.y, outlet: Q.outlet || undefined };
+  const url = (x = {}) => '#hrd-pay-commission' + qs({ ...base, ...x });
+  const head = `<p class="active-filters">${chip('DEMO', 'sandbox')} Mode Demo · data sintetis · periode komisi ${chip(P.text, 'planned')} · ${esc(outName(Q.outlet))}${r.lock ? ' · ' + chip(`Payroll ${r.lock.id} Dikunci`, 'bad') : ''}</p>`;
+  const filters = `<form id="filters" class="filters" aria-label="Filter komisi"><label>Bulan<select name="m">${HR7.MONTHS_ID.map((n, i) => `<option value="${i + 1}" ${i + 1 === Q.m ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>Tahun<select name="y">${[2025, 2026, 2027].map(y => `<option ${y === Q.y ? 'selected' : ''}>${y}</option>`).join('')}</select></label><label>Outlet<select name="outlet">${NV03_OUT.map(([k, l]) => `<option value="${k}" ${k === Q.outlet ? 'selected' : ''}>${l}</option>`).join('')}</select></label><button type="button" class="btn ghost" data-action="filter-reset">Reset</button><p class="muted small nv03-range" data-nv03-range>Periode: <b>${esc(P.text)}</b> (tanggal 26 bulan sebelumnya s.d. 25, inklusif)</p></form>`;
+  const na = !r.available;
+  const kp = kpiLinks([
+    ['Total Komisi Outlet', na ? '—' : rp(c.total), url(), na ? 'Data Unavailable' : `${c.therapists} therapist · ${c.treatments} treatment`],
+    ['Transaksi Four Hands', na ? '—' : `${c.fourTx} transaksi`, url({ view: 'four' }), 'Durasi penuh per therapist'],
+    ['Transaksi Refund', na ? '—' : `${c.refundTx} transaksi`, url({ view: 'refund' }), 'Komisi tetap jika treatment selesai'],
+    ['Penyesuaian Komisi', na ? '—' : rp(c.adj), url({ view: 'adj' }), `Koreksi sebelum pembayaran${c.adjPlus || c.adjMinus ? ` · +${rp(c.adjPlus)} / −${rp(c.adjMinus)}` : ''}`]
+  ]);
+  if (na) return head + filters + kp + `<section class="card hr-empty" role="status" data-nv03-unavailable><h2>Data Unavailable</h2><p>Tidak ada transaksi treatment untuk ${esc(outName(Q.outlet))} pada periode ${esc(P.text)}. Nilai ditampilkan “—”, bukan nol. Pilih periode lain atau <button type="button" class="btn ghost sm" data-action="filter-reset">Reset</button>.</p></section>` + nv03Note();
+  const four = r.lines.filter(l => l.four && l.status === 'Selesai'), fourTx = [...new Set(four.map(l => l.tx))];
+  const refunds = r.lines.filter(l => l.refundIds.length && l.status === 'Selesai');
+  const views = params.view === 'four' ? card('Four Hands · durasi penuh per therapist', table(['Transaction ID', 'POS Ref', 'Therapist', 'Grade', 'Durasi', 'Durasi Berkomisi', 'Tarif/Jam', 'Komisi'], four.map(l => [l.tx, esc(l.line), esc(empName(l.emp)) + ` <span class="muted small">${l.emp}</span>`, l.grade, `${l.dur} mnt`, `${l.mins} mnt`, rp(l.rate), rp(l.amount)])) + `<p>Total ${fourTx.length} transaksi = ${rp(four.reduce((s, l) => s + l.amount, 0))} · setiap therapist menerima komisi durasi penuh sesuai grade masing-masing (tidak dibagi).</p>`)
+    : params.view === 'refund' ? card('Transaksi Refund · komisi tetap', refunds.length ? table(['Transaction ID', 'POS Ref', 'Therapist', 'Status Treatment', 'Status Refund', 'Komisi'], refunds.map(l => [l.tx, esc(l.line), esc(empName(l.emp)) + ` <span class="muted small">${l.emp}</span>`, esc(l.status), esc(l.refund), rp(l.amount)])) + `<p class="muted small">${new Set(refunds.map(l => l.tx)).size} Transaction ID unik; refund yang tercatat lebih dari sekali dihitung satu kali.</p>` : '<p>Tidak ada refund pada periode ini.</p>')
+    : params.view === 'adj' ? card(`Riwayat Penyesuaian · ${esc(P.text)}`, nv03Hist(r.adj, true)) + card('Koreksi terlambat setelah kunci (slip payroll, di luar NV03)', (() => { const adj = HR7.adjustments(h); return adj.length ? table(['Adjustment ID', 'Karyawan', 'Baris asal', 'Nilai', 'Dari → ke', 'Alasan', 'Aturan'], adj.map(a => [a.id, esc(empName(a.emp)), link('hrd-mp-pos' + qs({ line: a.ref }), a.ref), rp(a.amount), `${a.fromPeriod} → ${a.toPeriod}`, esc(a.reason), a.rule])) : '<p>Belum ada refund/koreksi setelah penguncian payroll.</p>'; })()) : '';
+  const qRaw = (params.q || '').trim(), q = qRaw.toLowerCase();
+  const rows = r.rows.slice().sort((a, b) => b.total - a.total || a.emp.localeCompare(b.emp));
+  const shown = q ? rows.filter(x => `${empName(x.emp)} ${x.emp}`.toLowerCase().includes(q)) : rows;
+  const tool = `<form class="filters nv03-tools" data-nv03-tools aria-label="Cari therapist"><input type="hidden" name="m" value="${Q.m}"><input type="hidden" name="y" value="${Q.y}"><label class="hr-search">Search<span class="hr-search-box"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" name="q" value="${esc(qRaw)}" placeholder="Cari nama therapist..." autocomplete="off" data-nv03-q></span></label><label>Outlet<select name="outlet" data-nv03-outlet>${NV03_OUT.map(([k, l]) => `<option value="${k}" ${k === Q.outlet ? 'selected' : ''}>${l}</option>`).join('')}</select></label>${r.lock ? `<button type="button" class="btn" disabled title="Periode terkunci">+ Penyesuaian</button>` : `<a class="btn" href="${url({ add: 1, emp: params.emp })}" data-nv03-add>+ Penyesuaian</a>`}</form>`;
+  const tot = shown.reduce((s, x) => ({ n: s.n + x.n, mins: s.mins + x.mins, ref: s.ref + x.refunds, total: s.total + x.total }), { n: 0, mins: 0, ref: 0, total: 0 });
+  const body = !shown.length ? `<p data-nv03-empty>Data therapist tidak ditemukan untuk "${esc(qRaw)}".</p>` : table(['Nama Therapist', 'Outlet Induk', 'Grade', 'Jumlah Treatment', 'Jam Treatment', 'Refund', 'Komisi'], [...shown.map(x => [`<a href="${url({ emp: x.emp, q: qRaw || undefined })}" data-nv03-emp="${x.emp}">${esc(empName(x.emp))}</a> <span class="muted small">${x.emp}</span>`, (x.help ? chip('Bantuan', 'planned') + ' ' : '') + esc(HR.locName(x.home)), x.grade, x.n, jam(x.mins), x.refunds, rp(x.total) + (x.adj ? ` <span class="muted small">(${x.adj > 0 ? '+' : '−'}${rp(Math.abs(x.adj))})</span>` : '')]), ['<b>TOTAL</b>', '', '', `<b>${tot.n}</b>`, `<b>${jam(tot.mins)}</b>`, `<b>${tot.ref}</b>`, `<b>${rp(tot.total)}</b>`]], 'nv03-rekap');
+  const rekap = card(`Rekap Per Therapist · ${esc(outName(Q.outlet))}`, tool + body + `<p class="muted small">Komisi = menit ÷ 60 × tarif grade (C ${rp(HR7.ruleAt(f7(), 'RUL-KOM', P.key).value)} dari RUL-KOM, B ${rp(HR7.NV03_RATE_B)} demo). Dihitung di outlet aktual treatment; All Outlet = satu baris per Employee ID. Penyesuaian dialokasikan ke Outlet Induk.</p>`);
+  return head + filters + kp + views + (params.add ? nv03Form(r, Q, params) : '') + (params.emp ? nv03Detail(r, params.emp, url) : '') + rekap + nv03Note();
 }
+function nv03Hist(adj, withEmp) {
+  return adj.length ? table(['Tanggal', ...(withEmp ? ['Therapist'] : []), 'Periode', 'Jenis', 'Nominal', 'Alasan', 'Dicatat oleh'], adj.map(a => [esc(a.at), ...(withEmp ? [esc(empName(a.emp)) + ` <span class="muted small">${a.emp}</span>`] : []), esc(HR7.commissionRange(a.month, a.year).text), esc(a.type), (a.type === 'Penambahan' ? '+' : '−') + rp(a.amount), esc(a.reason), esc(a.by)]), 'nv03-hist') : '<p data-nv03-nohist>Belum ada penyesuaian pada periode ini.</p>';
+}
+function nv03Detail(r, emp, url) {
+  const x = r.rows.find(z => z.emp === emp), P = r.period;
+  if (!x) return `<section class="card hr-empty" role="status" data-nv03-detail><h2>Data Unavailable</h2><p>${esc(empName(emp))} (${esc(emp)}) tidak memiliki transaksi komisi pada ${esc(outName(r.outlet))} periode ${esc(P.text)}.</p><p><a href="${url()}">Tutup rincian</a></p></section>`;
+  const ls = r.lines.filter(l => l.emp === emp), adj = r.adj.filter(a => a.emp === emp);
+  return `<section class="card nv03-detail" data-nv03-detail aria-label="Rincian komisi therapist"><h2>Rincian Komisi · ${esc(empName(emp))}</h2><p><a href="${url()}">Tutup rincian</a></p>` +
+    table(['Nama', 'Employee ID', 'Outlet Induk', 'Grade', 'Periode', 'Jumlah Treatment', 'Jam Treatment', 'Komisi Awal', 'Penyesuaian', 'Total'], [[esc(empName(emp)), emp, esc(HR.locName(x.home)), x.grade, esc(P.text), x.n, jam(x.mins), rp(x.base), (x.adj < 0 ? '−' : x.adj > 0 ? '+' : '') + rp(Math.abs(x.adj)), `<b>${rp(x.total)}</b>`]], 'nv03-head') +
+    `<h3>Transaksi</h3>` + table(['Tanggal', 'POS Ref', 'Outlet Aktual', 'Treatment', 'Durasi', 'Durasi Berkomisi', 'Grade', 'Tarif/Jam', 'Status', 'Four Hands', 'Status Refund', 'Komisi'], ls.map(l => [l.date, esc(l.line) + (l.src !== 'POS F5' ? ` <span class="muted small">fixture</span>` : ''), esc(HR.locName(l.outlet)), esc(l.svc), `${l.dur} mnt`, `${l.mins} mnt`, l.grade, rp(l.rate), esc(l.status), l.four ? 'Ya' : 'Tidak', l.refund ? esc(l.refund) : '—', rp(l.amount)]), 'nv03-tx') +
+    `<h3>Riwayat Penyesuaian</h3>` + nv03Hist(adj, false) + `</section>`;
+}
+function nv03Form(r, Q, params) {
+  const P = r.period, back = '#hrd-pay-commission' + qs({ m: Q.m, y: Q.y, outlet: Q.outlet || undefined, emp: params.emp || undefined });
+  if (r.lock) return `<section class="card" data-nv03-form-locked role="status"><h2>Penyesuaian tidak tersedia</h2><p>Periode ${esc(P.text)} terkunci (${r.lock.id} Dikunci). Penyesuaian tidak dipindah otomatis ke periode lain.</p><p><a href="${back}">Kembali</a></p></section>`;
+  const after = 'hrd-pay-commission' + qs({ m: Q.m, y: Q.y, outlet: Q.outlet || undefined, emp: params.emp || undefined });
+  const opts = r.rows.slice().sort((a, b) => empName(a.emp).localeCompare(empName(b.emp))).map(x => `<option value="${x.emp}" ${x.emp === params.emp ? 'selected' : ''}>${esc(empName(x.emp))} · ${x.emp}</option>`).join('');
+  return `<section class="card nv03-adj" aria-label="Form penyesuaian komisi"><h2>+ Penyesuaian Komisi</h2><form class="workflow-form" data-submit="hr:commission-adjust" data-after="${after}" data-nv03-adjform novalidate><input type="hidden" name="month" value="${Q.m}"><input type="hidden" name="year" value="${Q.y}">` +
+    `<label>Therapist<select name="emp"><option value="">— pilih therapist —</option>${opts}</select></label><label>Periode<input value="${esc(P.text)}" readonly aria-readonly="true"></label><label>Jenis Penyesuaian<select name="type"><option value="">— pilih —</option><option>Penambahan</option><option>Pengurangan</option></select></label><label>Nominal (Rp)<input name="amount" inputmode="numeric" placeholder="mis. 25000"></label><label>Alasan<input name="reason" maxlength="200" placeholder="wajib diisi"></label>` +
+    `<p class="hr-err" data-nv03-err role="alert"></p><div class="actions"><a class="btn ghost" href="${back}" data-nv03-cancel>Batal</a><button class="btn">Simpan Demo</button></div><p class="muted small">Disimpan di browser ini saja (Mode Demo). Tidak mengubah slip, batch payroll, POS, atau periode lain.</p></form></section>`;
+}
+const nv03Note = () => `<p class="muted small nv03-note">Pending Decision PIC (default demo dipakai): P2 grade & histori grade aktual (demo: Employee ID ganjil = C, genap = B) · P3 perhitungan ini belum dipakai slip payroll · P4 kewenangan penyesuaian (demo: Manager HRD) · P5 pengurangan maks. sebesar komisi · P6 penyesuaian ke Outlet Induk · P7 treatment tidak selesai/Batal tidak berkomisi · P8 payroll terkunci/koreksi setelah pembayaran tidak dapat diubah di layar ini.</p>`;
+let nv03T;
+const nv03Go = (f) => { const { id } = H.parseHash(); const d = Object.fromEntries(new FormData(f)); H.go(id, { m: d.m, y: d.y, outlet: d.outlet || undefined, q: (d.q || '').trim() || undefined }, true); };
+document.addEventListener('input', (e) => { const el = e.target.closest?.('[data-nv03-q]'); if (!el) return; clearTimeout(nv03T); const pos = el.selectionStart; nv03T = setTimeout(() => { nv03Go(el.form); const n = document.querySelector('[data-nv03-q]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (err) { /* noop */ } } }, 280); });
+document.addEventListener('change', (e) => { const el = e.target.closest?.('[data-nv03-outlet]'); if (el) nv03Go(el.form); });
+document.addEventListener('submit', (e) => {
+  const f = e.target.closest?.('[data-nv03-adjform]'); if (!f) return;
+  const v = (n) => String(f.elements.namedItem(n).value || '').trim(), amt = /^\d{1,3}(\.\d{3})+$/.test(v('amount')) ? v('amount').replace(/\./g, '') : v('amount');
+  const err = !v('emp') ? 'Therapist wajib dipilih.' : !v('type') ? 'Jenis Penyesuaian wajib dipilih.' : !/^\d+$/.test(amt) || +amt <= 0 ? 'Nominal wajib angka bulat lebih dari 0.' : v('reason').length < 5 ? 'Alasan wajib diisi (minimal 5 karakter).' : '';
+  if (!err) return; e.preventDefault(); e.stopImmediatePropagation(); f.querySelector('[data-nv03-err]').textContent = err;
+}, true);
+document.addEventListener('submit', (e) => { const f = e.target.closest?.('[data-nv03-tools]'); if (!f) return; e.preventDefault(); e.stopPropagation(); clearTimeout(nv03T); nv03Go(f); }, true);
 
 /* ---------- NV04 Proses Payroll ---------- */
 function processPage(params) {
@@ -293,7 +345,7 @@ items.splice(ib + 1, 0, ['hrd-bud-plan', 'Rencana Anggaran', 'F7-NV10', 'ready',
 Object.assign(H.PURPOSE, {
   'hrd-payroll': 'Periode, grup slip, cakupan, jumlah karyawan, total komponen, kelengkapan sumber dan status proses.',
   'hrd-pay-rules': 'Komponen & aturan berversi dengan periode efektif, contoh perhitungan dan template slip.',
-  'hrd-pay-commission': 'Komisi dari baris layanan POS: outlet aktual, pembagian Four Hands, refund, penyesuaian.',
+  'hrd-pay-commission': 'Monitoring komisi therapist berdasarkan realisasi treatment dan periode payroll.',
   'hrd-pay-process': 'Generate draf, sumber, anomali, review, persetujuan & kunci dengan snapshot dan riwayat.',
   'hrd-pay-slip': 'Pendapatan, potongan, take-home pay, bukti, Siap Bayar vs Sudah Bayar dengan referensi bank.',
   'hrd-finance': 'Kasbon & reimburse: pengajuan, persetujuan, pencairan, cicilan, ledger saldo.',

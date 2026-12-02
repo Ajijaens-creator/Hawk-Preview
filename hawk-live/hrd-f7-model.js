@@ -223,6 +223,71 @@ const HR7 = (() => {
   /* THR usulan PIC (DEMO): dasar gaji pokok saja; bukan rumus payroll aktual, belum divalidasi regulasi. */
   const thrDemo = (base, months) => months < 1 ? 0 : months < 12 ? R(months / 12 * base) : R(base);
 
+  /* ---------- NV03 Rekonsiliasi Komisi POS (DEMO · NP F7-NV03) ----------
+     Simulasi khusus layar NV03: periode komisi 26 bulan sebelumnya s.d. 25 bulan berjalan (inklusif). Payroll lain tetap bulan kalender.
+     Komisi = menit ÷ 60 × tarif grade. Four Hands: durasi penuh per therapist. Refund setelah treatment selesai: komisi tetap.
+     Tidak mengubah commissionLines()/slip()/adjustments()/HR5 — slip & batch tetap memakai perhitungan lama sampai ada keputusan (P3).
+     Grade & tarif B adalah asumsi demo (P2): grade diturunkan dari Employee ID, BUKAN histori grade aktual. */
+  const NV03_RATE_B = 6000;
+  const MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const pad2 = (n) => String(n).padStart(2, '0');
+  function commissionRange(month, year) {
+    const m = Math.min(12, Math.max(1, +month || 11)), y = +year || 2026, pm = m === 1 ? 12 : m - 1, py = m === 1 ? y - 1 : y;
+    return { month: m, year: y, key: `${String(y).slice(2)}${pad2(m)}`, from: `${py}-${pad2(pm)}-26`, to: `${y}-${pad2(m)}-25`, label: `${MONTHS_ID[m - 1]} ${y}`, text: `26 ${MONTHS_ID[pm - 1]} ${py} – 25 ${MONTHS_ID[m - 1]} ${y}` };
+  }
+  const gradeOf = (emp) => (+String(emp).replace(/\D/g, '') % 2 ? 'C' : 'B');
+  const gradeRate = (f7, grade, key) => grade === 'B' ? NV03_RATE_B : ruleAt(f7, 'RUL-KOM', key).value;
+  /* fixture uji NV03 (sintetis, hanya untuk layar ini; tidak masuk POS F5, slip atau batch) */
+  const NV03_FX = [
+    ['TRX-FX-251226-01', 'L1', 'OUT-TRL', 'EMP-0061', '2025-12-26', 90, 'Balinese Massage', 'Selesai'],
+    ['TRX-FX-260125-01', 'L1', 'OUT-TRL', 'EMP-0062', '2026-01-25', 60, 'Foot Reflexology', 'Selesai'],
+    ['TRX-FX-261025-01', 'L1', 'OUT-UBD', 'EMP-0001', '2026-10-25', 60, 'Balinese Massage', 'Selesai'],
+    ['TRX-FX-261026-01', 'L1', 'OUT-UBD', 'EMP-0001', '2026-10-26', 60, 'Balinese Massage', 'Selesai'],
+    ['TRX-FX-261120-4H', 'L1', 'OUT-BSM', 'EMP-0091', '2026-11-20', 90, 'Four Hands', 'Selesai', { four: true }],
+    ['TRX-FX-261120-4H', 'L2', 'OUT-BSM', 'EMP-0092', '2026-11-20', 90, 'Four Hands', 'Selesai', { four: true }],
+    ['TRX-FX-261121-01', 'L1', 'OUT-UBD', 'EMP-0002', '2026-11-21', 120, 'Hot Stone', 'Selesai', { refunds: [['RFD-FX-01', 'Penuh'], ['RFD-FX-01', 'Penuh']] }],
+    ['TRX-FX-261122-01', 'L1', 'OUT-SHT', 'EMP-0032', '2026-11-22', 60, 'Foot Reflexology', 'Selesai', { refunds: [['RFD-FX-02', 'Sebagian']] }],
+    ['TRX-FX-261123-01', 'L1', 'OUT-TRL', 'EMP-0063', '2026-11-23', 60, 'Balinese Massage', 'Batal'],
+    ['TRX-FX-261125-01', 'L1', 'OUT-SHT', 'EMP-0031', '2026-11-25', 120, 'Hot Stone', 'Selesai'],
+    ['TRX-FX-261126-01', 'L1', 'OUT-SHT', 'EMP-0031', '2026-11-26', 60, 'Balinese Massage', 'Selesai']
+  ];
+  function nv03State(f7) { if (!f7.nv03) f7.nv03 = { adj: [], seq: 0 }; return f7.nv03; }
+  function nv03Lines(hr) {
+    const p5 = P5(), out = [];
+    if (p5 && hr.f5) for (const l of p5.lines(hr)) out.push({ tx: l.tx, line: l.line, outlet: l.outlet, emp: l.emp, home: l.home, date: l.date, dur: l.dur, svc: l.svc, status: l.status, four: !!l.alloc, refunds: l.refund ? [[l.refund, 'Penuh']] : [], src: 'POS F5' });
+    for (const [tx, ln, outlet, emp, date, dur, svc, status, x = {}] of NV03_FX) {
+      const pl = H.placementOn(hr, emp, date) || H.placementOn(hr, emp);
+      out.push({ tx, line: `${tx}-${ln}`, outlet, emp, home: pl ? pl.location : outlet, date, dur, svc, status, four: !!x.four, refunds: x.refunds || [], src: 'Fixture NV03' });
+    }
+    return out;
+  }
+  /* rekap periode: outlet '' = All Outlet (satu baris per Employee ID); outlet X = baris layanan di outlet aktual X + penyesuaian therapist ber-Outlet Induk X */
+  function recon(hr, q = {}) {
+    const f7 = ensure(hr), P = commissionRange(q.month, q.year), outlet = q.outlet || '', st = nv03State(f7);
+    const inRange = nv03Lines(hr).filter(l => l.date >= P.from && l.date <= P.to && (!outlet || l.outlet === outlet));
+    const lines = inRange.map(l => {
+      const grade = gradeOf(l.emp), rate = gradeRate(f7, grade, P.key), done = l.status === 'Selesai';
+      const refundIds = [...new Set(l.refunds.map(r => r[0]))], refundKind = l.refunds.length ? l.refunds[0][1] : '';
+      return { ...l, grade, rate, mins: done ? l.dur : 0, amount: done ? R(l.dur / 60 * rate) : 0, refundIds, refund: refundIds.length ? `${refundKind} · ${refundIds.join(', ')}` : '' };
+    }).sort((a, b) => a.date.localeCompare(b.date) || a.line.localeCompare(b.line));
+    const adj = st.adj.filter(a => a.key === P.key && (!outlet || a.home === outlet));
+    const by = {};
+    const row = (emp, home) => by[emp] || (by[emp] = { emp, home, grade: gradeOf(emp), rate: gradeRate(f7, gradeOf(emp), P.key), n: 0, mins: 0, refundTx: new Set(), outlets: new Set(), base: 0, plus: 0, minus: 0 });
+    for (const l of lines) { const r = row(l.emp, l.home); r.outlets.add(l.outlet); if (l.status !== 'Selesai') continue; r.n++; r.mins += l.mins; r.base += l.amount; if (l.refundIds.length) r.refundTx.add(l.tx); }
+    for (const a of adj) { const pl = H.placementOn(hr, a.emp); const r = row(a.emp, a.home || (pl && pl.location)); if (a.type === 'Penambahan') r.plus += a.amount; else r.minus += a.amount; }
+    const rows = Object.values(by).map(r => ({ ...r, hours: r.mins / 60, refunds: r.refundTx.size, refundTx: [...r.refundTx], outlets: [...r.outlets], adj: r.plus - r.minus, total: r.base + r.plus - r.minus, help: [...r.outlets].some(o => o !== r.home) }));
+    const done = lines.filter(l => l.status === 'Selesai');
+    const sum = (k) => rows.reduce((s, r) => s + r[k], 0);
+    const cards = {
+      total: sum('total'), base: sum('base'), therapists: rows.length, treatments: sum('n'), mins: sum('mins'),
+      fourTx: new Set(done.filter(l => l.four).map(l => l.tx)).size,
+      refundTx: new Set(done.filter(l => l.refundIds.length).map(l => l.tx)).size,
+      adjPlus: sum('plus'), adjMinus: sum('minus'), adj: sum('adj')
+    };
+    const b = batchOf(hr, P.key);
+    return { period: P, outlet, lines, rows, adj, cards, available: lines.length > 0 || adj.length > 0, lock: b && b.status === 'Dikunci' ? b : null };
+  }
+
   let building = false;
   function ensure(hr) {
     if (hr.f2 && hr.f2.f7) { hr.f7 = hr.f2.f7; delete hr.f2.f7; }
@@ -269,6 +334,24 @@ const HR7 = (() => {
         st.status[row.id] = to;
         audit(hr, by, 'Status komponen payroll (demo)', `${row.id} ${row.name}: ${row.status} → ${to}`, { object: 'Payroll', ref: row.id, before: row.status, after: to });
         return row.id;
+      }
+      case 'commission-adjust': {
+        mgr(); const st = nv03State(f7), P = commissionRange(input.month, input.year);
+        const b = batchOf(hr, P.key); if (b && b.status === 'Dikunci') throw new Error(`Periode komisi ${P.label} terkunci (${b.id} Dikunci). Penyesuaian tidak dapat dicatat dan tidak dipindah otomatis ke periode lain.`);
+        const emp = String(input.emp || ''); if (!emp) throw new Error('Therapist wajib dipilih.');
+        const cur = recon(hr, { month: P.month, year: P.year }).rows.find(r => r.emp === emp);
+        if (!cur) throw new Error(`Therapist ${emp} tidak punya transaksi komisi pada periode ${P.text}.`);
+        const type = String(input.type || ''); if (!['Penambahan', 'Pengurangan'].includes(type)) throw new Error('Jenis Penyesuaian wajib dipilih (Penambahan atau Pengurangan).');
+        const txt = String(input.amount ?? '').trim(), raw = /^\d{1,3}(\.\d{3})+$/.test(txt) ? txt.replace(/\./g, '') : txt; const amount = Number(raw);
+        if (!/^\d+$/.test(raw) || !Number.isInteger(amount) || amount <= 0) throw new Error('Nominal wajib angka bulat lebih dari 0.');
+        if (amount > 100000000) throw new Error('Nominal terlalu besar untuk penyesuaian komisi demo.');
+        if (type === 'Pengurangan' && amount > cur.total) throw new Error(`Pengurangan ${amount.toLocaleString('id-ID')} melebihi komisi therapist saat ini (Rp${cur.total.toLocaleString('id-ID')}).`);
+        const reason = String(input.reason || '').trim(); if (reason.length < 5) throw new Error('Alasan wajib diisi (minimal 5 karakter).');
+        if (reason.length > 200) throw new Error('Alasan maksimal 200 karakter.');
+        st.seq += 1; const id = `ADJ-KOM-${P.key}-${String(st.seq).padStart(3, '0')}`;
+        st.adj.push({ id, key: P.key, month: P.month, year: P.year, emp, home: cur.home, type, amount, reason, by, at: now(), demo: true });
+        audit(hr, by, 'Penyesuaian komisi (demo)', `${id} ${emp} · ${type} Rp${amount.toLocaleString('id-ID')} · periode ${P.text} · ${reason}`, { object: 'Payroll', ref: id, before: `Rp${cur.total}`, after: `Rp${cur.total + (type === 'Penambahan' ? amount : -amount)}` });
+        return id;
       }
       case 'pay-generate': {
         mgr(); const period = String(input.period || '2611'); let b = batchOf(hr, period);
@@ -382,6 +465,6 @@ const HR7 = (() => {
     const t = totals(ls); const debit = t.gross + t.employer, credit = t.thp + t.pph + t.bpjs + t.employer + t.ksb;
     return { id: `JRN-${batchId(period)}`, centers: Object.values(by), debit, credit, lines: [['2101', 'Utang Gaji (THP)', t.thp], ['2102', 'Utang PPh 21', t.pph], ['2103', 'Utang BPJS (karyawan + perusahaan)', t.bpjs + t.employer], ['1104', 'Piutang Karyawan (cicilan kasbon)', t.ksb]], balanced: Math.abs(debit - credit) < 1 };
   }
-  return { PERIODS, MONTHS, SEASON, REPORTS, COA, ensure, ruleAt, pphRate, slip, batchOf, batchLines, excluded, totals, anomalies, sources, adjustments, unpaidOf, nextPeriod, commissionLines, activity, baseOf, ledger, budgetYear, ratios, journal, batchId, components, componentSummary, nextComponentId, thrDemo, NV02_HIDDEN, NV02_LOCKED, FLEX };
+  return { PERIODS, MONTHS, SEASON, REPORTS, COA, ensure, ruleAt, pphRate, slip, batchOf, batchLines, excluded, totals, anomalies, sources, adjustments, unpaidOf, nextPeriod, commissionLines, activity, baseOf, ledger, budgetYear, ratios, journal, batchId, components, componentSummary, nextComponentId, thrDemo, NV02_HIDDEN, NV02_LOCKED, FLEX, commissionRange, gradeOf, recon, nv03Lines, NV03_RATE_B, MONTHS_ID };
 })();
 if (typeof module !== 'undefined') module.exports = HR7;
