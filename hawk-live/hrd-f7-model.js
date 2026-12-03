@@ -288,6 +288,112 @@ const HR7 = (() => {
     return { period: P, outlet, lines, rows, adj, cards, available: lines.length > 0 || adj.length > 0, lock: b && b.status === 'Dikunci' ? b : null };
   }
 
+  /* ---------- NV04 Proses Payroll per Business Unit (DEMO · NP F7-NV04, keputusan Owner 2026-12-03) ----------
+     Lapisan demo TERPISAH (state f7.nv04): batch per Business Unit ID × periode 26–25. Batch lama PAY-YYMM-01 (kalender),
+     slip(), NV05 Slip, NV07 Laporan dan NV08 Handoff TIDAK diubah dan tidak membaca lapisan ini.
+     Rumus komponen memakai aturan existing (RUL-GAPOK kalibrasi, RUL-TUNJ, RUL-LBR, RUL-BPJS, RUL-PPH, RUL-UNP, RUL-PRO) dengan rentang 26–25;
+     komisi dari simulasi NV03 (recon). Master BU & siklus kerja (baru/resign) = simulasi demo, master F2 tidak diubah. */
+  const NV04_BU0 = [['ENT-SPA', 'Jaens Spa'], ['ENT-ACD', 'Jaens Academy'], ['ENT-CARE', 'Care Estate'], ['ENT-JFR', 'J Fresh'], ['ENT-PRD', 'Jaens Production'], ['ENT-HQ', 'Corporate']];
+  /* siklus kerja simulasi (P-RES/P-PRO TO VERIFY): tidak mengubah master karyawan */
+  const NV04_LIFE = { 'EMP-0016': { resign: '2026-11-13' }, 'EMP-0026': { resign: '2026-10-20' }, 'EMP-0130': { join: '2026-11-03' } };
+  const NV04_FLEX = ['RUL-TRP-D', 'RUL-MKN-D', 'RUL-INC-D', 'RUL-COM-D', 'RUL-BON-D', 'RUL-KSB', 'RUL-KOP-D', 'RUL-DND-D'];
+  const NV04_STATUS = ['Belum Dibuat', 'Draft', 'Sumber Ditarik', 'Validated', 'Reviewed', 'Approved', 'Locked'];
+  const dayDiff = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5) + 1;
+  function nv04State(hr) {
+    const f7 = ensure(hr);
+    if (!f7.nv04) f7.nv04 = { bu: NV04_BU0.map(([id, name]) => ({ id, name, status: 'Aktif', master: H.ENTITIES.some(e => e.id === id) })), life: {}, batches: [], seq: 0 };
+    for (const e of H.ENTITIES) if (!f7.nv04.bu.some(b => b.id === e.id)) f7.nv04.bu.push({ id: e.id, name: e.name, status: 'Aktif', master: true });
+    return f7.nv04;
+  }
+  const payrollRange = (m, y) => { const P = commissionRange(m, y); return { ...P, days: dayDiff(P.from, P.to) }; };
+  const lifeOf = (hr, emp) => ({ ...(NV04_LIFE[emp] || {}), ...(nv04State(hr).life[emp] || {}) });
+  function placementIn(hr, emp, from, to) { const ps = hr.placements.filter(x => x.emp === emp && x.from <= to && (!x.to || x.to >= from)).sort((a, b) => a.from.localeCompare(b.from)); return ps[ps.length - 1] || null; }
+  /* karyawan yang berhak masuk batch: penempatan BU pada periode, join ≤ akhir periode, resign ≥ awal periode (resign di periode berjalan tetap masuk) */
+  function nv04Eligible(hr, bu, P) {
+    return hr.people.filter(p => { const pl = placementIn(hr, p.id, P.from, P.to); if (!pl || pl.entity !== bu) return false; const L = lifeOf(hr, p.id), join = L.join || p.joined; return join <= P.to && (!L.resign || L.resign >= P.from); }).map(p => p.id);
+  }
+  const nv04BatchId = (bu, key) => `PAY-${bu}-${key}`;
+  function nv04Batch(hr, bu, m, y) { const P = payrollRange(m, y); return nv04State(hr).batches.find(b => b.bu === bu && b.key === P.key) || null; }
+  const reconCache = new WeakMap();
+  function reconFor(hr, b) { let c = reconCache.get(b); if (!c || c.ver !== JSON.stringify(ensure(hr).nv03 || {}) + (hr.f5?.ver || 0)) { c = { ver: JSON.stringify(ensure(hr).nv03 || {}) + (hr.f5?.ver || 0), r: recon(hr, { month: b.month, year: b.year }) }; reconCache.set(b, c); } return c.r; }
+  function nv04Line(hr, b, emp) {
+    const f7 = ensure(hr), P = payrollRange(b.month, b.year), p = hr.people.find(x => x.id === emp); if (!p) return null;
+    const L = lifeOf(hr, emp), pl = placementIn(hr, emp, P.from, P.to) || H.placementOn(hr, emp);
+    const start = [P.from, L.join || p.joined].sort().pop(), end = L.resign && L.resign < P.to ? L.resign : P.to;
+    const active = Math.max(0, dayDiff(start, end)), pro = Math.min(1, active / P.days);
+    const baseFull = baseOf(hr, emp), base = R(baseFull * pro), allowV = ruleAt(f7, 'RUL-TUNJ', P.key).value, lead = ['manager', 'supervisor'].includes(p.level);
+    const allow = R(allowV * pro), trp = R(allowV / 2 * pro), mkn = allow - trp, jab = lead ? R(500000 * pro) : 0;
+    const thr = pl && pl.position === 'POS-THR', rc = thr ? reconFor(hr, b) : null, row = rc && rc.rows.find(r => r.emp === emp);
+    const commState = !thr ? 'na' : !rc.available ? 'unavailable' : row ? 'ok' : 'none';
+    const p2 = P2(), otQ = (hr.queue || []).filter(q => q.emp === emp && q.type === 'Lembur' && q.status === 'Disetujui' && q.payload && q.payload.date >= P.from && q.payload.date <= P.to);
+    const otH = otQ.reduce((s, q) => s + (q.payload.minutes || 0) / 60, 0), ot = R(otH * baseFull / 173 * ruleAt(f7, 'RUL-LBR', P.key).value);
+    const ksb = f7.advances.filter(a => a.emp === emp && a.status === 'Dicairkan').flatMap(a => a.schedule.filter(s => s.period === P.key)).reduce((s, x) => s + x.amount, 0);
+    const inp = (b.inputs && b.inputs[emp]) || {}, val = (id, def) => Object.prototype.hasOwnProperty.call(inp, id) ? inp[id] : def;
+    const earn = [
+      { id: 'RUL-GAPOK', name: 'Gaji Pokok', amount: base, src: pro < 1 ? `RUL-GAPOK × prorata ${active}/${P.days} hari` : 'RUL-GAPOK (kalibrasi kontrak demo)' },
+      { id: 'RUL-JAB-D', name: 'Tunjangan Jabatan', amount: jab, src: lead ? 'Uplift Supervisor/Manager di RUL-TUNJ · TO VERIFY' : 'Tidak ada aturan · TO VERIFY' },
+      { id: 'RUL-TRP-D', name: 'Tunjangan Transport', amount: val('RUL-TRP-D', trp), flex: true, def: trp, src: 'Default ½ RUL-TUNJ × prorata' },
+      { id: 'RUL-MKN-D', name: 'Tunjangan Makan', amount: val('RUL-MKN-D', mkn), flex: true, def: mkn, src: 'Default ½ RUL-TUNJ × prorata' },
+      { id: 'RUL-KOM', name: 'Komisi Therapist', amount: row ? row.total : 0, src: commState === 'na' ? 'Bukan therapist' : commState === 'ok' ? `Rekonsiliasi Komisi POS NV03 · ${P.text}` : 'Data Unavailable (NV03)', unavailable: commState === 'unavailable' || commState === 'none' },
+      { id: 'RUL-INC-D', name: 'Incentive', amount: val('RUL-INC-D', 0), flex: true, def: 0, src: 'Input' },
+      { id: 'RUL-COM-D', name: 'Commission', amount: val('RUL-COM-D', 0), flex: true, def: 0, src: 'Input' },
+      { id: 'RUL-BON-D', name: 'Bonus Kerja', amount: val('RUL-BON-D', 0), flex: true, def: 0, src: 'Input' },
+      { id: 'RUL-LBR', name: 'Lembur', amount: ot, src: otQ.length ? `${Math.round(otH * 10) / 10} jam lembur disetujui F2 × (gaji pokok ÷ 173) × 1,5` : 'Tidak ada lembur disetujui' },
+      { id: 'RUL-THR', name: 'THR', amount: 0, src: 'Dibayar Maret (aturan existing); bukan periode ini' }
+    ];
+    const gross = earn.reduce((s, e) => s + e.amount, 0);
+    const tk = R(base * 0.03), ks = R(Math.min(base + allow, 12e6) * 0.01), pph = R(gross * pphRate(gross));
+    let unp = 0, unpDays = 0, wd = 0;
+    if (p2) { const ds = p2.unpaidDates(hr, emp, P.from, end); unpDays = ds.length; if (unpDays) { wd = p2.workdays(hr, emp, P.from, P.to).length; unp = wd ? R(baseFull * unpDays / wd) : 0; } }
+    const ded = [
+      { id: 'RUL-BPJSTK-D', name: 'BPJS Ketenagakerjaan', amount: tk, src: 'RUL-BPJS: JHT 2% + JP 1% × gaji pokok (otomatis)' },
+      { id: 'RUL-BPJSKS-D', name: 'BPJS Kesehatan', amount: ks, src: 'RUL-BPJS: 1% × (gaji pokok + tunjangan), maks Rp12 jt (otomatis)' },
+      { id: 'RUL-PPH', name: 'PPh 21', amount: pph, src: `RUL-PPH TER simulasi ${(pphRate(gross) * 100).toFixed(1)}% × bruto (otomatis)` },
+      { id: 'RUL-KSB', name: 'Cicilan Kasbon', amount: val('RUL-KSB', ksb), flex: true, def: ksb, src: ksb ? 'Default jadwal ledger kasbon' : 'Input' },
+      { id: 'RUL-KOP-D', name: 'Cicilan Koperasi', amount: val('RUL-KOP-D', 0), flex: true, def: 0, src: 'Input' },
+      { id: 'RUL-DND-D', name: 'Denda Meeting', amount: val('RUL-DND-D', 0), flex: true, def: 0, src: 'Input' },
+      { id: 'RUL-UNP', name: 'Unpaid Leave', amount: unp, src: unpDays ? `RUL-UNP: ${unpDays} hari ÷ ${wd} hari kerja` : 'Tidak ada cuti tidak dibayar' }
+    ];
+    const dedT = ded.reduce((s, d) => s + d.amount, 0);
+    return { emp, name: p.name, pos: pl ? pl.position : p.position, loc: pl ? pl.location : null, bu: b.bu, status: L.resign && L.resign <= P.to ? 'Resign' : 'Active', join: L.join || p.joined, resign: L.resign || null, newHire: (L.join || p.joined) > P.from, active, days: P.days, pro, earn, ded, gross, dedT, thp: gross - dedT, commState, therapist: !!thr, manual: Object.keys(inp).length, ref: p.thp };
+  }
+  function nv04Lines(hr, b) { if (!b) return []; if (b.snapshot) return b.snapshot.lines; return b.emps.map(e => nv04Line(hr, b, e)).filter(Boolean); }
+  const nv04Totals = (ls) => ({ n: ls.length, active: ls.filter(l => l.status === 'Active').length, resign: ls.filter(l => l.status === 'Resign').length, gross: ls.reduce((s, l) => s + l.gross, 0), ded: ls.reduce((s, l) => s + l.dedT, 0), thp: ls.reduce((s, l) => s + l.thp, 0), manual: ls.reduce((s, l) => s + l.manual, 0) });
+  const nv04Sig = (ls) => { const t = nv04Totals(ls); return `${t.n}|${t.gross}|${t.ded}|${t.thp}`; };
+  function nv04Sources(hr, b) {
+    const P = payrollRange(b.month, b.year), ls = nv04Lines(hr, b), bu = nv04State(hr).bu.find(x => x.id === b.bu), T = H.TODAY;
+    const att = P.to <= T ? ['Data Tersedia', `Presensi & lembur disetujui F2 s.d. ${P.to}`] : P.from <= T ? ['Sebagian', `Data presensi baru s.d. ${T}; ${P.to} belum lewat`] : ['Data Unavailable', 'Periode belum berjalan'];
+    const thr = ls.filter(l => l.therapist), rc = thr.length ? reconFor(hr, b) : null;
+    const pos = !thr.length ? ['Tidak Dipakai', 'Tidak ada therapist di batch ini'] : !rc.available ? ['Data Unavailable', 'Tidak ada transaksi POS pada periode ini'] : rc.lines.some(l => l.src === 'POS F5') ? ['Sebagian', 'POS F5 hanya 7–13 Nov 2026 + fixture uji NV03'] : ['Sebagian', 'Hanya fixture uji NV03'];
+    return [
+      ['Master Karyawan', `${ls.length} karyawan (${ls.filter(l => l.status === 'Resign').length} resign) · Employee ID, nama, jabatan, status`, 'Data Tersedia'],
+      ['Master Business Unit', `${b.bu} · ${bu ? bu.name : b.bu} (${bu ? bu.status : '—'})`, 'Data Tersedia'],
+      ['Komponen & Aturan Payroll', 'RUL-* existing + komponen NV02 (demo)', 'Data Tersedia'],
+      ['Kehadiran & Lembur', att[1], att[0]],
+      ['Rekonsiliasi Komisi POS', pos[1], pos[0]],
+      ['Kontrak & Penempatan', 'Penempatan per tanggal periode (F2)', 'Data Tersedia']
+    ];
+  }
+  /* klasifikasi DEMO (P-ANO pending PIC): Critical memblokir validasi/approval */
+  function nv04Anomalies(hr, b) {
+    const ls = nv04Lines(hr, b), P = payrollRange(b.month, b.year), src = b.sources || nv04Sources(hr, b), st = (n) => (src.find(s => s[0] === n) || [])[2];
+    const out = [], add = (kind, cat, emps) => { if (emps.length) out.push({ kind, cat, n: emps.length, emps }); };
+    add('Gaji pokok belum tersedia', 'Critical', ls.filter(l => l.earn[0].amount <= 0 && l.active > 0).map(l => l.emp));
+    add('Komisi belum tersedia', 'Critical', ls.filter(l => l.therapist && l.commState !== 'ok').map(l => l.emp));
+    add('Komisi dari sumber POS sebagian', 'Warning', st('Rekonsiliasi Komisi POS') === 'Sebagian' ? ls.filter(l => l.therapist && l.commState === 'ok').map(l => l.emp) : []);
+    add('Lembur belum divalidasi', 'Warning', [...new Set((hr.queue || []).filter(q => q.type === 'Lembur' && !['Disetujui', 'Ditolak', 'Dibatalkan'].includes(q.status) && q.payload && q.payload.date >= P.from && q.payload.date <= P.to && b.emps.includes(q.emp)).map(q => q.emp))]);
+    add('Kehadiran & lembur sebagian periode', 'Warning', st('Kehadiran & Lembur') === 'Sebagian' ? [b.bu] : []);
+    add('Perubahan nominal gaji > 20% vs THP roster', 'Warning', ls.filter(l => l.pro === 1 && l.ref && Math.abs(l.thp - l.ref) / l.ref > 0.2).map(l => l.emp));
+    add('Prorata karyawan baru/resign', 'Warning', ls.filter(l => l.pro < 1).map(l => l.emp));
+    return out;
+  }
+  function nv04Summary(hr, m, y) {
+    const st = nv04State(hr), P = payrollRange(m, y);
+    const rows = st.bu.map(bu => { const b = st.batches.find(x => x.bu === bu.id && x.key === P.key); return { bu, batch: b, status: b ? b.status : 'Belum Dibuat', n: nv04Eligible(hr, bu.id, P).length }; })
+      .filter(r => r.bu.status === 'Aktif' || r.batch);
+    return { period: P, rows, cards: { units: rows.length, made: rows.filter(r => r.batch).length, locked: rows.filter(r => r.status === 'Locked').length } };
+  }
+
   let building = false;
   function ensure(hr) {
     if (hr.f2 && hr.f2.f7) { hr.f7 = hr.f2.f7; delete hr.f2.f7; }
@@ -353,6 +459,87 @@ const HR7 = (() => {
         audit(hr, by, 'Penyesuaian komisi (demo)', `${id} ${emp} · ${type} Rp${amount.toLocaleString('id-ID')} · periode ${P.text} · ${reason}`, { object: 'Payroll', ref: id, before: `Rp${cur.total}`, after: `Rp${cur.total + (type === 'Penambahan' ? amount : -amount)}` });
         return id;
       }
+      /* ---------- NV04 (demo) ---------- */
+      case 'nv04-generate': {
+        mgr(); const st = nv04State(hr), P = payrollRange(input.month, input.year), bu = st.bu.find(x => x.id === String(input.bu || ''));
+        if (!bu) throw new Error('Business Unit wajib dipilih dari Master Data.');
+        const ex = st.batches.find(x => x.bu === bu.id && x.key === P.key);
+        if (ex) throw new Error(`Batch ${ex.id} untuk ${bu.name} periode ${P.label} sudah ada (${ex.status}). Tidak dibuat ulang.`);
+        if (bu.status !== 'Aktif') throw new Error(`${bu.name} nonaktif di Master Business Unit; tidak tersedia untuk generate payroll baru.`);
+        const emps = nv04Eligible(hr, bu.id, P);
+        const b = { id: nv04BatchId(bu.id, P.key), bu: bu.id, buName: bu.name, key: P.key, month: P.month, year: P.year, from: P.from, to: P.to, emps, status: 'Draft', inputs: {}, sources: null, pulls: 0, validation: null, review: null, approve: null, lock: null, snapshot: null, created: now(), by, history: [[now(), `Draft dibuat ${by} · ${emps.length} karyawan · ${P.text}`]], demo: true };
+        st.batches.push(b);
+        audit(hr, by, 'Generate draf payroll BU (demo)', `${b.id} · ${bu.name} · ${P.text} · ${emps.length} karyawan`, { object: 'Payroll', ref: b.id });
+        return b.id;
+      }
+      case 'nv04-pull': case 'nv04-input': case 'nv04-validate': case 'nv04-review': case 'nv04-approve': case 'nv04-lock': {
+        mgr(); const b = nv04Batch(hr, String(input.bu || ''), input.month, input.year); if (!b) throw new Error('Batch belum dibuat. Generate draf dulu.');
+        const P = payrollRange(b.month, b.year), label = `${b.buName} periode ${P.label}`;
+        if (b.status === 'Locked') throw new Error(`${b.id} sudah Locked; komponen read-only dan tidak dapat diubah atau ditarik ulang.`);
+        const lines = () => nv04Lines(hr, b), anom = () => nv04Anomalies(hr, b), crit = () => anom().filter(a => a.cat === 'Critical');
+        const invalidate = (why) => { if (['Validated', 'Reviewed'].includes(b.status)) { b.history.push([now(), `Status ${b.status} gugur: ${why}`]); b.status = 'Sumber Ditarik'; b.validation = null; b.review = null; } };
+        if (action === 'nv04-pull') {
+          if (b.status === 'Approved') throw new Error(`${b.id} sudah Approved; tarik ulang sumber tidak diizinkan.`);
+          const before = b.sources ? nv04Sig(lines()) : null;
+          b.sources = nv04Sources(hr, b); b.pulls += 1; b.pulledAt = now();
+          if (b.status === 'Draft') b.status = 'Sumber Ditarik'; else if (before && before !== nv04Sig(lines())) invalidate('nilai sumber berubah saat tarik ulang');
+          b.history.push([now(), `Tarik sumber #${b.pulls} · ${b.sources.map(s => `${s[0]}: ${s[2]}`).join(' · ')} · input manual dipertahankan`]);
+          return b.id;
+        }
+        if (action === 'nv04-input') {
+          if (b.status === 'Approved') throw new Error(`${b.id} sudah Approved; input komponen tidak dapat diubah.`);
+          const emp = String(input.emp || ''); if (!b.emps.includes(emp)) throw new Error('Karyawan tidak ada di batch ini.');
+          const vals = {};
+          for (const id of NV04_FLEX) { if (input[id] === undefined) continue; const raw = String(input[id]).trim(); const txt = /^\d{1,3}(\.\d{3})+$/.test(raw) ? raw.replace(/\./g, '') : raw; if (!/^\d+$/.test(txt) || Number(txt) > 1e9) throw new Error('Nominal tidak valid: gunakan angka bulat ≥ 0 (tanpa huruf, minus, atau desimal).'); vals[id] = Number(txt); }
+          if (!Object.keys(vals).length) throw new Error('Tidak ada komponen yang diubah.');
+          const sig0 = nv04Sig(lines()); b.inputs[emp] = { ...(b.inputs[emp] || {}), ...vals };
+          const changed = Object.entries(vals).map(([k, v]) => `${k}=${v}`).join(', ');
+          b.history.push([now(), `Input komponen ${emp}: ${changed} (${by})`]);
+          if (sig0 !== nv04Sig(lines())) invalidate('nominal payroll berubah');
+          audit(hr, by, 'Input komponen payroll (demo)', `${b.id} · ${emp} · ${changed}`, { object: 'Payroll', ref: b.id });
+          return b.id;
+        }
+        if (action === 'nv04-validate') {
+          if (!b.sources) throw new Error('Tarik sumber dulu sebelum validasi.');
+          const a = anom(), c = a.filter(x => x.cat === 'Critical').reduce((s, x) => s + x.n, 0), w = a.filter(x => x.cat === 'Warning').reduce((s, x) => s + x.n, 0);
+          b.validation = { at: now(), by, critical: c, warning: w, ok: c === 0, sig: nv04Sig(lines()) };
+          if (c === 0 && b.status === 'Sumber Ditarik') b.status = 'Validated';
+          b.history.push([now(), `Validasi: ${c} Critical · ${w} Warning · ${c ? 'BELUM LOLOS' : 'lolos'}`]);
+          return c ? `Validasi belum lolos: ${c} anomali Critical harus diselesaikan` : b.id;
+        }
+        if (action === 'nv04-review') {
+          if (b.status !== 'Validated') throw new Error('Review hanya untuk batch berstatus Validated.');
+          if (b.validation.sig !== nv04Sig(lines())) { invalidate('data berubah setelah validasi'); throw new Error('Data berubah setelah validasi. Validasi ulang dulu.'); }
+          b.status = 'Reviewed'; b.review = { at: now(), by, sig: nv04Sig(lines()), totals: nv04Totals(lines()) }; b.history.push([now(), `Direview ${by}`]);
+          return b.id;
+        }
+        if (action === 'nv04-approve') {
+          if (b.status !== 'Reviewed') throw new Error(`Approve hanya untuk batch Reviewed (status sekarang ${b.status}).`);
+          if (b.review.sig !== nv04Sig(lines())) { invalidate('data berubah setelah review'); throw new Error('Hasil payroll berubah setelah review. Validasi dan review ulang.'); }
+          if (crit().length) throw new Error('Masih ada anomali Critical. Approval ditolak.');
+          b.status = 'Approved'; b.approve = { at: now(), by, role, sig: nv04Sig(lines()), totals: nv04Totals(lines()) };
+          b.history.push([now(), `Approved ${by} · ${label}`]);
+          audit(hr, by, 'Approve payroll BU (demo)', `${b.id} · ${label}`, { object: 'Payroll', ref: b.id, before: 'Reviewed', after: 'Approved' });
+          return b.id;
+        }
+        if (b.status !== 'Approved') throw new Error('Lock hanya setelah payroll Approved.');
+        const ls = JSON.parse(JSON.stringify(lines())), f7v = ensure(hr);
+        b.status = 'Locked'; b.lock = { at: now(), by, role };
+        b.snapshot = { at: now(), by, batch: b.id, bu: { id: b.bu, name: b.buName }, key: b.key, from: b.from, to: b.to, lines: ls, totals: nv04Totals(ls), sources: b.sources, anomalies: anom().map(a => [a.kind, a.cat, a.n]), approve: b.approve, lock: b.lock, versions: Object.fromEntries(f7v.rules.map(r => [r.id, ruleAt(f7v, r.id, b.key).v])) };
+        b.history.push([now(), `Locked ${by} · snapshot ${ls.length} karyawan · bukan status Paid`]);
+        audit(hr, by, 'Lock payroll BU (demo)', `${b.id} · ${label} · ${ls.length} karyawan`, { object: 'Payroll', ref: b.id, before: 'Approved', after: 'Locked' });
+        return b.id;
+      }
+      /* simulasi perubahan Master BU & siklus kerja (hanya Demo Center/uji; tidak ada tombol di menu Payroll) */
+      case 'nv04-bu-sim': {
+        mgr(); const st = nv04State(hr), op = input.op, id = String(input.id || '').trim();
+        if (op === 'add') { if (!/^ENT-[A-Z0-9-]{2,12}$/.test(id) || st.bu.some(x => x.id === id)) throw new Error('Business Unit ID tidak valid atau sudah ada.'); st.bu.push({ id, name: String(input.name || id), status: 'Aktif', master: false, sim: true }); return id; }
+        const bu = st.bu.find(x => x.id === id); if (!bu) throw new Error('Business Unit tidak dikenal.');
+        if (op === 'rename') { const n = String(input.name || '').trim(); if (n.length < 2) throw new Error('Nama baru wajib.'); bu.name = n; for (const b of st.batches.filter(x => x.bu === id && !x.snapshot)) b.buName = n; return id; }
+        if (op === 'deactivate' || op === 'activate') { bu.status = op === 'activate' ? 'Aktif' : 'Nonaktif'; return id; }
+        throw new Error('Operasi tidak dikenal.');
+      }
+      case 'nv04-life-sim': { mgr(); const st = nv04State(hr); st.life[input.emp] = { ...(st.life[input.emp] || {}), ...(input.resign ? { resign: input.resign } : {}), ...(input.join ? { join: input.join } : {}) }; return input.emp; }
       case 'pay-generate': {
         mgr(); const period = String(input.period || '2611'); let b = batchOf(hr, period);
         if (b && b.status === 'Dikunci') throw new Error(`${b.id} sudah dikunci. Koreksi dicatat sebagai penyesuaian.`);
@@ -465,6 +652,6 @@ const HR7 = (() => {
     const t = totals(ls); const debit = t.gross + t.employer, credit = t.thp + t.pph + t.bpjs + t.employer + t.ksb;
     return { id: `JRN-${batchId(period)}`, centers: Object.values(by), debit, credit, lines: [['2101', 'Utang Gaji (THP)', t.thp], ['2102', 'Utang PPh 21', t.pph], ['2103', 'Utang BPJS (karyawan + perusahaan)', t.bpjs + t.employer], ['1104', 'Piutang Karyawan (cicilan kasbon)', t.ksb]], balanced: Math.abs(debit - credit) < 1 };
   }
-  return { PERIODS, MONTHS, SEASON, REPORTS, COA, ensure, ruleAt, pphRate, slip, batchOf, batchLines, excluded, totals, anomalies, sources, adjustments, unpaidOf, nextPeriod, commissionLines, activity, baseOf, ledger, budgetYear, ratios, journal, batchId, components, componentSummary, nextComponentId, thrDemo, NV02_HIDDEN, NV02_LOCKED, FLEX, commissionRange, gradeOf, recon, nv03Lines, NV03_RATE_B, MONTHS_ID };
+  return { PERIODS, MONTHS, SEASON, REPORTS, COA, ensure, ruleAt, pphRate, slip, batchOf, batchLines, excluded, totals, anomalies, sources, adjustments, unpaidOf, nextPeriod, commissionLines, activity, baseOf, ledger, budgetYear, ratios, journal, batchId, components, componentSummary, nextComponentId, thrDemo, NV02_HIDDEN, NV02_LOCKED, FLEX, commissionRange, gradeOf, recon, nv03Lines, NV03_RATE_B, MONTHS_ID, payrollRange, nv04State, nv04Eligible, nv04Batch, nv04BatchId, nv04Line, nv04Lines, nv04Totals, nv04Sources, nv04Anomalies, nv04Summary, NV04_FLEX, NV04_STATUS, NV04_LIFE };
 })();
 if (typeof module !== 'undefined') module.exports = HR7;

@@ -33,7 +33,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await go('hrd-mp-pos'); await act('#view tr:has-text("POS-BATCH-20261107") [data-action="hr:pos-ingest"]');
   await go('hrd-pay-commission?outlet=OUT-UBD&emp=EMP-0002');
   ok('Replay transaksi tidak menambah komisi', (await p.locator('#view tr:has-text("EMP-0002")').first().innerText()) === before);
-  await go('hrd-pay-process'); await shot('F7-NV04-proses');
+  await go('hrd-pay-process?view=legacy'); await shot('F7-NV04-proses');
   await submit('form[data-submit="hr:pay-generate"]');
   ok('NV04: draf dibuat PAY-2611-01, sumber November provisional terlihat', /PAY-2611-01/.test(await text()) && /Sebagian · 7–13 Nov/.test(await text()));
   await submit('form[data-submit="hr:pay-generate"]');
