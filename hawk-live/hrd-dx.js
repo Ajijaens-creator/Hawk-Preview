@@ -64,8 +64,8 @@ const SC = [
   ] },
   { id: 'payroll', name: 'Payroll November → Finance', why: 'Komisi POS masuk payroll, Manager HRD mengunci batch, jurnal agregat diserahkan dan diterima Finance Manager.', steps: [
     { who: 'made', title: 'Cek komisi POS per Service Line', route: () => 'hrd-pay-commission?outlet=OUT-UBD', run: view() },
-    { who: 'made', title: 'Generate draf payroll November', route: () => 'hrd-pay-process?period=2611', run: (U) => U('pay-generate', { period: '2611' }) },
-    { who: 'made', title: 'Review & kunci batch (snapshot)', route: () => 'hrd-pay-process?period=2611', run: (U) => { U('pay-review', { period: '2611' }); return U('pay-lock', { period: '2611' }); } },
+    { who: 'made', title: 'Generate draf payroll November', route: () => 'hrd-pay-process?view=legacy&period=2611', run: (U) => U('pay-generate', { period: '2611' }) },
+    { who: 'made', title: 'Review & kunci batch (snapshot)', route: () => 'hrd-pay-process?view=legacy&period=2611', run: (U) => { U('pay-review', { period: '2611' }); return U('pay-lock', { period: '2611' }); } },
     { who: 'made', title: 'Kirim jurnal agregat ke Finance', route: () => 'hrd-pay-handoff?period=2611', run: (U) => U('fin-handoff', { period: '2611' }) },
     { who: 'asri', title: 'Finance Manager menerima jurnal (selisih 0)', route: () => 'hrd-pay-handoff?period=2611', run: (U) => U('fin-ack', { period: '2611', variance: '0' }) },
     { who: 'owner', title: 'Owner melihat rasio biaya tenaga kerja (agregat)', route: () => 'hrd-budget', run: view() }
