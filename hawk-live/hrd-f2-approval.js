@@ -4,7 +4,10 @@
      Jam istirahat & lembur, perangkat, IP, foto selfie dan status persetujuan adalah SIMULASI berlabel DATA DEMO.
    - Radius dibaca dari HR2.RADIUS (tidak di-hardcode di UI). Status lokasi existing (HR2.OUTSIDE) dipakai apa adanya.
    - Keputusan simulasi disimpan terpisah di localStorage 'hawk.hrd.nv05.sim.v1' (bukan state model, bukan data aktual).
-     Kewenangan memakai HR2.canDecide dengan kebijakan APR-ATT existing, sehingga role & tahap tidak berubah.
+     Kewenangan memakai HR2.canDecide existing (tanpa bypass). Presensi/istirahat/kunjungan: kebijakan APR-ATT existing.
+   - Lembur (arahan Owner 3 Des 2026): kebijakan DEMO 'APR-OT (simulasi)' dengan tahap 'Manager HRD' (lintas BU),
+     HANYA di lapisan UI ini. Model existing (POLICY_OF Lembur -> APR-ATT, settings.approval, Payroll) TIDAK diubah;
+     menjadikannya aturan model perlu izin teknis Owner (T1).
    - Antrean koreksi presensi APR-ATT existing tetap utuh: #hrd-att-approval?view=queue dan ?id=<Request ID>. */
 (() => {
 const H = window.HL;
@@ -39,6 +42,9 @@ const simIp = (emp, k) => { const n = numOf(emp); return k % 5 === 4 ? { ip: `11
 const buOf = (h, emp, date) => { const pl = HR.placementOn(h, emp, date); if (!pl) return null; const o = HR.OUTLETS.find(x => x.id === pl.location); return HR.ENTITIES.find(e => e.id === (o ? o.entity : HR.HQ.entity)) || null; };
 const siteOf = (h, emp, date) => { const pl = HR.placementOn(h, emp, date); const id = pl && HR2.SITES[pl.location] ? pl.location : 'LOC-HQ'; return { id, ...HR2.SITES[id] }; };
 const policy = (h) => h.settings.approval.find(a => a.id === 'APR-ATT');
+/* Kebijakan demo lembur: hanya label tahap untuk HR2.canDecide ('Manager HRD' -> role hrd, cakupan semua BU). */
+const OT = { id: 'APR-OT (simulasi)', name: 'Approval lembur oleh HRD (simulasi)', chain: ['Manager HRD'] };
+const polOf = (h, e) => e.cat === 'Lembur' ? OT : policy(h);
 
 function build(h, from, to) {
   const out = [], R = HR2.RADIUS;
@@ -99,7 +105,8 @@ function build(h, from, to) {
   return out.map(e => {
     const d = dec[e.id];
     const status = d ? d.status : e.base;
-    return { ...e, status, decision: d || null, stages: pol.chain, auto: e.auto && !d };
+    const p = e.cat === 'Lembur' ? OT : pol;
+    return { ...e, status, decision: d || null, policy: p.id, stages: p.chain, auto: e.auto && !d };
   }).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time) || a.name.localeCompare(b.name));
 }
 const pseudoReq = (e) => ({ id: e.id, emp: e.emp, status: e.status, stage: 0, stages: e.stages.map(label => ({ label })) });
@@ -141,7 +148,7 @@ function page(params) {
   const tabs = `<nav class="tabs nv05-tabs" aria-label="Status persetujuan">${TABS.map(([k, l]) => `<a class="tab${k === f.tab ? ' on' : ''}" href="#hrd-att-approval${qs({ ...keep, tab: k })}" ${k === f.tab ? 'aria-current="page"' : ''} data-nv05-tab="${k}">${l}${k === 'pend' ? ` <span class="nv05-count">${f.counts.pend}</span>` : ''}</a>`).join('')}</nav>`;
   const tools = `<div class="nv05-tools"><label class="nv05-cat">Kategori<select data-nv05-cat>${['', ...CATS].map(c => `<option value="${c}" ${c === f.cat ? 'selected' : ''}>${c || 'Semua'}</option>`).join('')}</select></label>
     <div class="nv05-right"><form class="nv05-search" data-search="1" role="search"><label class="sr" for="nv05-q">Cari karyawan</label><input id="nv05-q" type="search" name="q" value="${esc(params.q || '')}" placeholder="Cari karyawan..."></form><button type="button" class="btn ghost" data-nv05-export ${f.list.length ? '' : 'disabled'}>Ekspor Excel</button></div></div>`;
-  const selBar = `<div class="nv05-selbar" data-nv05-selbar ${SEL.size ? '' : 'hidden'}><span><b data-nv05-selcount>${SEL.size}</b> data dipilih · hanya baris yang dapat Anda putuskan pada tahap aktif APR-ATT</span><button type="button" class="btn" data-nv05-process>Proses Approval</button></div>`;
+  const selBar = `<div class="nv05-selbar" data-nv05-selbar ${SEL.size ? '' : 'hidden'}><span><b data-nv05-selcount>${SEL.size}</b> data dipilih · hanya baris yang dapat Anda putuskan pada tahap aktif kebijakannya</span><button type="button" class="btn" data-nv05-process>Proses Approval</button></div>`;
   const head = ['<input type="checkbox" data-nv05-all aria-label="Pilih semua data yang dapat diputuskan di halaman ini"' + (eligible.length ? '' : ' disabled') + (eligible.length && eligible.every(id => SEL.has(id)) ? ' checked' : '') + '>', 'No.', 'Nama', 'Tipe', 'Waktu', 'Lokasi', 'Perangkat & IP', 'Keterangan', 'Aksi'];
   const body = rows.map((e, i) => {
     const ok = canAct(h, e);
@@ -154,12 +161,16 @@ function page(params) {
   const table = rows.length ? `<div class="nv05-tablewrap">${H.table(head, body)}</div>
     <div class="nv05-pager"><span>Menampilkan ${(pg - 1) * PER + 1}–${(pg - 1) * PER + rows.length} dari ${f.list.length} data</span><span>Halaman ${pg} dari ${pages} ${pg > 1 ? `<a class="btn ghost sm" href="#hrd-att-approval${qs({ ...keep, tab: f.tab, page: pg - 1 })}" aria-label="Halaman sebelumnya">‹</a>` : '<span class="btn ghost sm" aria-disabled="true">‹</span>'} ${pg < pages ? `<a class="btn ghost sm" href="#hrd-att-approval${qs({ ...keep, tab: f.tab, page: pg + 1 })}" aria-label="Halaman berikutnya">›</a>` : '<span class="btn ghost sm" aria-disabled="true">›</span>'}</span></div>`
     : `<section class="card hr-empty nv05-empty" role="status"><h2>Tidak Ada Data</h2><p>Tidak terdapat data presensi sesuai filter yang dipilih.</p><button type="button" class="btn" data-action="filter-reset">Reset filter</button></section>`;
-  const qline = `<p class="muted small nv05-queue">Antrean koreksi presensi APR-ATT (Request ID, tahap, PIC, histori) tetap tersedia: <a href="#hrd-att-approval?view=queue">${queue.filter(q => q.status === 'Menunggu Persetujuan').length} menunggu · buka antrean koreksi</a>. Urutan: terbaru dulu (C01 menunggu konfirmasi PIC). Radius dari konfigurasi presensi demo: ${HR2.RADIUS} m.</p>`;
+  const qline = `<p class="muted small nv05-queue">Approval lembur di halaman ini memakai kebijakan demo APR-OT (simulasi): diputuskan Manager HRD lintas Business Unit; presensi di luar radius tetap APR-ATT. Antrean koreksi presensi APR-ATT (Request ID, tahap, PIC, histori) tetap tersedia: <a href="#hrd-att-approval?view=queue">${queue.filter(q => q.status === 'Menunggu Persetujuan').length} menunggu · buka antrean koreksi</a>. Urutan: terbaru dulu (C01 menunggu konfirmasi PIC). Radius dari konfigurasi presensi demo: ${HR2.RADIUS} m.</p>`;
   const anyPend = f.list.some(e => e.status === 'Menunggu Persetujuan');
   const mineAll = f.list.filter(e => canAct(h, e)).length;
+  const pendRows = f.list.filter(e => e.status === 'Menunggu Persetujuan');
+  const pendOT = pendRows.some(e => e.policy === OT.id), pendATT = pendRows.some(e => e.policy !== OT.id);
+  const tryRoles = [...(pendOT ? [['hrd', 'Coba sebagai Manager HRD (lembur)']] : []), ...(pendATT ? [['ops-manager', 'Coba sebagai Operational Manager (APR-ATT)'], ['outlet-spv', 'Coba sebagai Supervisor Spa Ubud (APR-ATT)']] : [])].filter(([r]) => r !== role());
+  const polText = [pendOT ? `lembur pada tahap "${OT.chain.join(' → ')}" (APR-OT simulasi)` : '', pendATT ? `presensi/istirahat/kunjungan pada tahap "${policy(h).chain.join(' → ')}" (APR-ATT)` : ''].filter(Boolean).join('; ');
   const roleHint = f.tab === 'pend' && anyPend && !eligible.length
-    ? `<div class="nv05-rolehint" role="note" data-nv05-rolehint><span><b>Checkbox nonaktif karena Role Access, bukan keterbatasan Demo Mode.</b> Approval APR-ATT diputuskan pada tahap "${esc(policy(h).chain.join(' → '))}". Role demo <b>${esc(HR.roleDef(role()).label)}</b> bukan PIC tahap tersebut untuk data di halaman ini${mineAll ? ` (hanya ${mineAll} data bawahan langsung yang dapat diputuskan)` : ''}. Untuk mencoba centang & approval, gunakan role demo penyetuju (pemilih role yang sama di sidebar):</span><span class="nv05-rolebtns"><button type="button" class="btn sm" data-nv05-role="ops-manager">Coba sebagai Operational Manager</button><button type="button" class="btn ghost sm" data-nv05-role="outlet-spv">Coba sebagai Supervisor Spa Ubud</button></span></div>`
-    : f.tab === 'pend' && eligible.length ? `<p class="muted small nv05-rolenote">Role demo <b>${esc(HR.roleDef(role()).label)}</b> dapat memutuskan ${f.list.filter(e => canAct(h, e)).length} data pada tahap aktif. Checkbox nonaktif = di luar cakupan atau sudah final.</p>` : '';
+    ? `<div class="nv05-rolehint" role="note" data-nv05-rolehint><span><b>Checkbox nonaktif karena Role Access, bukan keterbatasan Demo Mode.</b> Data di halaman ini diputuskan: ${esc(polText)}. Role demo <b>${esc(HR.roleDef(role()).label)}</b> bukan PIC tahap tersebut untuk data di halaman ini${mineAll ? ` (${mineAll} data lain dalam filter ini dapat Anda putuskan)` : ''}.${tryRoles.length ? ' Untuk mencoba centang & approval, gunakan role demo penyetuju (pemilih role yang sama di sidebar):' : ''}</span>${tryRoles.length ? `<span class="nv05-rolebtns">${tryRoles.map(([r, l], i) => `<button type="button" class="btn ${i ? 'ghost ' : ''}sm" data-nv05-role="${r}">${esc(l)}</button>`).join('')}</span>` : ''}</div>`
+    : f.tab === 'pend' && eligible.length ? `<p class="muted small nv05-rolenote">Role demo <b>${esc(HR.roleDef(role()).label)}</b> dapat memutuskan ${mineAll} data pada tahap aktif${role() === 'hrd' ? ' (termasuk seluruh lembur lintas Business Unit melalui APR-OT simulasi)' : ''}. Checkbox nonaktif = di luar cakupan role atau sudah final.</p>` : '';
   return banner + filters + tabs + tools + roleHint + selBar + table + qline;
 }
 page.title = () => 'Approval Presensi';
@@ -195,7 +206,7 @@ function detail(e) {
           ${radiusBar(e)}
           <div class="actions"><a class="btn ghost sm${hasGeo ? '' : ' disabled'}" ${hasGeo ? `href="${gm}" target="_blank" rel="noopener noreferrer"` : 'aria-disabled="true"'} data-nv05-gmaps>Buka Google Maps</a><button type="button" class="btn ghost sm" data-nv05-map ${hasGeo && e.siteLat !== null ? '' : 'disabled'}>Lihat Map</button></div>
           <div class="nv05-map" data-nv05-mapbox hidden></div></section>
-        <section class="nv05-box"><h3>Persetujuan</h3><p>Status: ${chip(e.status, e.status === 'Disetujui' ? 'ready' : e.status === 'Ditolak' ? 'bad' : 'sandbox')}<br>ID simulasi: <code>${esc(e.id)}</code> · Kebijakan APR-ATT · Tahap: ${esc(e.stages.join(' → '))}<br>Histori: ${hist}</p></section>
+        <section class="nv05-box"><h3>Persetujuan</h3><p>Status: ${chip(e.status, e.status === 'Disetujui' ? 'ready' : e.status === 'Ditolak' ? 'bad' : 'sandbox')}<br>ID simulasi: <code>${esc(e.id)}</code> · Kebijakan ${esc(e.policy)}${e.policy === OT.id ? ' (Data Demo, belum ada di model)' : ''} · Tahap: ${esc(e.stages.join(' → '))}<br>Histori: ${hist}</p></section>
       </div>
       <div>
         <section class="nv05-box"><h3>Foto Presensi</h3>${e.photo ? `<img class="nv05-photo" src="${SELFIE(e)}" alt="Foto simulasi presensi ${esc(e.name)} (bukan foto asli)">` : '<div class="nv05-nophoto" data-nv05-nophoto>Foto Tidak Tersedia</div>'}</section>
@@ -207,7 +218,7 @@ function detail(e) {
 function confirmDlg(list) {
   return `<dialog class="pk-dialog nv05-dlg nv05-confirm" data-nv05-dlg aria-labelledby="nv05-cf-t">
     <div class="nv05-dh"><h2 id="nv05-cf-t">Konfirmasi Approval</h2><button type="button" class="btn ghost sm" data-nv05-close aria-label="Tutup">✕</button></div>
-    <div class="nv05-cfbody"><p><b data-nv05-cfcount>${list.length} data dipilih</b> · diputuskan satu per satu pada tahap aktif APR-ATT (simulasi).</p>
+    <div class="nv05-cfbody"><p><b data-nv05-cfcount>${list.length} data dipilih</b> · diputuskan satu per satu pada tahap aktif kebijakannya (${esc([...new Set(list.map(e => e.policy))].join(' · '))}, simulasi).</p>
     ${H.table(['Nama', 'Tipe', 'Tanggal & waktu'], list.map(e => [esc(e.name), esc(e.type), `${fmtDate(e.date)} ${e.time} WITA`]))}
     <label class="nv05-reason">Catatan / alasan<textarea data-nv05-reason rows="3" placeholder="Wajib untuk Tolak (aturan existing: minimal 5 karakter)"></textarea></label>
     <p class="nv05-err" data-nv05-err role="alert" hidden></p></div>

@@ -108,12 +108,20 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
 
   /* D. Approval + RBAC */
   await go('hrd-att-approval');
-  ok('D01 Manager HRD tidak bisa memutuskan tahap Supervisor (APR-ATT existing)', (await p.locator('[data-nv05-pick]:not(:disabled)').count()) === 0 && (await p.locator('[data-nv05-one]').count()) === 0);
-  ok('D01b Petunjuk Role Access + tombol role penyetuju tampil untuk Manager HRD', /Checkbox nonaktif karena Role Access/.test(await p.locator('[data-nv05-rolehint]').innerText()) && (await p.locator('[data-nv05-role]').count()) === 2);
-  await p.click('[data-nv05-role="ops-manager"]'); await p.waitForTimeout(500);
-  ok('D01c Tombol "Coba sebagai Operational Manager" mengganti role demo lewat pemilih role existing', (await p.locator('#role').inputValue()) === 'ops-manager' && (await p.locator('[data-nv05-rolehint]').count()) === 0 && (await p.locator('[data-nv05-pick]:not(:disabled)').count()) > 0);
-  /* alur lembur (permintaan Owner 3 Des 2026 15:48) */
+  /* Presensi/istirahat/kunjungan tetap APR-ATT (tahap Supervisor): Manager HRD hanya untuk bawahan langsungnya */
+  await go('hrd-att-approval?cat=Presensi');
+  const att = await p.evaluate(() => { const hr = HR.ensure(HL.state), all = HL.NV05.build(); const ids = [...document.querySelectorAll('[data-nv05-pick]:not(:disabled)')].map(x => x.dataset.nv05Pick); const pend = all.filter(e => e.policy === 'APR-ATT' && e.status === 'Menunggu Persetujuan'); const mine = pend.filter(e => HR2.canDecide(hr, 'hrd', { status: e.status, emp: e.emp, stage: 0, stages: e.stages.map(label => ({ label })) })); return { onlyDirect: ids.every(id => { const e = all.find(x => x.id === id); return e.policy === 'APR-ATT' && HR.supervisorOf(hr, e.emp) === hr.roleEmp.hrd; }), pend: pend.length, mine: mine.length, chain: JSON.stringify(pend[0].stages) }; });
+  ok('D01 Presensi tetap APR-ATT (Supervisor): Manager HRD tidak memutuskan di luar bawahan langsung', att.onlyDirect && att.mine < att.pend && att.chain === JSON.stringify(['Supervisor Outlet / atasan langsung']), JSON.stringify(att));
+  /* Lembur: kebijakan demo APR-OT (simulasi) · tahap Manager HRD · lintas BU (arahan Owner 3 Des 2026) */
+  const ot = await p.evaluate(() => { const hr = HR.ensure(HL.state), all = HL.NV05.build(), L = all.filter(e => e.cat === 'Lembur'), P = L.filter(e => e.status === 'Menunggu Persetujuan'); const cd = (r, e) => HR2.canDecide(hr, r, { status: e.status, emp: e.emp, stage: 0, stages: e.stages.map(label => ({ label })) }); return { pol: L.every(e => e.policy === 'APR-OT (simulasi)' && JSON.stringify(e.stages) === '["Manager HRD"]'), hrd: P.length > 0 && P.every(e => cd('hrd', e)), om: P.some(e => cd('ops-manager', e)), spv: P.some(e => cd('outlet-spv', e)), staf: P.some(e => cd('hrd-ops', e)), bus: [...new Set(P.map(e => e.buId))].length, n: P.length }; });
+  ok('D01b Lembur memakai kebijakan demo APR-OT (simulasi), tahap Manager HRD', ot.pol);
+  ok('D01c Manager HRD dapat memutuskan seluruh lembur menunggu, lintas Business Unit', ot.hrd && ot.bus >= 1, `${ot.n} data · ${ot.bus} BU`);
+  ok('D01d Operational Manager & Supervisor tidak lagi memutuskan lembur', !ot.om && !ot.spv);
+  ok('D01e Staf HRD belum termasuk (menunggu modul Role Access terpisah)', !ot.staf);
+  /* alur lembur sebagai Manager HRD, tanpa pindah role (permintaan Owner 3 Des 2026) */
   await go('hrd-att-approval?cat=Lembur');
+  ok('D01f Manager HRD: semua checkbox lembur di halaman aktif, tanpa petunjuk pindah role', (await p.locator('#role').inputValue()) === 'hrd' && (await p.locator('[data-nv05-rolehint]').count()) === 0 && (await p.locator('[data-nv05-pick]:not(:disabled)').count()) === (await p.locator('[data-nv05-pick]').count()) && (await p.locator('[data-nv05-pick]').count()) > 0);
+  await shot('NV05-30-lembur-manager-hrd');
   const pend0 = +(await p.locator('.nv05-count').innerText());
   const lp = p.locator('[data-nv05-pick]:not(:disabled)');
   const lid = [await lp.nth(0).getAttribute('data-nv05-pick'), await lp.nth(1).getAttribute('data-nv05-pick')];
@@ -129,18 +137,24 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await p.click('[data-nv05-process]'); await p.waitForTimeout(250);
   const lcf = await p.locator('dialog.nv05-confirm').innerText();
   const lnames = await p.evaluate((ids) => ids.map(id => HL.NV05.build().find(e => e.id === id)).map(e => e.name + '|' + e.type), lid);
-  ok('L05 Pop-up memuat nama & data lembur terpilih, kolom Catatan / Alasan, Setujui/Tolak/Batal', lnames.every(x => lcf.includes(x.split('|')[0]) && lcf.includes(x.split('|')[1])) && (await p.locator('dialog.nv05-confirm [data-nv05-reason]').count()) === 1 && /Catatan \/ alasan/i.test(lcf));
+  ok('L05 Pop-up memuat nama & data lembur terpilih, kebijakan APR-OT, Catatan / Alasan, Setujui/Tolak/Batal', lnames.every(x => lcf.includes(x.split('|')[0]) && lcf.includes(x.split('|')[1])) && /APR-OT \(simulasi\)/.test(lcf) && (await p.locator('dialog.nv05-confirm [data-nv05-reason]').count()) === 1 && /Catatan \/ alasan/i.test(lcf));
+  await shot('NV05-31-lembur-konfirmasi-hrd');
   await p.fill('[data-nv05-reason]', 'Lembur sesuai permintaan outlet'); await p.click('dialog.nv05-confirm [data-nv05-decide="approve"]'); await p.waitForTimeout(400);
   ok('L06 Setelah Setujui: jumlah Menunggu berkurang 2', +(await p.locator('.nv05-count').innerText()) === pend0 - 2, `${pend0} → ${await p.locator('.nv05-count').innerText()}`);
   await go('hrd-att-approval?cat=Lembur&tab=ok');
-  ok('L07 Data lembur pindah ke tab Disetujui dengan catatan keputusan', /Disetujui oleh Operational Manager \(demo\)/.test(await p.locator('#view tbody').innerText()) || (await p.evaluate((id) => HL.NV05.build().find(e => e.id === id).status, lid[0])) === 'Disetujui');
+  ok('L07 Data lembur pindah ke tab Disetujui, tercatat oleh Manager HRD', /Disetujui oleh Manager HRD \(demo\)/.test(await p.locator('#view tbody').innerText()) && (await p.evaluate((id) => HL.NV05.build().find(e => e.id === id).status, lid[0])) === 'Disetujui');
   await go('hrd-att-approval?cat=Lembur'); const rid = await p.locator('[data-nv05-pick]:not(:disabled)').first().getAttribute('data-nv05-pick');
   await p.locator('[data-nv05-pick]:not(:disabled)').first().check(); await p.click('[data-nv05-process]'); await p.waitForTimeout(200);
   await p.fill('[data-nv05-reason]', 'Tidak ada permintaan lembur'); await p.click('dialog.nv05-confirm [data-nv05-decide="reject"]'); await p.waitForTimeout(400);
   await go('hrd-att-approval?cat=Lembur&tab=rej');
-  ok('L08 Data lembur ditolak pindah ke tab Ditolak', (await p.evaluate((id) => HL.NV05.build().find(e => e.id === id).status, rid)) === 'Ditolak' && /Tidak ada permintaan lembur|Ditolak oleh Operational Manager/.test(await p.locator('#view').innerText()));
+  ok('L08 Data lembur ditolak pindah ke tab Ditolak, tercatat oleh Manager HRD', (await p.evaluate((id) => HL.NV05.build().find(e => e.id === id).status, rid)) === 'Ditolak' && /Ditolak oleh Manager HRD/.test(await p.locator('#view').innerText()));
+  /* Operational Manager membuka lembur: checkbox nonaktif + tombol ke Manager HRD saja */
+  await setRole('ops-manager'); await go('hrd-att-approval?cat=Lembur');
+  ok('L09 Operational Manager: checkbox lembur nonaktif, petunjuk hanya menawarkan Manager HRD', (await p.locator('[data-nv05-pick]:not(:disabled)').count()) === 0 && /APR-OT/.test(await p.locator('[data-nv05-rolehint]').innerText()) && JSON.stringify(await p.locator('[data-nv05-role]').evaluateAll(b => b.map(x => x.dataset.nv05Role))) === '["hrd"]');
+  await p.click('[data-nv05-role="hrd"]'); await p.waitForTimeout(500);
+  ok('L10 Tombol "Coba sebagai Manager HRD" memakai pemilih role existing', (await p.locator('#role').inputValue()) === 'hrd' && (await p.locator('[data-nv05-pick]:not(:disabled)').count()) > 0);
   await p.evaluate(() => localStorage.removeItem(HL.NV05.KEY));
-  await setRole('ops-manager'); await go('hrd-att-approval');
+  await setRole('ops-manager'); await go('hrd-att-approval?cat=Presensi');
   const enabled = await p.locator('[data-nv05-pick]:not(:disabled)').count();
   ok('D02 Operational Manager: checkbox aktif untuk data yang memenuhi syarat', enabled > 0, String(enabled));
   await p.locator('[data-nv05-pick]:not(:disabled)').nth(0).check(); await p.locator('[data-nv05-pick]:not(:disabled)').nth(1).check();
@@ -167,7 +181,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('D10 Data pindah dari tab Menunggu', (await p.locator(`[data-nv05-pick="${id1}"]`).count()) === 0 && /disetujui \(simulasi\)/.test(await p.locator('#view .status').innerText()));
   await go('hrd-att-approval?tab=ok&q=' + encodeURIComponent((await p.evaluate((id) => HL.NV05.build().find(e => e.id === id).name, id1))));
   ok('D11 Data muncul di tab Disetujui dengan histori keputusan', /Disetujui oleh Operational Manager \(demo\)/.test(await p.locator('#view tbody').innerText()));
-  await go('hrd-att-approval'); const id3 = await p.locator('[data-nv05-one]').first().getAttribute('data-nv05-one');
+  await go('hrd-att-approval?cat=Presensi'); const id3 = await p.locator('[data-nv05-one]').first().getAttribute('data-nv05-one');
   await p.locator('[data-nv05-one]').first().click(); await p.waitForTimeout(200);
   await p.fill('[data-nv05-reason]', 'Lokasi tidak sesuai jadwal'); await p.click('dialog.nv05-confirm [data-nv05-decide="reject"]'); await p.waitForTimeout(400);
   ok('D12 Tolak individual dengan alasan → tab Ditolak', (await p.evaluate((id) => JSON.parse(localStorage.getItem(HL.NV05.KEY))[id], id3))?.status === 'Ditolak');
