@@ -1,5 +1,5 @@
 {
-  "pass": 56,
+  "pass": 66,
   "fail": 0,
   "results": [
     {
@@ -159,6 +159,56 @@
     },
     {
       "name": "D01 Manager HRD tidak bisa memutuskan tahap Supervisor (APR-ATT existing)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D01b Petunjuk Role Access + tombol role penyetuju tampil untuk Manager HRD",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D01c Tombol \"Coba sebagai Operational Manager\" mengganti role demo lewat pemilih role existing",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L01 Tombol Proses Approval tersembunyi sebelum ada centang",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L02 Centang satu data lembur → counter 1 + tombol Proses Approval tampil",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L03 Centang beberapa data lembur → counter 2",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L04 Centang semua yang memenuhi syarat",
+      "ok": true,
+      "info": "10"
+    },
+    {
+      "name": "L05 Pop-up memuat nama & data lembur terpilih, kolom Catatan / Alasan, Setujui/Tolak/Batal",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L06 Setelah Setujui: jumlah Menunggu berkurang 2",
+      "ok": true,
+      "info": "88 → 86"
+    },
+    {
+      "name": "L07 Data lembur pindah ke tab Disetujui dengan catatan keputusan",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L08 Data lembur ditolak pindah ke tab Ditolak",
       "ok": true,
       "info": ""
     },

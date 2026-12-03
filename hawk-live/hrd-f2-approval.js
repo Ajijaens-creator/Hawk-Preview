@@ -141,7 +141,7 @@ function page(params) {
   const tabs = `<nav class="tabs nv05-tabs" aria-label="Status persetujuan">${TABS.map(([k, l]) => `<a class="tab${k === f.tab ? ' on' : ''}" href="#hrd-att-approval${qs({ ...keep, tab: k })}" ${k === f.tab ? 'aria-current="page"' : ''} data-nv05-tab="${k}">${l}${k === 'pend' ? ` <span class="nv05-count">${f.counts.pend}</span>` : ''}</a>`).join('')}</nav>`;
   const tools = `<div class="nv05-tools"><label class="nv05-cat">Kategori<select data-nv05-cat>${['', ...CATS].map(c => `<option value="${c}" ${c === f.cat ? 'selected' : ''}>${c || 'Semua'}</option>`).join('')}</select></label>
     <div class="nv05-right"><form class="nv05-search" data-search="1" role="search"><label class="sr" for="nv05-q">Cari karyawan</label><input id="nv05-q" type="search" name="q" value="${esc(params.q || '')}" placeholder="Cari karyawan..."></form><button type="button" class="btn ghost" data-nv05-export ${f.list.length ? '' : 'disabled'}>Ekspor Excel</button></div></div>`;
-  const selBar = `<div class="nv05-selbar" data-nv05-selbar ${SEL.size ? '' : 'hidden'}><span><b data-nv05-selcount>${SEL.size}</b> data dipilih · hanya baris yang dapat Anda putuskan pada tahap aktif APR-ATT</span><button type="button" class="btn" data-nv05-process>Proses approval</button></div>`;
+  const selBar = `<div class="nv05-selbar" data-nv05-selbar ${SEL.size ? '' : 'hidden'}><span><b data-nv05-selcount>${SEL.size}</b> data dipilih · hanya baris yang dapat Anda putuskan pada tahap aktif APR-ATT</span><button type="button" class="btn" data-nv05-process>Proses Approval</button></div>`;
   const head = ['<input type="checkbox" data-nv05-all aria-label="Pilih semua data yang dapat diputuskan di halaman ini"' + (eligible.length ? '' : ' disabled') + (eligible.length && eligible.every(id => SEL.has(id)) ? ' checked' : '') + '>', 'No.', 'Nama', 'Tipe', 'Waktu', 'Lokasi', 'Perangkat & IP', 'Keterangan', 'Aksi'];
   const body = rows.map((e, i) => {
     const ok = canAct(h, e);
@@ -155,7 +155,12 @@ function page(params) {
     <div class="nv05-pager"><span>Menampilkan ${(pg - 1) * PER + 1}–${(pg - 1) * PER + rows.length} dari ${f.list.length} data</span><span>Halaman ${pg} dari ${pages} ${pg > 1 ? `<a class="btn ghost sm" href="#hrd-att-approval${qs({ ...keep, tab: f.tab, page: pg - 1 })}" aria-label="Halaman sebelumnya">‹</a>` : '<span class="btn ghost sm" aria-disabled="true">‹</span>'} ${pg < pages ? `<a class="btn ghost sm" href="#hrd-att-approval${qs({ ...keep, tab: f.tab, page: pg + 1 })}" aria-label="Halaman berikutnya">›</a>` : '<span class="btn ghost sm" aria-disabled="true">›</span>'}</span></div>`
     : `<section class="card hr-empty nv05-empty" role="status"><h2>Tidak Ada Data</h2><p>Tidak terdapat data presensi sesuai filter yang dipilih.</p><button type="button" class="btn" data-action="filter-reset">Reset filter</button></section>`;
   const qline = `<p class="muted small nv05-queue">Antrean koreksi presensi APR-ATT (Request ID, tahap, PIC, histori) tetap tersedia: <a href="#hrd-att-approval?view=queue">${queue.filter(q => q.status === 'Menunggu Persetujuan').length} menunggu · buka antrean koreksi</a>. Urutan: terbaru dulu (C01 menunggu konfirmasi PIC). Radius dari konfigurasi presensi demo: ${HR2.RADIUS} m.</p>`;
-  return banner + filters + tabs + tools + selBar + table + qline;
+  const anyPend = f.list.some(e => e.status === 'Menunggu Persetujuan');
+  const mineAll = f.list.filter(e => canAct(h, e)).length;
+  const roleHint = f.tab === 'pend' && anyPend && !eligible.length
+    ? `<div class="nv05-rolehint" role="note" data-nv05-rolehint><span><b>Checkbox nonaktif karena Role Access, bukan keterbatasan Demo Mode.</b> Approval APR-ATT diputuskan pada tahap "${esc(policy(h).chain.join(' → '))}". Role demo <b>${esc(HR.roleDef(role()).label)}</b> bukan PIC tahap tersebut untuk data di halaman ini${mineAll ? ` (hanya ${mineAll} data bawahan langsung yang dapat diputuskan)` : ''}. Untuk mencoba centang & approval, gunakan role demo penyetuju (pemilih role yang sama di sidebar):</span><span class="nv05-rolebtns"><button type="button" class="btn sm" data-nv05-role="ops-manager">Coba sebagai Operational Manager</button><button type="button" class="btn ghost sm" data-nv05-role="outlet-spv">Coba sebagai Supervisor Spa Ubud</button></span></div>`
+    : f.tab === 'pend' && eligible.length ? `<p class="muted small nv05-rolenote">Role demo <b>${esc(HR.roleDef(role()).label)}</b> dapat memutuskan ${f.list.filter(e => canAct(h, e)).length} data pada tahap aktif. Checkbox nonaktif = di luar cakupan atau sudah final.</p>` : '';
+  return banner + filters + tabs + tools + roleHint + selBar + table + qline;
 }
 page.title = () => 'Approval Presensi';
 page.purpose = () => 'Kehadiran / Approval Presensi';
@@ -253,7 +258,7 @@ document.addEventListener('change', (ev) => {
   else if (t.matches('[data-nv05-cat]')) { const { params } = H.parseHash(); H.go('hrd-att-approval', { ...params, cat: t.value, page: '' }); }
 });
 document.addEventListener('click', (ev) => {
-  const t = ev.target.closest('[data-nv05-detail],[data-nv05-close],[data-nv05-process],[data-nv05-one],[data-nv05-decide],[data-nv05-export],[data-nv05-reset],[data-nv05-map]');
+  const t = ev.target.closest('[data-nv05-detail],[data-nv05-close],[data-nv05-process],[data-nv05-one],[data-nv05-decide],[data-nv05-export],[data-nv05-reset],[data-nv05-map],[data-nv05-role]');
   if (!t) return;
   if (t.matches('[data-nv05-close]')) { t.closest('dialog').close(); return; }
   if (t.matches('[data-nv05-decide]')) { decide(t.dataset.nv05Decide); return; }
@@ -263,6 +268,7 @@ document.addEventListener('click', (ev) => {
   if (t.matches('[data-nv05-one]')) { pending = [t.dataset.nv05One]; openDlg(confirmDlg([findEv(pending[0])])); return; }
   if (t.matches('[data-nv05-process]')) { pending = [...SEL]; if (pending.length) openDlg(confirmDlg(pending.map(findEv).filter(Boolean))); return; }
   if (t.matches('[data-nv05-export]')) { exportXlsx(); return; }
+  if (t.matches('[data-nv05-role]')) { const sel = document.getElementById('role'); if (sel && [...sel.options].some(o => o.value === t.dataset.nv05Role)) { SEL = new Set(); sel.value = t.dataset.nv05Role; sel.dispatchEvent(new Event('change', { bubbles: true })); } return; }
   if (t.matches('[data-nv05-reset]')) { try { localStorage.removeItem(KEY); } catch (e) { /* abaikan */ } SEL = new Set(); H.render('Keputusan simulasi Approval Presensi direset.'); }
 });
 /* Lihat Map: Leaflet lokal yang sama dengan Pelacakan Lokasi (vendor/leaflet, ubin CARTO) */
