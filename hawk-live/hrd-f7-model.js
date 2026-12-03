@@ -288,7 +288,11 @@ const HR7 = (() => {
     return { period: P, outlet, lines, rows, adj, cards, available: lines.length > 0 || adj.length > 0, lock: b && b.status === 'Dikunci' ? b : null };
   }
 
-  /* ---------- NV04 Proses Payroll per Business Unit (DEMO · NP F7-NV04, keputusan Owner 2026-12-03) ----------
+  /* ---------- NV04 Proses Payroll per Legal Entity (DEMO · NP F7-NV04 v1.1, keputusan Owner 2026-12-03) ----------
+     v1.1: dasar batch = Legal Entity (badan hukum pemberi kerja) SIMULASI di lapisan demo f7.nv04.le, bukan Master Data.
+     Nama badan hukum = placeholder. Pemetaan pemberi kerja per Employee ID eksplisit (f7.nv04.emp), tidak diturunkan dari outlet saat ini.
+     Batch v1.0 per Business Unit (tanpa field le) dipertahankan sebagai histori read-only.
+     ---------- v1.0 (catatan asli) ----------
      Lapisan demo TERPISAH (state f7.nv04): batch per Business Unit ID × periode 26–25. Batch lama PAY-YYMM-01 (kalender),
      slip(), NV05 Slip, NV07 Laporan dan NV08 Handoff TIDAK diubah dan tidak membaca lapisan ini.
      Rumus komponen memakai aturan existing (RUL-GAPOK kalibrasi, RUL-TUNJ, RUL-LBR, RUL-BPJS, RUL-PPH, RUL-UNP, RUL-PRO) dengan rentang 26–25;
@@ -298,22 +302,48 @@ const HR7 = (() => {
   const NV04_LIFE = { 'EMP-0016': { resign: '2026-11-13' }, 'EMP-0026': { resign: '2026-10-20' }, 'EMP-0130': { join: '2026-11-03' } };
   const NV04_FLEX = ['RUL-TRP-D', 'RUL-MKN-D', 'RUL-INC-D', 'RUL-COM-D', 'RUL-BON-D', 'RUL-KSB', 'RUL-KOP-D', 'RUL-DND-D'];
   const NV04_STATUS = ['Belum Dibuat', 'Draft', 'Sumber Ditarik', 'Validated', 'Reviewed', 'Approved', 'Locked'];
+  /* Legal Entity simulasi (placeholder; nama resmi = pending decision #1). payroll: 'ok' terverifikasi berkewajiban/ada karyawan,
+     'none' terverifikasi tanpa kewajiban payroll (demo), 'verify' pemetaan belum terverifikasi → Perlu Verifikasi, tidak bisa generate. */
+  const NV04_LE0 = [
+    { id: 'LE-UBD', code: 'UBD', name: 'Jaens Spa Ubud', legal: 'Badan Hukum Ubud', bu: 'ENT-SPA', outlet: 'OUT-UBD', payroll: 'ok' },
+    { id: 'LE-SHT', code: 'SHT', name: 'Jaens Spa Shanti', legal: 'Badan Hukum Shanti', bu: 'ENT-SPA', outlet: 'OUT-SHT', payroll: 'ok' },
+    { id: 'LE-TRL', code: 'TRL', name: 'Jaens Spa Triloka', legal: 'Badan Hukum Triloka', bu: 'ENT-SPA', outlet: 'OUT-TRL', payroll: 'ok' },
+    { id: 'LE-BSM', code: 'BSM', name: 'Jaens Spa Bisma', legal: 'Badan Hukum Bisma', bu: 'ENT-SPA', outlet: 'OUT-BSM', payroll: 'ok' },
+    { id: 'LE-ACD', code: 'ACD', name: 'Legal Entity Jaens Academy', legal: 'Badan Hukum Jaens Academy', bu: 'ENT-ACD', payroll: 'none' },
+    { id: 'LE-CARE', code: 'CARE', name: 'Legal Entity Care Estate', legal: 'Badan Hukum Care Estate', bu: 'ENT-CARE', payroll: 'verify' },
+    { id: 'LE-JFR', code: 'JFR', name: 'Legal Entity J Fresh', legal: 'Badan Hukum J Fresh', bu: 'ENT-JFR', payroll: 'verify' },
+    { id: 'LE-PRD', code: 'PRD', name: 'Legal Entity Jaens Production', legal: 'Badan Hukum Jaens Production', bu: 'ENT-PRD', payroll: 'verify' },
+    { id: 'LE-HQ', code: 'HQ', name: 'Legal Entity Corporate', legal: 'Badan Hukum Corporate', bu: 'ENT-HQ', outlet: 'LOC-HQ', payroll: 'ok' }
+  ];
+  const NV04_OPS = { 'ENT-ACD': 'Belum Beroperasi' };
   const dayDiff = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5) + 1;
   function nv04State(hr) {
     const f7 = ensure(hr);
     if (!f7.nv04) f7.nv04 = { bu: NV04_BU0.map(([id, name]) => ({ id, name, status: 'Aktif', master: H.ENTITIES.some(e => e.id === id) })), life: {}, batches: [], seq: 0 };
     for (const e of H.ENTITIES) if (!f7.nv04.bu.some(b => b.id === e.id)) f7.nv04.bu.push({ id: e.id, name: e.name, status: 'Aktif', master: true });
-    return f7.nv04;
+    const st = f7.nv04;
+    for (const b of st.bu) if (NV04_OPS[b.id] && !b.ops) b.ops = NV04_OPS[b.id];
+    if (!st.le) st.le = NV04_LE0.map(x => ({ ...x, status: 'Aktif', sim: true }));
+    /* pemetaan pemberi kerja sintetis, dibuat SEKALI: badan hukum = lokasi kontrak awal (penempatan pertama). Pindah outlet sesudahnya tidak mengubah pemberi kerja. */
+    if (!st.emp) { st.emp = {}; for (const p of hr.people) { if (!p.demo) continue; const pl = hr.placements.filter(x => x.emp === p.id).sort((a, b) => a.from.localeCompare(b.from))[0]; const le = pl && st.le.find(l => l.outlet === pl.location); if (le) st.emp[p.id] = [{ le: le.id, from: p.joined || pl.from, to: null }]; } }
+    return st;
   }
   const payrollRange = (m, y) => { const P = commissionRange(m, y); return { ...P, days: dayDiff(P.from, P.to) }; };
   const lifeOf = (hr, emp) => ({ ...(NV04_LIFE[emp] || {}), ...(nv04State(hr).life[emp] || {}) });
   function placementIn(hr, emp, from, to) { const ps = hr.placements.filter(x => x.emp === emp && x.from <= to && (!x.to || x.to >= from)).sort((a, b) => a.from.localeCompare(b.from)); return ps[ps.length - 1] || null; }
   /* karyawan yang berhak masuk batch: penempatan BU pada periode, join ≤ akhir periode, resign ≥ awal periode (resign di periode berjalan tetap masuk) */
-  function nv04Eligible(hr, bu, P) {
-    return hr.people.filter(p => { const pl = placementIn(hr, p.id, P.from, P.to); if (!pl || pl.entity !== bu) return false; const L = lifeOf(hr, p.id), join = L.join || p.joined; return join <= P.to && (!L.resign || L.resign >= P.from); }).map(p => p.id);
-  }
-  const nv04BatchId = (bu, key) => `PAY-${bu}-${key}`;
-  function nv04Batch(hr, bu, m, y) { const P = payrollRange(m, y); return nv04State(hr).batches.find(b => b.bu === bu && b.key === P.key) || null; }
+  const inPeriod = (hr, p, P) => { const L = lifeOf(hr, p.id), join = L.join || p.joined; return join <= P.to && (!L.resign || L.resign >= P.from); };
+  /* riwayat pemberi kerja karyawan yang beririsan dengan periode */
+  const employersIn = (hr, emp, P) => (nv04State(hr).emp[emp] || []).filter(r => r.from <= P.to && (!r.to || r.to >= P.from));
+  /* pemberi kerja pada akhir periode (atau record terakhir yang beririsan) */
+  function employerOf(hr, emp, P) { const rs = employersIn(hr, emp, P).sort((a, b) => a.from.localeCompare(b.from)); return rs.length ? rs[rs.length - 1].le : null; }
+  /* karyawan yang berhak masuk batch Legal Entity: pemberi kerja = LE pada periode, join ≤ akhir periode, resign ≥ awal periode */
+  function nv04Eligible(hr, le, P) { return hr.people.filter(p => employerOf(hr, p.id, P) === le && inPeriod(hr, p, P)).map(p => p.id); }
+  /* karyawan berhak payroll pada periode tetapi belum punya pemetaan Legal Entity (tidak disembunyikan diam-diam) */
+  function nv04Unmapped(hr, P) { return hr.people.filter(p => p.status !== 'Dihapus' && inPeriod(hr, p, P) && !employerOf(hr, p.id, P)).map(p => p.id); }
+  const nv04BatchId = (le, key) => `PAY-${le.replace(/^LE-/, '')}-${key}-01`;
+  function nv04Batch(hr, le, m, y) { const P = payrollRange(m, y); return nv04State(hr).batches.find(b => b.le === le && b.key === P.key) || null; }
+  const leOf = (hr, id) => nv04State(hr).le.find(l => l.id === id) || null;
   const reconCache = new WeakMap();
   function reconFor(hr, b) { let c = reconCache.get(b); if (!c || c.ver !== JSON.stringify(ensure(hr).nv03 || {}) + (hr.f5?.ver || 0)) { c = { ver: JSON.stringify(ensure(hr).nv03 || {}) + (hr.f5?.ver || 0), r: recon(hr, { month: b.month, year: b.year }) }; reconCache.set(b, c); } return c.r; }
   function nv04Line(hr, b, emp) {
@@ -361,13 +391,16 @@ const HR7 = (() => {
   const nv04Totals = (ls) => ({ n: ls.length, active: ls.filter(l => l.status === 'Active').length, resign: ls.filter(l => l.status === 'Resign').length, gross: ls.reduce((s, l) => s + l.gross, 0), ded: ls.reduce((s, l) => s + l.dedT, 0), thp: ls.reduce((s, l) => s + l.thp, 0), manual: ls.reduce((s, l) => s + l.manual, 0) });
   const nv04Sig = (ls) => { const t = nv04Totals(ls); return `${t.n}|${t.gross}|${t.ded}|${t.thp}`; };
   function nv04Sources(hr, b) {
-    const P = payrollRange(b.month, b.year), ls = nv04Lines(hr, b), bu = nv04State(hr).bu.find(x => x.id === b.bu), T = H.TODAY;
+    const P = payrollRange(b.month, b.year), ls = nv04Lines(hr, b), bu = nv04State(hr).bu.find(x => x.id === b.bu), le = leOf(hr, b.le), T = H.TODAY;
+    const bad = ls.filter(l => employerOf(hr, l.emp, P) !== b.le || employersIn(hr, l.emp, P).length > 1).length;
     const att = P.to <= T ? ['Data Tersedia', `Presensi & lembur disetujui F2 s.d. ${P.to}`] : P.from <= T ? ['Sebagian', `Data presensi baru s.d. ${T}; ${P.to} belum lewat`] : ['Data Unavailable', 'Periode belum berjalan'];
     const thr = ls.filter(l => l.therapist), rc = thr.length ? reconFor(hr, b) : null;
     const pos = !thr.length ? ['Tidak Dipakai', 'Tidak ada therapist di batch ini'] : !rc.available ? ['Data Unavailable', 'Tidak ada transaksi POS pada periode ini'] : rc.lines.some(l => l.src === 'POS F5') ? ['Sebagian', 'POS F5 hanya 7–13 Nov 2026 + fixture uji NV03'] : ['Sebagian', 'Hanya fixture uji NV03'];
     return [
       ['Master Karyawan', `${ls.length} karyawan (${ls.filter(l => l.status === 'Resign').length} resign) · Employee ID, nama, jabatan, status`, 'Data Tersedia'],
       ['Master Business Unit', `${b.bu} · ${bu ? bu.name : b.bu} (${bu ? bu.status : '—'})`, 'Data Tersedia'],
+      ['Master Legal Entity', le ? `${le.id} · ${le.name} (${le.legal}, placeholder) · Master Legal Entity belum ada; struktur legal simulasi NV04` : `${b.le} tidak ditemukan`, le ? 'Simulasi' : 'Data Unavailable'],
+      ['Pemetaan Legal Entity', bad ? `${bad} karyawan: pemberi kerja tidak sesuai batch / berpindah dalam periode` : `${ls.length} karyawan · pemberi kerja = ${b.le} sepanjang periode (pemetaan sintetis)`, bad ? 'Perlu Verifikasi' : 'Data Tersedia'],
       ['Komponen & Aturan Payroll', 'RUL-* existing + komponen NV02 (demo)', 'Data Tersedia'],
       ['Kehadiran & Lembur', att[1], att[0]],
       ['Rekonsiliasi Komisi POS', pos[1], pos[0]],
@@ -385,13 +418,47 @@ const HR7 = (() => {
     add('Kehadiran & lembur sebagian periode', 'Warning', st('Kehadiran & Lembur') === 'Sebagian' ? [b.bu] : []);
     add('Perubahan nominal gaji > 20% vs THP roster', 'Warning', ls.filter(l => l.pro === 1 && l.ref && Math.abs(l.thp - l.ref) / l.ref > 0.2).map(l => l.emp));
     add('Prorata karyawan baru/resign', 'Warning', ls.filter(l => l.pro < 1).map(l => l.emp));
+    if (b.le) {
+      const st = nv04State(hr), le = leOf(hr, b.le);
+      add('Identitas Legal Entity tidak valid', 'Critical', le ? [] : [b.le]);
+      add('Pemetaan Legal Entity pemberi kerja belum tersedia', 'Critical', ls.filter(l => !employerOf(hr, l.emp, P)).map(l => l.emp));
+      add('Legal Entity karyawan tidak sesuai dengan batch', 'Critical', ls.filter(l => { const e = employerOf(hr, l.emp, P); return e && e !== b.le; }).map(l => l.emp));
+      add('Hubungan kerja belum dapat dipastikan (pindah badan hukum dalam periode)', 'Critical', ls.filter(l => new Set(employersIn(hr, l.emp, P).map(r => r.le)).size > 1).map(l => l.emp));
+      const other = st.batches.filter(x => x.le && x.le !== b.le && x.key === b.key).flatMap(x => x.emps);
+      add('Potensi duplikasi pembayaran lintas Legal Entity', 'Critical', b.emps.filter(e => other.includes(e)));
+      add('Kewajiban payroll pada Legal Entity nonaktif', 'Warning', le && le.status !== 'Aktif' ? [b.le] : []);
+      const old = st.batches.find(x => !x.le && x.bu === b.bu && x.key === b.key);
+      add('Potensi duplikasi batch (batch v1.0 per Business Unit periode sama)', 'Warning', old ? [old.id] : []);
+    }
     return out;
+  }
+  /* status & relevansi payroll per Legal Entity. Auto hide = visibilitas saja; berlaku umum (tanpa aturan nama unit). */
+  function nv04LeRow(hr, le, P) {
+    const st = nv04State(hr), b = st.batches.find(x => x.le === le.id && x.key === P.key) || null, n = nv04Eligible(hr, le.id, P).length;
+    const hist = !!b, verify = le.payroll === 'verify', obligated = n > 0;
+    /* tampil bila: ada karyawan berhak / batch / histori periode ini, atau kewajiban belum bisa dipastikan (Perlu Verifikasi) */
+    const relevant = obligated || hist || verify || (le.status !== 'Aktif' && obligated);
+    let status, why;
+    if (b) { status = b.status; why = 'Batch periode ini'; }
+    else if (le.status !== 'Aktif') { status = obligated ? 'Perlu Verifikasi' : 'Nonaktif'; why = obligated ? `Nonaktif tetapi ${n} karyawan berhak payroll` : 'Legal Entity nonaktif'; }
+    else if (verify) { status = 'Perlu Verifikasi'; why = 'Pemetaan Legal Entity belum terverifikasi · Data Unavailable'; }
+    else if (obligated) { status = 'Belum Dibuat'; why = `${n} karyawan berhak payroll`; }
+    else { status = 'Tidak Ada Payroll'; why = le.payroll === 'none' ? 'Terverifikasi tanpa kewajiban payroll (demo)' : 'Tidak ada karyawan berhak payroll'; }
+    const canGen = !b && le.status === 'Aktif' && !verify && obligated;
+    return { le, batch: b, status, why, n, relevant, canGen };
   }
   function nv04Summary(hr, m, y) {
     const st = nv04State(hr), P = payrollRange(m, y);
-    const rows = st.bu.map(bu => { const b = st.batches.find(x => x.bu === bu.id && x.key === P.key); return { bu, batch: b, status: b ? b.status : 'Belum Dibuat', n: nv04Eligible(hr, bu.id, P).length }; })
-      .filter(r => r.bu.status === 'Aktif' || r.batch);
-    return { period: P, rows, cards: { units: rows.length, made: rows.filter(r => r.batch).length, locked: rows.filter(r => r.status === 'Locked').length } };
+    const groups = st.bu.map(bu => {
+      const les = st.le.filter(l => l.bu === bu.id).map(l => nv04LeRow(hr, l, P));
+      const rel = les.filter(r => r.relevant);
+      const label = bu.status !== 'Aktif' ? 'Nonaktif' : !les.length ? 'Perlu Verifikasi' : bu.ops && !rel.length ? bu.ops : null;
+      return { bu, les, relevant: rel.length > 0 || !les.length, made: rel.filter(r => r.batch).length, total: rel.length, label };
+    });
+    const relLe = groups.flatMap(g => g.les.filter(r => r.relevant));
+    const legacy = st.batches.filter(b => !b.le && b.key === P.key);
+    return { period: P, groups, legacy, unmapped: nv04Unmapped(hr, P), hidden: groups.filter(g => !g.relevant).length,
+      cards: { units: groups.filter(g => g.relevant).length, entities: relLe.length, made: relLe.filter(r => r.batch).length, locked: relLe.filter(r => r.status === 'Locked').length } };
   }
 
   let building = false;
@@ -461,20 +528,23 @@ const HR7 = (() => {
       }
       /* ---------- NV04 (demo) ---------- */
       case 'nv04-generate': {
-        mgr(); const st = nv04State(hr), P = payrollRange(input.month, input.year), bu = st.bu.find(x => x.id === String(input.bu || ''));
-        if (!bu) throw new Error('Business Unit wajib dipilih dari Master Data.');
-        const ex = st.batches.find(x => x.bu === bu.id && x.key === P.key);
-        if (ex) throw new Error(`Batch ${ex.id} untuk ${bu.name} periode ${P.label} sudah ada (${ex.status}). Tidak dibuat ulang.`);
-        if (bu.status !== 'Aktif') throw new Error(`${bu.name} nonaktif di Master Business Unit; tidak tersedia untuk generate payroll baru.`);
-        const emps = nv04Eligible(hr, bu.id, P);
-        const b = { id: nv04BatchId(bu.id, P.key), bu: bu.id, buName: bu.name, key: P.key, month: P.month, year: P.year, from: P.from, to: P.to, emps, status: 'Draft', inputs: {}, sources: null, pulls: 0, validation: null, review: null, approve: null, lock: null, snapshot: null, created: now(), by, history: [[now(), `Draft dibuat ${by} · ${emps.length} karyawan · ${P.text}`]], demo: true };
+        mgr(); const st = nv04State(hr), P = payrollRange(input.month, input.year), le = st.le.find(x => x.id === String(input.le || ''));
+        if (!le) throw new Error('Legal Entity wajib dipilih.');
+        const ex = st.batches.find(x => x.le === le.id && x.key === P.key);
+        if (ex) throw new Error(`Batch ${ex.id} untuk ${le.name} periode ${P.label} sudah ada (${ex.status}). Tidak dibuat ulang.`);
+        const r = nv04LeRow(hr, le, P);
+        if (le.status !== 'Aktif') throw new Error(`${le.name} nonaktif; tidak tersedia untuk generate payroll baru.`);
+        if (le.payroll === 'verify') throw new Error(`${le.name}: pemetaan Legal Entity belum terverifikasi (Perlu Verifikasi). Batch tidak dibuat.`);
+        if (!r.n) throw new Error(`${le.name} tidak memiliki karyawan yang berhak payroll pada periode ${P.label}. Generate tidak tersedia.`);
+        const bu = st.bu.find(x => x.id === le.bu), emps = nv04Eligible(hr, le.id, P);
+        const b = { id: nv04BatchId(le.id, P.key), le: le.id, leName: le.name, legal: le.legal, bu: le.bu, buName: bu ? bu.name : le.bu, key: P.key, month: P.month, year: P.year, from: P.from, to: P.to, emps, status: 'Draft', inputs: {}, sources: null, pulls: 0, validation: null, review: null, approve: null, lock: null, snapshot: null, created: now(), by, history: [[now(), `Draft dibuat ${by} · ${le.name} · ${emps.length} karyawan · ${P.text}`]], demo: true };
         st.batches.push(b);
-        audit(hr, by, 'Generate draf payroll BU (demo)', `${b.id} · ${bu.name} · ${P.text} · ${emps.length} karyawan`, { object: 'Payroll', ref: b.id });
+        audit(hr, by, 'Generate draf payroll Legal Entity (demo)', `${b.id} · ${le.name} · ${P.text} · ${emps.length} karyawan`, { object: 'Payroll', ref: b.id });
         return b.id;
       }
       case 'nv04-pull': case 'nv04-input': case 'nv04-validate': case 'nv04-review': case 'nv04-approve': case 'nv04-lock': {
-        mgr(); const b = nv04Batch(hr, String(input.bu || ''), input.month, input.year); if (!b) throw new Error('Batch belum dibuat. Generate draf dulu.');
-        const P = payrollRange(b.month, b.year), label = `${b.buName} periode ${P.label}`;
+        mgr(); const b = nv04Batch(hr, String(input.le || ''), input.month, input.year); if (!b) throw new Error('Batch belum dibuat. Generate draf dulu.');
+        const P = payrollRange(b.month, b.year), label = `${b.leName} (${b.buName}) periode ${P.label}`;
         if (b.status === 'Locked') throw new Error(`${b.id} sudah Locked; komponen read-only dan tidak dapat diubah atau ditarik ulang.`);
         const lines = () => nv04Lines(hr, b), anom = () => nv04Anomalies(hr, b), crit = () => anom().filter(a => a.cat === 'Critical');
         const invalidate = (why) => { if (['Validated', 'Reviewed'].includes(b.status)) { b.history.push([now(), `Status ${b.status} gugur: ${why}`]); b.status = 'Sumber Ditarik'; b.validation = null; b.review = null; } };
@@ -519,15 +589,16 @@ const HR7 = (() => {
           if (crit().length) throw new Error('Masih ada anomali Critical. Approval ditolak.');
           b.status = 'Approved'; b.approve = { at: now(), by, role, sig: nv04Sig(lines()), totals: nv04Totals(lines()) };
           b.history.push([now(), `Approved ${by} · ${label}`]);
-          audit(hr, by, 'Approve payroll BU (demo)', `${b.id} · ${label}`, { object: 'Payroll', ref: b.id, before: 'Reviewed', after: 'Approved' });
+          audit(hr, by, 'Approve payroll Legal Entity (demo)', `${b.id} · ${label}`, { object: 'Payroll', ref: b.id, before: 'Reviewed', after: 'Approved' });
           return b.id;
         }
         if (b.status !== 'Approved') throw new Error('Lock hanya setelah payroll Approved.');
+        if (crit().length) throw new Error(`Masih ada anomali Critical (${crit().map(a => a.kind).join(', ')}). Lock ditolak.`);
         const ls = JSON.parse(JSON.stringify(lines())), f7v = ensure(hr);
         b.status = 'Locked'; b.lock = { at: now(), by, role };
-        b.snapshot = { at: now(), by, batch: b.id, bu: { id: b.bu, name: b.buName }, key: b.key, from: b.from, to: b.to, lines: ls, totals: nv04Totals(ls), sources: b.sources, anomalies: anom().map(a => [a.kind, a.cat, a.n]), approve: b.approve, lock: b.lock, versions: Object.fromEntries(f7v.rules.map(r => [r.id, ruleAt(f7v, r.id, b.key).v])) };
+        b.snapshot = { at: now(), by, batch: b.id, bu: { id: b.bu, name: b.buName }, le: { id: b.le, name: b.leName, legal: b.legal }, key: b.key, from: b.from, to: b.to, lines: ls, totals: nv04Totals(ls), sources: b.sources, anomalies: anom().map(a => [a.kind, a.cat, a.n]), approve: b.approve, lock: b.lock, versions: Object.fromEntries(f7v.rules.map(r => [r.id, ruleAt(f7v, r.id, b.key).v])) };
         b.history.push([now(), `Locked ${by} · snapshot ${ls.length} karyawan · bukan status Paid`]);
-        audit(hr, by, 'Lock payroll BU (demo)', `${b.id} · ${label} · ${ls.length} karyawan`, { object: 'Payroll', ref: b.id, before: 'Approved', after: 'Locked' });
+        audit(hr, by, 'Lock payroll Legal Entity (demo)', `${b.id} · ${label} · ${ls.length} karyawan`, { object: 'Payroll', ref: b.id, before: 'Approved', after: 'Locked' });
         return b.id;
       }
       /* simulasi perubahan Master BU & siklus kerja (hanya Demo Center/uji; tidak ada tombol di menu Payroll) */
@@ -538,6 +609,24 @@ const HR7 = (() => {
         if (op === 'rename') { const n = String(input.name || '').trim(); if (n.length < 2) throw new Error('Nama baru wajib.'); bu.name = n; for (const b of st.batches.filter(x => x.bu === id && !x.snapshot)) b.buName = n; return id; }
         if (op === 'deactivate' || op === 'activate') { bu.status = op === 'activate' ? 'Aktif' : 'Nonaktif'; return id; }
         throw new Error('Operasi tidak dikenal.');
+      }
+      /* simulasi Legal Entity & pemetaan pemberi kerja (uji/Demo Center saja; tidak ada tombol di menu Payroll, tidak mengubah Master Data) */
+      case 'nv04-le-sim': {
+        mgr(); const st = nv04State(hr), op = input.op, id = String(input.id || '').trim();
+        if (op === 'add') { if (!/^LE-[A-Z0-9]{2,8}$/.test(id) || st.le.some(x => x.id === id)) throw new Error('Legal Entity ID tidak valid atau sudah ada.'); if (!st.bu.some(x => x.id === input.bu)) throw new Error('Business Unit tidak dikenal.'); st.le.push({ id, code: id.slice(3), name: String(input.name || id), legal: String(input.legal || input.name || id), bu: input.bu, payroll: input.payroll || 'ok', status: 'Aktif', sim: true }); return id; }
+        const le = st.le.find(x => x.id === id); if (!le) throw new Error('Legal Entity tidak dikenal.');
+        if (op === 'rename') { const n = String(input.name || '').trim(); if (n.length < 2) throw new Error('Nama baru wajib.'); le.name = n; for (const b of st.batches.filter(x => x.le === id && !x.snapshot)) b.leName = n; return id; }
+        if (op === 'deactivate' || op === 'activate') { le.status = op === 'activate' ? 'Aktif' : 'Nonaktif'; return id; }
+        if (op === 'payroll') { if (!['ok', 'none', 'verify'].includes(input.payroll)) throw new Error('Status kewajiban tidak dikenal.'); le.payroll = input.payroll; return id; }
+        throw new Error('Operasi tidak dikenal.');
+      }
+      case 'nv04-emp-sim': {
+        mgr(); const st = nv04State(hr), emp = String(input.emp || ''); if (!hr.people.some(p => p.id === emp)) throw new Error('Karyawan tidak dikenal.');
+        if (input.op === 'clear') { delete st.emp[emp]; return emp; }
+        const from = String(input.from || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) throw new Error('Tanggal efektif wajib.');
+        const rs = st.emp[emp] || (st.emp[emp] = []); const prev = rs.filter(r => !r.to || r.to >= from).sort((a, b) => a.from.localeCompare(b.from)).pop();
+        if (prev) prev.to = new Date(new Date(from) - 864e5).toISOString().slice(0, 10);
+        rs.push({ le: String(input.le || ''), from, to: null }); return emp;
       }
       case 'nv04-life-sim': { mgr(); const st = nv04State(hr); st.life[input.emp] = { ...(st.life[input.emp] || {}), ...(input.resign ? { resign: input.resign } : {}), ...(input.join ? { join: input.join } : {}) }; return input.emp; }
       case 'pay-generate': {
@@ -652,6 +741,6 @@ const HR7 = (() => {
     const t = totals(ls); const debit = t.gross + t.employer, credit = t.thp + t.pph + t.bpjs + t.employer + t.ksb;
     return { id: `JRN-${batchId(period)}`, centers: Object.values(by), debit, credit, lines: [['2101', 'Utang Gaji (THP)', t.thp], ['2102', 'Utang PPh 21', t.pph], ['2103', 'Utang BPJS (karyawan + perusahaan)', t.bpjs + t.employer], ['1104', 'Piutang Karyawan (cicilan kasbon)', t.ksb]], balanced: Math.abs(debit - credit) < 1 };
   }
-  return { PERIODS, MONTHS, SEASON, REPORTS, COA, ensure, ruleAt, pphRate, slip, batchOf, batchLines, excluded, totals, anomalies, sources, adjustments, unpaidOf, nextPeriod, commissionLines, activity, baseOf, ledger, budgetYear, ratios, journal, batchId, components, componentSummary, nextComponentId, thrDemo, NV02_HIDDEN, NV02_LOCKED, FLEX, commissionRange, gradeOf, recon, nv03Lines, NV03_RATE_B, MONTHS_ID, payrollRange, nv04State, nv04Eligible, nv04Batch, nv04BatchId, nv04Line, nv04Lines, nv04Totals, nv04Sources, nv04Anomalies, nv04Summary, NV04_FLEX, NV04_STATUS, NV04_LIFE };
+  return { PERIODS, MONTHS, SEASON, REPORTS, COA, ensure, ruleAt, pphRate, slip, batchOf, batchLines, excluded, totals, anomalies, sources, adjustments, unpaidOf, nextPeriod, commissionLines, activity, baseOf, ledger, budgetYear, ratios, journal, batchId, components, componentSummary, nextComponentId, thrDemo, NV02_HIDDEN, NV02_LOCKED, FLEX, commissionRange, gradeOf, recon, nv03Lines, NV03_RATE_B, MONTHS_ID, payrollRange, nv04State, nv04Eligible, nv04Batch, nv04BatchId, nv04Line, nv04Lines, nv04Totals, nv04Sources, nv04Anomalies, nv04Summary, NV04_FLEX, NV04_STATUS, NV04_LIFE, nv04LeRow, nv04Unmapped, employerOf, employersIn };
 })();
 if (typeof module !== 'undefined') module.exports = HR7;

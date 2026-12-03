@@ -1,4 +1,34 @@
-# NP F7-NV04 · Proses Payroll Periode per Business Unit (Mode Demo)
+# NP F7-NV04 · Proses Payroll Periode (Mode Demo)
+
+## Revisi v1.1 · Payroll per Legal Entity (2026-12-03)
+
+Audit read-only: https://claude.ai/artifact/H6CmTwkvufi5Z7maE9L31M. Keputusan Owner: **Legal Entity simulasi di lapisan demo NV04 + T1**.
+
+### Yang dibangun
+- Dasar batch = Legal Entity (badan hukum pemberi kerja). Batch ID `PAY-<kode LE>-<YYMM>-01` (mis. `PAY-UBD-2611-01`). Satu batch utama per Legal Entity per periode; duplikasi ditolak.
+- Legal Entity **simulasi** di `f7.nv04.le` (bukan Master Data; Master Legal Entity belum ada di HAWK-Preview maupun backend HAWK-RnD). Nama = placeholder: Jaens Spa Ubud/Shanti/Triloka/Bisma (Badan Hukum Ubud/Shanti/Triloka/Bisma), 1 LE simulasi untuk Jaens Academy, Care Estate, J Fresh, Jaens Production, Corporate.
+- Pemetaan pemberi kerja per Employee ID (`f7.nv04.emp`), dibuat sekali dari lokasi kontrak awal (penempatan pertama). Pindah outlet sesudahnya tidak mengubah pemberi kerja (contoh EMP-0007: pemberi kerja Ubud, home outlet Shanti sejak 1 Okt 2026). Karyawan tanpa pemetaan ditampilkan sebagai "Perlu Verifikasi", tidak masuk batch mana pun.
+- Halaman utama: subtitle "Pengelolaan penggajian berdasarkan Legal Entity dan periode payroll.", 4 kartu dinamis (Business Unit, Legal Entity, Payroll Dibuat, Payroll Locked), tabel "Payroll per Legal Entity – [Bulan Tahun]" dengan Expand/Collapse untuk BU yang punya >1 Legal Entity (progres "x/y Payroll Dibuat"), checkbox "Tampilkan Semua Business Unit" + info jumlah BU disembunyikan, histori batch v1.0 read-only.
+- Auto hide (umum, tanpa aturan nama unit): Legal Entity tampil bila punya karyawan berhak payroll, batch/histori periode ini, atau kewajibannya belum bisa dipastikan (Perlu Verifikasi). Disembunyikan hanya bila terverifikasi tanpa kewajiban dan tanpa batch. Jaens Academy (status kewajiban "terverifikasi tanpa payroll", demo) hidden default dan otomatis tampil bila punya karyawan berhak payroll.
+- Generate: hanya Legal Entity aktif, pemetaan terverifikasi, punya karyawan berhak, belum punya batch. Modal menampilkan Business Unit terkait.
+- Detail per Legal Entity: header BU + LE + Batch ID + periode + status, switcher LE, kartu/rekap/sumber/anomali hanya batch LE tersebut. Dialog Approve/Lock memuat LE, BU, periode, Batch ID, jumlah karyawan, THP.
+- Sumber data + "Master Legal Entity" (Simulasi) dan "Pemetaan Legal Entity". Anomali baru: Critical (pemetaan belum ada, LE karyawan tidak sesuai batch, pindah badan hukum dalam periode, identitas LE tidak valid, potensi duplikasi pembayaran lintas LE), Warning (kewajiban pada LE nonaktif, potensi duplikasi dengan batch v1.0). Critical memblokir validasi, approval, dan lock.
+- Snapshot menyimpan Legal Entity (ID, nama, badan hukum) dan Business Unit saat lock.
+- Batch v1.0 per Business Unit (tanpa field `le`) dipertahankan read-only; URL `?bu=` diarahkan ke penjelasan.
+
+### Pending decision (default demo)
+1 Nama resmi badan hukum (placeholder) · 2 LE untuk BU lain (simulasi, Care Estate/J Fresh/Jaens Production = Perlu Verifikasi) · 3 Master Legal Entity (tidak dibuat) · 4 Pemetaan LE di Master Karyawan (sintetis di overlay NV04) · 5 Kewajiban payroll Jaens Academy (demo: tanpa payroll) · 6 Pindah badan hukum dalam periode (tidak didukung; Critical) · 7–8 Pembebanan biaya & intercompany (di luar scope) · 9 Handoff Finance per LE (NV08 tetap batch lama) · 10 Batch v1.0 (histori read-only + Warning) · 11–13 Supplementary, Unlock, koreksi pascabayar (di luar scope) · 14 Override komponen otomatis (tidak) · 15 Klasifikasi anomali (default demo) · 16 Bulk/Import/Export/Comparison (di luar scope).
+
+### Pengujian v1.1
+`tests/hawk-live/hrd-f7-process.e2e.js` (ditulis ulang untuk v1.1): **70/70 lulus** (TC-01–TC-51 + regresi v1.0: input tidak valid, Batal, rekap, sumber, histori, legacy, RBAC, mobile, console). Regresi: hrd-f7 47/47, hrd-f7-commission 49/49, hrd-f7-components 60/60, hrd-f7-model 58/58, hrd-journey 19/19 + 29/29, hrd-dx 27/27, hrd-accounts 32/32, hrd-mobile 40/40, hrd-payroll-search 28/28, hrd-nav 12/12, hrd-f8 54/54, hrd-f8-model 49/49, hrd-model 30/30, hrd-unpaid-leave 29/29, hrd-employee-dashboard 54/54, design-lock 17/17, portal-dx lulus, npm test lulus, build lulus.
+
+**BLOCKED / tidak diuji:** nama & data badan hukum aktual, pemetaan pemberi kerja aktual, pindah badan hukum dalam periode (hanya dideteksi sebagai Critical), Slip & Pembayaran / Handoff Finance per Legal Entity (NP terpisah), backend HAWK-RnD.
+
+Screenshot bukti: `/mnt/project-files/hrd/f7-nv04-v11/` (NV04-00 before v1.0, NV04-01–NV04-15 after; data sintetis).
+
+---
+
+## v1.0 · Payroll per Business Unit (catatan asli)
 
 PIC: Made Gunarsa (Manager HRD) · Owner: Aji · Scope: HAWK-Preview saja, Mode Demo. Route `#hrd-pay-process`.
 
