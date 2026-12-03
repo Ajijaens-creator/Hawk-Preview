@@ -1,0 +1,336 @@
+{
+  "pass": 66,
+  "fail": 0,
+  "results": [
+    {
+      "name": "A01 Judul & breadcrumb Kehadiran / Approval Presensi",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "A02 Penanda DATA DEMO / SIMULASI",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "A03 Filter periode (tanggal mulai & akhir) dan Business Unit",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "A04 Tidak ada filter Outlet / Department / Position",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "A05 Tiga tab status",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "A06 Kategori 5 pilihan, default Semua",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "A07 Kolom tabel sesuai NV",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "A08 Delapan tipe aktivitas tersedia di data simulasi",
+      "ok": true,
+      "info": "Mulai Istirahat | Mulai Kunjungan Klien | Mulai Lembur | Presensi Keluar | Presensi Masuk | Selesai Istirahat | Selesai Kunjungan Klien | Selesai Lembur"
+    },
+    {
+      "name": "A09 Pagination 10 baris + info rentang",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "A10 Halaman berikutnya",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "A11 Kategori Lembur hanya Mulai/Selesai Lembur, page reset",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "A12 Filter Business Unit Office / HQ",
+      "ok": true,
+      "info": "\t1\tAyu Eka C\nOffice / HQ · EMP-0139\n\tSelesai Lembur\t12 Nov 2"
+    },
+    {
+      "name": "A13 Filter periode 12 Nov + tab Disetujui",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "A14 Search Cari karyawan...",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "A15 Empty state Tidak Ada Data",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "B01 Klik Waktu membuka centered modal (dialog modal)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "B02 Modal di tengah layar",
+      "ok": true,
+      "info": "{\"x\":260,\"y\":105.5,\"width\":920,\"height\":789}"
+    },
+    {
+      "name": "B03 Backdrop overlay gelap",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "B04 Tabel tidak bergeser, URL tidak berubah",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "B05 Isi modal: header, karyawan, waktu+WITA, perangkat & IP, lokasi, foto, catatan, Tutup",
+      "ok": true,
+      "info": "🕘 Detail Presensi\n✕\nWS\nWayan Sari\nJAENS Spa · Presensi Masuk\nDATA DEMO / SIMULA"
+    },
+    {
+      "name": "B06 Modal read-only (tanpa input/form ubah data)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "B07 Radius dari HR2.RADIUS, Di Luar Radius merah",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "B08 Tombol X menutup, filter & scroll tetap",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "B09 Dalam Radius: indikator hijau, jarak <= radius",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "B10 Indikator proporsional di area dalam radius",
+      "ok": true,
+      "info": "17 vs 50"
+    },
+    {
+      "name": "B11 Tombol Tutup menutup modal",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "B12 GPS tidak tersedia: Data Tidak Tersedia, jarak —, tanpa indikator, tombol peta nonaktif",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "B13 Jarak vs validasi tidak konsisten: peringatan, tanpa indikator menyesatkan",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "B14 Buka Google Maps = koordinat presensi aktual (bukan titik kerja)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "B15 Lihat Map memakai Leaflet existing",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "B16 Foto simulasi berlabel (bukan foto asli)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D01 Manager HRD tidak bisa memutuskan tahap Supervisor (APR-ATT existing)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D01b Petunjuk Role Access + tombol role penyetuju tampil untuk Manager HRD",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D01c Tombol \"Coba sebagai Operational Manager\" mengganti role demo lewat pemilih role existing",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L01 Tombol Proses Approval tersembunyi sebelum ada centang",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L02 Centang satu data lembur → counter 1 + tombol Proses Approval tampil",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L03 Centang beberapa data lembur → counter 2",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L04 Centang semua yang memenuhi syarat",
+      "ok": true,
+      "info": "10"
+    },
+    {
+      "name": "L05 Pop-up memuat nama & data lembur terpilih, kolom Catatan / Alasan, Setujui/Tolak/Batal",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L06 Setelah Setujui: jumlah Menunggu berkurang 2",
+      "ok": true,
+      "info": "88 → 86"
+    },
+    {
+      "name": "L07 Data lembur pindah ke tab Disetujui dengan catatan keputusan",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L08 Data lembur ditolak pindah ke tab Ditolak",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D02 Operational Manager: checkbox aktif untuk data yang memenuhi syarat",
+      "ok": true,
+      "info": "10"
+    },
+    {
+      "name": "D03 Counter data dipilih",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D04 Select all di halaman",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D05 Unselect all",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D06 Pop-up Konfirmasi Approval (centered, jumlah, nama, tipe, waktu, Batal/Tolak/Setujui)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D07 Batal: tidak ada perubahan",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D08 Tolak tanpa alasan ditolak (aturan existing min. 5 karakter), status tidak berubah",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D09 Setujui: tersimpan di simpanan simulasi, selection reset",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D10 Data pindah dari tab Menunggu",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D11 Data muncul di tab Disetujui dengan histori keputusan",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D12 Tolak individual dengan alasan → tab Ditolak",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D13 Final decision protection: data final tidak bisa dipilih lagi",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D14 Gagal (bukan wewenang): error, tanpa notifikasi berhasil, status tetap",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "E01 Model existing (queue & overrides presensi) tidak berubah oleh simulasi",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "E02 Supervisor Ubud hanya melihat karyawan dalam cakupannya",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "E03 ESS tetap ditolak (RBAC existing)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "E04 Export Excel: nama file & format xlsx",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "E05 Export berisi kolom GajiHub + Business Unit + JAENS Mobile",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "F01 Antrean koreksi APR-ATT existing tetap tersedia",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "F02 Detail Request ID (tahapan & PIC) existing tetap terbuka",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "F03 Filter status antrean tetap di tampilan antrean",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "G01 Mobile 390 px: tanpa scroll horizontal halaman",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "G02 Mobile: modal satu kolom & muat di layar",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Tidak ada error JS",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}
