@@ -225,6 +225,9 @@ function place(params) {
 const items = H.PORTALS.HRD.items;
 const set = (route, code, title) => { const it = items.find(i => i[0] === route); if (it) { it[2] = code; it[3] = 'ready'; it[4] = ''; if (title) it[1] = title; } };
 set('hrd-recruit', 'F4-NV05'); set('hrd-rec-profile', 'F4-NV01', 'Profil · Karier'); set('hrd-rec-manage', 'F4-NV04'); set('hrd-rec-jobs', 'F4-NV04'); set('hrd-rec-candidates', 'F4-NV05');
+/* NP-HAWK-HRD-F4-NV04-001 (3 Des 2026): Lowongan Pekerjaan disembunyikan dari sidebar (hide, bukan delete). Isinya sama dengan
+   Manajemen Rekrutmen tab Lowongan; route #hrd-rec-jobs tetap aktif untuk tautan lama. */
+items.find(i => i[0] === 'hrd-rec-jobs')[3] = 'hidden';
 const ix = items.findIndex(i => i[0] === 'hrd-rec-candidates');
 items.splice(ix + 1, 0, ['hrd-rec-schedule', 'Jadwal Interview', 'F4-NV07', 'ready', '', 'sub'], ['hrd-rec-interview', 'Interview & Praktik', 'F4-NV08', 'ready', '', 'sub'], ['hrd-rec-offer', 'Keputusan & Penawaran', 'F4-NV09', 'ready', '', 'sub'], ['hrd-rec-contract', 'Kontrak & Dokumen', 'F4-NV10', 'ready', '', 'sub'], ['hrd-rec-onboard', 'Onboarding', 'F4-NV11', 'ready', '', 'sub'], ['hrd-rec-place', 'Penempatan & Akun', 'F4-NV12', 'ready', '', 'sub'], ['hrd-career-job', 'Detail Lowongan', 'F4-NV02', 'hidden'], ['hrd-career-apply', 'Formulir Lamaran', 'F4-NV03', 'hidden']);
 Object.assign(H.PURPOSE, {

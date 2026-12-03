@@ -1,0 +1,76 @@
+{
+  "pass": 14,
+  "fail": 0,
+  "results": [
+    {
+      "name": "T01 Submenu Lowongan Pekerjaan tidak tampil",
+      "ok": true,
+      "info": "Profil · Karier | Manajemen Rekrutmen | Kandidat | Jadwal Interview | Interview & Praktik | Keputusan & Penawaran | Kontrak & Dokumen | Onboarding | Penempatan & Akun"
+    },
+    {
+      "name": "T02 Urutan submenu lain sesuai NV After",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T03 Tidak ada ruang kosong (jarak antar submenu seragam)",
+      "ok": true,
+      "info": "{\"min\":0,\"max\":0,\"empty\":0}"
+    },
+    {
+      "name": "Manajemen Rekrutmen aktif di sidebar",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T04 Manajemen Rekrutmen terbuka",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T05 Form & tabel Permintaan Tenaga tetap ada",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T06 Daftar lowongan tersedia di tab Lowongan",
+      "ok": true,
+      "info": "4"
+    },
+    {
+      "name": "T07 Kolom & aksi pengelolaan lowongan lengkap",
+      "ok": true,
+      "info": "Vacancy ID|Posisi|Outlet|Formasi|Status|Versi kriteria|Lamaran|Tautan & kanal|Aksi"
+    },
+    {
+      "name": "T08 Route #hrd-rec-jobs tetap aktif (hide, bukan delete)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T09 Data lowongan sama di route lama dan Manajemen Rekrutmen",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T10 Profil Karier tetap terbuka",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "KPI Lowongan di Dashboard HRD tetap menuju route lama",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T12 Mobile 390 px: tidak ada scroll horizontal & menu tetap tersembunyi",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Tidak ada error JS",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}
