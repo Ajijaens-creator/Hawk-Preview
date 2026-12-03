@@ -139,7 +139,7 @@ DATA DEMO / SIMULASI. Dibuat otomatis oleh `node tools/gen-nv-map.js` dari `HL.P
 | — | Rekrutmen | F4-NV05 | HRD 4 | Tersedia | `#hrd-recruit` |
 | Rekrutmen | ↳ Profil · Karier | F4-NV01 | HRD 4 | Tersedia | `#hrd-rec-profile` |
 | Rekrutmen | ↳ Manajemen Rekrutmen | F4-NV04 | HRD 4 | Tersedia | `#hrd-rec-manage` |
-| Rekrutmen | ↳ Lowongan Pekerjaan | F4-NV04 | HRD 4 | Tersedia | `#hrd-rec-jobs` |
+| Rekrutmen | ↳ Lowongan Pekerjaan | F4-NV04 | HRD 4 | Tersembunyi dari sidebar (NP-HAWK-HRD-F4-NV04-001); route tetap aktif, isi = Manajemen Rekrutmen tab Lowongan | `#hrd-rec-jobs` |
 | Rekrutmen | ↳ Kandidat | F4-NV05 | HRD 4 | Tersedia | `#hrd-rec-candidates` |
 | Rekrutmen | ↳ Jadwal Interview | F4-NV07 | HRD 4 | Tersedia | `#hrd-rec-schedule` |
 | Rekrutmen | ↳ Interview & Praktik | F4-NV08 | HRD 4 | Tersedia | `#hrd-rec-interview` |
