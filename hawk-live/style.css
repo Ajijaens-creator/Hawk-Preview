@@ -870,10 +870,6 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .nv03-menu > *:hover:not(:disabled) { background: var(--line-2); }
 .nv03-menu > *:disabled { color: var(--muted); cursor: not-allowed; }
 .nv03-menu small { display: block; color: var(--muted); font-size: 11.5px; }
-.nv03-aturpanel { margin-bottom: 14px; }
-.nv03-aturhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
-.nv03-aturhead h2 { margin: 0; font-size: 16px; }
-.nv03-focus { outline: 2px solid var(--gold); }
 .nv03-preview { margin-top: 10px; }
 .nv03-preview h3, .nv03-db h3 { font-size: 13.5px; margin: 12px 0 6px; }
 .nv03-ok { color: var(--ok); font-weight: 600; }
@@ -916,3 +912,14 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .nv03-two > *, .nv03-form > * { min-width: 0; }
 .nv03-form input, .nv03-form select, .nv03-form textarea, .nv03-two input, .nv03-db textarea { width: 100%; box-sizing: border-box; }
 .nv03-dlg .tbl-wrap { max-width: 100%; overflow-x: auto; }
+/* NV03 Revisi 4: menu ⋮, petunjuk bulk, checkbox bulanan, Import/Export */
+.nv03-guide { flex-basis: 100%; margin: 0; font-size: 12.5px; color: var(--ink-2); }
+.nv03-guide-on { color: var(--ink); background: var(--surface); border: 1px dashed var(--gold); border-radius: 8px; padding: 6px 10px; }
+.nv03-kebab > summary { min-width: 36px; font-size: 18px; line-height: 1; }
+.nv03-kebab .nv03-menu { min-width: 250px; }
+.nv03-viewhead { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 10px; }
+.nv03-grid .nv03-stick input[type=checkbox] { margin: 0 6px 0 0; vertical-align: middle; float: left; }
+.nv03-grid tbody .nv03-stick b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv03-steps { margin: 0 0 10px; }
+.nv03-expdlg { width: min(560px, calc(100% - 24px)); }
+.nv03-db input[type=file] { font: inherit; font-weight: 400; }
