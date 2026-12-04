@@ -24,7 +24,7 @@ const AFTER = ['Profil · Karier', 'Manajemen Rekrutmen', 'Kandidat', 'Jadwal In
   ok('Manajemen Rekrutmen aktif di sidebar', (await grp.locator('a.cur[href="#hrd-rec-manage"]').count()) === 1);
   await shot('F4NV04-10-after-sidebar');
   ok('T04 Manajemen Rekrutmen terbuka', /Permintaan Tenaga & Kelola Lowongan/.test(await p.locator('#view h1').innerText()));
-  ok('T05 Form & tabel Permintaan Tenaga tetap ada', (await p.locator('form[data-submit="hr:req-create"]').count()) === 1 && (await p.locator('#view th:has-text("Requisition ID")').count()) === 1);
+  ok('T05 Form & tabel Permintaan Tenaga tetap ada', (await p.locator('form[data-submit="hr:req-create"]').count()) === 1 && (await p.locator('#view th:has-text("ID Permintaan")').count()) === 1);
   await go('hrd-rec-manage?tab=vac'); await shot('F4NV04-11-after-manajemen-tab-lowongan');
   const vacRows = await p.locator('#view tbody tr').count();
   ok('T06 Daftar lowongan tersedia di tab Lowongan', vacRows >= 4, String(vacRows));

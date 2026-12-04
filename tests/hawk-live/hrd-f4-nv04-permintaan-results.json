@@ -1,0 +1,207 @@
+[
+  {
+    "name": "T01 Submenu tetap \"Manajemen Rekrutmen\", Lowongan Pekerjaan tetap tersembunyi",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T02 Page ID F4-NV04, judul tetap, deskripsi NP",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T03 Dua tab: Permintaan Tenaga (aktif default) & Lowongan Pekerjaan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T03b Kolom tabel sesuai NV",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T09 Total Kebutuhan = jumlah Formasi permintaan Disetujui (bukan jumlah dokumen)",
+    "ok": true,
+    "info": "5"
+  },
+  {
+    "name": "T10/T11 Terpenuhi (kontrak ditandatangani) & Belum Terpenuhi = Total − Terpenuhi",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T13 Label DATA DEMO dan sumber belum tersedia (carry-over) dinyatakan, bukan angka karangan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T24 Prioritas belum ada di data → \"—\", bukan karangan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T25 Status turunan: In Progress (lowongan publik) & Open (belum publik), status asli tidak berubah",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T05 + Permintaan Tenaga membuka form existing di pop-up",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T07 Validasi existing (formasi min 1) mencegah simpan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T07b Batal menutup pop-up tanpa menyimpan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T06 Submit valid → disimpan lewat req-create existing, status Menunggu Persetujuan",
+    "ok": true,
+    "info": "REQ-HR-2611-011"
+  },
+  {
+    "name": "T08 Permintaan baru tidak masuk summary sebelum disetujui (usulan P02), tanpa bypass approval",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T26/T27 Menu ⋯: Manager HRD tidak bisa setujui tahap Operational Manager (nonaktif + alasan)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T26 Menu ⋯ hanya aksi existing (Publikasikan, Lihat lowongan, Lihat detail), tanpa Edit/Hapus/Batalkan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T15 Search ID Permintaan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T16 Search Posisi (tanpa beda huruf besar/kecil)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T31 Summary tidak ikut Search/halaman (tetap per filter)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T17 Search tanpa hasil → empty state",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T19 Filter Unit Bisnis Office/HQ → hanya Office Ubud, summary ikut filter (P06)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T19b Outlet cascading mengikuti Unit Bisnis (P05)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T20 Filter Outlet Spa Ubud",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T21 Kombinasi Search + Filter (AND)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T22 Reset → semua filter default & search kosong (P08)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T18 Filter Periode (bulan approval pertama, usulan P04)",
+    "ok": true,
+    "info": "Semua Periode | November 2026"
+  },
+  {
+    "name": "T23 Klik ID → panel detail (tanpa route baru): sumber, tahap, histori approval, lowongan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T28a Default 10 baris per halaman",
+    "ok": true,
+    "info": "13"
+  },
+  {
+    "name": "T29 Next ke halaman 2",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T31b Summary sama di halaman 2",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T29b Previous ke halaman 1",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T28 Ubah baris per halaman ke 25",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T30 Filter dari halaman 2 → kembali ke halaman valid",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T04 Tab Lowongan Pekerjaan: isi existing tetap (kolom & aksi Tutup)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T37 Tautan Aktifkan dari Profil Karier tetap membuka form tertaut",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T41 Supervisor Ubud hanya melihat permintaan Spa Ubud, summary ikut cakupan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T27b ESS tetap ditolak (RBAC existing)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T27c HG Lead: tidak ada tombol + Permintaan Tenaga (hak buat existing)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T34 Mobile 390 px tanpa scroll horizontal halaman",
+    "ok": true,
+    "info": "390"
+  },
+  {
+    "name": "T33 Tablet 820 px tanpa scroll horizontal halaman",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Tanpa error JavaScript",
+    "ok": true,
+    "info": ""
+  }
+]
