@@ -923,3 +923,12 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .nv03-steps { margin: 0 0 10px; }
 .nv03-expdlg { width: min(560px, calc(100% - 24px)); }
 .nv03-db input[type=file] { font: inherit; font-weight: 400; }
+/* NP-HAWK-HRD-F4-NV04-003 · tab Lowongan Pekerjaan (token & komponen existing) */
+.pk-summary .nv04-sum.bad { border-left-color: var(--bad); } .nv04-sum.bad .nv04-ico { background: var(--bad-bg); color: var(--bad); } .pk-summary .nv04-sum.bad .val { color: var(--bad); }
+.nv043-tbl td:nth-child(6), .nv043-tbl th:nth-child(6) { text-align: left; }
+.nv043-pf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; border: 1px solid var(--line); border-radius: var(--r, 12px); padding: 12px 14px; margin: 0; }
+.nv043-pf legend { padding: 0 6px; font-weight: 600; }
+.nv043-pf .check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.nv043-pf .check input { width: auto; }
+@media (max-width: 420px) { .nv043-pf { grid-template-columns: 1fr; } }
+@media (max-width: 1180px) { .nv043-tbl th, .nv043-tbl td { padding-left: 6px; padding-right: 6px; font-size: 12.5px; white-space: normal; } .nv043-tbl td:nth-child(2) { white-space: nowrap; } }

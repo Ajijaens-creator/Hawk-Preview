@@ -29,7 +29,7 @@ const AFTER = ['Profil · Karier', 'Manajemen Rekrutmen', 'Kandidat', 'Jadwal In
   const vacRows = await p.locator('#view tbody tr').count();
   ok('T06 Daftar lowongan tersedia di tab Lowongan', vacRows >= 4, String(vacRows));
   const heads = await p.locator('#view th').allInnerTexts();
-  ok('T07 Kolom & aksi pengelolaan lowongan lengkap', ['Vacancy ID', 'Posisi', 'Outlet', 'Formasi', 'Status', 'Versi kriteria', 'Lamaran', 'Tautan & kanal', 'Aksi'].every(h => heads.includes(h)) && (await p.locator('[data-action="hr:vac-close"]').count()) >= 1, heads.join('|'));
+  ok('T07 Kolom & aksi pengelolaan lowongan lengkap', ['No.', 'Vacancy ID', 'Posisi', 'Outlet/Lokasi', 'Formasi', 'Platform Publikasi', 'Tautan (Profil Karier)', 'Status', 'Lamaran', 'Aksi'].every(h => heads.includes(h)) && (await p.locator('[data-pk-act="hr:vac-close"]').count()) >= 1, heads.join('|'));
   await go('hrd-rec-jobs'); await shot('F4NV04-12-after-route-lama');
   ok('T08 Route #hrd-rec-jobs tetap aktif (hide, bukan delete)', /Lowongan Pekerjaan/.test(await p.locator('#view h1').innerText()) && (await p.locator('#view tbody tr').count()) === vacRows);
   ok('T09 Data lowongan sama di route lama dan Manajemen Rekrutmen', (await p.locator('#view tbody tr').count()) === vacRows);
