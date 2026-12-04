@@ -32,19 +32,19 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   for (const t of ['Informasi Pribadi', 'Kontak', 'Dokumen', 'Akun ESS', 'Jadwal & Presensi']) { await p.click(`.hr-dtabs .tab:has-text("${t}")`); await p.waitForTimeout(100); }
   ok('NV02 enam tab detail berpindah tanpa error', p.url().includes('dtab=jadwal') && (await text()).includes('Shift ID'));
   await shot('F2-NV02-detail');
-  await go('hrd-schedule?emp=' + emp); await shot('F2-NV03-jadwal');
-  const forms = p.locator('form[data-submit="hr:shift-change"]');
+  await go('hrd-schedule?atur=tetap&emp=' + emp); await shot('F2-NV03-jadwal');
+  const forms = p.locator('[data-nv03-aturform="tetap"]');
   await forms.locator('[name=shift]').selectOption('Pagi'); await forms.locator('[name=from]').fill('2026-11-20');
-  await forms.locator('button').click(); await p.waitForTimeout(200);
+  await p.click('[data-nv03-atursave]'); await p.waitForTimeout(200);
   ok('NV03 ubah shift efektif tersimpan', /tersimpan|berlaku|Shift/.test(await status()), await status());
   await go(`hrd-schedule?date=2026-11-19&outlet=OUT-UBD`);
   const before = await p.locator(`.tbl tr:has-text("${emp}")`).innerText();
   await go(`hrd-schedule?date=2026-11-21&outlet=OUT-UBD`);
   const after = await p.locator(`.tbl tr:has-text("${emp}")`).innerText();
   ok('NV03 jadwal sebelum tanggal efektif dipertahankan', /mulai 2026-11-20/.test(before) && /2026-11-20/.test(after) && /Pagi|Libur/.test(after), before.replace(/\s+/g, ' ') + ' | ' + after.replace(/\s+/g, ' '));
-  const fa = p.locator('form[data-submit="hr:shift-assign"]');
-  await go('hrd-schedule?emp=' + emp);
-  await fa.locator('[name=date]').fill('2026-11-21'); await fa.locator('[name=shift]').selectOption('Pagi'); await fa.locator('button').click(); await p.waitForTimeout(200);
+  const fa = p.locator('[data-nv03-aturform="tambahan"]');
+  await go('hrd-schedule?atur=tambahan&emp=' + emp);
+  await fa.locator('[name=date]').fill('2026-11-21'); await fa.locator('[name=shift]').selectOption('Pagi'); await p.click('[data-nv03-atursave]'); await p.waitForTimeout(200);
   ok('NV03 penugasan tumpang tindih ditolak dengan alasan', /konflik|tumpang|bentrok/i.test(await status()), await status());
   await go(`hrd-presence?date=2026-11-12&outlet=OUT-UBD`); await shot('F2-NV04-presensi');
   const row = p.locator(`.tbl tr:has-text("ATT-20261112-${emp}")`);

@@ -5,7 +5,22 @@
   "info": ""
  },
  {
-  "name": "A02 Tab Jadwal Harian, Jadwal Bulanan, Riwayat Jadwal",
+  "name": "A02 Dua tab utama: Jadwal Harian & Jadwal Bulanan (Riwayat pindah ke menu ⋮)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "V01 Menu ⋮: Import Jadwal, Export Jadwal, Riwayat Jadwal",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "U01 Tombol \"+ Atur Jadwal Kerja\" dengan urutan Atur Jadwal Tetap, Atur Jadwal Shift, Penugasan Tambahan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "U05 Petunjuk Bulk Editing tampil; Atur Jadwal Shift nonaktif sampai karyawan dicentang",
   "ok": true,
   "info": ""
  },
@@ -81,6 +96,16 @@
  },
  {
   "name": "AT60a Owner tidak punya checkbox / Atur Jadwal Kerja",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "V02 Owner: menu ⋮ hanya Riwayat (Import/Export mengikuti kewenangan edit)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "V03 Owner: tanpa checkbox, Generate DO & Copy Schedule di Jadwal Bulanan",
   "ok": true,
   "info": ""
  },
@@ -260,7 +285,7 @@
   "info": ""
  },
  {
-  "name": "AT50b Hasil penyimpanan: hanya Valid Records",
+  "name": "AT50b Ada Conflict/Protected: dialog tetap terbuka menampilkan hasil (hanya Valid Records tersimpan)",
   "ok": true,
   "info": ""
  },
@@ -280,6 +305,11 @@
   "info": ""
  },
  {
+  "name": "V04 Riwayat Jadwal dibuka dari menu ⋮ dengan tombol Kembali; tab tetap dua",
+  "ok": true,
+  "info": ""
+ },
+ {
   "name": "AT59 Riwayat Jadwal mencatat perubahan (Changed By, Reason, jenis)",
   "ok": true,
   "info": ""
@@ -295,19 +325,259 @@
   "info": ""
  },
  {
+  "name": "U02 Atur Jadwal Tetap: hanya form yang dipilih tampil (satu dialog, satu form)",
+  "ok": true,
+  "info": ""
+ },
+ {
   "name": "T01 Atur Jadwal Tetap: pratinjau sebelum/sesudah + pola hari kerja",
   "ok": true,
   "info": ""
  },
  {
-  "name": "T02 Penugasan Tambahan tanggal lampau ditolak di halaman ini (H+1, model tidak diubah)",
+  "name": "U03 Gagal simpan (shift sama): dialog tetap terbuka, error di dialog, isian dipertahankan",
   "ok": true,
-  "info": "Tanggal penugasan minimal H+1 (14 Nov 2026). Jadwal hari ini dan tanggal lampau read-only."
+  "info": "Shift EMP-0007 sudah Sore."
  },
  {
-  "name": "T03 Penugasan Tambahan H+1 tetap memakai aksi existing (cek konflik, outlet tujuan, histori)",
+  "name": "U04 Berhasil simpan Atur Jadwal Tetap: dialog tertutup otomatis, aksi existing tercatat",
   "ok": true,
-  "info": "Konflik: EMP-0007 sudah terjadwal Sore (13:00–21:00) pada 2026-11-21. Penugasan tumpang tindih ditolak."
+  "info": "Perubahan demo tersimpan · SHF-0007-01."
+ },
+ {
+  "name": "U02b Penugasan Tambahan: hanya form Penugasan Tambahan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T02 Penugasan Tambahan tanggal lampau ditolak (H+1), dialog & isian tetap, model tidak diubah",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "U03b Konflik Penugasan Tambahan: dialog tetap terbuka, pesan konflik di dialog, isian dipertahankan",
+  "ok": true,
+  "info": "2026-11-16 Sore vs Sore"
+ },
+ {
+  "name": "T03 Penugasan Tambahan H+1 berhasil: aksi existing, dialog tertutup otomatis",
+  "ok": true,
+  "info": "2026-11-15"
+ },
+ {
+  "name": "U05b Setelah karyawan dicentang, Atur Jadwal Shift aktif & jumlah terpilih tampil",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "U06 Bulk seluruhnya Valid: dialog tertutup otomatis + ringkasan di halaman",
+  "ok": true,
+  "info": "Atur Jadwal Shift: 3 record disimpan untuk 1 karyawan · 2 Des 2026 – 4 Des 2026 · shift Kantor (simulasi)."
+ },
+ {
+  "name": "Q5a Bulanan: checkbox per karyawan + Select All; Generate DO & Copy nonaktif sebelum memilih",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "Q5b Select All = seluruh hasil filter lintas halaman (bukan hanya 20 baris halaman ini)",
+  "ok": true,
+  "info": "158 karyawan"
+ },
+ {
+  "name": "Q5c Kosongkan pilihan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "G00 Persiapan: DO karyawan dipindah (simulasi) → monitoring tetap Balanced tapi pola berubah",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "G01 Generate DO hanya di Jadwal Bulanan; dialog menampilkan cakupan 2 karyawan terpilih",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "G02 Reason wajib untuk Generate DO",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "G03 Target DO mengikuti kemunculan Regular Day Off: 5 dan 4 di Desember 2026",
+  "ok": true,
+  "info": "EMP-0002 [\"Gede Ari\\nEMP-0002\",\"Selasa\",\"5\",\"5\",\"5\",\"Balanced\"] · EMP-0001 [\"Putu Ari\\nEMP-0001\",\"Senin\",\"4\",\"4\",\"4\",\"Balanced\"]"
+ },
+ {
+  "name": "G04 Pratinjau sebelum simpan: Valid Records ≥ 2, DO sesudah = Target untuk kedua karyawan",
+  "ok": true,
+  "info": "Preview Generate DO · Desember 2026\nKaryawan 2\nValid Records 4\nConflict Records 0\nProtected Records 0\nTidak berubah 7\nCa"
+ },
+ {
+  "name": "G05 Simpan: DO kembali ke pola Regular DO, Regular DO permanen tidak berubah, dialog tertutup",
+  "ok": true,
+  "info": "Generate DO Desember 2026: 4 record disimpan untuk 2 karyawan (simulasi)."
+ },
+ {
+  "name": "G06 DO pada PH tetap DO (Regular DO yang jatuh pada PH)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "G07 Riwayat mencatat Generate DO + Reason",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "G08 H+1: tanggal hari ini / lampau tidak diproses Generate DO",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "C01 Copy Schedule: pilih bulan sumber & tujuan, pratinjau + validasi sebelum simpan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "C02 Pemetaan hari & urutan: Jumat ke-3 Nov (20) → Jumat ke-3 Des (18)",
+  "ok": true,
+  "info": "Pagi"
+ },
+ {
+  "name": "C03 Kemunculan ke-5 (Selasa 29 Des) memakai kemunculan terakhir sumber (Selasa 24 Nov)",
+  "ok": true,
+  "info": "Pagi"
+ },
+ {
+  "name": "C04 Regular Day Off dihitung ulang di bulan tujuan (31 hari): DO = kemunculan Regular DO Desember",
+  "ok": true,
+  "info": "DO 4 · target 4"
+ },
+ {
+  "name": "C05 PH periode tujuan dilindungi (25 Des tidak ditimpa)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "C06 Cuti sumber (20 Nov) tidak disalin: 18 Des = shift tetap / Regular DO",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "C07 Penugasan tambahan tidak disalin ke bulan tujuan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "C08 Copy Jan (31 hari) → Feb (28 hari): Target DO Februari = 4, DO sesudah = 4",
+  "ok": true,
+  "info": "[\"Putu Ari\\nEMP-0001\",\"Senin\",\"4\",\"4\",\"4\",\"Balanced\"]"
+ },
+ {
+  "name": "C09 Bulan sumber = tujuan ditolak",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "C10 Jadwal historis tidak diubah: tanggal ≤ hari demo tidak diproses",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "I01 Download Template CSV (Employee ID, Tanggal, Shift, Reason)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "I02 Header tidak sesuai template ditolak",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "I03 Membaca file CSV yang diunggah: Valid 2, Invalid 6, Batch ID IMP-JDW-2611-001",
+  "ok": true,
+  "info": "Preview · jadwal-des.csv · 8 baris\nBatch ID IMP-JDW-2611-001\nValid Records 2\nInvalid Records 6\nTidak berubah 0\nBaris\tEmployee ID\tNama\tTanggal\tShift\tStatus\tKeterangan\n3\tEMP-9999\t—\t2026-12-03\tPagi\tInval"
+ },
+ {
+  "name": "I04 Validasi: Employee ID, H+1, Master Shift, baris ganda, cuti (protected), PH (protected)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "I05 Reason wajib sebelum konfirmasi; belum ada yang tersimpan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "I06 Hasil import: Berhasil 2, Dilewati 6, Batch ID; hanya record valid tersimpan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "I07 File identik diimpor ulang: dikenali (batch lama), tidak menggandakan, tombol simpan nonaktif",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "I08 CSV pemisah titik koma + BOM terbaca (baris sama = Tidak berubah)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "I09 Role Access: karyawan di luar cakupan Supervisor ditolak saat import",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "E01 Export Supervisor: hanya karyawan dalam cakupan role, periode Desember (31 hari/orang)",
+  "ok": true,
+  "info": "961 baris"
+ },
+ {
+  "name": "E02 Export memakai filter aktif (periode & outlet terisi otomatis)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "E03 Export Outlet Spa Ubud: kolom sesuai template + info, isi sesuai filter",
+  "ok": true,
+  "info": "jadwal-kerja-2026-12-OUT-UBD.csv"
+ },
+ {
+  "name": "E04 Export mencerminkan simulasi (Generate DO / Copy / Import) dan sumbernya",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "E05 Sel diawali = + - @ diberi awalan kutip (anti formula injection)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "E06 File Export dapat dibaca kembali oleh Import (format sama, tidak ada perubahan valid)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "M02 Day Off Monitoring sesuai perhitungan ulang setelah Generate DO, Copy & Import",
+  "ok": true,
+  "info": "{\"Balanced\":157,\"Kurang DO\":0,\"Lebih DO\":1}"
+ },
+ {
+  "name": "M03 Public Holiday Monitoring sesuai perhitungan ulang",
+  "ok": true,
+  "info": "[135,136]"
+ },
+ {
+  "name": "K01 Konsistensi Jadwal Harian & Bulanan untuk hasil import",
+  "ok": true,
+  "info": "Pagi"
+ },
+ {
+  "name": "V05 Riwayat mencatat Generate DO, Copy Schedule dan Import Jadwal + Batch ID",
+  "ok": true,
+  "info": ""
  },
  {
   "name": "M01 Mobile: grid bulanan scroll horizontal tanpa scroll halaman",
