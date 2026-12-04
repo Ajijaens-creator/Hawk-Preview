@@ -1,0 +1,267 @@
+[
+  {
+    "name": "T01 Tab Lowongan Pekerjaan aktif, submenu Lowongan Pekerjaan tetap tersembunyi",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T02 Tombol + Lowongan Pekerjaan (staf HRD)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T03 Judul tabel \"Daftar Lowongan Pekerjaan\"",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T04 Kolom sesuai NV (10 kolom, Versi Kriteria disembunyikan)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T05 Placeholder pencarian",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T06 Lima filter + Reset",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T07 Total = jumlah Vacancy ID (bukan formasi)",
+    "ok": true,
+    "info": "4"
+  },
+  {
+    "name": "T08 Aktif = Dipublikasikan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T09 Nonaktif = Draf + Internal",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T10 Ditutup = Ditutup",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T11 Total = Aktif + Nonaktif + Ditutup",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T12 Label DATA DEMO di ringkasan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T13 Status asli tidak diubah (tampil di bawah label)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T14 Status chip: Aktif=ready, Nonaktif=planned, Ditutup=bad",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T15 Aktif: \"Lihat Lowongan\" teks saja",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T16 Ditutup: \"Lihat Lowongan\" + tidak menerima lamaran",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T17 Nonaktif: tanpa tautan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T18 Platform lama belum diisi → \"Belum diisi\" (tidak diisi otomatis dari kanal)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T19 Lamaran dihitung dari data kandidat & tertaut ke Kandidat",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T20 Aktif: Lihat Detail, Edit, Kelola Platform, Lihat Pelamar, Tutup (tanpa Publikasikan, tanpa Hapus)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T21 Edit mengikuti editLock existing (tertaut permintaan → kunci dinyatakan)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T22 Nonaktif (Draf, permintaan Disetujui): Publikasikan tersedia, tanpa Tutup",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T23 Ditutup: tanpa Publikasikan & tanpa Tutup",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T24 Lihat Detail menampilkan panel lowongan (versi kriteria tetap di detail)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T25 Kelola Platform: 8 pilihan sesuai PIC",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T26 Platform tersimpan multi-pilih",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T27 channels & sumber lamaran tidak berubah",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T28 Audit log & revisi tercatat",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T29 Validasi kode platform",
+    "ok": true,
+    "info": "Kode platform tidak dikenal: TIKTOK."
+  },
+  {
+    "name": "T30 RBAC: non-staf HRD ditolak di model",
+    "ok": true,
+    "info": "Akses ditolak: Human Growth Lead tidak mengelola rekrutmen."
+  },
+  {
+    "name": "T31 Filter Platform",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T32 Filter Platform \"Belum diisi\"",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T33 Periode = bulan publikasi; Draf tanpa tanggal tidak masuk",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T34 Filter Status Nonaktif",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T35 Unit Bisnis → Outlet cascading",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T36 Search outlet; summary tidak ikut search",
+    "ok": true,
+    "info": "1/1/4"
+  },
+  {
+    "name": "T37 Search ID lowongan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T38 Empty state pencarian",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T39 Reset mengosongkan search & filter, tetap di tab Lowongan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T40 Pagination default 10 baris",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T41 Halaman 2, nomor urut lanjut; summary tidak ikut halaman",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T42 Baris per halaman 25",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T43 Publikasikan memakai dialog konfirmasi (tanpa dialog browser)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T44 Publikasikan → Dipublikasikan lewat vac-publish, tetap di tab Lowongan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T45 Tutup Lowongan → Ditutup (vac-close existing)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T46 + Lowongan Pekerjaan: daftar permintaan Disetujui tanpa lowongan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T47 Internal → lowongan baru Nonaktif (Internal), tanpa tautan publik",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T48 Permintaan yang sudah punya lowongan tidak muncul lagi",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T49 Supervisor Ubud: hanya OUT-UBD, summary ikut RBAC, tanpa + & tanpa aksi staf",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T50 Route #hrd-rec-jobs (hidden) tetap memakai tampilan yang sama",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T51 Mobile 390 px tanpa scroll horizontal halaman",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T52 Tablet 820 px tanpa scroll horizontal halaman",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Tanpa error JavaScript",
+    "ok": true,
+    "info": ""
+  }
+]

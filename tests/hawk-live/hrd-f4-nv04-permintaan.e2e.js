@@ -107,7 +107,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
 
   /* Lowongan tab & integrasi */
   await go('hrd-rec-manage?tab=vac');
-  ok('T04 Tab Lowongan Pekerjaan: isi existing tetap (kolom & aksi Tutup)', JSON.stringify(await p.locator('#view th').allInnerTexts()) === JSON.stringify(['Vacancy ID', 'Posisi', 'Outlet', 'Formasi', 'Status', 'Versi kriteria', 'Lamaran', 'Tautan & kanal', 'Aksi']) && (await p.locator('[data-action="hr:vac-close"]').count()) >= 1);
+  ok('T04 Tab Lowongan Pekerjaan: tampilan NV04-003 (kolom & aksi Tutup)', JSON.stringify(await p.locator('#view th').allInnerTexts()) === JSON.stringify(['No.', 'Vacancy ID', 'Posisi', 'Outlet/Lokasi', 'Formasi', 'Platform Publikasi', 'Tautan (Profil Karier)', 'Status', 'Lamaran', 'Aksi']) && (await p.locator('[data-pk-act="hr:vac-close"]').count()) >= 1);
   await shot('NV04-002-16-tab-lowongan');
   await go('hrd-rec-manage?profile=VAC-2611-003&position=POS-CRT&outlet=LOC-HQ&count=1');
   ok('T37 Tautan Aktifkan dari Profil Karier tetap membuka form tertaut', (await p.locator('[data-pk-req-note]').count()) === 1 && (await p.locator('form[data-submit="hr:req-create"]').count()) === 1);

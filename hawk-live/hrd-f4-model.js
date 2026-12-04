@@ -11,6 +11,8 @@ const HR4 = (() => {
   const STAGES = ['Lamaran Masuk', 'Screening', 'Klarifikasi', 'Shortlist', 'Interview', 'Uji Praktik', 'Keputusan', 'Penawaran & Kontrak', 'Onboarding', 'Penempatan Aktif'];
   const ENDS = ['Ditolak', 'Batal', 'Mengundurkan diri'];
   const CHANNELS = { WEB: 'Website karier', IG: 'Instagram', QR: 'QR di outlet', REF: 'Referensi karyawan', WA: 'WhatsApp' };
+  /* F4-NV04-003: Platform Publikasi (Demo Mode). Diisi manual, terpisah dari CHANNELS (tautan berkode) dan sumber lamaran (app.channel). */
+  const PLATFORMS = { WEB: 'Website Karier', IG: 'Instagram', FB: 'Facebook', WA: 'WhatsApp', JS: 'JobStreet', GL: 'Glints', IN: 'Indeed', OTH: 'Lainnya' };
   /* template formulir & kriteria per posisi (versi kriteria disimpan pada lowongan) */
   const FORMS = {
     'POS-THR': { name: 'Spa Therapist', q: [['techniques', 'Teknik treatment yang dikuasai', 'text'], ['years', 'Pengalaman (tahun) untuk teknik utama', 'number'], ['cert', 'Sertifikasi terapis (nama/nomor)', 'text'], ['sessions', 'Kapasitas sesi per shift', 'number'], ['lang', 'Bahasa', 'text'], ['outletPref', 'Preferensi outlet', 'text'], ['situational', 'Apa yang Anda lakukan bila tekanan pijat membuat tamu tidak nyaman?', 'textarea']],
@@ -161,6 +163,19 @@ const HR4 = (() => {
         return v.id;
       }
       case 'vac-close': { staff(); const v = vacOf(hr, input.id); if (!v) throw new Error('Lowongan tidak ditemukan.'); const b = v.status; v.status = 'Ditutup'; v.closed = TODAY; audit(hr, by, 'Tutup lowongan', v.id, { object: 'Rekrutmen', ref: v.id, before: b, after: 'Ditutup' }); return v.id; }
+      case 'vac-platforms': {
+        staff(); const v = vacOf(hr, input.id); if (!v) throw new Error('Lowongan tidak ditemukan.');
+        const raw = Array.isArray(input.platforms) ? input.platforms : input.platforms != null ? String(input.platforms).split(',') : Object.keys(input).filter(k => /^pf_/.test(k) && input[k]).map(k => k.slice(3));
+        const bad = raw.map(c => String(c).trim()).filter(c => c && !PLATFORMS[c]);
+        if (bad.length) throw new Error(`Kode platform tidak dikenal: ${bad.join(', ')}.`);
+        const next = Object.keys(PLATFORMS).filter(c => raw.map(x => String(x).trim()).includes(c));
+        const before = (v.platforms || []).join(', ');
+        if (before === next.join(', ') && (Array.isArray(v.platforms) || !next.length)) throw new Error('Tidak ada perubahan.');
+        v.platforms = next;
+        (v.revisions ||= []).push({ at: now(), by, note: `Platform publikasi: ${next.map(c => PLATFORMS[c]).join(', ') || 'dikosongkan'}` });
+        audit(hr, by, 'Kelola platform lowongan', `${v.id} · ${next.map(c => PLATFORMS[c]).join(', ') || '—'}`, { object: 'Rekrutmen', ref: v.id, before: before || '—', after: next.join(', ') || '—' });
+        return v.id;
+      }
       case 'app-submit': {
         const v = vacOf(hr, input.vac); if (!v) throw new Error('Lowongan tidak ditemukan.');
         if (v.status !== 'Dipublikasikan') throw new Error(`Lowongan ${v.id} tidak menerima lamaran (${v.status}).`);
@@ -300,6 +315,6 @@ const HR4 = (() => {
   H.EXT.purge = (hr) => { prev.purge?.(hr); purge(hr); };
   H.EXT.keep = (hr) => { const k = prev.keep?.(hr) || {}; const k4 = keep(hr); if (k4) k.f4 = k4; return k; };
   H.EXT.ensure = (hr) => { if (hr.f2 && hr.f2.f4) { hr.f4 = hr.f2.f4; delete hr.f2.f4; } prev.ensure?.(hr); ensure(hr); };
-  return { STAGES, ENDS, CHANNELS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock };
+  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock };
 })();
 if (typeof module !== 'undefined') module.exports = HR4;
