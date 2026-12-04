@@ -151,8 +151,8 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await go('hrd-rec-profile'); m = await menu(nv.id);
   ok('Menu menampilkan Aktifkan nonaktif: menunggu persetujuan', /Menunggu persetujuan/.test(await m.innerText()));
   await p.keyboard.press('Escape');
-  await setRole('ops-manager'); await go('hrd-rec-manage'); await p.click(`tr:has-text("${rq.id}") [data-action="hr:req-approve"]`); await p.waitForTimeout(250);
-  await setRole('hrd'); await go('hrd-rec-manage'); await p.click(`tr:has-text("${rq.id}") [data-action="hr:req-approve"]`); await p.waitForTimeout(250);
+  await setRole('ops-manager'); await go('hrd-rec-manage'); await p.click(`tr:has-text("${rq.id}") .pk-menu summary`); await p.click(`tr:has-text("${rq.id}") [data-action="hr:req-approve"]`); await p.waitForTimeout(250);
+  await setRole('hrd'); await go('hrd-rec-manage'); await p.click(`tr:has-text("${rq.id}") .pk-menu summary`); await p.click(`tr:has-text("${rq.id}") [data-action="hr:req-approve"]`); await p.waitForTimeout(250);
   await go('hrd-rec-profile'); m = await menu(nv.id); await m.locator('[data-pk-confirm]').click(); await p.waitForTimeout(100); await p.click('[data-pk-dlg-ok]'); await p.waitForTimeout(300);
   const v5 = (await S()).vacancies.find(v => v.id === nv.id);
   ok('Setelah approval existing, Aktifkan mempublikasikan profil (nilai dari permintaan)', v5.status === 'Dipublikasikan' && v5.req === rq.id && v5.count === rq.count && (await sum()).join() === '5,3,2');

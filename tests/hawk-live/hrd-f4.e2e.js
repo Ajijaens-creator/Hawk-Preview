@@ -19,22 +19,25 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   const setRole = async (r) => { await p.selectOption('#role', r); await p.waitForTimeout(150); };
   const S = () => p.evaluate(() => JSON.parse(localStorage.getItem('hawk-integrated-demo-v1')).hr);
   const act = async (sel) => { await p.click(sel); await p.waitForTimeout(180); };
+  /* NP-HAWK-HRD-F4-NV04-002: aksi permintaan ada di menu ⋯, form di pop-up + Permintaan Tenaga */
+  const rowAct = async (req, sel) => { await p.click(`tr:has-text("${req}") .pk-menu summary`); await act(`tr:has-text("${req}") ${sel}`); };
   await go('hrd-home'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(200);
 
   /* Jalur 1: NV04 → NV02 → NV03 → NV05 → NV06 */
   await go('hrd-rec-manage'); await shot('F4-NV04-permintaan');
-  const rf = p.locator('form[data-submit="hr:req-create"]');
+  await p.click('[data-nv04-add]'); await p.waitForTimeout(150);
+  const rf = p.locator('dialog[data-nv04-dlg] form[data-submit="hr:req-create"]');
   await rf.locator('[name=position]').selectOption('POS-THR'); await rf.locator('[name=outlet]').selectOption('OUT-UBD'); await rf.locator('[name=count]').fill('2'); await rf.locator('[name=skills]').fill('Balinese, hot stone'); await rf.locator('[name=source]').fill('Utility Spa Ubud 106%');
   await rf.locator('button').click(); await p.waitForTimeout(200);
   const req = (await S()).f4.reqs.slice(-1)[0].id;
   ok('NV04 permintaan Therapist Spa Ubud dibuat, menunggu persetujuan', /Menunggu Persetujuan/.test(await p.locator(`tr:has-text("${req}")`).innerText()), req);
-  await act(`tr:has-text("${req}") [data-action="hr:req-approve"]`);
-  ok('Manager HRD tidak bisa melewati tahap Operational Manager', /Tahap aktif: Operational Manager/.test(await status()));
-  await setRole('ops-manager'); await go('hrd-rec-manage'); await act(`tr:has-text("${req}") [data-action="hr:req-approve"]`);
-  await setRole('hrd'); await go('hrd-rec-manage'); await act(`tr:has-text("${req}") [data-action="hr:req-approve"]`);
-  ok('Dua tahap persetujuan → Disetujui', /Disetujui/.test(await p.locator(`tr:has-text("${req}")`).innerText()));
+  await p.click(`tr:has-text("${req}") .pk-menu summary`);
+  ok('Manager HRD tidak bisa melewati tahap Operational Manager', (await p.locator(`tr:has-text("${req}") .pk-menu-list button[disabled]:has-text("Operational Manager")`).count()) === 1 && (await p.locator(`tr:has-text("${req}") [data-action="hr:req-approve"]`).count()) === 0);
+  await setRole('ops-manager'); await go('hrd-rec-manage'); await rowAct(req, '[data-action="hr:req-approve"]');
+  await setRole('hrd'); await go('hrd-rec-manage'); await rowAct(req, '[data-action="hr:req-approve"]');
+  ok('Dua tahap persetujuan → Disetujui (tampil Open sebelum publikasi, usulan P14)', (await S()).f4.reqs.find(r => r.id === req).status === 'Disetujui' && /Open/.test(await p.locator(`tr:has-text("${req}")`).innerText()));
   await go('hrd-rec-manage');
-  await act(`tr:has-text("${req}") [data-action="hr:vac-publish"]:not([data-mode])`);
+  await rowAct(req, '[data-action="hr:vac-publish"]:not([data-mode])');
   const vac = (await S()).f4.reqs.find(r => r.id === req).vacancy;
   ok('Lowongan dipublikasikan dari formasi & outlet yang disetujui', p.url().includes('tab=vac') && /Dipublikasikan/.test(await p.locator(`tr:has-text("${vac}")`).innerText()) && /Spa Ubud/.test(await p.locator(`tr:has-text("${vac}")`).innerText()), vac);
   await shot('F4-NV04-lowongan');

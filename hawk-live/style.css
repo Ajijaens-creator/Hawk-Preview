@@ -785,3 +785,37 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .nv05-err { background: #fbeaea; color: #8f2a20; border-radius: 8px; padding: 6px 10px; margin: 10px 0 0; font-size: 13px; }
 .nv05-rej { color: #c0392b; border-color: #c0392b; }
 @media (max-width: 760px) { .nv05-grid { grid-template-columns: 1fr; } .nv05-search input { min-width: 0; width: 100%; } .nv05-right { width: 100%; } }
+
+/* NP-HAWK-HRD-F4-NV04-002 · tab Permintaan Tenaga (komponen & token existing: --ok/--warn/--info/--gold, .pk-sum, .pk-menu, .btn) */
+.nv04-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.nv04-top .tabs { margin-bottom: 0; }
+.nv04-summary { margin-top: 14px; }
+.nv04-sum { display: flex; align-items: center; gap: 14px; border-left-color: var(--line); }
+.nv04-sum .val { order: 0; } .nv04-sum .lbl { margin-top: 2px; }
+.nv04-ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; font-weight: 700; background: var(--line-2); color: var(--ink-2); flex: none; }
+.pk-summary .nv04-sum.ok { border-left-color: var(--ok); } .nv04-sum.ok .nv04-ico { background: var(--ok-bg); color: var(--ok); } .pk-summary .nv04-sum.ok .val { color: var(--ok); }
+.pk-summary .nv04-sum.warn { border-left-color: var(--warn); } .nv04-sum.warn .nv04-ico { background: var(--warn-bg); color: var(--warn); } .pk-summary .nv04-sum.warn .val { color: var(--warn); }
+.nv04-note { margin: 6px 0 12px; }
+.nv04-bar { display: grid; gap: 10px; margin-bottom: 14px; }
+.nv04-search { display: flex; gap: 8px; }
+.nv04-search input { flex: 1; min-width: 0; }
+.nv04-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.nv04-filters label { flex: 1 1 180px; }
+.nv04-filters .btn { flex: none; }
+.status-chip.info { background: var(--info-bg); color: var(--info); }
+.nv04-tbl td:nth-child(1), .nv04-tbl th:nth-child(1), .nv04-tbl td:nth-child(n+5), .nv04-tbl th:nth-child(n+5) { text-align: center; }
+.nv04-tbl .pk-menu { display: inline-block; }
+.nv04-tbl .pk-menu-list { bottom: auto; top: calc(100% + 6px); text-align: left; }
+.nv04-pager { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--ink-2); }
+.nv04-pager select { width: auto; margin-left: 6px; }
+.nv04-pages { display: inline-flex; gap: 6px; }
+.nv04-pages [aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.nv04-detail .nv04-dhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.nv04-hist { margin: 0; padding-left: 18px; }
+.nv04-dlg { width: min(760px, calc(100% - 32px)); }
+.nv04-dlg .card { box-shadow: none; border: 0; padding: 0; }
+.nv04-empty { padding: 18px 4px; text-align: center; }
+@media (max-width: 720px) { .nv04-top .nv04-add { width: 100%; justify-content: center; } .nv04-filters label { flex-basis: 100%; } .nv04-filters .btn { width: 100%; justify-content: center; } }
+.nv04-search .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (min-width: 721px) { .nv04-list .tbl-wrap { overflow: visible; } }
+.nv04-tbl tbody tr:nth-last-child(-n+2):not(:nth-child(-n+2)) .pk-menu-list { top: auto; bottom: calc(100% + 6px); }
