@@ -1,0 +1,322 @@
+[
+ {
+  "name": "A01 Judul F2-NV03 Jadwal Kerja + penanda SIMULASI",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "A02 Tab Jadwal Harian, Jadwal Bulanan, Riwayat Jadwal",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "A03 Default tanggal = H+1 (2026-11-14)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "A04 Filter Business Unit memakai referensi NV01 (6 BU + Unassigned)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "A05 Tidak ada tombol Edit per baris tabel utama",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "A06 Fixture cuti disetujui via approval existing",
+  "ok": true,
+  "info": "{\"status\":\"Disetujui\",\"emp\":\"EMP-0041\",\"from\":\"2026-11-20\"}"
+ },
+ {
+  "name": "AT39 Klik nama membuka modal Detail Jadwal",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT39b Business Unit karyawan Spa = Jaens Spa (referensi NV01)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT40a Tombol Ubah Jadwal tersedia untuk Manager HRD",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT41a Form edit: Nama/Tanggal/Jadwal Saat Ini read-only, Shift dari Master Shift existing",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT43a Jam masuk/pulang otomatis mengikuti Master Shift",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT41 Edit individual tersimpan langsung (D8)",
+  "ok": true,
+  "info": "Jadwal EMP-0001 20 Nov 2026 disimpan: Sore 13:00–21:00 → Pagi 09:00–17:00 (simulasi)."
+ },
+ {
+  "name": "AT57 Edit satu hari tidak mengubah jadwal tetap",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT41b Baris tabel menampilkan jadwal baru + penanda simulasi",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "H01 Hari ini read-only: Ubah Jadwal nonaktif",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT40 Owner (lihat saja): tidak ada tombol Ubah Jadwal",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT60a Owner tidak punya checkbox / Atur Jadwal Kerja",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT60b Owner: cell bulanan tidak dapat diklik (tanpa bypass)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT60c Owner tanpa tombol Simpan Jadwal",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT60d Supervisor Spa Ubud: hanya tim dalam cakupan role existing yang tampil & dapat diedit",
+  "ok": true,
+  "info": "31 karyawan dalam cakupan"
+ },
+ {
+  "name": "A07 Kalender bulanan 1–30 Nov, sticky kolom karyawan + header, Total Manpower Harian",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "H02 Cell hari ini & lampau tidak dapat diklik",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT42 Klik cell membuka pilihan Master Shift existing + DO",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT43 Jam kerja mengikuti shift baru",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT43b Cell menampilkan shift baru dengan warna Master Shift",
+  "ok": true,
+  "info": "Pagi → Sore"
+ },
+ {
+  "name": "AT44 Cell punya indikator belum disimpan + bar Batal/Simpan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT44b Belum tersimpan ke simulasi (tidak permanen saat dipilih)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT46 Batal Perubahan mengembalikan jadwal sebelumnya",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT45a Ganti periode dengan perubahan belum disimpan → konfirmasi",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT45b Pindah halaman dengan perubahan belum disimpan → konfirmasi, perubahan tidak hilang",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT45c Simpan Jadwal menampilkan pratinjau validasi",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT45 Simpan Jadwal tersimpan sesuai validasi",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT58 Jadwal Harian dan Bulanan konsisten",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT52a Day Off Monitoring menyesuaikan (DO berkurang → Kurang DO)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT52 DO dipindah: Day Off Monitoring kembali Balanced",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT53 Total Manpower Harian menyesuaikan kedua tanggal",
+  "ok": true,
+  "info": "2026-12-07: 25→26 · 2026-12-08: 24→23"
+ },
+ {
+  "name": "AT51a Pratinjau kedua tanggal + Reason wajib untuk pindah DO",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT51b Tanpa Reason ditolak",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT51 Pindah DO tersimpan, Regular DO permanen tidak berubah",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT54 Public Holiday Monitoring menyesuaikan perubahan",
+  "ok": true,
+  "info": "26 → 25"
+ },
+ {
+  "name": "AT55 Referensi PH tidak hilang setelah edit shift",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT54b PH per agama = Data Unavailable",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT56 Cuti disetujui tidak dapat diubah / dihapus lewat jadwal",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT56b Status cuti di model tetap Disetujui",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT47a Select All memilih seluruh hasil filter (bukan hanya halaman)",
+  "ok": true,
+  "info": "30 dipilih"
+ },
+ {
+  "name": "AT47b Pilihan dikosongkan saat filter berubah",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT47c Atur Jadwal Shift menampilkan jumlah karyawan terpilih",
+  "ok": true,
+  "info": "EMP-0007,EMP-0041"
+ },
+ {
+  "name": "H03 Bulk: Mulai Tanggal hari ini ditolak (H+1)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "D9 Bulk: Reason wajib",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT48 Rentang tanggal & jam kerja otomatis",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT49 Preview: total, Valid, Conflict, Protected + jadwal sebelum/sesudah",
+  "ok": true,
+  "info": "total 14 · valid 11 · conflict 0 · protected 3"
+ },
+ {
+  "name": "AT50a Protected: Regular DO dan cuti disetujui tidak ditimpa",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT50b Hasil penyimpanan: hanya Valid Records",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT50 Protected Records (DO) tetap, karyawan lain tidak tersentuh",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT47 Bulk hanya berlaku pada karyawan terpilih",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT50c Cuti disetujui tidak ditimpa bulk",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT59 Riwayat Jadwal mencatat perubahan (Changed By, Reason, jenis)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT61/62 Simulasi tidak mengubah state model (jadwal, presensi, cuti, approval, payroll)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT61b Presensi tetap membaca jadwal tetap existing",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T01 Atur Jadwal Tetap: pratinjau sebelum/sesudah + pola hari kerja",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T02 Penugasan Tambahan tanggal lampau ditolak di halaman ini (H+1, model tidak diubah)",
+  "ok": true,
+  "info": "Tanggal penugasan minimal H+1 (14 Nov 2026). Jadwal hari ini dan tanggal lampau read-only."
+ },
+ {
+  "name": "T03 Penugasan Tambahan H+1 tetap memakai aksi existing (cek konflik, outlet tujuan, histori)",
+  "ok": true,
+  "info": "Konflik: EMP-0007 sudah terjadwal Sore (13:00–21:00) pada 2026-11-21. Penugasan tumpang tindih ditolak."
+ },
+ {
+  "name": "M01 Mobile: grid bulanan scroll horizontal tanpa scroll halaman",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AT63 Tidak ada error JS",
+  "ok": true,
+  "info": ""
+ }
+]
