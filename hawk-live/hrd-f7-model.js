@@ -390,6 +390,59 @@ const HR7 = (() => {
   function nv04Lines(hr, b) { if (!b) return []; if (b.snapshot) return b.snapshot.lines; return b.emps.map(e => nv04Line(hr, b, e)).filter(Boolean); }
   const nv04Totals = (ls) => ({ n: ls.length, active: ls.filter(l => l.status === 'Active').length, resign: ls.filter(l => l.status === 'Resign').length, gross: ls.reduce((s, l) => s + l.gross, 0), ded: ls.reduce((s, l) => s + l.dedT, 0), thp: ls.reduce((s, l) => s + l.thp, 0), manual: ls.reduce((s, l) => s + l.manual, 0) });
   const nv04Sig = (ls) => { const t = nv04Totals(ls); return `${t.n}|${t.gross}|${t.ded}|${t.thp}`; };
+  /* ---------- NV04 v1.2 · Payroll Export per Legal Entity (DEMO · NP F7-NV04 v1.2, T1 Owner 2026-12-07) ----------
+     Dataset export dibentuk dari batch Legal Entity × periode × Batch ID yang sah (atau snapshot bila Locked), bukan dari tabel layar.
+     Tidak menghitung ulang payroll: memakai nilai nv04Line()/snapshot. Tidak mengubah state (log export lewat aksi nv04-export). */
+  const NV04_FILE_STATUS = { Draft: 'DRAFT', 'Sumber Ditarik': 'DRAFT', Validated: 'DRAFT', Reviewed: 'REVIEWED', Approved: 'APPROVED', Locked: 'LOCKED' };
+  const nv04ExportName = (name, key, fst, ext) => `Payroll_${String(name).normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Legal_Entity'}_20${key.slice(0, 2)}-${key.slice(2)}_${fst}.${ext}`;
+  function nv04ExportData(hr, role, input = {}) {
+    if (role !== 'hrd') throw new Error(`Akses ditolak: ${H.roleDef(role).label} tidak memiliki hak export payroll. Khusus Manager HRD.`);
+    const le = leOf(hr, String(input.le || ''));
+    if (!le) throw new Error('Legal Entity tidak valid. Export dibatalkan.');
+    const m = +input.month, y = +input.year;
+    if (!(m >= 1 && m <= 12) || !(y >= 2000 && y <= 2100)) throw new Error('Periode payroll tidak valid. Export dibatalkan.');
+    const b = nv04Batch(hr, le.id, m, y), P = payrollRange(m, y);
+    if (!b) throw new Error(`Payroll ${le.name} periode ${P.label} belum dibuat. Export tidak tersedia.`);
+    if (input.batch !== undefined && String(input.batch) !== b.id) throw new Error('Batch payroll tidak ditemukan untuk Legal Entity dan periode ini. Export dibatalkan.');
+    if (b.le !== le.id || b.key !== P.key) throw new Error('Identitas batch tidak sesuai dengan Legal Entity/periode. Export dibatalkan.');
+    if (!NV04_FILE_STATUS[b.status]) throw new Error(`Status payroll ${b.status} belum dapat di-export.`);
+    if (b.status === 'Locked' && !(b.snapshot && Array.isArray(b.snapshot.lines))) throw new Error('Snapshot payroll Locked tidak tersedia. Export tidak memakai data pengganti.');
+    const snap = b.status === 'Locked' ? b.snapshot : null, ls = snap ? snap.lines : nv04Lines(hr, b);
+    if (!ls.length) throw new Error('Data payroll belum tersedia pada batch ini.');
+    const bad = (why) => { throw new Error(`Data export tidak konsisten: ${why}. Export dihentikan.`); };
+    /* isolasi: hanya karyawan batch ini, tanpa duplikasi */
+    const seen = new Set();
+    for (const l of ls) { if (seen.has(l.emp)) bad(`karyawan ${l.emp} tercatat dua kali`); seen.add(l.emp); if (!snap && !b.emps.includes(l.emp)) bad(`karyawan ${l.emp} di luar batch`); if (snap ? l.bu && l.bu !== snap.bu.id : l.bu !== b.bu) bad(`karyawan ${l.emp} memakai Business Unit lain`); }
+    if (snap && snap.batch !== b.id) bad('snapshot milik batch lain');
+    /* komponen dinamis: urutan dari batch, dipisah pendapatan/potongan, per Payroll Component ID */
+    const comps = { earn: [], ded: [] };
+    for (const l of ls) for (const k of ['earn', 'ded']) for (const c of l[k]) if (!comps[k].some(x => x.id === c.id)) comps[k].push({ id: c.id, name: c.name });
+    if (comps.earn.some(e => comps.ded.some(d => d.id === e.id))) bad('komponen tercatat sebagai pendapatan dan potongan sekaligus');
+    const rows = ls.map((l, i) => {
+      const amt = (k, id) => { const c = l[k].find(x => x.id === id); return c ? c.amount : null; };
+      const earn = comps.earn.map(c => amt('earn', c.id)), ded = comps.ded.map(c => amt('ded', c.id));
+      const g = earn.reduce((s, v) => s + (v || 0), 0), d = ded.reduce((s, v) => s + (v || 0), 0);
+      if (g !== l.gross || d !== l.dedT || l.gross - l.dedT !== l.thp) bad(`rincian komponen ${l.emp} tidak sama dengan total payroll`);
+      const notes = [...l.earn, ...l.ded].filter(c => c.unavailable).map(c => `${c.name}: Data Unavailable`);
+      return { no: i + 1, emp: l.emp, name: l.name, pos: l.pos, loc: l.loc, status: l.status, active: l.active, days: l.days, earn, ded, gross: l.gross, dedT: l.dedT, thp: l.thp, notes };
+    });
+    const t = nv04Totals(ls);
+    const sum = (k, j) => rows.reduce((s, r) => s + (r[k][j] || 0), 0);
+    const totals = { n: t.n, active: t.active, resign: t.resign, earnBy: comps.earn.map((_, j) => sum('earn', j)), dedBy: comps.ded.map((_, j) => sum('ded', j)), gross: t.gross, ded: t.ded, thp: t.thp };
+    if (totals.earnBy.reduce((s, v) => s + v, 0) !== t.gross || totals.dedBy.reduce((s, v) => s + v, 0) !== t.ded || t.gross - t.ded !== t.thp) bad('total komponen tidak sama dengan total batch');
+    const sig = nv04Sig(ls);
+    if (snap && (snap.totals.n !== t.n || snap.totals.gross !== t.gross || snap.totals.ded !== t.ded || snap.totals.thp !== t.thp)) bad('total snapshot berbeda dengan rincian snapshot');
+    if (b.status === 'Approved' && b.approve && b.approve.sig !== sig) bad('nominal berubah setelah Approved');
+    if (b.status === 'Reviewed' && b.review && b.review.sig !== sig) bad('nominal berubah setelah Review');
+    const st = nv04State(hr), bu = st.bu.find(x => x.id === b.bu), fst = NV04_FILE_STATUS[b.status];
+    const leName = snap ? snap.le.name : b.leName || le.name;
+    return {
+      le: { id: le.id, name: leName, legal: snap ? snap.le.legal : b.legal || le.legal }, bu: { id: b.bu, name: snap ? snap.bu.name : (bu ? bu.name : b.buName) },
+      batch: b.id, key: b.key, month: b.month, year: b.year, from: b.from, to: b.to, label: P.label, range: P.text,
+      status: b.status, fileStatus: fst, temporary: !['Approved', 'Locked'].includes(b.status), snapshot: !!snap, snapshotAt: snap ? snap.at : null,
+      comps, rows, totals, sig, file: (ext) => nv04ExportName(leName, b.key, fst, ext)
+    };
+  }
   function nv04Sources(hr, b) {
     const P = payrollRange(b.month, b.year), ls = nv04Lines(hr, b), bu = nv04State(hr).bu.find(x => x.id === b.bu), le = leOf(hr, b.le), T = H.TODAY;
     const bad = ls.filter(l => employerOf(hr, l.emp, P) !== b.le || employersIn(hr, l.emp, P).length > 1).length;
@@ -601,6 +654,13 @@ const HR7 = (() => {
         audit(hr, by, 'Lock payroll Legal Entity (demo)', `${b.id} · ${label} · ${ls.length} karyawan`, { object: 'Payroll', ref: b.id, before: 'Approved', after: 'Locked' });
         return b.id;
       }
+      /* v1.2: catat aktivitas export (tanpa isi file/nominal). Validasi ulang hak akses & identitas batch; status payroll tidak berubah. */
+      case 'nv04-export': {
+        mgr(); const fmt = String(input.format || ''); if (!['copy', 'csv', 'xlsx'].includes(fmt)) throw new Error('Format export tidak dikenal.');
+        const x = nv04ExportData(hr, role, input);
+        audit(hr, by, 'Export payroll Legal Entity (demo)', `${x.batch} · ${x.le.id} · periode ${x.key} · ${x.status} · ${fmt.toUpperCase()} · ${x.totals.n} karyawan`, { object: 'Payroll', ref: x.batch, format: fmt, le: x.le.id, period: x.key, payrollStatus: x.status });
+        return x.batch;
+      }
       /* simulasi perubahan Master BU & siklus kerja (hanya Demo Center/uji; tidak ada tombol di menu Payroll) */
       case 'nv04-bu-sim': {
         mgr(); const st = nv04State(hr), op = input.op, id = String(input.id || '').trim();
@@ -741,6 +801,6 @@ const HR7 = (() => {
     const t = totals(ls); const debit = t.gross + t.employer, credit = t.thp + t.pph + t.bpjs + t.employer + t.ksb;
     return { id: `JRN-${batchId(period)}`, centers: Object.values(by), debit, credit, lines: [['2101', 'Utang Gaji (THP)', t.thp], ['2102', 'Utang PPh 21', t.pph], ['2103', 'Utang BPJS (karyawan + perusahaan)', t.bpjs + t.employer], ['1104', 'Piutang Karyawan (cicilan kasbon)', t.ksb]], balanced: Math.abs(debit - credit) < 1 };
   }
-  return { PERIODS, MONTHS, SEASON, REPORTS, COA, ensure, ruleAt, pphRate, slip, batchOf, batchLines, excluded, totals, anomalies, sources, adjustments, unpaidOf, nextPeriod, commissionLines, activity, baseOf, ledger, budgetYear, ratios, journal, batchId, components, componentSummary, nextComponentId, thrDemo, NV02_HIDDEN, NV02_LOCKED, FLEX, commissionRange, gradeOf, recon, nv03Lines, NV03_RATE_B, MONTHS_ID, payrollRange, nv04State, nv04Eligible, nv04Batch, nv04BatchId, nv04Line, nv04Lines, nv04Totals, nv04Sources, nv04Anomalies, nv04Summary, NV04_FLEX, NV04_STATUS, NV04_LIFE, nv04LeRow, nv04Unmapped, employerOf, employersIn };
+  return { PERIODS, MONTHS, SEASON, REPORTS, COA, ensure, ruleAt, pphRate, slip, batchOf, batchLines, excluded, totals, anomalies, sources, adjustments, unpaidOf, nextPeriod, commissionLines, activity, baseOf, ledger, budgetYear, ratios, journal, batchId, components, componentSummary, nextComponentId, thrDemo, NV02_HIDDEN, NV02_LOCKED, FLEX, commissionRange, gradeOf, recon, nv03Lines, NV03_RATE_B, MONTHS_ID, payrollRange, nv04State, nv04Eligible, nv04Batch, nv04BatchId, nv04Line, nv04Lines, nv04Totals, nv04Sources, nv04Anomalies, nv04Summary, NV04_FLEX, NV04_STATUS, NV04_LIFE, nv04LeRow, nv04Unmapped, nv04ExportData, NV04_FILE_STATUS, employerOf, employersIn };
 })();
 if (typeof module !== 'undefined') module.exports = HR7;

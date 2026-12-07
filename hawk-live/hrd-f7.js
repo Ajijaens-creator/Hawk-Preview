@@ -255,7 +255,7 @@ function nv04Detail(h, Q, params) {
   const nm = esc(le.name), top = nv04Head(`Proses Payroll – ${nm}`) + nv04Filters(Q, P, hid + leSel) + `<p><a href="#hrd-pay-process${qs({ m: Q.m, y: Q.y })}">← Semua Legal Entity</a></p>`;
   const header = (status) => card(`Proses Payroll – ${nm}`, table(['Business Unit', 'Legal Entity', 'Batch Payroll ID', 'Periode', 'Rentang tanggal', 'Status'], [[`${esc(bu.name)} <span class="muted small">${bu.id}</span>`, `${nm} <span class="muted small">${le.id} · ${esc(le.legal)} (placeholder)</span>`, b ? b.id : '—', esc(P.label), esc(P.text), nv04Chip(status)]], 'nv04-head'));
   if (!b) {
-    return top + header(row.status) + `<section class="card hr-empty" data-nv04-nobatch><h2>Batch belum dibuat</h2><p>${esc(row.why)}.</p>${row.canGen ? `<form class="inline-form" data-submit="hr:nv04-generate" data-after="hrd-pay-process?m=${Q.m}&y=${Q.y}&le=${le.id}">${hidA}<button class="btn">Generate Draf</button></form>` : `<p>${chip(row.status, row.status === 'Perlu Verifikasi' ? 'planned' : 'sandbox')} Generate payroll tidak tersedia untuk Legal Entity ini pada periode ${esc(P.label)}.</p>`}</section>`;
+    return top + header(row.status) + `<section class="card hr-empty" data-nv04-nobatch><h2>Batch belum dibuat</h2><p>${esc(row.why)}.</p>${nv04ExportBar(null, 0, 'Export tidak tersedia: payroll periode ini belum dibuat.')}${row.canGen ? `<form class="inline-form" data-submit="hr:nv04-generate" data-after="hrd-pay-process?m=${Q.m}&y=${Q.y}&le=${le.id}">${hidA}<button class="btn">Generate Draf</button></form>` : `<p>${chip(row.status, row.status === 'Perlu Verifikasi' ? 'planned' : 'sandbox')} Generate payroll tidak tersedia untuk Legal Entity ini pada periode ${esc(P.label)}.</p>`}</section>`;
   }
   const ls = HR7.nv04Lines(h, b), t = HR7.nv04Totals(ls), an = HR7.nv04Anomalies(h, b), locked = b.status === 'Locked', frozen = locked || b.status === 'Approved';
   const crit = an.filter(a => a.cat === 'Critical').reduce((s, a) => s + a.n, 0), warn = an.filter(a => a.cat === 'Warning').reduce((s, a) => s + a.n, 0);
@@ -277,7 +277,7 @@ function nv04Detail(h, Q, params) {
   const shown = ls.filter(l => (!q || `${l.name} ${l.emp}`.toLowerCase().includes(q)) && (!sf || l.status === sf));
   const tools = `<form class="filters nv04-tools" data-nv04-tools aria-label="Cari karyawan"><input type="hidden" name="m" value="${Q.m}"><input type="hidden" name="y" value="${Q.y}"><input type="hidden" name="le" value="${le.id}"><label class="hr-search">Search<span class="hr-search-box"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" name="q" value="${esc(qRaw)}" placeholder="Cari nama karyawan..." autocomplete="off" data-nv04-q></span></label><label>Status<select name="st" data-nv04-st><option value="">All Status</option><option ${sf === 'Active' ? 'selected' : ''}>Active</option><option ${sf === 'Resign' ? 'selected' : ''}>Resign</option></select></label></form>`;
   const tt = shown.reduce((s, l) => ({ g: s.g + l.gross, d: s.d + l.dedT, t: s.t + l.thp }), { g: 0, d: 0, t: 0 });
-  const rekap = card(`Rekap Payroll Karyawan`, tools + (!shown.length ? `<p data-nv04-empty>Data karyawan tidak ditemukan untuk filter ini.</p>` : table(['Nama Karyawan', 'Jabatan', 'Outlet', 'Status', 'Bruto', 'Potongan', 'Take-home Pay'], [...shown.map(l => [`<a href="${url({ emp: l.emp, q: qRaw || undefined, st: sf || undefined })}" data-nv04-emp="${l.emp}">${esc(l.name)}</a> <span class="muted small">${l.emp}</span>`, esc(posName(l.pos)), esc(shortLoc(l.loc)), l.status === 'Resign' ? chip('Resign', 'bad') : chip('Active', 'ready'), rp(l.gross), rp(l.dedT), rp(l.thp)]), ['<b>TOTAL</b>', '', '', '', `<b>${rp(tt.g)}</b>`, `<b>${rp(tt.d)}</b>`, `<b>${rp(tt.t)}</b>`]], 'nv04-rekap')) + `<p class="muted small">Total tabel mengikuti pencarian & filter (${shown.length} dari ${ls.length}); Summary Card tetap seluruh batch. Outlet = lokasi kerja (home outlet), bukan dasar pemberi kerja.</p>`);
+  const rekap = card(`Rekap Payroll Karyawan`, nv04ExportBar(b, ls.length) + tools + (!shown.length ? `<p data-nv04-empty>Data karyawan tidak ditemukan untuk filter ini.</p>` : table(['Nama Karyawan', 'Jabatan', 'Outlet', 'Status', 'Bruto', 'Potongan', 'Take-home Pay'], [...shown.map(l => [`<a href="${url({ emp: l.emp, q: qRaw || undefined, st: sf || undefined })}" data-nv04-emp="${l.emp}">${esc(l.name)}</a> <span class="muted small">${l.emp}</span>`, esc(posName(l.pos)), esc(shortLoc(l.loc)), l.status === 'Resign' ? chip('Resign', 'bad') : chip('Active', 'ready'), rp(l.gross), rp(l.dedT), rp(l.thp)]), ['<b>TOTAL</b>', '', '', '', `<b>${rp(tt.g)}</b>`, `<b>${rp(tt.d)}</b>`, `<b>${rp(tt.t)}</b>`]], 'nv04-rekap')) + `<p class="muted small">Total tabel mengikuti pencarian & filter (${shown.length} dari ${ls.length}); Summary Card tetap seluruh batch. Outlet = lokasi kerja (home outlet), bukan dasar pemberi kerja.</p>`);
   const sn = b.snapshot;
   const hist = card('Histori Payroll', table(['Waktu', 'Peristiwa'], b.history.slice().reverse().map(([a, e]) => [esc(a), esc(e)]), 'nv04-hist') + (sn ? `<p class="muted small" data-nv04-snapshot>Snapshot ${esc(sn.batch)} · ${esc(sn.le ? `${sn.le.id} ${sn.le.name}` : '')} · ${esc(sn.bu.id)} ${esc(sn.bu.name)} · ${esc(sn.from)} s.d. ${esc(sn.to)} · ${sn.lines.length} karyawan · THP ${rp(sn.totals.thp)} · ${esc(sn.at)}. Dasar Slip & Pembayaran dan Handoff Finance per Legal Entity (integrasi = NP terpisah).</p>` : ''));
   const emp = params.emp ? nv04Emp(h, b, ls.find(l => l.emp === params.emp), params, url, hidA, frozen) : '';
@@ -478,6 +478,148 @@ Object.assign(H.PURPOSE, {
   'hrd-bud-trend': 'Rasio bulanan, rencana, forecast, tahun lalu dan kurva S biaya kumulatif.'
 });
 H.SCREENS.push(...[['F7-NV01', 'Dashboard Payroll', 'hrd-payroll'], ['F7-NV02', 'Komponen & Aturan Payroll', 'hrd-pay-rules'], ['F7-NV03', 'Rekonsiliasi Komisi POS', 'hrd-pay-commission'], ['F7-NV04', 'Proses Payroll Periode', 'hrd-pay-process'], ['F7-NV05', 'Slip Gaji & Status Pembayaran', 'hrd-pay-slip?period=2610'], ['F7-NV06', 'Kasbon & Reimburse', 'hrd-finance'], ['F7-NV07', 'Laporan Payroll, Pajak & BPJS', 'hrd-reports'], ['F7-NV08', 'Handoff Finance & Accounting', 'hrd-pay-handoff?period=2610'], ['F7-NV09', 'Dashboard People Budgeting', 'hrd-budget'], ['F7-NV10', 'Rencana Anggaran & Alokasi', 'hrd-bud-plan'], ['F7-NV11', 'Simulasi Rekrutmen & Outlet Baru', 'hrd-bud-sim'], ['F7-NV12', 'Tren Bulanan & Kurva S', 'hrd-bud-trend']].map(([c, t, r]) => [c, 'HRD · ' + t, 'HRD 7', r, 'ready', 'Manager HRD; Finance & Owner agregat']));
+/* ---------- NV04 v1.2 · Payroll Export per Legal Entity: Copy · CSV · Export Excel (NP F7-NV04 v1.2 · DEMO, T1 Owner 2026-12-07) ----------
+   Dataset dari HR7.nv04ExportData (batch LE × periode × Batch ID, snapshot bila Locked) — bukan baris tabel layar, jadi search/filter tidak membatasi.
+   Tidak ada library baru: XLSX memakai HLX.zip/HLX.download (export.js) dengan sheet bergaya lokal; export.js tidak diubah. */
+const ICO = {
+  copy: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  csv: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 3v6h6M8 13h8M8 17h8" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  xlsx: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="m8 8 8 8M16 8l-8 8" stroke="currentColor" stroke-width="2"/></svg>'
+};
+const nv04ExportBar = (b, n, off = '') => `<div class="export-actions nv04-export" role="group" aria-label="Export payroll Legal Entity" data-nv04-export-bar>` +
+  [['copy', 'Copy'], ['csv', 'CSV'], ['xlsx', 'Export Excel']].map(([k, l]) => `<button type="button" class="btn ghost sm" data-nv04-export="${k}" ${b ? `data-batch="${b.id}"` : 'disabled aria-disabled="true"'}>${ICO[k]}<span>${l}</span></button>`).join('') +
+  `<p class="muted small nv04-export-note" data-nv04-export-scope>${b ? `Export berisi seluruh ${n} karyawan batch ${esc(b.id)} (tidak mengikuti search, filter, atau halaman tabel)${['Approved', 'Locked'].includes(b.status) ? '' : ' · laporan sementara (belum final)'}${b.status === 'Locked' ? ' · dari snapshot Locked' : ''}.` : esc(off)}</p></div>`;
+/* kolom Payroll Detail: identitas · info prorata · pendapatan · Total Bruto · potongan · Total Potongan · Take-home Pay · Catatan */
+function nv04Table(x) {
+  const head = ['No.', 'Employee ID', 'Nama Karyawan', 'Jabatan', 'Outlet', 'Status Karyawan', 'Hari Aktif / Hari Periode (Prorata)', ...x.comps.earn.map(c => c.name), 'Total Bruto', ...x.comps.ded.map(c => c.name), 'Total Potongan', 'Take-home Pay', 'Catatan Data'];
+  const body = x.rows.map(r => [r.no, r.emp, r.name, posName(r.pos), shortLoc(r.loc), r.status, `${r.active}/${r.days}`, ...r.earn.map(v => v ?? ''), r.gross, ...r.ded.map(v => v ?? ''), r.dedT, r.thp, r.notes.join('; ')]);
+  const total = ['', '', 'TOTAL', '', '', '', '', ...x.totals.earnBy, x.totals.gross, ...x.totals.dedBy, x.totals.ded, x.totals.thp, ''];
+  return { head, body, total };
+}
+/* CSV/TSV: satu tabel; identitas LE, periode, Batch ID dan status di setiap baris (tanpa metadata bebas) */
+const ID_HEAD = ['Legal Entity ID', 'Legal Entity', 'Payroll Batch ID', 'Periode Payroll', 'Status Payroll'];
+const idCols = (x) => [x.le.id, x.le.name, x.batch, `20${x.key.slice(0, 2)}-${x.key.slice(2)}`, x.status];
+const riskyTxt = (v) => typeof v === 'string' && /^[=+\-@\t\r]/.test(v);
+const csvCell = (v) => { if (typeof v === 'number') return String(v); let t = String(v ?? ''); if (riskyTxt(t)) t = "'" + t; return /[",\r\n;]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+const tsvCell = (v) => { if (typeof v === 'number') return String(v); let t = String(v ?? '').replace(/[\t\r\n]+/g, ' '); if (riskyTxt(t)) t = "'" + t; return t; };
+function nv04Flat(x) { const T = nv04Table(x), id = idCols(x); return [[...ID_HEAD, ...T.head], ...T.body.map(r => [...id, ...r]), [...id, ...T.total]]; }
+const nv04Csv = (x) => '﻿' + nv04Flat(x).map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+const nv04Tsv = (x) => nv04Flat(x).map(r => r.map(tsvCell).join('\t')).join('\r\n') + '\r\n';
+/* XLSX bergaya (header gelap + font putih, aksen gold, Rupiah, freeze pane, auto filter, TOTAL tebal). Teks selalu inlineStr (tidak pernah formula). */
+const XS = { title: 1, bold: 2, head: 3, money: 4, totL: 5, totM: 6, text: 7, band: 8, note: 9, qp: 10, totN: 11 };
+const XSTYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  '<numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;Rp&quot;#,##0;-&quot;Rp&quot;#,##0"/></numFmts>' +
+  '<fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF111111"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF8A6D1E"/><name val="Calibri"/></font></fonts>' +
+  '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF111111"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC9A227"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF6EFD9"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+  '<borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="medium"><color rgb="FFC9A227"/></bottom><diagonal/></border><border><left/><right/><top style="medium"><color rgb="FFC9A227"/></top><bottom/><diagonal/></border></borders>' +
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12">' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/>' +
+  '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="center" horizontal="center"/></xf>' +
+  '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  '<xf numFmtId="0" fontId="2" fillId="4" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>' +
+  '<xf numFmtId="164" fontId="2" fillId="4" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>' +
+  '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  '<xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
+  '<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" quotePrefix="1"/>' +
+  '<xf numFmtId="3" fontId="2" fillId="4" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>' +
+  '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+const xe = (v) => String(v).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+const xcol = (i) => { let s = ''; i += 1; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+/* rows: [[ [value, style], ... ]] */
+function xSheet(rows, { widths = [], freeze = null, filter = null, merges = [] } = {}) {
+  const view = freeze ? `<sheetViews><sheetView workbookViewId="0"><pane xSplit="${freeze.x}" ySplit="${freeze.y}" topLeftCell="${xcol(freeze.x)}${freeze.y + 1}" activePane="bottomRight" state="frozen"/><selection pane="bottomRight"/></sheetView></sheetViews>` : '';
+  const cols = widths.length ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : '';
+  const data = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((cell, ci) => {
+    if (!cell) return ''; const [v, st0] = cell, ref = xcol(ci) + (ri + 1);
+    if (v === null || v === undefined || v === '') return st0 ? `<c r="${ref}" s="${st0}"/>` : '';
+    const s = st0 ? ` s="${st0}"` : '';
+    if (typeof v === 'number' && isFinite(v)) return `<c r="${ref}"${s}><v>${v}</v></c>`;
+    const st = riskyTxt(String(v)) && (!st0 || st0 === XS.text) ? ` s="${XS.qp}"` : s;
+    return `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+  }).join('')}</row>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${view}${cols}<sheetData>${data}</sheetData>${filter ? `<autoFilter ref="${filter}"/>` : ''}${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}</worksheet>`;
+}
+function xBook(sheets) {
+  const names = sheets.map(s => s.name);
+  const dn = sheets.map((s, i) => s.filter ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xe(s.name)}'!${s.filter.replace(/([A-Z]+)(\d+)/g, '$$$1$$$2')}</definedName>` : '').join('');
+  return HLX.zip([
+    { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${names.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>` },
+    { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+    { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n, i) => `<sheet name="${xe(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${dn ? `<definedNames>${dn}</definedNames>` : ''}</workbook>` },
+    { name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${names.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+    { name: 'xl/styles.xml', data: XSTYLES },
+    ...sheets.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: s.xml }))
+  ]);
+}
+function nv04Xlsx(x, at) {
+  const meta = [['Business Unit', `${x.bu.name} (${x.bu.id})`], ['Legal Entity', x.le.name], ['Legal Entity ID', x.le.id], ['Nama badan hukum', `${x.le.legal} (placeholder, menunggu Master Legal Entity)`], ['Payroll Batch ID', x.batch], ['Periode Payroll', x.label], ['Rentang Tanggal Payroll', x.range], ['Status Payroll', x.status + (x.temporary ? ' · LAPORAN SEMENTARA (belum final)' : '')], ['Sumber Data', x.snapshot ? `Snapshot payroll Locked (${x.snapshotAt})` : 'Data batch tersimpan saat export (perubahan yang belum disimpan tidak ikut)'], ['Tanggal & waktu export', at]];
+  /* Detail: label digabung A:C (kolom No. sempit), nilai di D; Summary: label A, nilai B */
+  const top = (title, wide) => [[[title, XS.title]], [['DATA DEMO / SIMULASI · bukan data payroll aktual · Demo Mode HAWK-Preview', XS.note]], ...meta.map(([k, v]) => wide ? [[k, XS.bold], ['', XS.bold], ['', XS.bold], [v, XS.text]] : [[k, XS.bold], [v, XS.text]])];
+  const metaMerges = meta.map((_, i) => `A${i + 3}:C${i + 3}`);
+  const T = nv04Table(x), ne = x.comps.earn.length, nd = x.comps.ded.length, ID = 7;
+  const det = top(`PAYROLL REPORT – ${x.le.name.toUpperCase()}`, true);
+  det.push([[`Cakupan: seluruh ${x.totals.n} karyawan batch (tidak mengikuti search/filter tabel). Hari Aktif / Hari Periode adalah informasi prorata (pengali), bukan pendapatan atau potongan.`, XS.note]], []);
+  const band = Array(T.head.length).fill(null); band[0] = ['IDENTITAS KARYAWAN', XS.band]; for (let i = 1; i < ID; i++) band[i] = ['', XS.band];
+  band[ID] = ['PENDAPATAN', XS.band]; for (let i = 1; i <= ne; i++) band[ID + i] = ['', XS.band];
+  band[ID + ne + 1] = ['POTONGAN', XS.band]; for (let i = 1; i <= nd + 2; i++) band[ID + ne + 1 + i] = ['', XS.band]; band[T.head.length - 1] = ['', XS.band];
+  det.push(band);
+  const hr0 = det.length + 1; det.push(T.head.map(h => [h, XS.head]));
+  const money = (ci) => ci >= ID && ci < T.head.length - 1;
+  for (const r of T.body) det.push(r.map((v, ci) => [v, ci === 1 ? XS.text : money(ci) && v !== '' ? XS.money : 0]));
+  det.push(T.total.map((v, ci) => [v, money(ci) ? XS.totM : XS.totL]));
+  const last = xcol(T.head.length - 1);
+  const filter = `A${hr0}:${last}${hr0 + T.body.length}`;
+  const widths = [6, 13, 26, 20, 14, 15, 16, ...x.comps.earn.map(() => 16), 17, ...x.comps.ded.map(() => 16), 17, 17, 34];
+  const sm = top(`PAYROLL SUMMARY – ${x.le.name.toUpperCase()}`, false); sm.push([]);
+  sm.push([['Ringkasan', XS.head], ['Nilai', XS.head]]);
+  sm.push([['Total Karyawan'], [x.totals.n]], [['Karyawan Aktif dalam batch'], [x.totals.active]], [['Karyawan Resign dalam batch'], [x.totals.resign]]);
+  sm.push([['PENDAPATAN', XS.band], ['', XS.band]]); x.comps.earn.forEach((c, i) => sm.push([[c.name], [x.totals.earnBy[i], XS.money]])); sm.push([['Total Bruto', XS.totL], [x.totals.gross, XS.totM]]);
+  sm.push([['POTONGAN', XS.band], ['', XS.band]]); x.comps.ded.forEach((c, i) => sm.push([[c.name], [x.totals.dedBy[i], XS.money]])); sm.push([['Total Potongan', XS.totL], [x.totals.ded, XS.totM]]);
+  sm.push([['Take-home Pay', XS.totL], [x.totals.thp, XS.totM]]);
+  return xBook([
+    { name: 'Payroll Detail', xml: xSheet(det, { widths, freeze: { x: 3, y: hr0 }, filter, merges: metaMerges }), filter },
+    { name: 'Payroll Summary', xml: xSheet(sm, { widths: [34, 48] }) }
+  ]);
+}
+/* --- interaksi --- */
+const nv04Status = (msg, err = false) => { const s = document.querySelector('#view .status'); if (!s) return; s.textContent = msg; s.classList.toggle('error', err); s.setAttribute('role', err ? 'alert' : 'status'); };
+const nv04Dirty = () => [...document.querySelectorAll('[data-nv04-form] input[data-nv04-num]')].some(i => i.value !== i.defaultValue);
+async function nv04Clip(text) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) { /* fallback */ }
+  try { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return !!ok; } catch (e) { return false; }
+}
+async function nv04Export(fmt, batch) {
+  const { params } = H.parseHash(), Q = nv04Q(params), h = hr();
+  const input = { le: params.le, month: Q.m, year: Q.y, batch };
+  let x;
+  try { x = HR7.nv04ExportData(h, role(), input); } catch (e) { nv04Status(e.message, true); return false; }
+  const at = HLX.nowWita();
+  try {
+    if (fmt === 'copy') { if (!(await nv04Clip(nv04Tsv(x)))) throw new Error('Clipboard tidak dapat diakses oleh browser. Data tidak tersalin; gunakan CSV atau Export Excel.'); }
+    else if (fmt === 'csv') HLX.download(x.file('csv'), nv04Csv(x), 'text/csv;charset=utf-8');
+    else { if (!window.HLX || !HLX.zip) throw new Error('Pembuat file Excel tidak tersedia.'); HLX.download(x.file('xlsx'), nv04Xlsx(x, at), HLX.XLSX_MIME); }
+  } catch (e) { nv04Status(e.message.startsWith('Clipboard') ? e.message : `File gagal dibuat: ${e.message}`, true); return false; }
+  /* log aktivitas export (tanpa nominal); tidak me-render ulang sehingga input di layar tidak hilang */
+  try { HR.update(H.state, 'nv04-export', { role: role(), by: H.HOOKS.actor ? H.HOOKS.actor() : 'Demo', ...input, format: fmt }); localStorage.setItem('hawk-integrated-demo-v1', JSON.stringify(H.state)); } catch (e) { /* log gagal tidak membatalkan file yang sudah dibuat */ }
+  window.__nv04LastExport = { fmt, file: fmt === 'copy' ? null : x.file(fmt), batch: x.batch, n: x.totals.n, at };
+  nv04Status(fmt === 'copy' ? `Payroll Detail ${x.le.name} (${x.totals.n} karyawan + baris TOTAL) tersalin ke clipboard. Tempel ke Excel atau Google Sheets.` : `File ${x.file(fmt)} dibuat · ${x.totals.n} karyawan · ${x.batch}.`);
+  return true;
+}
+function nv04Warn(fmt, batch) {
+  let d = document.querySelector('[data-nv04-dlg="export-warn"]');
+  if (!d) { d = document.createElement('dialog'); d.className = 'pk-dialog nv04-dlg'; d.dataset.nv04Dlg = 'export-warn'; d.setAttribute('aria-labelledby', 'nv04-xw-t'); document.getElementById('view').appendChild(d); }
+  d.innerHTML = `<h2 id="nv04-xw-t">Ada perubahan yang belum disimpan</h2><p>Export memakai data batch yang tersimpan. Perubahan input komponen yang belum disimpan <b>tidak</b> ikut ter-export.</p><div class="actions"><button type="button" class="btn ghost" data-nv04-close>Batal</button><button type="button" class="btn" data-nv04-export-go="${fmt}" data-batch="${esc(batch)}">Lanjutkan Export</button></div>`;
+  d.showModal(); d.querySelector('[data-nv04-export-go]').focus();
+}
+document.addEventListener('click', (e) => {
+  const go = e.target.closest?.('[data-nv04-export-go]'); if (go) { go.closest('dialog').close(); nv04Export(go.dataset.nv04ExportGo, go.dataset.batch); return; }
+  const b = e.target.closest?.('[data-nv04-export]'); if (!b || b.disabled) return;
+  if (nv04Dirty()) { nv04Warn(b.dataset.nv04Export, b.dataset.batch); return; }
+  nv04Export(b.dataset.nv04Export, b.dataset.batch);
+});
 register('hrd-payroll', only(dashboard, 'agg'), () => 'Dashboard Payroll');
 register('hrd-pay-rules', only(rules), (p) => p.id || 'Komponen & Aturan Payroll');
 register('hrd-pay-commission', only(commission), () => 'Rekonsiliasi Komisi POS');

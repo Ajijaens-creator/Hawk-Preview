@@ -1,0 +1,257 @@
+[
+ {
+  "name": "TC-01 Detail Payroll: tombol [Copy] [CSV] [Export Excel] di kartu Rekap Payroll Karyawan + info cakupan seluruh batch",
+  "ok": true,
+  "info": "Copy|CSV|Export Excel"
+ },
+ {
+  "name": "TC-01b Tidak ada tombol export global di halaman utama Proses Payroll",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-02 Export Jaens Spa Shanti → hanya data Shanti (30 karyawan, LE ID LE-SHT di setiap baris, tanpa karyawan Legal Entity lain)",
+  "ok": true,
+  "info": "30 baris"
+ },
+ {
+  "name": "TC-03 Export Jaens Spa Ubud → hanya data Ubud (29 karyawan, LE ID LE-UBD di setiap baris, tanpa karyawan Legal Entity lain)",
+  "ok": true,
+  "info": "29 baris"
+ },
+ {
+  "name": "TC-04 Export Jaens Spa Triloka → hanya data Triloka (30 karyawan, LE ID LE-TRL di setiap baris, tanpa karyawan Legal Entity lain)",
+  "ok": true,
+  "info": "30 baris"
+ },
+ {
+  "name": "TC-05 Export Jaens Spa Bisma → hanya data Bisma (30 karyawan, LE ID LE-BSM di setiap baris, tanpa karyawan Legal Entity lain)",
+  "ok": true,
+  "info": "30 baris"
+ },
+ {
+  "name": "TC-06 Ganti periode (Desember 2026) → export mengikuti batch PAY-UBD-2612-01, periode 2026-12",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-39 Data lintas periode tidak tercampur (Nov vs Des: Batch ID & periode berbeda per file)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-07 CSV valid: UTF-8 BOM, satu tabel, header, seluruh karyawan + baris TOTAL, identitas LE/periode/batch/status di setiap baris",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-25 Nominal CSV numerik tanpa pemisah ribuan; TOTAL = total batch",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-25c TOTAL file = TOTAL Take-home Pay yang tampil di tabel Rekap (tanpa filter)",
+  "ok": true,
+  "info": "Rp 80.916.440"
+ },
+ {
+  "name": "TC-10a CSV memuat seluruh komponen (10 pendapatan, Total Bruto, 7 potongan, Total Potongan, THP) terpisah",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-27 Nama file sesuai Legal Entity, periode, status",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-08 Excel .xlsx valid (dibuka openpyxl), bukan HTML/CSV ganti ekstensi",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-09 Workbook dua worksheet: Payroll Detail & Payroll Summary",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-14 Export Draft: header laporan (BU, LE, LE ID, Batch ID, periode, rentang, status Draft + laporan sementara, waktu export)",
+  "ok": true,
+  "info": "{\"Business Unit\":\"Jaens Spa (ENT-SPA)\",\"Legal Entity\":\"Jaens Spa Shanti\",\"Legal Entity ID\":\"LE-SHT\",\"Nama badan hukum\":\"Badan Hukum Shanti (placeholder, menunggu Master Legal Entity)\",\"Payroll Batch ID\":\"PAY-SHT-2611-01\",\"Periode Payroll\":\"November 2026\",\"Rentang Tanggal Payroll\":\"26 Oktober 2026 – 25 November 2026\",\"Status Payroll\":\"Draft · LAPORAN SEMENTARA (belum final)\",\"Sumber Data\":\"Data batch tersimpan saat export (perubahan yang belum disimpan tidak ikut)\",\"Tanggal & waktu export\":\"7 Des 2026, 13.51 WITA\"}"
+ },
+ {
+  "name": "TC-10 Payroll Detail: identitas + seluruh komponen batch dengan urutan Pendapatan → Total Bruto → Potongan → Total Potongan → THP",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-11a Baris TOTAL Detail = jumlah baris = total batch (Bruto, Potongan, THP)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-11 Payroll Summary: total karyawan/aktif/resign + total per komponen + Bruto/Potongan/THP sesuai batch",
+  "ok": true,
+  "info": "{\"Total Karyawan\":30,\"Karyawan Aktif dalam batch\":30,\"Karyawan Resign dalam batch\":0,\"Gaji Pokok\":61089000,\"Tunjangan Jabatan\":0,\"Tunjangan Transport\":10500000,\"Tunjangan Makan\":10500000,\"Komisi Therapist\":1481000,\"Incentive\":0,\"Commission\":0,\"Bonus Kerja\":0,\"Lembur\":0,\"THR\":0,\"Total Bruto\":83570000,\"BPJS Ketenagakerjaan\":1832670,\"BPJS Kesehatan\":820890,\"PPh 21\":0,\"Cicilan Kasbon\":0,\"Cicilan Koperasi\":0,\"Denda Meeting\":0,\"Unpaid Leave\":0,\"Total Potongan\":2653560,\"Take-home Pay\":80916440}"
+ },
+ {
+  "name": "TC-25b Nominal Excel numeric dengan format Rupiah",
+  "ok": true,
+  "info": "{\"\\\"Rp\\\"#,##0;-\\\"Rp\\\"#,##0\":620}"
+ },
+ {
+  "name": "TC-26 Employee ID disimpan sebagai teks (format @)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "Excel formatting: header gelap + font putih tebal, freeze pane di header, auto filter tabel Detail, tanpa formula",
+  "ok": true,
+  "info": "D17 A16:AB46"
+ },
+ {
+  "name": "Prorata tampil sebagai informasi (Hari Aktif / Hari Periode), bukan komponen nominal",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-12 Copy: TSV (header + seluruh karyawan + TOTAL) ke clipboard, notifikasi sukses",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "Copy gagal (clipboard ditolak) → pesan kesalahan, tanpa notifikasi berhasil",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-21 Search satu karyawan (tabel 1 baris) → export tetap seluruh 30 karyawan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-22 Filter Status Resign (Rekap tanpa pagination; filter tampilan apa pun) → export tetap seluruh batch Ubud",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-19 Karyawan resign dalam batch (EMP-0016, resign 13 Nov) tetap disertakan dengan status Resign",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-20 Lintas outlet: EMP-0007 (Ubud, bekerja di outlet Shanti) hanya di export Ubud satu kali; tidak masuk Shanti",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-13 Payroll belum dibuat → tombol export nonaktif + informasi; model menolak",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-15 Export Reviewed → status & nama file mengikuti batch (REVIEWED)",
+  "ok": true,
+  "info": "Reviewed"
+ },
+ {
+  "name": "TC-16 Export Approved → APPROVED, bukan laporan sementara, nominal = data Approved",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-17 Export Locked → snapshot payroll terkunci (LOCKED, sumber snapshot)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-18 Master Data berubah setelah Lock (nama LE, status karyawan) → export historis tidak berubah",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-24 Komponen historis yang kini Inactive (Commission) tetap ada sesuai snapshot",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-23 Komponen baru pada batch → kolom bertambah (per Component ID); batch lain/historis tanpa komponen itu tidak berubah",
+  "ok": true,
+  "info": "[\"RUL-GAPOK,RUL-JAB-D,RUL-TRP-D,RUL-MKN-D,RUL-KOM,RUL-INC-D,RUL-COM-D,RUL-BON-D,RUL-LBR,RUL-THR,RUL-NEW-D\",false,30000,\"Draft\"]"
+ },
+ {
+  "name": "TC-32 Data payroll tidak konsisten → export dihentikan dengan pesan jelas",
+  "ok": true,
+  "info": "Data export tidak konsisten: rincian komponen EMP-0031 tidak sama dengan total payroll. Export dihentikan."
+ },
+ {
+  "name": "TC-34 Snapshot Locked tidak tersedia → export ditolak, tidak memakai data pengganti",
+  "ok": true,
+  "info": "Snapshot payroll Locked tidak tersedia. Export tidak memakai data pengganti."
+ },
+ {
+  "name": "TC-28 Pengguna tanpa kewenangan (Owner, Staf HRD, Finance Manager, ESS) → export ditolak di model (bukan sekadar tombol)",
+  "ok": true,
+  "info": "Akses ditolak: Owner tidak memiliki hak export payroll. Khusus Manager HRD."
+ },
+ {
+  "name": "TC-28b Owner membuka Detail Payroll → akses ditolak, tanpa tombol export",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-29 Minta batch Legal Entity lain (LE Ubud + Batch ID Shanti) → ditolak",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-30 Manipulasi Batch ID / Legal Entity / periode → data tidak ter-export",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-30b Atribut tombol dimanipulasi (Batch ID Ubud di halaman Shanti) → tanpa file, pesan kesalahan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-31 Teks menyerupai formula tidak dieksekusi (CSV diawali ', XLSX teks inlineStr tanpa formula)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-33 Input belum disimpan → peringatan; Batal tanpa file; Lanjutkan memakai data tersimpan (perubahan tidak ikut), input layar tetap",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-35 Export berulang tidak mengubah data/status/histori payroll",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-36/TC-38 Status Approval & Lock dan histori batch tidak terdampak export",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "Log aktivitas export: user, LE ID, Batch ID, periode, status, format, waktu; tanpa nominal gaji",
+  "ok": true,
+  "info": "PAY-UBD-2611-01 · LE-UBD · periode 2611 · Draft · XLSX · 29 karyawan|Made Gunarsa (Manager HRD)"
+ },
+ {
+  "name": "Responsive (390 px): grup tombol export tidak melebar keluar layar",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-40 Environment safety: tanpa request jaringan non-GET/eksternal selama export",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "Tanpa error JavaScript",
+  "ok": true,
+  "info": ""
+ }
+]
