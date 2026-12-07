@@ -932,3 +932,10 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .nv043-pf .check input { width: auto; }
 @media (max-width: 420px) { .nv043-pf { grid-template-columns: 1fr; } }
 @media (max-width: 1180px) { .nv043-tbl th, .nv043-tbl td { padding-left: 6px; padding-right: 6px; font-size: 12.5px; white-space: normal; } .nv043-tbl td:nth-child(2) { white-space: nowrap; } }
+/* NP F7-NV04 v1.2 · Payroll Export per Legal Entity (Copy · CSV · Export Excel) */
+.nv04-export { align-items: center; margin: 0 0 12px; }
+.nv04-export .btn { display: inline-flex; align-items: center; gap: 6px; }
+.nv04-export .btn:not(:disabled):hover { border-color: var(--gold); }
+.nv04-export .btn:disabled { opacity: .5; cursor: not-allowed; }
+.nv04-export-note { flex-basis: 100%; text-align: right; margin: 0; }
+@media (max-width: 640px) { .nv04-export { justify-content: stretch; } .nv04-export .btn { flex: 1 1 auto; justify-content: center; } .nv04-export-note { text-align: left; } }

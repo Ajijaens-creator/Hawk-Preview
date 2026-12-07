@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="hawk-standalone" content="2026-11-25T06:23:24.042Z">
+<meta name="hawk-standalone" content="2026-12-07T05:52:02.908Z">
 <meta name="robots" content="noindex, nofollow">
 <title>Karier JAENS · Lowongan</title>
 <style>
@@ -1771,6 +1771,12 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .hro-filters input, .hro-filters select, .hro-place input, .hro-place select, .hro-form input { min-width: 0; width: 100%; }
 .hro-pager { gap: 10px; align-items: center; justify-content: flex-end; }
 .hro-note { margin: 4px 0 14px; }
+/* NP-HAWK-HRD-GLOBAL-FILTER-001 · Global Filter (Outlet, Position) di atas direktori asli */
+.hro-global { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 260px)); align-items: end; padding: 12px 14px; border: 1px solid var(--line, #e6e2d6); border-radius: 12px; background: #fff; }
+.hro-global-note { grid-column: 1 / -1; margin: 0; }
+.hro-global label { display: grid; gap: 4px; font-size: 13px; } .hro-global select { min-width: 0; width: 100%; }
+.hro-empty { display: grid; gap: 4px; justify-items: center; margin: 8px 0; padding: 28px 12px; border: 1px dashed var(--line, #e6e2d6); border-radius: 12px; text-align: center; }
+@media (max-width: 600px) { .hro-global { grid-template-columns: 1fr; } }
 .hr-real button.tab { border: 0; background: none; cursor: pointer; font: inherit; }
 
 /* NP-COM-KOL-001 · tombol ekspor F2-07 & laporan cetak (PDF via dialog cetak browser) */
@@ -1819,6 +1825,345 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .hr-pay-search input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
 .hr-search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); font-size: 18px; line-height: 1; cursor: pointer; }
 .hr-search-clear:hover, .hr-search-clear:focus-visible { background: var(--line); color: var(--ink); }
+
+/* F4-NV01 Profil Karier (NP-HAWK-HRD-F4-NV01-001): kelola internal */
+.pk-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.pk-head .active-filters { flex: 1 1 320px; }
+.status-chip.pk-off { background: #ecebe7; color: #55524a; border-color: #d6d3cb; }
+.pk-summary .pk-sum { padding: 14px 16px; border-left: 4px solid #b9b5ab; }
+.pk-summary .pk-sum .lbl { font-size: 12.5px; color: #6b675e; }
+.pk-summary .pk-sum .val { font-size: 26px; font-weight: 700; }
+.pk-summary .pk-sum.on { border-left-color: #1f8a4c; } .pk-summary .pk-sum.on .val { color: #1f7a45; }
+.pk-summary .pk-sum.off { border-left-color: #8d8a83; } .pk-summary .pk-sum.off .val { color: #5f5c55; }
+.pk-card .pk-chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pk-card .pk-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-top: 10px; }
+.pk-menu { position: relative; }
+.pk-menu > summary { list-style: none; cursor: pointer; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line, #e6e2d6); border-radius: 10px; font-size: 18px; font-weight: 700; line-height: 1; background: #fff; }
+.pk-menu > summary::-webkit-details-marker { display: none; }
+.pk-menu > summary:hover, .pk-menu[open] > summary { border-color: var(--gold); }
+.pk-menu-list { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 20; min-width: 230px; display: grid; gap: 2px; padding: 6px; background: #fff; border: 1px solid var(--line, #e6e2d6); border-radius: 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, .14); }
+.pk-menu-list > a, .pk-menu-list > button { display: block; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 13.5px; text-decoration: none; cursor: pointer; }
+.pk-menu-list > a:hover, .pk-menu-list > button:hover:not([disabled]), .pk-menu-list > a:focus-visible, .pk-menu-list > button:focus-visible { background: #fbf6e8; }
+.pk-menu-list > button[disabled] { color: #9a968d; cursor: not-allowed; }
+.pk-menu-list .pk-why { display: block; padding: 0 10px 6px; font-size: 11.5px; }
+.pk-dialog { border: 1px solid var(--line, #e6e2d6); border-radius: 16px; padding: 20px; width: min(440px, calc(100% - 32px)); }
+.pk-dialog::backdrop { background: rgba(10, 10, 10, .55); }
+.pk-dialog h2 { margin: 0 0 8px; font-size: 18px; }
+.pk-form .wide { grid-column: 1 / -1; }
+
+/* ---------- NP-HAWK-HRD-EMPLOYEE-DASHBOARD-001 · Employee Dashboard (SIMULASI · DATA DEMO), scoped .edb ---------- */
+.edb { display: grid; gap: 14px; margin: 14px 0; }
+.edb-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.edb-top h2 { margin: 0; font-size: 17px; }
+.edb-sim { background: var(--black); color: var(--champagne); border: 1px solid var(--gold); border-radius: 99px; padding: 3px 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; }
+.edb-kpi.edb-k-light { background: #fff; }
+.edb-kpi.g-dark { background: var(--dark-grad); color: #fff; border: 0; }
+.edb-kpi.g-dark .lbl, .edb-kpi.g-dark .sub { color: #d8d2c4; }
+.edb-kpi.g-gold { background: var(--gold-grad); }
+.edb-kpi .sub { white-space: normal; }
+.edb-panel { display: grid; gap: 10px; align-content: start; }
+.edb-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.edb-head h2 { margin: 0; }
+.edb-head > div:last-child, .edb-head > p { margin: 0; }
+.edb-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; background: var(--canvas); }
+.edb-seg-btn { border: 0; background: transparent; padding: 5px 11px; font: inherit; font-size: 12px; font-weight: 650; color: var(--ink-2); cursor: pointer; min-height: 30px; }
+.edb-seg-btn.on { background: var(--black); color: var(--champagne); }
+.edb-seg-btn:disabled { cursor: not-allowed; opacity: 0.55; }
+.edb-lock { width: 100%; text-align: right; margin: 2px 0 0; }
+.edb-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.edb-bar-row { display: grid; grid-template-columns: minmax(110px, 1.1fr) minmax(60px, 2fr) minmax(92px, auto); gap: 10px; align-items: center; font-size: 13px; }
+.edb-bar-track { height: 12px; background: var(--line-2); border-radius: 99px; overflow: hidden; position: relative; }
+.edb-bar-fill { display: block; height: 100%; background: var(--black); border-radius: 99px; }
+.edb-bar-fill.gold { background: var(--gold-grad); }
+.edb-bar-na { display: block; height: 100%; background: repeating-linear-gradient(135deg, #f0ede6 0 6px, #e7e4dc 6px 9px); }
+.edb-bar-mask { display: block; height: 100%; width: 100%; background: repeating-linear-gradient(90deg, #d6d3cb 0 4px, transparent 4px 8px); }
+.edb-bar-val { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.edb-na { display: inline-block; font-size: 11px; font-weight: 700; color: var(--muted); background: #f1efe9; border: 1px dashed #cfc9ba; border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+.edb-donut { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 14px; align-items: center; }
+.edb-donut svg { width: 140px; height: 140px; }
+.edb-dn-big { font-size: 18px; font-weight: 800; fill: var(--ink); }
+.edb-dn-sub { font-size: 10px; fill: var(--muted); }
+.edb-legend, .edb-tlegend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.edb-legend li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.edb-lg-val { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.edb-sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.edb-sw.na { background: repeating-linear-gradient(135deg, #f0ede6 0 3px, #cfc9ba 3px 5px); }
+.edb-sw-line { width: 18px; height: 3px; background: var(--gold); display: inline-block; border-radius: 2px; opacity: 0.35; }
+.edb-tlegend { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.edb-tlegend li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.edb-dcards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.edb-dcard { display: grid; gap: 4px; text-align: left; border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 10px 12px; cursor: pointer; font: inherit; color: inherit; min-width: 0; }
+.edb-dcard.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201, 154, 46, 0.25); background: #fffaf0; }
+.edb-dc-lbl { font-size: 12px; color: var(--muted); font-weight: 650; }
+.edb-dc-val { display: grid; gap: 2px; min-width: 0; }
+.edb-dc-val b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.edb-dc-val span { font-size: 12px; color: var(--ink-2); }
+.edb-detail h3 { display: flex; gap: 8px; align-items: center; }
+.edb-trend-wrap { overflow-x: auto; }
+.edb-trend-svg { width: 100%; min-width: 560px; height: auto; display: block; }
+.edb-ax { font-size: 10px; fill: var(--muted); }
+.edb-ax-v { font-size: 10px; fill: var(--ink-2); font-weight: 700; }
+.edb-year { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.edb-warn { color: var(--warn); background: var(--warn-bg); border-radius: 8px; padding: 6px 10px; }
+.edb-cmp { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; align-items: center; }
+.edb-ring { width: 120px; height: 120px; }
+.edb-ring-big { font-size: 20px; font-weight: 800; fill: var(--ink); }
+.edb-ring-nv { font-size: 11px; font-weight: 800; fill: var(--muted); }
+.edb-cmp-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.edb-cmp-stats div { background: var(--canvas); border-radius: 10px; padding: 8px 10px; }
+.edb-cmp-stats dt { font-size: 11.5px; color: var(--muted); }
+.edb-cmp-stats dd { margin: 2px 0 0; font-weight: 800; font-size: 16px; }
+@media (max-width: 1180px) { .edb-dcards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) {
+  .edb-dcards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .edb-donut { grid-template-columns: 1fr; justify-items: center; }
+  .edb-donut .edb-legend { width: 100%; }
+  .edb-bar-row { grid-template-columns: minmax(90px, 1fr) minmax(40px, 1fr) auto; gap: 8px; font-size: 12.5px; }
+  .edb-cmp { grid-template-columns: 1fr; justify-items: center; }
+  .edb-cmp-stats { width: 100%; }
+  .edb-lock { text-align: left; }
+}
+
+/* NP-HAWK-HRD-F7-002 · F7-NV02 Master Komponen (demo) */
+.pay-nv02-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.pay-nv02-bar p { margin: 0; flex: 1 1 320px; }
+.pay-nv02-bar .btn { margin-left: auto; }
+.tbl.pay-nv02 td:last-child, .tbl.pay-nv02 th:last-child { text-align: right; white-space: nowrap; }
+.tbl.pay-nv02 td { white-space: normal; vertical-align: top; }
+.tbl.pay-nv02 td:first-child { white-space: nowrap; }
+.tbl.pay-nv02 td:nth-child(4) { min-width: 260px; max-width: 420px; }
+.tbl.pay-nv02 td:nth-child(6) { min-width: 140px; max-width: 220px; }
+.pay-nv02 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.pay-switch { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.pay-switch .knob { position: relative; width: 36px; height: 20px; border-radius: 99px; background: #c9c6bd; transition: background .15s; flex: none; }
+.pay-switch .knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.pay-switch.on .knob { background: #1f9d55; }
+.pay-switch.on .knob::after { transform: translateX(16px); }
+.pay-switch.on .lbl { color: #1f7a45; }
+.pay-switch:disabled { cursor: not-allowed; opacity: .75; }
+.pay-switch:focus-visible { outline: 2px solid var(--gold, #c9a227); outline-offset: 2px; border-radius: 6px; }
+.pay-lock { display: block; font-size: 11px; }
+.pay-nv02-sum { margin: 10px 0 4px; font-size: 13px; }
+.pay-nv02-sum .ok { color: #1f7a45; font-weight: 700; }
+.pay-nv02-form .field-err { color: var(--bad); font-weight: 600; min-height: 0; }
+.pay-nv02-form textarea { width: 100%; font: inherit; }
+@media (max-width: 720px) {
+  .pay-nv02-bar .btn { margin-left: 0; width: 100%; justify-content: center; }
+}
+
+/* F2-NV05 Approval Presensi · Demo Mode (NP-HAWK-HRD-F2-NV05-001) */
+.nv05-rolehint { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: #fffaf0; border: 1px solid #f3dfb3; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; }
+.nv05-rolebtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.nv05-rolenote { margin: 0 0 8px; }
+.nv05-banner { background: #fff7e5; border: 1px dashed #c9a24a; border-radius: 10px; padding: 8px 12px; font-size: 13px; color: #6b4f10; margin-bottom: 12px; display: flex; gap: 12px; align-items: center; }
+.nv05-banner > span { flex: 1; }
+#view .nv05-tablewrap td { font-size: 13px; white-space: normal; }
+#view .nv05-tablewrap td:nth-child(8) { min-width: 180px; max-width: 260px; }
+#view .nv05-tablewrap td:nth-child(9) { white-space: nowrap; }
+.nv05-banner .btn { flex: none; }
+.nv05-filters { align-items: end; }
+.nv05-tabs { margin: 4px 0 12px; }
+.nv05-count { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: #f3db9d; color: #111; font-size: 11px; font-weight: 700; text-align: center; }
+.nv05-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px; margin-bottom: 10px; }
+.nv05-cat { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.nv05-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.nv05-search input { height: 36px; min-width: 220px; border: 1px solid #e6e2d6; border-radius: 8px; padding: 0 10px; font: inherit; }
+.nv05-selbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fffaf0; border: 1px solid #f3dfb3; border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 13px; }
+.nv05-selbar[hidden] { display: none; }
+.nv05-tablewrap { overflow-x: auto; }
+.nv05-sub { display: block; color: #7a7a7a; font-size: 11px; margin-top: 2px; }
+.nv05-green { color: #1f7a45; } .nv05-red { color: #c0392b; }
+.nv05-time { background: none; border: 0; padding: 0; font: inherit; color: #8a6414; font-weight: 600; text-decoration: underline dotted; cursor: pointer; text-align: left; }
+.nv05-pager { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: 13px; color: #555; }
+.nv05-queue { margin-top: 12px; }
+.nv05-dlg { width: min(920px, calc(100% - 32px)); max-height: 92vh; padding: 0; overflow: auto; }
+.nv05-confirm { width: min(580px, calc(100% - 32px)); }
+.nv05-dh { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid #f1efe9; }
+.nv05-dh h2 { margin: 0; font-size: 18px; }
+.nv05-emp { display: flex; gap: 12px; align-items: center; padding: 12px 20px; border-bottom: 1px solid #f1efe9; }
+.nv05-emp .status-chip { margin-left: auto; }
+.nv05-av { width: 44px; height: 44px; border-radius: 50%; background: #111; color: #f3db9d; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
+.nv05-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; padding: 14px 20px; }
+.nv05-box { border: 1px solid #e6e2d6; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+.nv05-box h3 { margin: 0 0 6px; font-size: 12px; color: #7a7a7a; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.nv05-box p { margin: 0; }
+.nv05-big { font-size: 30px; font-weight: 700; line-height: 1.1; }
+.nv05-kv { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; font-size: 13px; align-items: center; }
+.nv05-rbar { position: relative; height: 14px; display: flex; margin: 28px 0 8px; }
+.nv05-rbar .in { background: #cfe9d8; border-radius: 7px 0 0 7px; }
+.nv05-rbar .out { background: #f8d7da; border-radius: 0 7px 7px 0; flex: 1; }
+.nv05-rbar.off { opacity: .4; }
+.nv05-rbar .lim { position: absolute; top: -8px; bottom: -8px; width: 2px; background: #111; }
+.nv05-rbar .lim span { position: absolute; top: -18px; left: -24px; width: 50px; text-align: center; font-size: 11px; font-weight: 700; }
+.nv05-rbar .dot { position: absolute; top: -4px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.nv05-rbar .dot.green { background: #1f7a45; } .nv05-rbar .dot.red { background: #c0392b; }
+.nv05-scale { display: flex; justify-content: space-between; gap: 4px; font-size: 11px; color: #7a7a7a; margin-bottom: 10px; }
+.nv05-warn { background: #fbeaea; color: #8f2a20; border-radius: 8px; padding: 6px 10px; font-size: 12px; margin: 0 0 8px; }
+.nv05-map { height: 240px; border-radius: 10px; margin-top: 10px; border: 1px solid #e6e2d6; }
+.nv05-map[hidden] { display: none; }
+.nv05-photo { width: 100%; max-height: 360px; object-fit: contain; border-radius: 10px; background: #efe9dc; }
+.nv05-nophoto { height: 240px; border-radius: 10px; background: #f1efe9; display: flex; align-items: center; justify-content: center; color: #7a7a7a; font-weight: 600; }
+.nv05-df { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid #f1efe9; }
+.nv05-cfbody { padding: 14px 20px; }
+.nv05-reason { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; font-size: 13px; }
+.nv05-reason textarea { border: 1px solid #e6e2d6; border-radius: 8px; padding: 8px; font: inherit; }
+.nv05-err { background: #fbeaea; color: #8f2a20; border-radius: 8px; padding: 6px 10px; margin: 10px 0 0; font-size: 13px; }
+.nv05-rej { color: #c0392b; border-color: #c0392b; }
+@media (max-width: 760px) { .nv05-grid { grid-template-columns: 1fr; } .nv05-search input { min-width: 0; width: 100%; } .nv05-right { width: 100%; } }
+
+/* NP-HAWK-HRD-F4-NV04-002 · tab Permintaan Tenaga (komponen & token existing: --ok/--warn/--info/--gold, .pk-sum, .pk-menu, .btn) */
+.nv04-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.nv04-top .tabs { margin-bottom: 0; }
+.nv04-summary { margin-top: 14px; }
+.nv04-sum { display: flex; align-items: center; gap: 14px; border-left-color: var(--line); }
+.nv04-sum .val { order: 0; } .nv04-sum .lbl { margin-top: 2px; }
+.nv04-ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; font-weight: 700; background: var(--line-2); color: var(--ink-2); flex: none; }
+.pk-summary .nv04-sum.ok { border-left-color: var(--ok); } .nv04-sum.ok .nv04-ico { background: var(--ok-bg); color: var(--ok); } .pk-summary .nv04-sum.ok .val { color: var(--ok); }
+.pk-summary .nv04-sum.warn { border-left-color: var(--warn); } .nv04-sum.warn .nv04-ico { background: var(--warn-bg); color: var(--warn); } .pk-summary .nv04-sum.warn .val { color: var(--warn); }
+.nv04-note { margin: 6px 0 12px; }
+.nv04-bar { display: grid; gap: 10px; margin-bottom: 14px; }
+.nv04-search { display: flex; gap: 8px; }
+.nv04-search input { flex: 1; min-width: 0; }
+.nv04-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.nv04-filters label { flex: 1 1 180px; }
+.nv04-filters .btn { flex: none; }
+.status-chip.info { background: var(--info-bg); color: var(--info); }
+.nv04-tbl td:nth-child(1), .nv04-tbl th:nth-child(1), .nv04-tbl td:nth-child(n+5), .nv04-tbl th:nth-child(n+5) { text-align: center; }
+.nv04-tbl .pk-menu { display: inline-block; }
+.nv04-tbl .pk-menu-list { bottom: auto; top: calc(100% + 6px); text-align: left; }
+.nv04-pager { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--ink-2); }
+.nv04-pager select { width: auto; margin-left: 6px; }
+.nv04-pages { display: inline-flex; gap: 6px; }
+.nv04-pages [aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.nv04-detail .nv04-dhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.nv04-hist { margin: 0; padding-left: 18px; }
+.nv04-dlg { width: min(760px, calc(100% - 32px)); }
+.nv04-dlg .card { box-shadow: none; border: 0; padding: 0; }
+.nv04-empty { padding: 18px 4px; text-align: center; }
+@media (max-width: 720px) { .nv04-top .nv04-add { width: 100%; justify-content: center; } .nv04-filters label { flex-basis: 100%; } .nv04-filters .btn { width: 100%; justify-content: center; } }
+.nv04-search .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (min-width: 721px) { .nv04-list .tbl-wrap { overflow: visible; } }
+.nv04-tbl tbody tr:nth-last-child(-n+2):not(:nth-child(-n+2)) .pk-menu-list { top: auto; bottom: calc(100% + 6px); }
+
+/* F2-NV03 Jadwal Kerja · Demo Mode (NP-HAWK-HRD-F2-NV03-001 v1.1) · warna shift dari token semantik existing */
+.nv03-tabs { margin-bottom: 10px; }
+.nv03-filters { margin-bottom: 12px; }
+.nv03-cell { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 30px; height: 24px; padding: 0 5px; border-radius: 6px; font-size: 11.5px; font-weight: 700; border: 1px solid transparent; position: relative; white-space: nowrap; }
+.nv03-s-pagi { background: var(--info-bg); color: var(--info); }
+.nv03-s-sore { background: var(--warn-bg); color: var(--warn); }
+.nv03-s-malam { background: var(--violet-bg); color: var(--violet); }
+.nv03-s-kantor { background: var(--ok-bg); color: var(--ok); }
+.nv03-do { background: var(--line-2); color: var(--ink-2); border-color: var(--line); }
+.nv03-none { background: transparent; color: var(--muted); }
+.nv03-draft { outline: 2px dashed var(--gold); outline-offset: 1px; }
+.nv03-draft::after { content: '•'; position: absolute; top: -9px; right: -4px; color: var(--gold); font-size: 16px; }
+.nv03-saved { box-shadow: inset 0 -2px 0 var(--gold); }
+.nv03-cell i, .nv03-legend i { font-style: normal; font-size: 8.5px; font-weight: 800; line-height: 1; padding: 1px 2px; border-radius: 3px; }
+.nv03-ph { background: var(--gold); color: var(--black, #111); }
+.nv03-lv { background: var(--bad-bg); color: var(--bad); }
+.nv03-ex { background: var(--ink-2); color: #fff; }
+.nv03-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 12px; color: var(--ink-2); margin: 0 0 10px; }
+.nv03-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.nv03-lockkey { color: var(--muted); }
+.nv03-gridwrap { overflow: auto; max-height: 68vh; border: 1px solid var(--line); border-radius: 10px; }
+.nv03-grid { border-collapse: separate; border-spacing: 0; font-size: 12px; min-width: max-content; }
+.nv03-grid th, .nv03-grid td { border-bottom: 1px solid var(--line-2); padding: 3px 3px; text-align: center; background: var(--surface); }
+.nv03-grid thead th { position: sticky; top: 0; z-index: 2; background: var(--charcoal, #1b1b1b); color: #fff; font-weight: 600; min-width: 38px; }
+.nv03-grid thead th span { display: block; font-size: 12.5px; }
+.nv03-grid thead th small { display: block; font-size: 9.5px; opacity: .75; }
+.nv03-grid thead th.nv03-phcol { box-shadow: inset 0 -3px 0 var(--gold); }
+.nv03-grid thead th.nv03-sun { color: var(--champagne, #f3db9d); }
+.nv03-grid .nv03-stick { position: sticky; left: 0; z-index: 1; text-align: left; min-width: 170px; max-width: 190px; }
+.nv03-grid .nv03-stick2 { position: sticky; left: 170px; z-index: 1; text-align: left; min-width: 88px; font-size: 11.5px; color: var(--ink-2); border-right: 1px solid var(--line); }
+.nv03-grid thead .nv03-stick, .nv03-grid thead .nv03-stick2 { z-index: 3; background: var(--charcoal, #1b1b1b); color: #fff; }
+.nv03-grid tbody th small { display: block; color: var(--muted); font-weight: 400; }
+.nv03-grid td.nv03-past { background: #f6f5f2; }
+.nv03-grid td.nv03-past .nv03-cell { opacity: .55; }
+.nv03-grid tfoot td, .nv03-grid tfoot th { position: sticky; bottom: 0; background: #fffaf0; font-weight: 700; border-top: 1px solid var(--gold); }
+.nv03-cbtn { border: 0; background: none; padding: 0; cursor: pointer; border-radius: 7px; }
+.nv03-cbtn:hover .nv03-cell { border-color: var(--gold); }
+.nv03-name { border: 0; background: none; padding: 0; color: var(--bronze); font: inherit; font-weight: 600; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: transparent; }
+.nv03-name:hover { text-decoration-color: currentColor; }
+.nv03-selbar, .nv03-savebar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: #fffaf0; border: 1px solid #f3dfb3; border-radius: 10px; padding: 9px 12px; margin: 0 0 10px; font-size: 13px; }
+.nv03-savebar { position: sticky; top: 8px; z-index: 5; border-color: var(--gold); }
+.nv03-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.nv03-atur { position: relative; }
+.nv03-atur > summary { list-style: none; cursor: pointer; }
+.nv03-atur > summary::-webkit-details-marker { display: none; }
+.nv03-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 6; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.14); min-width: 240px; padding: 6px; display: grid; }
+.nv03-menu > * { display: block; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 8px; font: inherit; font-size: 13.5px; color: var(--ink); text-decoration: none; cursor: pointer; }
+.nv03-menu > *:hover:not(:disabled) { background: var(--line-2); }
+.nv03-menu > *:disabled { color: var(--muted); cursor: not-allowed; }
+.nv03-menu small { display: block; color: var(--muted); font-size: 11.5px; }
+.nv03-preview { margin-top: 10px; }
+.nv03-preview h3, .nv03-db h3 { font-size: 13.5px; margin: 12px 0 6px; }
+.nv03-ok { color: var(--ok); font-weight: 600; }
+.nv03-phnote { font-size: 13px; margin: 0 0 10px; }
+.nv03-mons { margin-top: 12px; }
+.nv03-monk { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 13px; margin-bottom: 8px; }
+.nv03-dlg { width: min(560px, calc(100% - 24px)); max-height: calc(100vh - 32px); overflow: auto; }
+.nv03-bulkdlg, .nv03-savedlg { width: min(860px, calc(100% - 24px)); }
+.nv03-celldlg { width: min(460px, calc(100% - 24px)); }
+.nv03-db { font-size: 13.5px; }
+.nv03-kv { display: grid; grid-template-columns: minmax(130px, 38%) 1fr; gap: 6px 12px; margin: 0; }
+.nv03-kv dt { color: var(--muted); }
+.nv03-kv dd { margin: 0; font-weight: 600; }
+.nv03-hist { margin: 0; padding-left: 18px; font-size: 12.5px; }
+.nv03-form { display: grid; gap: 10px; }
+.nv03-form label, .nv03-db > label { display: grid; gap: 4px; font-weight: 600; font-size: 12.5px; }
+.nv03-form input, .nv03-form select, .nv03-form textarea, .nv03-db textarea { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.nv03-form input[readonly], .nv03-two input[readonly] { background: var(--line-2); }
+.nv03-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nv03-two label { display: grid; gap: 4px; font-weight: 600; font-size: 12.5px; }
+.nv03-two input { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; }
+.nv03-conflict { background: var(--line-2); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 8px 0; }
+.nv03-picks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; }
+.nv03-pick { display: grid; justify-items: center; gap: 3px; padding: 6px 2px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 11px; }
+.nv03-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.nv03-pick:has(input:checked) { border-color: var(--gold); box-shadow: 0 0 0 2px #f3dfb3; }
+.nv03-pick:has(input:focus-visible) { outline: 2px solid var(--gold); }
+.nv03-warnbox { background: var(--warn-bg); color: #6b4f10; border-radius: 8px; padding: 8px 12px; margin: 10px 0; font-size: 13px; }
+.nv03-warnbox ul { margin: 4px 0 0; padding-left: 18px; }
+.nv03-result { padding: 6px 0; }
+@media (max-width: 720px) {
+  .nv03-two { grid-template-columns: 1fr; }
+  .nv03-picks { grid-template-columns: repeat(3, 1fr); }
+  .nv03-grid .nv03-stick { min-width: 120px; max-width: 130px; }
+  .nv03-grid .nv03-stick2 { display: none; }
+  .nv03-selbar .nv03-actions { width: 100%; }
+  .nv03-menu { left: 0; right: auto; }
+}
+.nv03-dlg { box-sizing: border-box; overflow-x: hidden; }
+.nv03-two > *, .nv03-form > * { min-width: 0; }
+.nv03-form input, .nv03-form select, .nv03-form textarea, .nv03-two input, .nv03-db textarea { width: 100%; box-sizing: border-box; }
+.nv03-dlg .tbl-wrap { max-width: 100%; overflow-x: auto; }
+/* NV03 Revisi 4: menu ⋮, petunjuk bulk, checkbox bulanan, Import/Export */
+.nv03-guide { flex-basis: 100%; margin: 0; font-size: 12.5px; color: var(--ink-2); }
+.nv03-guide-on { color: var(--ink); background: var(--surface); border: 1px dashed var(--gold); border-radius: 8px; padding: 6px 10px; }
+.nv03-kebab > summary { min-width: 36px; font-size: 18px; line-height: 1; }
+.nv03-kebab .nv03-menu { min-width: 250px; }
+.nv03-viewhead { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 10px; }
+.nv03-grid .nv03-stick input[type=checkbox] { margin: 0 6px 0 0; vertical-align: middle; float: left; }
+.nv03-grid tbody .nv03-stick b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv03-steps { margin: 0 0 10px; }
+.nv03-expdlg { width: min(560px, calc(100% - 24px)); }
+.nv03-db input[type=file] { font: inherit; font-weight: 400; }
+/* NP-HAWK-HRD-F4-NV04-003 · tab Lowongan Pekerjaan (token & komponen existing) */
+.pk-summary .nv04-sum.bad { border-left-color: var(--bad); } .nv04-sum.bad .nv04-ico { background: var(--bad-bg); color: var(--bad); } .pk-summary .nv04-sum.bad .val { color: var(--bad); }
+.nv043-tbl td:nth-child(6), .nv043-tbl th:nth-child(6) { text-align: left; }
+.nv043-pf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; border: 1px solid var(--line); border-radius: var(--r, 12px); padding: 12px 14px; margin: 0; }
+.nv043-pf legend { padding: 0 6px; font-weight: 600; }
+.nv043-pf .check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.nv043-pf .check input { width: auto; }
+@media (max-width: 420px) { .nv043-pf { grid-template-columns: 1fr; } }
+@media (max-width: 1180px) { .nv043-tbl th, .nv043-tbl td { padding-left: 6px; padding-right: 6px; font-size: 12.5px; white-space: normal; } .nv043-tbl td:nth-child(2) { white-space: nowrap; } }
+/* NP F7-NV04 v1.2 · Payroll Export per Legal Entity (Copy · CSV · Export Excel) */
+.nv04-export { align-items: center; margin: 0 0 12px; }
+.nv04-export .btn { display: inline-flex; align-items: center; gap: 6px; }
+.nv04-export .btn:not(:disabled):hover { border-color: var(--gold); }
+.nv04-export .btn:disabled { opacity: .5; cursor: not-allowed; }
+.nv04-export-note { flex-basis: 100%; text-align: right; margin: 0; }
+@media (max-width: 640px) { .nv04-export { justify-content: stretch; } .nv04-export .btn { flex: 1 1 auto; justify-content: center; } .nv04-export-note { text-align: left; } }
 
 </style>
 </head>
@@ -3009,6 +3354,8 @@ const HR4 = (() => {
   const STAGES = ['Lamaran Masuk', 'Screening', 'Klarifikasi', 'Shortlist', 'Interview', 'Uji Praktik', 'Keputusan', 'Penawaran & Kontrak', 'Onboarding', 'Penempatan Aktif'];
   const ENDS = ['Ditolak', 'Batal', 'Mengundurkan diri'];
   const CHANNELS = { WEB: 'Website karier', IG: 'Instagram', QR: 'QR di outlet', REF: 'Referensi karyawan', WA: 'WhatsApp' };
+  /* F4-NV04-003: Platform Publikasi (Demo Mode). Diisi manual, terpisah dari CHANNELS (tautan berkode) dan sumber lamaran (app.channel). */
+  const PLATFORMS = { WEB: 'Website Karier', IG: 'Instagram', FB: 'Facebook', WA: 'WhatsApp', JS: 'JobStreet', GL: 'Glints', IN: 'Indeed', OTH: 'Lainnya' };
   /* template formulir & kriteria per posisi (versi kriteria disimpan pada lowongan) */
   const FORMS = {
     'POS-THR': { name: 'Spa Therapist', q: [['techniques', 'Teknik treatment yang dikuasai', 'text'], ['years', 'Pengalaman (tahun) untuk teknik utama', 'number'], ['cert', 'Sertifikasi terapis (nama/nomor)', 'text'], ['sessions', 'Kapasitas sesi per shift', 'number'], ['lang', 'Bahasa', 'text'], ['outletPref', 'Preferensi outlet', 'text'], ['situational', 'Apa yang Anda lakukan bila tekanan pijat membuat tamu tidak nyaman?', 'textarea']],
@@ -3081,6 +3428,17 @@ const HR4 = (() => {
   const scopeApps = (hr, role) => { const f4 = ensure(hr), d = H.roleDef(role); if (['owner', 'hrd', 'hrd-ops', 'hg-lead'].includes(role)) return f4.apps; if (role === 'outlet-spv') return f4.apps.filter(a => vacOf(hr, a.vac)?.location === 'OUT-UBD' && (a.interview?.interviewers || []).includes(hr.roleEmp[role]) || ['Onboarding', 'Penempatan Aktif'].includes(a.stage) && vacOf(hr, a.vac)?.location === 'OUT-UBD'); if (role === 'ops-manager') return f4.apps.filter(a => /^OUT-/.test(vacOf(hr, a.vac)?.location || '')); return []; };
   const canSeeDocs = (role) => ['owner', 'hrd', 'hrd-ops'].includes(role);
 
+  /* Profil Karier: validasi field form (master posisi & outlet existing, tanpa master baru) */
+  function profileInput(input) {
+    const title = String(input.title || '').trim(); if (title.length < 3) throw new Error('Nama posisi minimal 3 karakter.');
+    const ps = H.pos(input.position); if (!ps) throw new Error('Pilih posisi dari master.');
+    const loc = input.outlet; if (![...H.OUTLETS.map(o => o.id), H.HQ.id].includes(loc)) throw new Error('Outlet/lokasi tidak dikenal.');
+    const count = Number(input.count); if (!(Number.isInteger(count) && count >= 1 && count <= 20)) throw new Error('Jumlah kebutuhan 1–20 orang.');
+    const resp = String(input.resp || '').trim(); if (resp.length < 10) throw new Error('Deskripsi pekerjaan minimal 10 karakter.');
+    return { title, position: ps.id, location: loc, count, resp, qual: String(input.qual || '').trim() };
+  }
+  /* posisi/outlet/jumlah dikunci bila lowongan sudah punya Permintaan Tenaga atau lamaran (nilai mengikuti approval & kapasitas shortlist) */
+  const editLock = (hr, v) => v.req ? `sudah tertaut ${v.req}` : (hr.f4?.apps || []).some(a => a.vac === v.id) ? 'sudah ada lamaran' : '';
   function update(state, hr, action, input, ctx) {
     const f4 = ensure(hr), { audit, by, role } = ctx;
     const staff = () => { if (!['owner', 'hrd', 'hrd-ops'].includes(role)) throw new Error(`Akses ditolak: ${H.roleDef(role).label} tidak mengelola rekrutmen.`); };
@@ -3089,12 +3447,19 @@ const HR4 = (() => {
     switch (action) {
       case 'req-create': {
         if (!['owner', 'hrd', 'hrd-ops', 'ops-manager', 'outlet-spv'].includes(role)) throw new Error('Akses ditolak: permintaan tenaga dari HRD, Operational Manager atau Supervisor.');
+        const prof = input.profile ? vacOf(hr, input.profile) : null;
+        if (input.profile) {
+          if (!prof) throw new Error(`Profil ${input.profile} tidak ditemukan.`);
+          if (prof.status !== 'Draf' || f4.reqs.some(x => x.vacancy === prof.id && x.status !== 'Ditolak')) throw new Error(`Profil ${prof.id} sudah punya Permintaan Tenaga atau tidak berstatus Draf.`);
+          input = { ...input, position: prof.position };
+        }
         const ps = H.pos(input.position); if (!ps) throw new Error('Pilih posisi.');
         const loc = input.outlet; if (![...H.OUTLETS.map(o => o.id), H.HQ.id].includes(loc)) throw new Error('Outlet/lokasi tidak dikenal.');
         if (role === 'outlet-spv' && loc !== 'OUT-UBD') throw new Error('Akses ditolak: Supervisor Ubud hanya untuk Spa Ubud.');
         const count = Number(input.count); if (!(count >= 1 && count <= 20)) throw new Error('Formasi 1–20 orang.');
         const r = { id: `REQ-HR-2611-${String(++f4.seq.req).padStart(3, '0')}`, outlet: loc, position: ps.id, count, shift: input.shift || 'Pagi/Sore', skills: input.skills || '', pic: 'EMP-0145', status: 'Menunggu Persetujuan', source: input.source || 'Manual (F4)', task: input.task || null, approvals: [], vacancy: null, criteriaVersion: 1, demo: true };
-        f4.reqs.push(r); audit(hr, by, 'Permintaan tenaga', `${r.id} · ${count} ${ps.name} · ${H.locName(loc)}`, { object: 'Rekrutmen', ref: r.id });
+        if (prof) { r.vacancy = prof.id; prof.req = r.id; (prof.revisions ||= []).push({ at: now(), by, note: `Permintaan Tenaga ${r.id} diajukan untuk publikasi` }); }
+        f4.reqs.push(r); audit(hr, by, 'Permintaan tenaga', `${r.id} · ${count} ${ps.name} · ${H.locName(loc)}${prof ? ` · profil ${prof.id}` : ''}`, { object: 'Rekrutmen', ref: r.id });
         return r.id;
       }
       case 'req-approve': {
@@ -3116,11 +3481,44 @@ const HR4 = (() => {
         const mode = input.mode === 'Internal' ? 'Internal' : 'Dipublikasikan';
         let v = r.vacancy && vacOf(hr, r.vacancy);
         if (!v) { v = { id: `VAC-2611-${String(++f4.seq.vac).padStart(3, '0')}`, title: H.pos(r.position).name, position: r.position, location: r.outlet, count: r.count, shift: r.shift, req: r.id, source: r.source, criteriaVersion: r.criteriaVersion, channels: ['WEB', 'IG', 'QR'], resp: input.resp || `Bergabung sebagai ${H.pos(r.position).name} di ${H.locName(r.outlet)}.`, demo: true }; hr.vacancies.push(v); r.vacancy = v.id; }
+        if (v.profile && !v.published) Object.assign(v, { location: r.outlet, count: r.count, shift: r.shift, criteriaVersion: r.criteriaVersion });
         const before = v.status || 'Draf'; v.status = mode; v.published = mode === 'Dipublikasikan' ? TODAY : v.published; v.closed = null;
         audit(hr, by, 'Publikasi lowongan', `${v.id} · ${v.title} · ${H.locName(v.location)} → ${mode}`, { object: 'Rekrutmen', ref: v.id, before, after: mode });
         return v.id;
       }
+      /* F4-NV01 Profil Karier: profil = lowongan Draf tanpa Permintaan Tenaga. Publikasi tetap lewat permintaan + approval. */
+      case 'profile-create': {
+        staff(); const f = profileInput(input);
+        const v = { id: `VAC-2611-${String(++f4.seq.vac).padStart(3, '0')}`, ...f, shift: f.location === H.HQ.id ? 'Kantor' : 'Pagi/Sore', req: null, source: 'Profil Karier', criteriaVersion: 1, channels: ['WEB', 'IG', 'QR'], status: 'Draf', profile: true, revisions: [{ at: now(), by, note: 'Profil dibuat (Draf)' }], demo: true };
+        hr.vacancies.push(v); audit(hr, by, 'Profil karier dibuat', `${v.id} · ${v.title} · ${H.locName(v.location)} · Draf`, { object: 'Rekrutmen', ref: v.id, after: 'Draf' });
+        return v.id;
+      }
+      case 'vac-edit': {
+        staff(); const v = vacOf(hr, input.id); if (!v) throw new Error('Lowongan tidak ditemukan.');
+        const lock = editLock(hr, v), f = profileInput({ position: v.position, outlet: v.location, count: v.count, ...input }, v);
+        const keys = ['title', 'resp', 'qual', ...(lock ? [] : ['position', 'location', 'count'])];
+        if (lock && (f.position !== v.position || f.location !== v.location || f.count !== v.count)) throw new Error(`Posisi, outlet dan jumlah dikunci: ${lock}.`);
+        const changes = keys.filter(k => String(v[k] ?? '') !== String(f[k] ?? '')).map(k => ({ field: k, before: v[k] ?? '', after: f[k] }));
+        if (!changes.length) throw new Error('Tidak ada perubahan.');
+        changes.forEach(c => { v[c.field] = c.after; });
+        (v.revisions ||= []).push({ at: now(), by, note: 'Edit: ' + changes.map(c => c.field).join(', '), changes });
+        audit(hr, by, 'Edit lowongan', `${v.id} · ${changes.map(c => c.field).join(', ')}`, { object: 'Rekrutmen', ref: v.id });
+        return v.id;
+      }
       case 'vac-close': { staff(); const v = vacOf(hr, input.id); if (!v) throw new Error('Lowongan tidak ditemukan.'); const b = v.status; v.status = 'Ditutup'; v.closed = TODAY; audit(hr, by, 'Tutup lowongan', v.id, { object: 'Rekrutmen', ref: v.id, before: b, after: 'Ditutup' }); return v.id; }
+      case 'vac-platforms': {
+        staff(); const v = vacOf(hr, input.id); if (!v) throw new Error('Lowongan tidak ditemukan.');
+        const raw = Array.isArray(input.platforms) ? input.platforms : input.platforms != null ? String(input.platforms).split(',') : Object.keys(input).filter(k => /^pf_/.test(k) && input[k]).map(k => k.slice(3));
+        const bad = raw.map(c => String(c).trim()).filter(c => c && !PLATFORMS[c]);
+        if (bad.length) throw new Error(`Kode platform tidak dikenal: ${bad.join(', ')}.`);
+        const next = Object.keys(PLATFORMS).filter(c => raw.map(x => String(x).trim()).includes(c));
+        const before = (v.platforms || []).join(', ');
+        if (before === next.join(', ') && (Array.isArray(v.platforms) || !next.length)) throw new Error('Tidak ada perubahan.');
+        v.platforms = next;
+        (v.revisions ||= []).push({ at: now(), by, note: `Platform publikasi: ${next.map(c => PLATFORMS[c]).join(', ') || 'dikosongkan'}` });
+        audit(hr, by, 'Kelola platform lowongan', `${v.id} · ${next.map(c => PLATFORMS[c]).join(', ') || '—'}`, { object: 'Rekrutmen', ref: v.id, before: before || '—', after: next.join(', ') || '—' });
+        return v.id;
+      }
       case 'app-submit': {
         const v = vacOf(hr, input.vac); if (!v) throw new Error('Lowongan tidak ditemukan.');
         if (v.status !== 'Dipublikasikan') throw new Error(`Lowongan ${v.id} tidak menerima lamaran (${v.status}).`);
@@ -3260,7 +3658,7 @@ const HR4 = (() => {
   H.EXT.purge = (hr) => { prev.purge?.(hr); purge(hr); };
   H.EXT.keep = (hr) => { const k = prev.keep?.(hr) || {}; const k4 = keep(hr); if (k4) k.f4 = k4; return k; };
   H.EXT.ensure = (hr) => { if (hr.f2 && hr.f2.f4) { hr.f4 = hr.f2.f4; delete hr.f2.f4; } prev.ensure?.(hr); ensure(hr); };
-  return { STAGES, ENDS, CHANNELS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays };
+  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock };
 })();
 if (typeof module !== 'undefined') module.exports = HR4;
 
@@ -3272,12 +3670,13 @@ const HRCAREER = (() => {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const qs = (o) => { const e = Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''); return e.length ? '?' + e.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&') : ''; };
   const divName = (id) => HR.DIVISIONS.find(d => d.id === id)?.name || id;
+  const hero = () => `<section class="card hr-career-hero"><p class="eyebrow">JAENS Spa · Karier</p><h2>Tumbuh bersama JAENS</h2><p>Lowongan aktif di Spa Ubud, Shanti, Triloka, Bisma dan Office Ubud. Lamar langsung tanpa akun. <span class="badge demo">DATA DEMO</span></p></section>`;
   /* R = { land, job, apply } nama rute; hrefFor(route, params) */
   function landing(hr, p, R) {
     const all = HR4.publicVacancies(hr);
     const list = all.filter(v => (!p.division || HR.pos(v.position).division === p.division) && (!p.position || v.position === p.position) && (!p.outlet || v.location === p.outlet));
     const sel = (name, opts, cur, label) => `<label>${label}<select name="${name}"><option value="">Semua</option>${opts.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-    return `<section class="card hr-career-hero"><p class="eyebrow">JAENS Spa · Karier</p><h2>Tumbuh bersama JAENS</h2><p>Lowongan aktif di Spa Ubud, Shanti, Triloka, Bisma dan Office Ubud. Lamar langsung tanpa akun. <span class="badge demo">DATA DEMO</span></p></section>
+    return `${hero()}
       <form id="filters" class="filters" aria-label="Filter lowongan" data-career-filter="1">${sel('division', [...new Set(all.map(v => HR.pos(v.position).division))].map(d => [d, divName(d)]), p.division, 'Divisi')}${sel('position', [...new Set(all.map(v => v.position))].map(x => [x, HR.pos(x).name]), p.position, 'Posisi')}${sel('outlet', [...new Set(all.map(v => v.location))].map(o => [o, HR.locName(o)]), p.outlet, 'Outlet / lokasi')}<button type="button" class="btn ghost" data-action="filter-reset">Reset</button></form>
       ${list.length ? `<div class="grid g3 hr-vacs">${list.map(v => `<a class="card hr-vac" href="${R.href(R.job, { id: v.id, ch: p.ch })}"><span class="status-chip planned">${esc(HR.locName(v.location))}</span><h3>${esc(v.title)}</h3><p class="small">${esc(divName(HR.pos(v.position).division))} · Shift ${esc(v.shift || '—')} · ${v.count} posisi</p><p class="small muted">Dibuka ${esc(v.published || '—')} · ${esc(v.id)}</p><span class="btn sm">Lihat & lamar ›</span></a>`).join('')}</div>`
         : `<section class="card hr-empty"><h2>Belum ada lowongan yang cocok</h2><p>Coba ubah filter atau kembali lagi nanti.</p><button type="button" class="btn" data-action="filter-reset">Reset filter</button></section>`}`;
@@ -3291,7 +3690,7 @@ const HRCAREER = (() => {
       <section class="card"><span class="status-chip ${closed ? 'bad' : 'ready'}">${closed ? 'Tidak menerima lamaran' : 'Dibuka'}</span><h2>${esc(v.title)} · ${esc(HR.locName(v.location))}</h2>
       <p class="small">${esc(v.id)} · ${esc(divName(HR.pos(v.position).division))} · Shift ${esc(v.shift || '—')} · ${v.count} posisi${ch ? ` · kanal <b>${esc(ch)}</b> (${esc(HR4.CHANNELS[ch])})` : ''}</p>
       <h3>Tanggung jawab</h3><p>${esc(v.resp || '—')}</p>
-      <h3>Kualifikasi</h3><ul>${f.criteria.map(c => `<li>${esc(c[1])}</li>`).join('')}</ul>
+      <h3>Kualifikasi</h3>${v.qual ? `<ul data-qual-text>${v.qual.split(/\n+/).filter(Boolean).map(l => `<li>${esc(l.replace(/^[-•*]\s*/, ''))}</li>`).join('')}</ul>` : ''}<ul>${f.criteria.map(c => `<li>${esc(c[1])}</li>`).join('')}</ul>
       ${closed ? `<p class="phase-banner">Lowongan ini ditutup ${esc(v.closed || '')}. Lamaran baru tidak diterima. Lihat lowongan lain yang masih dibuka.</p><a class="btn" href="${R.href(R.land, { ch })}">Lowongan aktif</a>` : `<a class="btn" href="${R.href(R.apply, { id: v.id, ch })}">Lamar sekarang</a>`}</section>
       <section class="card"><h3>Bagikan</h3><div class="hr-share"><div class="hr-qr" role="img" aria-label="QR simulasi untuk ${esc(v.id)}">${qrGrid(v.id)}</div><div><p class="small">Tautan: <code>${esc(url)}</code></p><p class="small">Website <code>&amp;ch=WEB</code> · Instagram <code>&amp;ch=IG</code> · QR outlet <code>&amp;ch=QR</code></p><p class="muted small">QR publik membutuhkan URL deployment yang dapat diakses kandidat (simulasi).</p></div></div></section>`;
   }
@@ -3323,7 +3722,7 @@ const HRCAREER = (() => {
     dl.innerHTML = [...new FormData(form)].filter(([k]) => !skip.includes(k)).map(([k, v]) => `<dt>${esc(form.querySelector(`[name="${k}"]`)?.closest('label')?.childNodes[0]?.textContent?.trim() || k)}</dt><dd>${esc(v || '—')}</dd>`).join('');
     box.hidden = false; form.querySelector('[data-career-send]').hidden = false; box.scrollIntoView?.({ block: 'nearest' });
   });
-  return { landing, job, apply, esc, qs };
+  return { landing, job, apply, esc, qs, hero, divName };
 })();
 if (typeof module !== 'undefined') module.exports = HRCAREER;
 
@@ -4017,6 +4416,348 @@ const HR7 = (() => {
   function seed(hr) {
     return { seeded: true, rules: JSON.parse(JSON.stringify(RULES0)), batches: [{ id: batchId('2610'), period: '2610', version: 3, status: 'Dikunci', reviewer: 'Manager HRD', approvedAt: '2026-10-29 15:00', snapshot: null, payments: {}, handoff: { id: 'JRN-PAY-2610-01', status: 'Diterima Finance', sent: '2026-10-30 09:00', ack: '2026-10-30 14:10', attempts: 1, variance: 0 }, history: [['2026-10-25 10:00', 'Draf dibuat'], ['2026-10-27 16:00', 'Regenerasi v2: lembur disetujui'], ['2026-10-28 11:00', 'Regenerasi v3: kasbon'], ['2026-10-29 15:00', 'Disetujui & dikunci Manager HRD']], demo: true }], advances: seedAdv(), reimburse: seedRmb(), budget: { id: 'BUD-2026-v1', ratio: 0.25, upper: 0.30, by: 'Manager HRD', at: '2026-01-10' }, scenarios: [], seq: { sim: 0, ksb: 1, rmb: 3, pay: 0 } };
   }
+  /* ---------- NP-HAWK-HRD-F7-002 · F7-NV02 Master Komponen (DEMO MODE) ----------
+     Lapisan tampilan di atas RULES0. Mesin slip, ruleAt() dan versi aturan existing TIDAK diubah:
+     RUL-TUNJ dan RUL-BPJS tetap dihitung slip (dipecah hanya di daftar), RUL-RMB hanya disembunyikan (bukan dihapus/dinonaktifkan).
+     Status Active/Inactive dan komponen tambahan adalah state demo (localStorage) dan tidak dibaca oleh slip(). */
+  const FLEX = 'Nominal Fleksibel';
+  const THR_PROPOSAL = 'Usulan simulasi: masa kerja 1 s/d < 12 bulan = masa kerja (bulan) ÷ 12 × Gaji Pokok · ≥ 12 bulan = 1 × Gaji Pokok. Dasar: Gaji Pokok saja.';
+  const NV02_HIDDEN = ['RUL-TUNJ', 'RUL-BPJS', 'RUL-RMB'];
+  const NV02_LOCKED = ['RUL-GAPOK', 'RUL-BPJSTK-D', 'RUL-BPJSKS-D', 'RUL-PPH'];
+  const COA_TBD = 'TO VERIFY Finance';
+  /* [id, nama tampilan, jenis, basis: rule|flex|thr|verify, rule existing yang dirujuk, catatan] */
+  const NV02 = [
+    ['RUL-GAPOK', 'Gaji Pokok', 'Pendapatan', 'rule'],
+    ['RUL-JAB-D', 'Tunjangan Jabatan', 'Pendapatan', 'verify', null, 'Aturan existing belum ditemukan. Uplift Rp500.000 Supervisor/Manager ada di dalam RUL-TUNJ; perlu konfirmasi PIC.'],
+    ['RUL-TRP-D', 'Tunjangan Transport', 'Pendapatan', 'flex', 'RUL-TUNJ', 'Pecahan tampilan RUL-TUNJ; slip simulasi tetap memakai RUL-TUNJ gabungan.'],
+    ['RUL-MKN-D', 'Tunjangan Makan', 'Pendapatan', 'flex', 'RUL-TUNJ', 'Pecahan tampilan RUL-TUNJ; slip simulasi tetap memakai RUL-TUNJ gabungan.'],
+    ['RUL-KOM', 'Komisi Therapist', 'Pendapatan', 'flex'],
+    ['RUL-INC-D', 'Incentive', 'Pendapatan', 'flex', null, 'Sumber data perlu konfirmasi PIC terkait.'],
+    ['RUL-COM-D', 'Commission', 'Pendapatan', 'flex', null, 'Terpisah dari Komisi Therapist; tidak menghitung transaksi yang sama. Sumber data perlu konfirmasi.'],
+    ['RUL-BON-D', 'Bonus Kerja', 'Pendapatan', 'flex', null, 'Sumber data perlu konfirmasi PIC terkait.'],
+    ['RUL-LBR', 'Lembur', 'Pendapatan', 'flex'],
+    ['RUL-THR', 'THR', 'Pendapatan', 'thr'],
+    ['RUL-BPJSTK-D', 'BPJS Ketenagakerjaan', 'Potongan', 'flex', 'RUL-BPJS', 'Pecahan tampilan RUL-BPJS; iuran perusahaan tidak memotong take-home pay.'],
+    ['RUL-BPJSKS-D', 'BPJS Kesehatan', 'Potongan', 'flex', 'RUL-BPJS', 'Pecahan tampilan RUL-BPJS; iuran perusahaan tidak memotong take-home pay.'],
+    ['RUL-PPH', 'PPh 21', 'Potongan', 'flex'],
+    ['RUL-KSB', 'Cicilan Kasbon', 'Potongan', 'flex'],
+    ['RUL-KOP-D', 'Cicilan Koperasi', 'Potongan', 'flex', null, 'Integrasi koperasi aktual belum ada.'],
+    ['RUL-DND-D', 'Denda Meeting', 'Potongan', 'flex', null, 'Tidak dipotong pada payroll sebelum dasar kebijakan, legalitas dan mekanisme disetujui.'],
+    ['RUL-UNP', 'Unpaid Leave', 'Potongan', 'rule'],
+    ['RUL-PRO', 'Prorata', 'Pengali', 'flex', null, 'Tetap bertipe pengali; fungsi dan rumus existing tidak diubah.']
+  ];
+  function nv02State(f7) { if (!f7.nv02) f7.nv02 = { status: {}, added: [], seq: 0 }; return f7.nv02; }
+  function components(hr) {
+    const f7 = ensure(hr), st = nv02State(f7);
+    const base = NV02.map(([id, name, kind, basis, ref, note]) => {
+      const r = f7.rules.find(x => x.id === id), last = r && r.versions[r.versions.length - 1], src = ref && f7.rules.find(x => x.id === ref);
+      const formula = basis === 'thr' ? THR_PROPOSAL : basis === 'verify' ? 'TO VERIFY · aturan existing belum ditemukan' : basis === 'rule' ? last.formula : id === 'RUL-PRO' ? `${FLEX} · tetap pengali` : FLEX;
+      return { id, name, kind, basis, formula, existing: last ? last.formula : null, ref: ref || null, note: note || '', demo: !r,
+        version: last ? `v${last.v}` : 'v1 (demo)', coa: r ? r.coa : src ? `${COA_TBD} · ref. ${src.coa}` : COA_TBD,
+        status: st.status[id] || 'Active', locked: NV02_LOCKED.includes(id), renamed: r && r.name.toLowerCase() !== name.toLowerCase() ? r.name : null };
+    });
+    return base.concat(st.added.map(a => ({ id: a.id, name: a.name, kind: a.kind, basis: a.formula.trim() === FLEX ? 'flex' : 'custom', formula: a.formula, existing: null, ref: null, note: `Ditambahkan ${a.at} oleh ${a.by} · efektif ${a.from}`, demo: true, added: true, version: 'v1 (demo)', coa: a.coa || COA_TBD, status: st.status[a.id] || a.status, locked: false, renamed: null })));
+  }
+  function componentSummary(rows) {
+    const n = (f) => rows.filter(f).length;
+    return { total: rows.length, earn: n(r => r.kind === 'Pendapatan'), ded: n(r => r.kind === 'Potongan'), mult: n(r => r.kind === 'Pengali'), rule: n(r => ['rule', 'thr', 'verify'].includes(r.basis)), flex: n(r => r.basis === 'flex'), custom: n(r => r.basis === 'custom'), active: n(r => r.status === 'Active'), inactive: n(r => r.status === 'Inactive') };
+  }
+  const normName = (x) => String(x || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  function nextComponentId(f7) { const st = nv02State(f7), used = new Set([...f7.rules.map(r => r.id), ...NV02.map(r => r[0]), ...st.added.map(a => a.id)]); let k = st.seq; let id; do { k += 1; id = `RUL-USR-${String(k).padStart(2, '0')}`; } while (used.has(id)); return id; }
+  /* THR usulan PIC (DEMO): dasar gaji pokok saja; bukan rumus payroll aktual, belum divalidasi regulasi. */
+  const thrDemo = (base, months) => months < 1 ? 0 : months < 12 ? R(months / 12 * base) : R(base);
+
+  /* ---------- NV03 Rekonsiliasi Komisi POS (DEMO · NP F7-NV03) ----------
+     Simulasi khusus layar NV03: periode komisi 26 bulan sebelumnya s.d. 25 bulan berjalan (inklusif). Payroll lain tetap bulan kalender.
+     Komisi = menit ÷ 60 × tarif grade. Four Hands: durasi penuh per therapist. Refund setelah treatment selesai: komisi tetap.
+     Tidak mengubah commissionLines()/slip()/adjustments()/HR5 — slip & batch tetap memakai perhitungan lama sampai ada keputusan (P3).
+     Grade & tarif B adalah asumsi demo (P2): grade diturunkan dari Employee ID, BUKAN histori grade aktual. */
+  const NV03_RATE_B = 6000;
+  const MONTHS_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const pad2 = (n) => String(n).padStart(2, '0');
+  function commissionRange(month, year) {
+    const m = Math.min(12, Math.max(1, +month || 11)), y = +year || 2026, pm = m === 1 ? 12 : m - 1, py = m === 1 ? y - 1 : y;
+    return { month: m, year: y, key: `${String(y).slice(2)}${pad2(m)}`, from: `${py}-${pad2(pm)}-26`, to: `${y}-${pad2(m)}-25`, label: `${MONTHS_ID[m - 1]} ${y}`, text: `26 ${MONTHS_ID[pm - 1]} ${py} – 25 ${MONTHS_ID[m - 1]} ${y}` };
+  }
+  const gradeOf = (emp) => (+String(emp).replace(/\D/g, '') % 2 ? 'C' : 'B');
+  const gradeRate = (f7, grade, key) => grade === 'B' ? NV03_RATE_B : ruleAt(f7, 'RUL-KOM', key).value;
+  /* fixture uji NV03 (sintetis, hanya untuk layar ini; tidak masuk POS F5, slip atau batch) */
+  const NV03_FX = [
+    ['TRX-FX-251226-01', 'L1', 'OUT-TRL', 'EMP-0061', '2025-12-26', 90, 'Balinese Massage', 'Selesai'],
+    ['TRX-FX-260125-01', 'L1', 'OUT-TRL', 'EMP-0062', '2026-01-25', 60, 'Foot Reflexology', 'Selesai'],
+    ['TRX-FX-261025-01', 'L1', 'OUT-UBD', 'EMP-0001', '2026-10-25', 60, 'Balinese Massage', 'Selesai'],
+    ['TRX-FX-261026-01', 'L1', 'OUT-UBD', 'EMP-0001', '2026-10-26', 60, 'Balinese Massage', 'Selesai'],
+    ['TRX-FX-261120-4H', 'L1', 'OUT-BSM', 'EMP-0091', '2026-11-20', 90, 'Four Hands', 'Selesai', { four: true }],
+    ['TRX-FX-261120-4H', 'L2', 'OUT-BSM', 'EMP-0092', '2026-11-20', 90, 'Four Hands', 'Selesai', { four: true }],
+    ['TRX-FX-261121-01', 'L1', 'OUT-UBD', 'EMP-0002', '2026-11-21', 120, 'Hot Stone', 'Selesai', { refunds: [['RFD-FX-01', 'Penuh'], ['RFD-FX-01', 'Penuh']] }],
+    ['TRX-FX-261122-01', 'L1', 'OUT-SHT', 'EMP-0032', '2026-11-22', 60, 'Foot Reflexology', 'Selesai', { refunds: [['RFD-FX-02', 'Sebagian']] }],
+    ['TRX-FX-261123-01', 'L1', 'OUT-TRL', 'EMP-0063', '2026-11-23', 60, 'Balinese Massage', 'Batal'],
+    ['TRX-FX-261125-01', 'L1', 'OUT-SHT', 'EMP-0031', '2026-11-25', 120, 'Hot Stone', 'Selesai'],
+    ['TRX-FX-261126-01', 'L1', 'OUT-SHT', 'EMP-0031', '2026-11-26', 60, 'Balinese Massage', 'Selesai']
+  ];
+  function nv03State(f7) { if (!f7.nv03) f7.nv03 = { adj: [], seq: 0 }; return f7.nv03; }
+  function nv03Lines(hr) {
+    const p5 = P5(), out = [];
+    if (p5 && hr.f5) for (const l of p5.lines(hr)) out.push({ tx: l.tx, line: l.line, outlet: l.outlet, emp: l.emp, home: l.home, date: l.date, dur: l.dur, svc: l.svc, status: l.status, four: !!l.alloc, refunds: l.refund ? [[l.refund, 'Penuh']] : [], src: 'POS F5' });
+    for (const [tx, ln, outlet, emp, date, dur, svc, status, x = {}] of NV03_FX) {
+      const pl = H.placementOn(hr, emp, date) || H.placementOn(hr, emp);
+      out.push({ tx, line: `${tx}-${ln}`, outlet, emp, home: pl ? pl.location : outlet, date, dur, svc, status, four: !!x.four, refunds: x.refunds || [], src: 'Fixture NV03' });
+    }
+    return out;
+  }
+  /* rekap periode: outlet '' = All Outlet (satu baris per Employee ID); outlet X = baris layanan di outlet aktual X + penyesuaian therapist ber-Outlet Induk X */
+  function recon(hr, q = {}) {
+    const f7 = ensure(hr), P = commissionRange(q.month, q.year), outlet = q.outlet || '', st = nv03State(f7);
+    const inRange = nv03Lines(hr).filter(l => l.date >= P.from && l.date <= P.to && (!outlet || l.outlet === outlet));
+    const lines = inRange.map(l => {
+      const grade = gradeOf(l.emp), rate = gradeRate(f7, grade, P.key), done = l.status === 'Selesai';
+      const refundIds = [...new Set(l.refunds.map(r => r[0]))], refundKind = l.refunds.length ? l.refunds[0][1] : '';
+      return { ...l, grade, rate, mins: done ? l.dur : 0, amount: done ? R(l.dur / 60 * rate) : 0, refundIds, refund: refundIds.length ? `${refundKind} · ${refundIds.join(', ')}` : '' };
+    }).sort((a, b) => a.date.localeCompare(b.date) || a.line.localeCompare(b.line));
+    const adj = st.adj.filter(a => a.key === P.key && (!outlet || a.home === outlet));
+    const by = {};
+    const row = (emp, home) => by[emp] || (by[emp] = { emp, home, grade: gradeOf(emp), rate: gradeRate(f7, gradeOf(emp), P.key), n: 0, mins: 0, refundTx: new Set(), outlets: new Set(), base: 0, plus: 0, minus: 0 });
+    for (const l of lines) { const r = row(l.emp, l.home); r.outlets.add(l.outlet); if (l.status !== 'Selesai') continue; r.n++; r.mins += l.mins; r.base += l.amount; if (l.refundIds.length) r.refundTx.add(l.tx); }
+    for (const a of adj) { const pl = H.placementOn(hr, a.emp); const r = row(a.emp, a.home || (pl && pl.location)); if (a.type === 'Penambahan') r.plus += a.amount; else r.minus += a.amount; }
+    const rows = Object.values(by).map(r => ({ ...r, hours: r.mins / 60, refunds: r.refundTx.size, refundTx: [...r.refundTx], outlets: [...r.outlets], adj: r.plus - r.minus, total: r.base + r.plus - r.minus, help: [...r.outlets].some(o => o !== r.home) }));
+    const done = lines.filter(l => l.status === 'Selesai');
+    const sum = (k) => rows.reduce((s, r) => s + r[k], 0);
+    const cards = {
+      total: sum('total'), base: sum('base'), therapists: rows.length, treatments: sum('n'), mins: sum('mins'),
+      fourTx: new Set(done.filter(l => l.four).map(l => l.tx)).size,
+      refundTx: new Set(done.filter(l => l.refundIds.length).map(l => l.tx)).size,
+      adjPlus: sum('plus'), adjMinus: sum('minus'), adj: sum('adj')
+    };
+    const b = batchOf(hr, P.key);
+    return { period: P, outlet, lines, rows, adj, cards, available: lines.length > 0 || adj.length > 0, lock: b && b.status === 'Dikunci' ? b : null };
+  }
+
+  /* ---------- NV04 Proses Payroll per Legal Entity (DEMO · NP F7-NV04 v1.1, keputusan Owner 2026-12-03) ----------
+     v1.1: dasar batch = Legal Entity (badan hukum pemberi kerja) SIMULASI di lapisan demo f7.nv04.le, bukan Master Data.
+     Nama badan hukum = placeholder. Pemetaan pemberi kerja per Employee ID eksplisit (f7.nv04.emp), tidak diturunkan dari outlet saat ini.
+     Batch v1.0 per Business Unit (tanpa field le) dipertahankan sebagai histori read-only.
+     ---------- v1.0 (catatan asli) ----------
+     Lapisan demo TERPISAH (state f7.nv04): batch per Business Unit ID × periode 26–25. Batch lama PAY-YYMM-01 (kalender),
+     slip(), NV05 Slip, NV07 Laporan dan NV08 Handoff TIDAK diubah dan tidak membaca lapisan ini.
+     Rumus komponen memakai aturan existing (RUL-GAPOK kalibrasi, RUL-TUNJ, RUL-LBR, RUL-BPJS, RUL-PPH, RUL-UNP, RUL-PRO) dengan rentang 26–25;
+     komisi dari simulasi NV03 (recon). Master BU & siklus kerja (baru/resign) = simulasi demo, master F2 tidak diubah. */
+  const NV04_BU0 = [['ENT-SPA', 'Jaens Spa'], ['ENT-ACD', 'Jaens Academy'], ['ENT-CARE', 'Care Estate'], ['ENT-JFR', 'J Fresh'], ['ENT-PRD', 'Jaens Production'], ['ENT-HQ', 'Corporate']];
+  /* siklus kerja simulasi (P-RES/P-PRO TO VERIFY): tidak mengubah master karyawan */
+  const NV04_LIFE = { 'EMP-0016': { resign: '2026-11-13' }, 'EMP-0026': { resign: '2026-10-20' }, 'EMP-0130': { join: '2026-11-03' } };
+  const NV04_FLEX = ['RUL-TRP-D', 'RUL-MKN-D', 'RUL-INC-D', 'RUL-COM-D', 'RUL-BON-D', 'RUL-KSB', 'RUL-KOP-D', 'RUL-DND-D'];
+  const NV04_STATUS = ['Belum Dibuat', 'Draft', 'Sumber Ditarik', 'Validated', 'Reviewed', 'Approved', 'Locked'];
+  /* Legal Entity simulasi (placeholder; nama resmi = pending decision #1). payroll: 'ok' terverifikasi berkewajiban/ada karyawan,
+     'none' terverifikasi tanpa kewajiban payroll (demo), 'verify' pemetaan belum terverifikasi → Perlu Verifikasi, tidak bisa generate. */
+  const NV04_LE0 = [
+    { id: 'LE-UBD', code: 'UBD', name: 'Jaens Spa Ubud', legal: 'Badan Hukum Ubud', bu: 'ENT-SPA', outlet: 'OUT-UBD', payroll: 'ok' },
+    { id: 'LE-SHT', code: 'SHT', name: 'Jaens Spa Shanti', legal: 'Badan Hukum Shanti', bu: 'ENT-SPA', outlet: 'OUT-SHT', payroll: 'ok' },
+    { id: 'LE-TRL', code: 'TRL', name: 'Jaens Spa Triloka', legal: 'Badan Hukum Triloka', bu: 'ENT-SPA', outlet: 'OUT-TRL', payroll: 'ok' },
+    { id: 'LE-BSM', code: 'BSM', name: 'Jaens Spa Bisma', legal: 'Badan Hukum Bisma', bu: 'ENT-SPA', outlet: 'OUT-BSM', payroll: 'ok' },
+    { id: 'LE-ACD', code: 'ACD', name: 'Legal Entity Jaens Academy', legal: 'Badan Hukum Jaens Academy', bu: 'ENT-ACD', payroll: 'none' },
+    { id: 'LE-CARE', code: 'CARE', name: 'Legal Entity Care Estate', legal: 'Badan Hukum Care Estate', bu: 'ENT-CARE', payroll: 'verify' },
+    { id: 'LE-JFR', code: 'JFR', name: 'Legal Entity J Fresh', legal: 'Badan Hukum J Fresh', bu: 'ENT-JFR', payroll: 'verify' },
+    { id: 'LE-PRD', code: 'PRD', name: 'Legal Entity Jaens Production', legal: 'Badan Hukum Jaens Production', bu: 'ENT-PRD', payroll: 'verify' },
+    { id: 'LE-HQ', code: 'HQ', name: 'Legal Entity Corporate', legal: 'Badan Hukum Corporate', bu: 'ENT-HQ', outlet: 'LOC-HQ', payroll: 'ok' }
+  ];
+  const NV04_OPS = { 'ENT-ACD': 'Belum Beroperasi' };
+  const dayDiff = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5) + 1;
+  function nv04State(hr) {
+    const f7 = ensure(hr);
+    if (!f7.nv04) f7.nv04 = { bu: NV04_BU0.map(([id, name]) => ({ id, name, status: 'Aktif', master: H.ENTITIES.some(e => e.id === id) })), life: {}, batches: [], seq: 0 };
+    for (const e of H.ENTITIES) if (!f7.nv04.bu.some(b => b.id === e.id)) f7.nv04.bu.push({ id: e.id, name: e.name, status: 'Aktif', master: true });
+    const st = f7.nv04;
+    for (const b of st.bu) if (NV04_OPS[b.id] && !b.ops) b.ops = NV04_OPS[b.id];
+    if (!st.le) st.le = NV04_LE0.map(x => ({ ...x, status: 'Aktif', sim: true }));
+    /* pemetaan pemberi kerja sintetis, dibuat SEKALI: badan hukum = lokasi kontrak awal (penempatan pertama). Pindah outlet sesudahnya tidak mengubah pemberi kerja. */
+    if (!st.emp) { st.emp = {}; for (const p of hr.people) { if (!p.demo) continue; const pl = hr.placements.filter(x => x.emp === p.id).sort((a, b) => a.from.localeCompare(b.from))[0]; const le = pl && st.le.find(l => l.outlet === pl.location); if (le) st.emp[p.id] = [{ le: le.id, from: p.joined || pl.from, to: null }]; } }
+    return st;
+  }
+  const payrollRange = (m, y) => { const P = commissionRange(m, y); return { ...P, days: dayDiff(P.from, P.to) }; };
+  const lifeOf = (hr, emp) => ({ ...(NV04_LIFE[emp] || {}), ...(nv04State(hr).life[emp] || {}) });
+  function placementIn(hr, emp, from, to) { const ps = hr.placements.filter(x => x.emp === emp && x.from <= to && (!x.to || x.to >= from)).sort((a, b) => a.from.localeCompare(b.from)); return ps[ps.length - 1] || null; }
+  /* karyawan yang berhak masuk batch: penempatan BU pada periode, join ≤ akhir periode, resign ≥ awal periode (resign di periode berjalan tetap masuk) */
+  const inPeriod = (hr, p, P) => { const L = lifeOf(hr, p.id), join = L.join || p.joined; return join <= P.to && (!L.resign || L.resign >= P.from); };
+  /* riwayat pemberi kerja karyawan yang beririsan dengan periode */
+  const employersIn = (hr, emp, P) => (nv04State(hr).emp[emp] || []).filter(r => r.from <= P.to && (!r.to || r.to >= P.from));
+  /* pemberi kerja pada akhir periode (atau record terakhir yang beririsan) */
+  function employerOf(hr, emp, P) { const rs = employersIn(hr, emp, P).sort((a, b) => a.from.localeCompare(b.from)); return rs.length ? rs[rs.length - 1].le : null; }
+  /* karyawan yang berhak masuk batch Legal Entity: pemberi kerja = LE pada periode, join ≤ akhir periode, resign ≥ awal periode */
+  function nv04Eligible(hr, le, P) { return hr.people.filter(p => employerOf(hr, p.id, P) === le && inPeriod(hr, p, P)).map(p => p.id); }
+  /* karyawan berhak payroll pada periode tetapi belum punya pemetaan Legal Entity (tidak disembunyikan diam-diam) */
+  function nv04Unmapped(hr, P) { return hr.people.filter(p => p.status !== 'Dihapus' && inPeriod(hr, p, P) && !employerOf(hr, p.id, P)).map(p => p.id); }
+  const nv04BatchId = (le, key) => `PAY-${le.replace(/^LE-/, '')}-${key}-01`;
+  function nv04Batch(hr, le, m, y) { const P = payrollRange(m, y); return nv04State(hr).batches.find(b => b.le === le && b.key === P.key) || null; }
+  const leOf = (hr, id) => nv04State(hr).le.find(l => l.id === id) || null;
+  const reconCache = new WeakMap();
+  function reconFor(hr, b) { let c = reconCache.get(b); if (!c || c.ver !== JSON.stringify(ensure(hr).nv03 || {}) + (hr.f5?.ver || 0)) { c = { ver: JSON.stringify(ensure(hr).nv03 || {}) + (hr.f5?.ver || 0), r: recon(hr, { month: b.month, year: b.year }) }; reconCache.set(b, c); } return c.r; }
+  function nv04Line(hr, b, emp) {
+    const f7 = ensure(hr), P = payrollRange(b.month, b.year), p = hr.people.find(x => x.id === emp); if (!p) return null;
+    const L = lifeOf(hr, emp), pl = placementIn(hr, emp, P.from, P.to) || H.placementOn(hr, emp);
+    const start = [P.from, L.join || p.joined].sort().pop(), end = L.resign && L.resign < P.to ? L.resign : P.to;
+    const active = Math.max(0, dayDiff(start, end)), pro = Math.min(1, active / P.days);
+    const baseFull = baseOf(hr, emp), base = R(baseFull * pro), allowV = ruleAt(f7, 'RUL-TUNJ', P.key).value, lead = ['manager', 'supervisor'].includes(p.level);
+    const allow = R(allowV * pro), trp = R(allowV / 2 * pro), mkn = allow - trp, jab = lead ? R(500000 * pro) : 0;
+    const thr = pl && pl.position === 'POS-THR', rc = thr ? reconFor(hr, b) : null, row = rc && rc.rows.find(r => r.emp === emp);
+    const commState = !thr ? 'na' : !rc.available ? 'unavailable' : row ? 'ok' : 'none';
+    const p2 = P2(), otQ = (hr.queue || []).filter(q => q.emp === emp && q.type === 'Lembur' && q.status === 'Disetujui' && q.payload && q.payload.date >= P.from && q.payload.date <= P.to);
+    const otH = otQ.reduce((s, q) => s + (q.payload.minutes || 0) / 60, 0), ot = R(otH * baseFull / 173 * ruleAt(f7, 'RUL-LBR', P.key).value);
+    const ksb = f7.advances.filter(a => a.emp === emp && a.status === 'Dicairkan').flatMap(a => a.schedule.filter(s => s.period === P.key)).reduce((s, x) => s + x.amount, 0);
+    const inp = (b.inputs && b.inputs[emp]) || {}, val = (id, def) => Object.prototype.hasOwnProperty.call(inp, id) ? inp[id] : def;
+    const earn = [
+      { id: 'RUL-GAPOK', name: 'Gaji Pokok', amount: base, src: pro < 1 ? `RUL-GAPOK × prorata ${active}/${P.days} hari` : 'RUL-GAPOK (kalibrasi kontrak demo)' },
+      { id: 'RUL-JAB-D', name: 'Tunjangan Jabatan', amount: jab, src: lead ? 'Uplift Supervisor/Manager di RUL-TUNJ · TO VERIFY' : 'Tidak ada aturan · TO VERIFY' },
+      { id: 'RUL-TRP-D', name: 'Tunjangan Transport', amount: val('RUL-TRP-D', trp), flex: true, def: trp, src: 'Default ½ RUL-TUNJ × prorata' },
+      { id: 'RUL-MKN-D', name: 'Tunjangan Makan', amount: val('RUL-MKN-D', mkn), flex: true, def: mkn, src: 'Default ½ RUL-TUNJ × prorata' },
+      { id: 'RUL-KOM', name: 'Komisi Therapist', amount: row ? row.total : 0, src: commState === 'na' ? 'Bukan therapist' : commState === 'ok' ? `Rekonsiliasi Komisi POS NV03 · ${P.text}` : 'Data Unavailable (NV03)', unavailable: commState === 'unavailable' || commState === 'none' },
+      { id: 'RUL-INC-D', name: 'Incentive', amount: val('RUL-INC-D', 0), flex: true, def: 0, src: 'Input' },
+      { id: 'RUL-COM-D', name: 'Commission', amount: val('RUL-COM-D', 0), flex: true, def: 0, src: 'Input' },
+      { id: 'RUL-BON-D', name: 'Bonus Kerja', amount: val('RUL-BON-D', 0), flex: true, def: 0, src: 'Input' },
+      { id: 'RUL-LBR', name: 'Lembur', amount: ot, src: otQ.length ? `${Math.round(otH * 10) / 10} jam lembur disetujui F2 × (gaji pokok ÷ 173) × 1,5` : 'Tidak ada lembur disetujui' },
+      { id: 'RUL-THR', name: 'THR', amount: 0, src: 'Dibayar Maret (aturan existing); bukan periode ini' }
+    ];
+    const gross = earn.reduce((s, e) => s + e.amount, 0);
+    const tk = R(base * 0.03), ks = R(Math.min(base + allow, 12e6) * 0.01), pph = R(gross * pphRate(gross));
+    let unp = 0, unpDays = 0, wd = 0;
+    if (p2) { const ds = p2.unpaidDates(hr, emp, P.from, end); unpDays = ds.length; if (unpDays) { wd = p2.workdays(hr, emp, P.from, P.to).length; unp = wd ? R(baseFull * unpDays / wd) : 0; } }
+    const ded = [
+      { id: 'RUL-BPJSTK-D', name: 'BPJS Ketenagakerjaan', amount: tk, src: 'RUL-BPJS: JHT 2% + JP 1% × gaji pokok (otomatis)' },
+      { id: 'RUL-BPJSKS-D', name: 'BPJS Kesehatan', amount: ks, src: 'RUL-BPJS: 1% × (gaji pokok + tunjangan), maks Rp12 jt (otomatis)' },
+      { id: 'RUL-PPH', name: 'PPh 21', amount: pph, src: `RUL-PPH TER simulasi ${(pphRate(gross) * 100).toFixed(1)}% × bruto (otomatis)` },
+      { id: 'RUL-KSB', name: 'Cicilan Kasbon', amount: val('RUL-KSB', ksb), flex: true, def: ksb, src: ksb ? 'Default jadwal ledger kasbon' : 'Input' },
+      { id: 'RUL-KOP-D', name: 'Cicilan Koperasi', amount: val('RUL-KOP-D', 0), flex: true, def: 0, src: 'Input' },
+      { id: 'RUL-DND-D', name: 'Denda Meeting', amount: val('RUL-DND-D', 0), flex: true, def: 0, src: 'Input' },
+      { id: 'RUL-UNP', name: 'Unpaid Leave', amount: unp, src: unpDays ? `RUL-UNP: ${unpDays} hari ÷ ${wd} hari kerja` : 'Tidak ada cuti tidak dibayar' }
+    ];
+    const dedT = ded.reduce((s, d) => s + d.amount, 0);
+    return { emp, name: p.name, pos: pl ? pl.position : p.position, loc: pl ? pl.location : null, bu: b.bu, status: L.resign && L.resign <= P.to ? 'Resign' : 'Active', join: L.join || p.joined, resign: L.resign || null, newHire: (L.join || p.joined) > P.from, active, days: P.days, pro, earn, ded, gross, dedT, thp: gross - dedT, commState, therapist: !!thr, manual: Object.keys(inp).length, ref: p.thp };
+  }
+  function nv04Lines(hr, b) { if (!b) return []; if (b.snapshot) return b.snapshot.lines; return b.emps.map(e => nv04Line(hr, b, e)).filter(Boolean); }
+  const nv04Totals = (ls) => ({ n: ls.length, active: ls.filter(l => l.status === 'Active').length, resign: ls.filter(l => l.status === 'Resign').length, gross: ls.reduce((s, l) => s + l.gross, 0), ded: ls.reduce((s, l) => s + l.dedT, 0), thp: ls.reduce((s, l) => s + l.thp, 0), manual: ls.reduce((s, l) => s + l.manual, 0) });
+  const nv04Sig = (ls) => { const t = nv04Totals(ls); return `${t.n}|${t.gross}|${t.ded}|${t.thp}`; };
+  /* ---------- NV04 v1.2 · Payroll Export per Legal Entity (DEMO · NP F7-NV04 v1.2, T1 Owner 2026-12-07) ----------
+     Dataset export dibentuk dari batch Legal Entity × periode × Batch ID yang sah (atau snapshot bila Locked), bukan dari tabel layar.
+     Tidak menghitung ulang payroll: memakai nilai nv04Line()/snapshot. Tidak mengubah state (log export lewat aksi nv04-export). */
+  const NV04_FILE_STATUS = { Draft: 'DRAFT', 'Sumber Ditarik': 'DRAFT', Validated: 'DRAFT', Reviewed: 'REVIEWED', Approved: 'APPROVED', Locked: 'LOCKED' };
+  const nv04ExportName = (name, key, fst, ext) => `Payroll_${String(name).normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Legal_Entity'}_20${key.slice(0, 2)}-${key.slice(2)}_${fst}.${ext}`;
+  function nv04ExportData(hr, role, input = {}) {
+    if (role !== 'hrd') throw new Error(`Akses ditolak: ${H.roleDef(role).label} tidak memiliki hak export payroll. Khusus Manager HRD.`);
+    const le = leOf(hr, String(input.le || ''));
+    if (!le) throw new Error('Legal Entity tidak valid. Export dibatalkan.');
+    const m = +input.month, y = +input.year;
+    if (!(m >= 1 && m <= 12) || !(y >= 2000 && y <= 2100)) throw new Error('Periode payroll tidak valid. Export dibatalkan.');
+    const b = nv04Batch(hr, le.id, m, y), P = payrollRange(m, y);
+    if (!b) throw new Error(`Payroll ${le.name} periode ${P.label} belum dibuat. Export tidak tersedia.`);
+    if (input.batch !== undefined && String(input.batch) !== b.id) throw new Error('Batch payroll tidak ditemukan untuk Legal Entity dan periode ini. Export dibatalkan.');
+    if (b.le !== le.id || b.key !== P.key) throw new Error('Identitas batch tidak sesuai dengan Legal Entity/periode. Export dibatalkan.');
+    if (!NV04_FILE_STATUS[b.status]) throw new Error(`Status payroll ${b.status} belum dapat di-export.`);
+    if (b.status === 'Locked' && !(b.snapshot && Array.isArray(b.snapshot.lines))) throw new Error('Snapshot payroll Locked tidak tersedia. Export tidak memakai data pengganti.');
+    const snap = b.status === 'Locked' ? b.snapshot : null, ls = snap ? snap.lines : nv04Lines(hr, b);
+    if (!ls.length) throw new Error('Data payroll belum tersedia pada batch ini.');
+    const bad = (why) => { throw new Error(`Data export tidak konsisten: ${why}. Export dihentikan.`); };
+    /* isolasi: hanya karyawan batch ini, tanpa duplikasi */
+    const seen = new Set();
+    for (const l of ls) { if (seen.has(l.emp)) bad(`karyawan ${l.emp} tercatat dua kali`); seen.add(l.emp); if (!snap && !b.emps.includes(l.emp)) bad(`karyawan ${l.emp} di luar batch`); if (snap ? l.bu && l.bu !== snap.bu.id : l.bu !== b.bu) bad(`karyawan ${l.emp} memakai Business Unit lain`); }
+    if (snap && snap.batch !== b.id) bad('snapshot milik batch lain');
+    /* komponen dinamis: urutan dari batch, dipisah pendapatan/potongan, per Payroll Component ID */
+    const comps = { earn: [], ded: [] };
+    for (const l of ls) for (const k of ['earn', 'ded']) for (const c of l[k]) if (!comps[k].some(x => x.id === c.id)) comps[k].push({ id: c.id, name: c.name });
+    if (comps.earn.some(e => comps.ded.some(d => d.id === e.id))) bad('komponen tercatat sebagai pendapatan dan potongan sekaligus');
+    const rows = ls.map((l, i) => {
+      const amt = (k, id) => { const c = l[k].find(x => x.id === id); return c ? c.amount : null; };
+      const earn = comps.earn.map(c => amt('earn', c.id)), ded = comps.ded.map(c => amt('ded', c.id));
+      const g = earn.reduce((s, v) => s + (v || 0), 0), d = ded.reduce((s, v) => s + (v || 0), 0);
+      if (g !== l.gross || d !== l.dedT || l.gross - l.dedT !== l.thp) bad(`rincian komponen ${l.emp} tidak sama dengan total payroll`);
+      const notes = [...l.earn, ...l.ded].filter(c => c.unavailable).map(c => `${c.name}: Data Unavailable`);
+      return { no: i + 1, emp: l.emp, name: l.name, pos: l.pos, loc: l.loc, status: l.status, active: l.active, days: l.days, earn, ded, gross: l.gross, dedT: l.dedT, thp: l.thp, notes };
+    });
+    const t = nv04Totals(ls);
+    const sum = (k, j) => rows.reduce((s, r) => s + (r[k][j] || 0), 0);
+    const totals = { n: t.n, active: t.active, resign: t.resign, earnBy: comps.earn.map((_, j) => sum('earn', j)), dedBy: comps.ded.map((_, j) => sum('ded', j)), gross: t.gross, ded: t.ded, thp: t.thp };
+    if (totals.earnBy.reduce((s, v) => s + v, 0) !== t.gross || totals.dedBy.reduce((s, v) => s + v, 0) !== t.ded || t.gross - t.ded !== t.thp) bad('total komponen tidak sama dengan total batch');
+    const sig = nv04Sig(ls);
+    if (snap && (snap.totals.n !== t.n || snap.totals.gross !== t.gross || snap.totals.ded !== t.ded || snap.totals.thp !== t.thp)) bad('total snapshot berbeda dengan rincian snapshot');
+    if (b.status === 'Approved' && b.approve && b.approve.sig !== sig) bad('nominal berubah setelah Approved');
+    if (b.status === 'Reviewed' && b.review && b.review.sig !== sig) bad('nominal berubah setelah Review');
+    const st = nv04State(hr), bu = st.bu.find(x => x.id === b.bu), fst = NV04_FILE_STATUS[b.status];
+    const leName = snap ? snap.le.name : b.leName || le.name;
+    return {
+      le: { id: le.id, name: leName, legal: snap ? snap.le.legal : b.legal || le.legal }, bu: { id: b.bu, name: snap ? snap.bu.name : (bu ? bu.name : b.buName) },
+      batch: b.id, key: b.key, month: b.month, year: b.year, from: b.from, to: b.to, label: P.label, range: P.text,
+      status: b.status, fileStatus: fst, temporary: !['Approved', 'Locked'].includes(b.status), snapshot: !!snap, snapshotAt: snap ? snap.at : null,
+      comps, rows, totals, sig, file: (ext) => nv04ExportName(leName, b.key, fst, ext)
+    };
+  }
+  function nv04Sources(hr, b) {
+    const P = payrollRange(b.month, b.year), ls = nv04Lines(hr, b), bu = nv04State(hr).bu.find(x => x.id === b.bu), le = leOf(hr, b.le), T = H.TODAY;
+    const bad = ls.filter(l => employerOf(hr, l.emp, P) !== b.le || employersIn(hr, l.emp, P).length > 1).length;
+    const att = P.to <= T ? ['Data Tersedia', `Presensi & lembur disetujui F2 s.d. ${P.to}`] : P.from <= T ? ['Sebagian', `Data presensi baru s.d. ${T}; ${P.to} belum lewat`] : ['Data Unavailable', 'Periode belum berjalan'];
+    const thr = ls.filter(l => l.therapist), rc = thr.length ? reconFor(hr, b) : null;
+    const pos = !thr.length ? ['Tidak Dipakai', 'Tidak ada therapist di batch ini'] : !rc.available ? ['Data Unavailable', 'Tidak ada transaksi POS pada periode ini'] : rc.lines.some(l => l.src === 'POS F5') ? ['Sebagian', 'POS F5 hanya 7–13 Nov 2026 + fixture uji NV03'] : ['Sebagian', 'Hanya fixture uji NV03'];
+    return [
+      ['Master Karyawan', `${ls.length} karyawan (${ls.filter(l => l.status === 'Resign').length} resign) · Employee ID, nama, jabatan, status`, 'Data Tersedia'],
+      ['Master Business Unit', `${b.bu} · ${bu ? bu.name : b.bu} (${bu ? bu.status : '—'})`, 'Data Tersedia'],
+      ['Master Legal Entity', le ? `${le.id} · ${le.name} (${le.legal}, placeholder) · Master Legal Entity belum ada; struktur legal simulasi NV04` : `${b.le} tidak ditemukan`, le ? 'Simulasi' : 'Data Unavailable'],
+      ['Pemetaan Legal Entity', bad ? `${bad} karyawan: pemberi kerja tidak sesuai batch / berpindah dalam periode` : `${ls.length} karyawan · pemberi kerja = ${b.le} sepanjang periode (pemetaan sintetis)`, bad ? 'Perlu Verifikasi' : 'Data Tersedia'],
+      ['Komponen & Aturan Payroll', 'RUL-* existing + komponen NV02 (demo)', 'Data Tersedia'],
+      ['Kehadiran & Lembur', att[1], att[0]],
+      ['Rekonsiliasi Komisi POS', pos[1], pos[0]],
+      ['Kontrak & Penempatan', 'Penempatan per tanggal periode (F2)', 'Data Tersedia']
+    ];
+  }
+  /* klasifikasi DEMO (P-ANO pending PIC): Critical memblokir validasi/approval */
+  function nv04Anomalies(hr, b) {
+    const ls = nv04Lines(hr, b), P = payrollRange(b.month, b.year), src = b.sources || nv04Sources(hr, b), st = (n) => (src.find(s => s[0] === n) || [])[2];
+    const out = [], add = (kind, cat, emps) => { if (emps.length) out.push({ kind, cat, n: emps.length, emps }); };
+    add('Gaji pokok belum tersedia', 'Critical', ls.filter(l => l.earn[0].amount <= 0 && l.active > 0).map(l => l.emp));
+    add('Komisi belum tersedia', 'Critical', ls.filter(l => l.therapist && l.commState !== 'ok').map(l => l.emp));
+    add('Komisi dari sumber POS sebagian', 'Warning', st('Rekonsiliasi Komisi POS') === 'Sebagian' ? ls.filter(l => l.therapist && l.commState === 'ok').map(l => l.emp) : []);
+    add('Lembur belum divalidasi', 'Warning', [...new Set((hr.queue || []).filter(q => q.type === 'Lembur' && !['Disetujui', 'Ditolak', 'Dibatalkan'].includes(q.status) && q.payload && q.payload.date >= P.from && q.payload.date <= P.to && b.emps.includes(q.emp)).map(q => q.emp))]);
+    add('Kehadiran & lembur sebagian periode', 'Warning', st('Kehadiran & Lembur') === 'Sebagian' ? [b.bu] : []);
+    add('Perubahan nominal gaji > 20% vs THP roster', 'Warning', ls.filter(l => l.pro === 1 && l.ref && Math.abs(l.thp - l.ref) / l.ref > 0.2).map(l => l.emp));
+    add('Prorata karyawan baru/resign', 'Warning', ls.filter(l => l.pro < 1).map(l => l.emp));
+    if (b.le) {
+      const st = nv04State(hr), le = leOf(hr, b.le);
+      add('Identitas Legal Entity tidak valid', 'Critical', le ? [] : [b.le]);
+      add('Pemetaan Legal Entity pemberi kerja belum tersedia', 'Critical', ls.filter(l => !employerOf(hr, l.emp, P)).map(l => l.emp));
+      add('Legal Entity karyawan tidak sesuai dengan batch', 'Critical', ls.filter(l => { const e = employerOf(hr, l.emp, P); return e && e !== b.le; }).map(l => l.emp));
+      add('Hubungan kerja belum dapat dipastikan (pindah badan hukum dalam periode)', 'Critical', ls.filter(l => new Set(employersIn(hr, l.emp, P).map(r => r.le)).size > 1).map(l => l.emp));
+      const other = st.batches.filter(x => x.le && x.le !== b.le && x.key === b.key).flatMap(x => x.emps);
+      add('Potensi duplikasi pembayaran lintas Legal Entity', 'Critical', b.emps.filter(e => other.includes(e)));
+      add('Kewajiban payroll pada Legal Entity nonaktif', 'Warning', le && le.status !== 'Aktif' ? [b.le] : []);
+      const old = st.batches.find(x => !x.le && x.bu === b.bu && x.key === b.key);
+      add('Potensi duplikasi batch (batch v1.0 per Business Unit periode sama)', 'Warning', old ? [old.id] : []);
+    }
+    return out;
+  }
+  /* status & relevansi payroll per Legal Entity. Auto hide = visibilitas saja; berlaku umum (tanpa aturan nama unit). */
+  function nv04LeRow(hr, le, P) {
+    const st = nv04State(hr), b = st.batches.find(x => x.le === le.id && x.key === P.key) || null, n = nv04Eligible(hr, le.id, P).length;
+    const hist = !!b, verify = le.payroll === 'verify', obligated = n > 0;
+    /* tampil bila: ada karyawan berhak / batch / histori periode ini, atau kewajiban belum bisa dipastikan (Perlu Verifikasi) */
+    const relevant = obligated || hist || verify || (le.status !== 'Aktif' && obligated);
+    let status, why;
+    if (b) { status = b.status; why = 'Batch periode ini'; }
+    else if (le.status !== 'Aktif') { status = obligated ? 'Perlu Verifikasi' : 'Nonaktif'; why = obligated ? `Nonaktif tetapi ${n} karyawan berhak payroll` : 'Legal Entity nonaktif'; }
+    else if (verify) { status = 'Perlu Verifikasi'; why = 'Pemetaan Legal Entity belum terverifikasi · Data Unavailable'; }
+    else if (obligated) { status = 'Belum Dibuat'; why = `${n} karyawan berhak payroll`; }
+    else { status = 'Tidak Ada Payroll'; why = le.payroll === 'none' ? 'Terverifikasi tanpa kewajiban payroll (demo)' : 'Tidak ada karyawan berhak payroll'; }
+    const canGen = !b && le.status === 'Aktif' && !verify && obligated;
+    return { le, batch: b, status, why, n, relevant, canGen };
+  }
+  function nv04Summary(hr, m, y) {
+    const st = nv04State(hr), P = payrollRange(m, y);
+    const groups = st.bu.map(bu => {
+      const les = st.le.filter(l => l.bu === bu.id).map(l => nv04LeRow(hr, l, P));
+      const rel = les.filter(r => r.relevant);
+      const label = bu.status !== 'Aktif' ? 'Nonaktif' : !les.length ? 'Perlu Verifikasi' : bu.ops && !rel.length ? bu.ops : null;
+      return { bu, les, relevant: rel.length > 0 || !les.length, made: rel.filter(r => r.batch).length, total: rel.length, label };
+    });
+    const relLe = groups.flatMap(g => g.les.filter(r => r.relevant));
+    const legacy = st.batches.filter(b => !b.le && b.key === P.key);
+    return { period: P, groups, legacy, unmapped: nv04Unmapped(hr, P), hidden: groups.filter(g => !g.relevant).length,
+      cards: { units: groups.filter(g => g.relevant).length, entities: relLe.length, made: relLe.filter(r => r.batch).length, locked: relLe.filter(r => r.status === 'Locked').length } };
+  }
+
   let building = false;
   function ensure(hr) {
     if (hr.f2 && hr.f2.f7) { hr.f7 = hr.f2.f7; delete hr.f2.f7; }
@@ -4039,6 +4780,159 @@ const HR7 = (() => {
         audit(hr, by, 'Versi aturan payroll', `${r.id} v${v} efektif ${from} · ${note}`, { object: 'Payroll', ref: r.id, before: `v${v - 1}`, after: `v${v}` });
         return `${r.id}-v${v}`;
       }
+      case 'component-add': {
+        mgr(); const st = nv02State(f7), rows = components(hr);
+        const name = String(input.name || '').trim().replace(/\s+/g, ' ');
+        if (name.length < 3) throw new Error('Nama Komponen wajib diisi (minimal 3 karakter).');
+        if (name.length > 60) throw new Error('Nama Komponen maksimal 60 karakter.');
+        if (rows.some(r => normName(r.name) === normName(name)) || f7.rules.some(r => normName(r.name) === normName(name))) throw new Error(`Komponen "${name}" sudah ada. Gunakan nama lain.`);
+        const kind = String(input.kind || ''); if (!['Pendapatan', 'Potongan'].includes(kind)) throw new Error('Jenis Komponen wajib dipilih (Pendapatan atau Potongan).');
+        const from = String(input.from || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) throw new Error('Tanggal Efektif wajib diisi.');
+        const formula = String(input.formula || '').trim() || FLEX; if (formula.length > 300) throw new Error('Rumus / Ketentuan maksimal 300 karakter.');
+        const status = input.status === 'Inactive' ? 'Inactive' : 'Active';
+        const id = nextComponentId(f7); if (rows.some(r => r.id === id)) throw new Error('Rule ID demo bentrok; muat ulang halaman.');
+        st.seq = Number(id.slice(-2)); st.added.push({ id, name, kind, formula, from, coa: String(input.coa || '').trim().slice(0, 60) || COA_TBD, status, by, at: now() });
+        audit(hr, by, 'Tambah komponen payroll (demo)', `${id} ${name} · ${kind} · ${status}`, { object: 'Payroll', ref: id, before: '—', after: status });
+        return id;
+      }
+      case 'component-status': {
+        mgr(); const st = nv02State(f7), row = components(hr).find(r => r.id === input.id);
+        if (!row) throw new Error('Komponen tidak dikenal.');
+        const to = input.status === 'Inactive' ? 'Inactive' : 'Active';
+        if (to === 'Inactive' && row.locked) throw new Error(`${row.name} adalah komponen wajib dan tidak dapat dinonaktifkan.`);
+        if (row.status === to) return row.id;
+        st.status[row.id] = to;
+        audit(hr, by, 'Status komponen payroll (demo)', `${row.id} ${row.name}: ${row.status} → ${to}`, { object: 'Payroll', ref: row.id, before: row.status, after: to });
+        return row.id;
+      }
+      case 'commission-adjust': {
+        mgr(); const st = nv03State(f7), P = commissionRange(input.month, input.year);
+        const b = batchOf(hr, P.key); if (b && b.status === 'Dikunci') throw new Error(`Periode komisi ${P.label} terkunci (${b.id} Dikunci). Penyesuaian tidak dapat dicatat dan tidak dipindah otomatis ke periode lain.`);
+        const emp = String(input.emp || ''); if (!emp) throw new Error('Therapist wajib dipilih.');
+        const cur = recon(hr, { month: P.month, year: P.year }).rows.find(r => r.emp === emp);
+        if (!cur) throw new Error(`Therapist ${emp} tidak punya transaksi komisi pada periode ${P.text}.`);
+        const type = String(input.type || ''); if (!['Penambahan', 'Pengurangan'].includes(type)) throw new Error('Jenis Penyesuaian wajib dipilih (Penambahan atau Pengurangan).');
+        const txt = String(input.amount ?? '').trim(), raw = /^\d{1,3}(\.\d{3})+$/.test(txt) ? txt.replace(/\./g, '') : txt; const amount = Number(raw);
+        if (!/^\d+$/.test(raw) || !Number.isInteger(amount) || amount <= 0) throw new Error('Nominal wajib angka bulat lebih dari 0.');
+        if (amount > 100000000) throw new Error('Nominal terlalu besar untuk penyesuaian komisi demo.');
+        if (type === 'Pengurangan' && amount > cur.total) throw new Error(`Pengurangan ${amount.toLocaleString('id-ID')} melebihi komisi therapist saat ini (Rp${cur.total.toLocaleString('id-ID')}).`);
+        const reason = String(input.reason || '').trim(); if (reason.length < 5) throw new Error('Alasan wajib diisi (minimal 5 karakter).');
+        if (reason.length > 200) throw new Error('Alasan maksimal 200 karakter.');
+        st.seq += 1; const id = `ADJ-KOM-${P.key}-${String(st.seq).padStart(3, '0')}`;
+        st.adj.push({ id, key: P.key, month: P.month, year: P.year, emp, home: cur.home, type, amount, reason, by, at: now(), demo: true });
+        audit(hr, by, 'Penyesuaian komisi (demo)', `${id} ${emp} · ${type} Rp${amount.toLocaleString('id-ID')} · periode ${P.text} · ${reason}`, { object: 'Payroll', ref: id, before: `Rp${cur.total}`, after: `Rp${cur.total + (type === 'Penambahan' ? amount : -amount)}` });
+        return id;
+      }
+      /* ---------- NV04 (demo) ---------- */
+      case 'nv04-generate': {
+        mgr(); const st = nv04State(hr), P = payrollRange(input.month, input.year), le = st.le.find(x => x.id === String(input.le || ''));
+        if (!le) throw new Error('Legal Entity wajib dipilih.');
+        const ex = st.batches.find(x => x.le === le.id && x.key === P.key);
+        if (ex) throw new Error(`Batch ${ex.id} untuk ${le.name} periode ${P.label} sudah ada (${ex.status}). Tidak dibuat ulang.`);
+        const r = nv04LeRow(hr, le, P);
+        if (le.status !== 'Aktif') throw new Error(`${le.name} nonaktif; tidak tersedia untuk generate payroll baru.`);
+        if (le.payroll === 'verify') throw new Error(`${le.name}: pemetaan Legal Entity belum terverifikasi (Perlu Verifikasi). Batch tidak dibuat.`);
+        if (!r.n) throw new Error(`${le.name} tidak memiliki karyawan yang berhak payroll pada periode ${P.label}. Generate tidak tersedia.`);
+        const bu = st.bu.find(x => x.id === le.bu), emps = nv04Eligible(hr, le.id, P);
+        const b = { id: nv04BatchId(le.id, P.key), le: le.id, leName: le.name, legal: le.legal, bu: le.bu, buName: bu ? bu.name : le.bu, key: P.key, month: P.month, year: P.year, from: P.from, to: P.to, emps, status: 'Draft', inputs: {}, sources: null, pulls: 0, validation: null, review: null, approve: null, lock: null, snapshot: null, created: now(), by, history: [[now(), `Draft dibuat ${by} · ${le.name} · ${emps.length} karyawan · ${P.text}`]], demo: true };
+        st.batches.push(b);
+        audit(hr, by, 'Generate draf payroll Legal Entity (demo)', `${b.id} · ${le.name} · ${P.text} · ${emps.length} karyawan`, { object: 'Payroll', ref: b.id });
+        return b.id;
+      }
+      case 'nv04-pull': case 'nv04-input': case 'nv04-validate': case 'nv04-review': case 'nv04-approve': case 'nv04-lock': {
+        mgr(); const b = nv04Batch(hr, String(input.le || ''), input.month, input.year); if (!b) throw new Error('Batch belum dibuat. Generate draf dulu.');
+        const P = payrollRange(b.month, b.year), label = `${b.leName} (${b.buName}) periode ${P.label}`;
+        if (b.status === 'Locked') throw new Error(`${b.id} sudah Locked; komponen read-only dan tidak dapat diubah atau ditarik ulang.`);
+        const lines = () => nv04Lines(hr, b), anom = () => nv04Anomalies(hr, b), crit = () => anom().filter(a => a.cat === 'Critical');
+        const invalidate = (why) => { if (['Validated', 'Reviewed'].includes(b.status)) { b.history.push([now(), `Status ${b.status} gugur: ${why}`]); b.status = 'Sumber Ditarik'; b.validation = null; b.review = null; } };
+        if (action === 'nv04-pull') {
+          if (b.status === 'Approved') throw new Error(`${b.id} sudah Approved; tarik ulang sumber tidak diizinkan.`);
+          const before = b.sources ? nv04Sig(lines()) : null;
+          b.sources = nv04Sources(hr, b); b.pulls += 1; b.pulledAt = now();
+          if (b.status === 'Draft') b.status = 'Sumber Ditarik'; else if (before && before !== nv04Sig(lines())) invalidate('nilai sumber berubah saat tarik ulang');
+          b.history.push([now(), `Tarik sumber #${b.pulls} · ${b.sources.map(s => `${s[0]}: ${s[2]}`).join(' · ')} · input manual dipertahankan`]);
+          return b.id;
+        }
+        if (action === 'nv04-input') {
+          if (b.status === 'Approved') throw new Error(`${b.id} sudah Approved; input komponen tidak dapat diubah.`);
+          const emp = String(input.emp || ''); if (!b.emps.includes(emp)) throw new Error('Karyawan tidak ada di batch ini.');
+          const vals = {};
+          for (const id of NV04_FLEX) { if (input[id] === undefined) continue; const raw = String(input[id]).trim(); const txt = /^\d{1,3}(\.\d{3})+$/.test(raw) ? raw.replace(/\./g, '') : raw; if (!/^\d+$/.test(txt) || Number(txt) > 1e9) throw new Error('Nominal tidak valid: gunakan angka bulat ≥ 0 (tanpa huruf, minus, atau desimal).'); vals[id] = Number(txt); }
+          if (!Object.keys(vals).length) throw new Error('Tidak ada komponen yang diubah.');
+          const sig0 = nv04Sig(lines()); b.inputs[emp] = { ...(b.inputs[emp] || {}), ...vals };
+          const changed = Object.entries(vals).map(([k, v]) => `${k}=${v}`).join(', ');
+          b.history.push([now(), `Input komponen ${emp}: ${changed} (${by})`]);
+          if (sig0 !== nv04Sig(lines())) invalidate('nominal payroll berubah');
+          audit(hr, by, 'Input komponen payroll (demo)', `${b.id} · ${emp} · ${changed}`, { object: 'Payroll', ref: b.id });
+          return b.id;
+        }
+        if (action === 'nv04-validate') {
+          if (!b.sources) throw new Error('Tarik sumber dulu sebelum validasi.');
+          const a = anom(), c = a.filter(x => x.cat === 'Critical').reduce((s, x) => s + x.n, 0), w = a.filter(x => x.cat === 'Warning').reduce((s, x) => s + x.n, 0);
+          b.validation = { at: now(), by, critical: c, warning: w, ok: c === 0, sig: nv04Sig(lines()) };
+          if (c === 0 && b.status === 'Sumber Ditarik') b.status = 'Validated';
+          b.history.push([now(), `Validasi: ${c} Critical · ${w} Warning · ${c ? 'BELUM LOLOS' : 'lolos'}`]);
+          return c ? `Validasi belum lolos: ${c} anomali Critical harus diselesaikan` : b.id;
+        }
+        if (action === 'nv04-review') {
+          if (b.status !== 'Validated') throw new Error('Review hanya untuk batch berstatus Validated.');
+          if (b.validation.sig !== nv04Sig(lines())) { invalidate('data berubah setelah validasi'); throw new Error('Data berubah setelah validasi. Validasi ulang dulu.'); }
+          b.status = 'Reviewed'; b.review = { at: now(), by, sig: nv04Sig(lines()), totals: nv04Totals(lines()) }; b.history.push([now(), `Direview ${by}`]);
+          return b.id;
+        }
+        if (action === 'nv04-approve') {
+          if (b.status !== 'Reviewed') throw new Error(`Approve hanya untuk batch Reviewed (status sekarang ${b.status}).`);
+          if (b.review.sig !== nv04Sig(lines())) { invalidate('data berubah setelah review'); throw new Error('Hasil payroll berubah setelah review. Validasi dan review ulang.'); }
+          if (crit().length) throw new Error('Masih ada anomali Critical. Approval ditolak.');
+          b.status = 'Approved'; b.approve = { at: now(), by, role, sig: nv04Sig(lines()), totals: nv04Totals(lines()) };
+          b.history.push([now(), `Approved ${by} · ${label}`]);
+          audit(hr, by, 'Approve payroll Legal Entity (demo)', `${b.id} · ${label}`, { object: 'Payroll', ref: b.id, before: 'Reviewed', after: 'Approved' });
+          return b.id;
+        }
+        if (b.status !== 'Approved') throw new Error('Lock hanya setelah payroll Approved.');
+        if (crit().length) throw new Error(`Masih ada anomali Critical (${crit().map(a => a.kind).join(', ')}). Lock ditolak.`);
+        const ls = JSON.parse(JSON.stringify(lines())), f7v = ensure(hr);
+        b.status = 'Locked'; b.lock = { at: now(), by, role };
+        b.snapshot = { at: now(), by, batch: b.id, bu: { id: b.bu, name: b.buName }, le: { id: b.le, name: b.leName, legal: b.legal }, key: b.key, from: b.from, to: b.to, lines: ls, totals: nv04Totals(ls), sources: b.sources, anomalies: anom().map(a => [a.kind, a.cat, a.n]), approve: b.approve, lock: b.lock, versions: Object.fromEntries(f7v.rules.map(r => [r.id, ruleAt(f7v, r.id, b.key).v])) };
+        b.history.push([now(), `Locked ${by} · snapshot ${ls.length} karyawan · bukan status Paid`]);
+        audit(hr, by, 'Lock payroll Legal Entity (demo)', `${b.id} · ${label} · ${ls.length} karyawan`, { object: 'Payroll', ref: b.id, before: 'Approved', after: 'Locked' });
+        return b.id;
+      }
+      /* v1.2: catat aktivitas export (tanpa isi file/nominal). Validasi ulang hak akses & identitas batch; status payroll tidak berubah. */
+      case 'nv04-export': {
+        mgr(); const fmt = String(input.format || ''); if (!['copy', 'csv', 'xlsx'].includes(fmt)) throw new Error('Format export tidak dikenal.');
+        const x = nv04ExportData(hr, role, input);
+        audit(hr, by, 'Export payroll Legal Entity (demo)', `${x.batch} · ${x.le.id} · periode ${x.key} · ${x.status} · ${fmt.toUpperCase()} · ${x.totals.n} karyawan`, { object: 'Payroll', ref: x.batch, format: fmt, le: x.le.id, period: x.key, payrollStatus: x.status });
+        return x.batch;
+      }
+      /* simulasi perubahan Master BU & siklus kerja (hanya Demo Center/uji; tidak ada tombol di menu Payroll) */
+      case 'nv04-bu-sim': {
+        mgr(); const st = nv04State(hr), op = input.op, id = String(input.id || '').trim();
+        if (op === 'add') { if (!/^ENT-[A-Z0-9-]{2,12}$/.test(id) || st.bu.some(x => x.id === id)) throw new Error('Business Unit ID tidak valid atau sudah ada.'); st.bu.push({ id, name: String(input.name || id), status: 'Aktif', master: false, sim: true }); return id; }
+        const bu = st.bu.find(x => x.id === id); if (!bu) throw new Error('Business Unit tidak dikenal.');
+        if (op === 'rename') { const n = String(input.name || '').trim(); if (n.length < 2) throw new Error('Nama baru wajib.'); bu.name = n; for (const b of st.batches.filter(x => x.bu === id && !x.snapshot)) b.buName = n; return id; }
+        if (op === 'deactivate' || op === 'activate') { bu.status = op === 'activate' ? 'Aktif' : 'Nonaktif'; return id; }
+        throw new Error('Operasi tidak dikenal.');
+      }
+      /* simulasi Legal Entity & pemetaan pemberi kerja (uji/Demo Center saja; tidak ada tombol di menu Payroll, tidak mengubah Master Data) */
+      case 'nv04-le-sim': {
+        mgr(); const st = nv04State(hr), op = input.op, id = String(input.id || '').trim();
+        if (op === 'add') { if (!/^LE-[A-Z0-9]{2,8}$/.test(id) || st.le.some(x => x.id === id)) throw new Error('Legal Entity ID tidak valid atau sudah ada.'); if (!st.bu.some(x => x.id === input.bu)) throw new Error('Business Unit tidak dikenal.'); st.le.push({ id, code: id.slice(3), name: String(input.name || id), legal: String(input.legal || input.name || id), bu: input.bu, payroll: input.payroll || 'ok', status: 'Aktif', sim: true }); return id; }
+        const le = st.le.find(x => x.id === id); if (!le) throw new Error('Legal Entity tidak dikenal.');
+        if (op === 'rename') { const n = String(input.name || '').trim(); if (n.length < 2) throw new Error('Nama baru wajib.'); le.name = n; for (const b of st.batches.filter(x => x.le === id && !x.snapshot)) b.leName = n; return id; }
+        if (op === 'deactivate' || op === 'activate') { le.status = op === 'activate' ? 'Aktif' : 'Nonaktif'; return id; }
+        if (op === 'payroll') { if (!['ok', 'none', 'verify'].includes(input.payroll)) throw new Error('Status kewajiban tidak dikenal.'); le.payroll = input.payroll; return id; }
+        throw new Error('Operasi tidak dikenal.');
+      }
+      case 'nv04-emp-sim': {
+        mgr(); const st = nv04State(hr), emp = String(input.emp || ''); if (!hr.people.some(p => p.id === emp)) throw new Error('Karyawan tidak dikenal.');
+        if (input.op === 'clear') { delete st.emp[emp]; return emp; }
+        const from = String(input.from || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) throw new Error('Tanggal efektif wajib.');
+        const rs = st.emp[emp] || (st.emp[emp] = []); const prev = rs.filter(r => !r.to || r.to >= from).sort((a, b) => a.from.localeCompare(b.from)).pop();
+        if (prev) prev.to = new Date(new Date(from) - 864e5).toISOString().slice(0, 10);
+        rs.push({ le: String(input.le || ''), from, to: null }); return emp;
+      }
+      case 'nv04-life-sim': { mgr(); const st = nv04State(hr); st.life[input.emp] = { ...(st.life[input.emp] || {}), ...(input.resign ? { resign: input.resign } : {}), ...(input.join ? { join: input.join } : {}) }; return input.emp; }
       case 'pay-generate': {
         mgr(); const period = String(input.period || '2611'); let b = batchOf(hr, period);
         if (b && b.status === 'Dikunci') throw new Error(`${b.id} sudah dikunci. Koreksi dicatat sebagai penyesuaian.`);
@@ -4151,7 +5045,7 @@ const HR7 = (() => {
     const t = totals(ls); const debit = t.gross + t.employer, credit = t.thp + t.pph + t.bpjs + t.employer + t.ksb;
     return { id: `JRN-${batchId(period)}`, centers: Object.values(by), debit, credit, lines: [['2101', 'Utang Gaji (THP)', t.thp], ['2102', 'Utang PPh 21', t.pph], ['2103', 'Utang BPJS (karyawan + perusahaan)', t.bpjs + t.employer], ['1104', 'Piutang Karyawan (cicilan kasbon)', t.ksb]], balanced: Math.abs(debit - credit) < 1 };
   }
-  return { PERIODS, MONTHS, SEASON, REPORTS, COA, ensure, ruleAt, pphRate, slip, batchOf, batchLines, excluded, totals, anomalies, sources, adjustments, unpaidOf, nextPeriod, commissionLines, activity, baseOf, ledger, budgetYear, ratios, journal, batchId };
+  return { PERIODS, MONTHS, SEASON, REPORTS, COA, ensure, ruleAt, pphRate, slip, batchOf, batchLines, excluded, totals, anomalies, sources, adjustments, unpaidOf, nextPeriod, commissionLines, activity, baseOf, ledger, budgetYear, ratios, journal, batchId, components, componentSummary, nextComponentId, thrDemo, NV02_HIDDEN, NV02_LOCKED, FLEX, commissionRange, gradeOf, recon, nv03Lines, NV03_RATE_B, MONTHS_ID, payrollRange, nv04State, nv04Eligible, nv04Batch, nv04BatchId, nv04Line, nv04Lines, nv04Totals, nv04Sources, nv04Anomalies, nv04Summary, NV04_FLEX, NV04_STATUS, NV04_LIFE, nv04LeRow, nv04Unmapped, nv04ExportData, NV04_FILE_STATUS, employerOf, employersIn };
 })();
 if (typeof module !== 'undefined') module.exports = HR7;
 

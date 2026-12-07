@@ -89,3 +89,20 @@ Regresi: hrd-f7 47/47, hrd-f7-commission 49/49, hrd-f7-components 60/60, hrd-f7-
 - Simulasi tambah/ganti nama/nonaktif BU hanya ada di model dan tes (aksi `nv04-bu-sim`), tidak ada tombolnya di UI.
 
 Bukti screenshot: `NV04-01` s.d. `NV04-14` (data sintetis).
+
+## Revisi v1.2 – Payroll Export per Legal Entity (DEMO MODE · T1 Owner 2026-12-07)
+
+Audit read-only: main `313087c`. Keputusan D1–D10 memakai default usulan (dipilih Owner bersama T1); jawaban PIC Made Gunarsa dapat mengubahnya.
+
+- **Lokasi:** HRD → Payroll → Proses Payroll → Detail Legal Entity → kartu *Rekap Payroll Karyawan*, kanan atas: **[Copy] [CSV] [Export Excel]**. Tidak ada export global (D1, D2).
+- **Sumber data:** `HR7.nv04ExportData(hr, role, { le, month, year, batch })` di `hrd-f7-model.js`. Membaca batch Legal Entity ID × periode × Batch ID (snapshot bila Locked), bukan baris tabel layar, sehingga search/filter tidak membatasi export (D6). Tidak menghitung ulang payroll.
+- **Validasi sebelum file dibentuk:** role `hrd` saja (D7, tanpa izin baru); Legal Entity, periode, dan Batch ID harus cocok; status Locked wajib punya snapshot; isolasi (tanpa karyawan di luar batch / ganda); konsistensi (rincian komponen = Bruto/Potongan/THP per baris dan total; signature Reviewed/Approved). Gagal → export dihentikan dengan pesan.
+- **Komponen dinamis:** kolom dari Payroll Component ID yang ada di batch/snapshot, pendapatan dan potongan terpisah (D3). Prorata = kolom informasi "Hari Aktif / Hari Periode (Prorata)" (D9).
+- **CSV:** satu tabel, UTF-8 BOM, kolom identitas (Legal Entity ID, Legal Entity, Payroll Batch ID, Periode Payroll, Status Payroll) di setiap baris, baris TOTAL, angka numerik, teks berisiko formula diawali `'`.
+- **Copy:** TSV yang sama dengan CSV ke clipboard (fallback `execCommand`), pesan berhasil/gagal.
+- **Excel:** workbook .xlsx asli (ZIP + SpreadsheetML, `HLX.zip`/`HLX.download` dari `export.js`; `export.js` tidak diubah, tanpa library baru). Sheet *Payroll Detail* (header laporan, pita Identitas/Pendapatan/Potongan, header hitam font putih + garis gold, Rupiah, Employee ID teks, freeze pane, auto filter, TOTAL tebal) dan *Payroll Summary* (D4).
+- **Status (D5, D10):** tersedia Draft s/d Locked; Belum Dibuat = tombol nonaktif + info. Nama file `Payroll_<LE>_<YYYY-MM>_<STATUS>`: Draft/Sumber Ditarik/Validated → `DRAFT`, lalu `REVIEWED`, `APPROVED`, `LOCKED`. Export tidak mengubah status.
+- **Input belum disimpan:** dialog peringatan; export memakai data tersimpan.
+- **Log (D8):** aksi `nv04-export` menulis audit log demo (user, LE ID, Batch ID, periode, status, format, waktu, jumlah karyawan) tanpa nominal.
+- **Uji:** `tests/hawk-live/hrd-f7-export.e2e.js` (51 cek; .xlsx dibaca ulang dengan openpyxl via `tests/hawk-live/fixtures/xlsx-inspect.py`).
+- **Batasan:** nama badan hukum masih placeholder (keputusan v1.1 #1). Validasi akses berjalan di model browser (Demo Mode); backend nyata butuh endpoint dan izin export sendiri.
