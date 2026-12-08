@@ -75,9 +75,11 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('Retry dengan kunci yang sama tidak membuat lamaran tambahan', (await S()).f4.apps.length === n0);
   /* internal */
   await go('hrd-rec-candidates'); await shot('F4-NV05-pipeline');
-  ok('NV05 lamaran publik masuk pipeline', (await p.locator(`a[href*="${app}"]`).count()) === 1);
   ok('Kandidat dua posisi: satu profil, dua Application ID', /2 lamaran/.test(await p.locator('tr:has-text("APP-2611-0003")').innerText()));
-  await p.click(`a[href*="id=${app}"]`); await p.waitForTimeout(150);
+  /* NP-HAWK-HRD-F4-NV05-001: tabel utama = kandidat yang sudah diundang; lamaran publik baru tetap tersimpan di Status "Belum Diundang" */
+  await go('hrd-rec-candidates?status=belum');
+  ok('NV05 lamaran publik masuk pipeline', (await p.locator(`a[data-nv05-id="${app}"]`).count()) === 1);
+  await p.click(`a[data-nv05-id="${app}"]`); await p.waitForTimeout(150);
   await act('button[data-action="hr:screen-run"][data-fail="1"]');
   ok('Screening gagal ditampilkan & bisa dicoba lagi', /gagal/i.test(await text()) && (await p.locator('button:has-text("Coba lagi")').count()) === 1);
   await act('button:has-text("Coba lagi")'); await shot('F4-NV06-screening');

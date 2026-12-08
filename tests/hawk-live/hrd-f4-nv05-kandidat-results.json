@@ -1,0 +1,247 @@
+[
+ {
+  "name": "AC01 Judul Manajemen Kandidat + deskripsi",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC01 Route & submenu Kandidat tetap",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC02 Lima summary berurutan",
+  "ok": true,
+  "info": "masuk,diundang,diinterview,diterima,bergabung"
+ },
+ {
+  "name": "AC03 Tidak ada summary Screening Selesai / Shortlist / Lolos Screening",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T02 Tooltip info di setiap summary",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T02 Lamaran Masuk = rekap + lamaran sistem",
+  "ok": true,
+  "info": "80"
+ },
+ {
+  "name": "AC10 Tabel utama hanya kandidat yang sudah diundang",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T06 Judul Daftar Kandidat + 9 kolom, tanpa kolom Screening",
+  "ok": true,
+  "info": "No.|Application ID|Nama Kandidat|Lowongan|Outlet/Lokasi|Sumber Lamaran|Status Kandidat|Tanggal Interview|Aksi"
+ },
+ {
+  "name": "AC11 Pelamar belum diundang tetap tersimpan & bisa dibuka",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC11 Status \"Belum Diundang\" menampilkan pelamar (screening/shortlist)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC15 AI Screening tetap jalan dari detail",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC15 Hasil AI Screening tersimpan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC04/AC09 Tombol Rekap Lamaran Masuk & Tambah Kandidat (Gold)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T03 Panel kanan terbuka",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T03 Outlet mengikuti lowongan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC06 Total dihitung otomatis",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T03 Sumber Lamaran tanpa Website Karier & tanpa input Lolos Screening",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC05 Rekap multi lowongan & sumber tersimpan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC07 Summary Lamaran Masuk diperbarui",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC08 Simpan ulang = koreksi, tidak hitung ganda (riwayat disimpan)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC09 Tambah Kandidat → Diundang dengan jadwal interview existing (Event ID)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC08 Kandidat manual tidak menambah Lamaran Masuk, menambah Diundang",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T06 Baris baru: sumber JobStreet, status Diundang, tanggal interview",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T04 Kandidat yang sudah tercatat tidak dibuat ulang",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T07 Menu ⋯ berisi 5 aksi + Tandai Tidak Hadir, tanpa hapus",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T06 Tidak Hadir: tetap di tabel sebagai histori",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T07 Edit Data Kandidat tersimpan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T07 Riwayat Rekrutmen memuat input manual, tidak hadir, edit",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T07 Lihat CV (HRD)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC12 Search nama",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T02 Summary tidak terpengaruh search",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC12 Search posisi",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC12 Search Application ID",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC12 Filter Outlet + summary ikut filter",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC12 Filter Status Kandidat",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC12 Reset",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T05 Filter Periode: summary Lamaran Masuk = rekap Desember",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T05 Filter tidak mengubah data sumber",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC14 Pagination: info, baris per halaman, navigasi, halaman aktif",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC14 Ganti baris per halaman",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC13 Supervisor: tanpa tombol rekap/tambah",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC13 Supervisor: cakupan terbatas",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC13 Supervisor tidak bisa membuka panel rekap",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC13 Finance → akses ditolak",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC18 Tidak ada submenu/tab baru",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC19 Header tabel hitam (standar HAWK)",
+  "ok": true,
+  "info": "rgb(11, 11, 11)"
+ },
+ {
+  "name": "Mobile 390 px: hrd-rec-candidates",
+  "ok": true,
+  "info": "390"
+ },
+ {
+  "name": "Mobile 390 px: hrd-rec-candidates?panel=rekap",
+  "ok": true,
+  "info": "390"
+ },
+ {
+  "name": "Tanpa error console",
+  "ok": true,
+  "info": ""
+ }
+]
