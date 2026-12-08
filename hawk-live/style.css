@@ -939,3 +939,29 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .nv04-export .btn:disabled { opacity: .5; cursor: not-allowed; }
 .nv04-export-note { flex-basis: 100%; text-align: right; margin: 0; }
 @media (max-width: 640px) { .nv04-export { justify-content: stretch; } .nv04-export .btn { flex: 1 1 auto; justify-content: center; } .nv04-export-note { text-align: left; } }
+/* F4-NV05 Manajemen Kandidat (NP-HAWK-HRD-F4-NV05-001) — reuse nv04-*; tambahan: 5 summary, tooltip, panel kanan rekap/tambah kandidat */
+.nv05-top { justify-content: flex-end; }
+.nv05-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.nv05-summary { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.nv05-sum { min-width: 0; }
+.nv05-tip { display: inline-block; margin-left: 4px; color: var(--ink-3, var(--ink-2)); cursor: help; position: relative; font-size: 12px; }
+.nv05-tip:hover::after, .nv05-tip:focus::after { content: attr(data-tip); position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); width: 240px; padding: 8px 10px; border-radius: 8px; background: var(--ink, #111); color: #fff; font-size: 12px; font-weight: 400; line-height: 1.4; z-index: 30; white-space: normal; text-align: left; }
+.nv05-tbl td:nth-child(n+5), .nv05-tbl th:nth-child(n+5) { text-align: left; }
+.nv05-tbl td:nth-child(9), .nv05-tbl th:nth-child(9) { text-align: center; }
+.nv05-hint { margin: 10px 0 0; }
+.nv05-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .28); z-index: 60; }
+.nv05-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(640px, 100%); margin: 0; border-radius: 0; overflow-y: auto; z-index: 61; box-shadow: -8px 0 24px rgba(0, 0, 0, .18); }
+.nv05-drawer .nv04-dhead { position: sticky; top: -16px; background: inherit; padding-top: 4px; z-index: 1; }
+.nv05-rows { width: 100%; } .nv05-rows td { vertical-align: middle; } .nv05-rows select, .nv05-rows input { width: 100%; min-width: 0; }
+.nv05-rows td:nth-child(4) { width: 96px; } .nv05-rows td:nth-child(5) { width: 40px; }
+.nv05-total { font-size: 15px; margin: 8px 0; } .nv05-total b { color: var(--gold); font-size: 18px; }
+.nv05-rekap .tbl-wrap { overflow: visible; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 1100px) { .nv05-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .nv05-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nv05-actions { width: 100%; } .nv05-actions .btn { flex: 1 1 100%; justify-content: center; } .nv05-rows thead { display: none; } .nv05-rows tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); } .nv05-rows td { display: block; width: auto !important; } .nv05-rows td:first-child { grid-column: 1 / -1; } .nv05-tip:hover::after, .nv05-tip:focus::after { left: 0; transform: none; width: 200px; } }
+.nv05-drawer .nv04-dhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.nv05-drawer .nv04-dhead h2 { margin: 0; }
+.nv05-drawer .workflow-form { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.nv05-drawer .workflow-form > label { max-width: 320px; }
+.nv05-drawer .workflow-form > [data-nv05-addrow] { align-self: flex-start; }
+.nv05-drawer .workflow-form .actions { justify-content: flex-end; }
