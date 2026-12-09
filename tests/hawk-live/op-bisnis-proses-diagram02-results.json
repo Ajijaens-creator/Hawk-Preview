@@ -1,0 +1,206 @@
+{
+ "at": "2026-12-09T10:40:42.473Z",
+ "pass": 31,
+ "fail": 0,
+ "reconciliation": [
+  {
+   "measurement": "Unique Documents",
+   "expected": 3,
+   "actual": 3,
+   "result": "PASS"
+  },
+  {
+   "measurement": "Approved Documents",
+   "expected": 2,
+   "actual": 2,
+   "result": "PASS"
+  },
+  {
+   "measurement": "Processed Documents",
+   "expected": 1,
+   "actual": 1,
+   "result": "PASS"
+  },
+  {
+   "measurement": "Approved Rate",
+   "expected": 66.67,
+   "actual": 66.67,
+   "result": "PASS"
+  },
+  {
+   "measurement": "Approved Contributions",
+   "expected": 4,
+   "actual": 4,
+   "result": "PASS"
+  },
+  {
+   "measurement": "Processed Contributions",
+   "expected": 2,
+   "actual": 2,
+   "result": "PASS"
+  },
+  {
+   "measurement": "Total Contributions",
+   "expected": 6,
+   "actual": 6,
+   "result": "PASS"
+  }
+ ],
+ "out": [
+  {
+   "name": "T01 Tiga scorecard: Total Bisnis Proses · Approved rate · Processed (Total Tata Kelola tidak tampil)",
+   "ok": true,
+   "info": "Total Bisnis Proses | Approved rate | Processed"
+  },
+  {
+   "name": "T02 Tiga kolom sejajar, lebar & tinggi sama, mengisi penuh baris (tanpa ruang kosong)",
+   "ok": true,
+   "info": "{\"w\":[357,357,357],\"h\":[153,153,153]}"
+  },
+  {
+   "name": "T03 Data & fungsi Tata Kelola tetap ada dan identik dengan main (tidak dihapus)",
+   "ok": true,
+   "info": "hitungan Okt 1"
+  },
+  {
+   "name": "T04 Formula & nilai 3 kartu, Diagram 01 dan tabel pendukung Bisnis Proses identik dengan main (6 lingkup)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T05 Regresi: model semua dashboard lain (Tata Kelola/Grooming, Customer Review, Handling Complain, dst.) identik dengan main",
+   "ok": true,
+   "info": "84 model"
+  },
+  {
+   "name": "T06 Nilai kartu data demo tetap 22 · 91,67% · 2 (mgr-eni, Okt 2026)",
+   "ok": true,
+   "info": "[[\"bp-total\",22],[\"approved\",91.67],[\"processed\",2]]"
+  },
+  {
+   "name": "T07 Judul Diagram 02 = \"Business Process Completion by Process Owner\", grouped bar, posisi kanan Diagram 01",
+   "ok": true,
+   "info": "Business Process Completion by Process Owner"
+  },
+  {
+   "name": "T08 Tepat 5 kategori Pemilik Proses berurutan; kategori role lama tidak dipakai",
+   "ok": true,
+   "info": "Receptionist|Reservasi|Spa Therapist|Spa Attendant|SPV"
+  },
+  {
+   "name": "T09 Seri Approved hijau existing #065b2b, Processed oranye existing #dfa24d",
+   "ok": true,
+   "info": "#065b2b,#dfa24d"
+  },
+  {
+   "name": "T10 Data lama (D3 = A): tidak dipetakan → 10 batang bernilai 0 dengan label \"0\"",
+   "ok": true,
+   "info": "0,0,0,0,0,0,0,0,0,0"
+  },
+  {
+   "name": "T11 Teks keterangan & \"Sumber: Input Data Tim\" tampil di bawah judul",
+   "ok": true,
+   "info": "Sumber: Input Data Tim"
+  },
+  {
+   "name": "T12 Dokumen lama tanpa Pemilik Proses diungkap: 24 dokumen terverifikasi, 24 belum terklasifikasi (tidak hilang diam-diam)",
+   "ok": true,
+   "info": "{\"categories\":[\"Receptionist\",\"Reservasi\",\"Spa Therapist\",\"Spa Attendant\",\"SPV\"],\"approved\":[0,0,0,0,0],\"processed\":[0,0,0,0,0],\"approvedTotal\":0,\"processedTotal\":0,\"total\":0,\"documents\":24,\"unassigned\":24}"
+  },
+  {
+   "name": "T13 Detail: 5 Pemilik Proses, total kontribusi, catatan dokumen unik & 24 dokumen belum memiliki Pemilik Proses",
+   "ok": true,
+   "info": "Sumber: Input Data TimTotal kontribusi 0 (Approved 0 · Processed 0) dari 24 dokumen unik terverifikasi. Satu dokumen dapat dihitung di beberapa Pemilik Proses, "
+  },
+  {
+   "name": "T14 Insight sesuai metode kontribusi; tidak menyatakan bagian terbanyak = kinerja terbaik",
+   "ok": true,
+   "info": "1592 karakter"
+  },
+  {
+   "name": "T15 TC01 satu Pemilik Proses: Receptionist Approved 1, Total Bisnis Proses 1",
+   "ok": true,
+   "info": "[[1,0,0,0,0],[1,100,0]]"
+  },
+  {
+   "name": "T16 TC02 tiga Pemilik Proses: Receptionist/Reservasi/SPV Approved 1, kontribusi 3, Total Bisnis Proses 1",
+   "ok": true,
+   "info": "[[1,1,0,0,1],[1,100,0]]"
+  },
+  {
+   "name": "T17 TC03 lima Pemilik Proses: masing-masing 1, kontribusi 5, Total Bisnis Proses 1",
+   "ok": true,
+   "info": "[[1,1,1,1,1],[1,100,0]]"
+  },
+  {
+   "name": "T18 TC04 Processed: Spa Attendant & SPV Processed 1, kontribusi Processed 2, kartu Processed 1",
+   "ok": true,
+   "info": "[[0,0,0,1,1],[0,0,1]]"
+  },
+  {
+   "name": "T19 TC05 duplikat Pemilik Proses: tersimpan sekali, dihitung sekali, tanpa record tambahan",
+   "ok": true,
+   "info": "[[\"receptionist\",\"spv\"],[1,0,0,0,1]]"
+  },
+  {
+   "name": "T20 Kombinasi NB/NV per Pemilik Proses: Approved 1/1/1/0/1 · Processed 0/0/0/1/1",
+   "ok": true,
+   "info": "[[1,1,1,0,1],[0,0,0,1,1]]"
+  },
+  {
+   "name": "T21 Rekonsiliasi: dokumen unik 3, Total BP 2, Approved rate 66,67%, Processed 1, kontribusi 4 + 2 = 6 (kartu tidak memakai total kontribusi)",
+   "ok": true,
+   "info": "Unique Documents=3 · Approved Documents=2 · Processed Documents=1 · Approved Rate=66.67 · Approved Contributions=4 · Processed Contributions=2 · Total Contributions=6"
+  },
+  {
+   "name": "T22 Dokumen belum terverifikasi tidak masuk diagram maupun kartu",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T23 Edge: Pemilik Proses kosong / kategori lama tidak dipetakan dan dihitung sebagai belum terklasifikasi",
+   "ok": true,
+   "info": "{\"categories\":[\"Receptionist\",\"Reservasi\",\"Spa Therapist\",\"Spa Attendant\",\"SPV\"],\"approved\":[0,0,0,0,0],\"processed\":[0,0,0,0,0],\"approvedTotal\":0,\"processedTotal\":0,\"total\":0,\"documents\":3,\"unassigned\":3}"
+  },
+  {
+   "name": "T24 Filter periode existing: September (tanpa dokumen) → 5 kategori tetap tampil bernilai 0",
+   "ok": true,
+   "info": "[\"Receptionist\",\"Reservasi\",\"Spa Therapist\",\"Spa Attendant\",\"SPV\"]"
+  },
+  {
+   "name": "T25 Filter outlet existing: dokumen Divisi Operasional tampil sama di setiap outlet",
+   "ok": true,
+   "info": "11101/00011 · 11101/00011 · 11101/00011 · 11101/00011"
+  },
+  {
+   "name": "T26 Versi/revisi existing: revisi BP-OP-003 v1.1 Approved menggantikan v1.0 (dokumen unik tetap 3)",
+   "ok": true,
+   "info": "[[1,1,1,1,2],[3,100,0]]"
+  },
+  {
+   "name": "T27 Tampilan dataset rekonsiliasi: label batang 1/0 per pasangan, kartu 2 · 66,7% · 1",
+   "ok": true,
+   "info": "1,0,1,0,1,0,0,1,1,1 | 2 · 66,7% · 1"
+  },
+  {
+   "name": "T28 Detail dataset rekonsiliasi konsisten dengan diagram: total kontribusi 4/2, 6 dari 3 dokumen unik",
+   "ok": true,
+   "info": "Total kontribusi/4/2"
+  },
+  {
+   "name": "T29 35 akun: akses & lingkup data sama dengan main; semua yang berhak melihat 3 kartu tanpa Tata Kelola",
+   "ok": true,
+   "info": "19 akun melihat dashboard"
+  },
+  {
+   "name": "T30 Responsive 1280/1024/768/390: 3 kartu (breakpoint existing), tanpa overflow, 5 nama Pemilik Proses & label terbaca",
+   "ok": true,
+   "info": "laptop-1280:{\"n\":3,\"cols\":3,\"over\":false,\"textOut\":false,\"info\":true,\"cats\":\"Receptionist|Reservasi|Spa Therapist|Spa Attendant|SPV\"} tablet-1024:{\"n\":3,\"cols\":3,\"over\":false,\"textOut\":false,\"info\":true,\"cats\":\"Receptionist|Reservasi|Spa Therapist|Spa Attendant|SPV\"} tablet-768:{\"n\":3,\"cols\":3,\"over\":false,\"textOut\":false,\"info\":true,\"cats\":\"Receptionist|Reservasi|Spa Therapist|Spa Attendant|SPV\"} mobile-390:{\"n\":3,\"cols\":2,\"over\":false,\"textOut\":false,\"info\":true,\"cats\":\"Receptionist|Reservasi|Spa Therapist|Spa Attendant|SPV\"}"
+  },
+  {
+   "name": "T31 Tidak ada error konsol/JS",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}

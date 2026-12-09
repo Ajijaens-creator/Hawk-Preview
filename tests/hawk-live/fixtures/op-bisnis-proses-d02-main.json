@@ -1,0 +1,288 @@
+{
+ "base": "main e022e8b",
+ "at": "2026-12-09T10:18:33.897Z",
+ "hash": {
+  "mgr-eni/all": {
+   "revenue": "45ce93091f20cc8ebea382f6414457993276d7b2",
+   "pnl": "d6b820f9ab5b4f35d9bdfbf472cda6578ea0e66c",
+   "capacity": "735f48b0144c18b3be9ef0384c373d738ddd524e",
+   "waste": "5339a1f316ec0038ba0b55b4747b044c0bfc6e97",
+   "reviews": "e519f55557ae857d9d4af321d872cf87a77334a6",
+   "satisfaction": "f7220cb41647c9b0eeef63ce43bad498bcb69c83",
+   "retention": "a0385abc327a15f8cbb8db1d8253339ae253df4c",
+   "complaints": "d2111a7cc7c7d54529518439a46a5d1a847832ad",
+   "tripadvisor": "fc70f808447e06a520a1c9b5e6237487fc3ab09e",
+   "maintenance": "2fa725eaeb6ea939d9e1303d785d1ac4a6d5de35",
+   "grading": "7b9a98f724ca49e9428f9c51cdca7506f465017e",
+   "competency": "dd7031633543532f5463f8b94e90d77c43ab90a2",
+   "grooming": "7bea16baf3189f0d0c9b68257b822caa2f06e301",
+   "process": "20ee001087194fe08e0f0d6a6d8a876013d699f1"
+  },
+  "mgr-eni/CTR": {
+   "revenue": "f8667f13f2f1f9ef59fe71a6fb3d072ecb904f2d",
+   "pnl": "9c8af3fdc8b01bed2072c23b0cc02b14bb31273c",
+   "capacity": "e1d55ae0fba411944418a1a1727ac0489a992d48",
+   "waste": "633fbdf3f1ad2b3fb02098e84abec406d73c05a7",
+   "reviews": "b42685bc8068187060647504b8a377d225dd2486",
+   "satisfaction": "ce7ddd6aaea4302caa10fdc23d44d252ef062a55",
+   "retention": "13229a200f49891dc6caa5fa89c2d1f4e6d5782c",
+   "complaints": "cef1aac02522e103af92ddd39018eb8a5067acee",
+   "tripadvisor": "5c4ca26f5a749dd23e472cc3a83b570b28729d6a",
+   "maintenance": "21a2d522a185199f76640781f83c82037a67c7d8",
+   "grading": "d7abfb4e5bd741367851f2fec20251aa6de49d19",
+   "competency": "4d2ed05f1919f502e6e5c2f0f03eb3f974c22d94",
+   "grooming": "dc01da0830013b647820d63e3f179734c66502ae",
+   "process": "08356f900eb1f548a0bc3376f48114f3c0c76e21"
+  },
+  "spv-CTR/x": {
+   "revenue": "f8667f13f2f1f9ef59fe71a6fb3d072ecb904f2d",
+   "pnl": "9c8af3fdc8b01bed2072c23b0cc02b14bb31273c",
+   "capacity": "e1d55ae0fba411944418a1a1727ac0489a992d48",
+   "waste": "633fbdf3f1ad2b3fb02098e84abec406d73c05a7",
+   "reviews": "b42685bc8068187060647504b8a377d225dd2486",
+   "satisfaction": "ce7ddd6aaea4302caa10fdc23d44d252ef062a55",
+   "retention": "13229a200f49891dc6caa5fa89c2d1f4e6d5782c",
+   "complaints": "cef1aac02522e103af92ddd39018eb8a5067acee",
+   "tripadvisor": "5c4ca26f5a749dd23e472cc3a83b570b28729d6a",
+   "maintenance": "21a2d522a185199f76640781f83c82037a67c7d8",
+   "grading": "d7abfb4e5bd741367851f2fec20251aa6de49d19",
+   "competency": "4d2ed05f1919f502e6e5c2f0f03eb3f974c22d94",
+   "grooming": "dc01da0830013b647820d63e3f179734c66502ae",
+   "process": "08356f900eb1f548a0bc3376f48114f3c0c76e21"
+  },
+  "head-reception-CTR/x": {
+   "revenue": "bb71a6173d2e6bab45fd3d5944df9fbab1a11cf7",
+   "pnl": "bf3ac416cf1c982ee762307d473159f96bc7748e",
+   "capacity": "16602659e836025f74cd526abb1de4efe7bb9277",
+   "waste": "0ee8e43f1786dc0516ce444f42957bfa5fa54456",
+   "reviews": "b42685bc8068187060647504b8a377d225dd2486",
+   "satisfaction": "ce7ddd6aaea4302caa10fdc23d44d252ef062a55",
+   "retention": "5971fe900efa299482017c6b431d685bb0acffab",
+   "complaints": "cef1aac02522e103af92ddd39018eb8a5067acee",
+   "tripadvisor": "5c4ca26f5a749dd23e472cc3a83b570b28729d6a",
+   "maintenance": "807353125fc2bb1a76b0f3434846344a2bd7069b",
+   "grading": "d7abfb4e5bd741367851f2fec20251aa6de49d19",
+   "competency": "a362d7d5e13f9e2f151034ea714aa466be7ec3bb",
+   "grooming": "d33bd17d97ecb6250e7db471a7381d1ded082b9c",
+   "process": "91c8456fbe0312b137a543903ff516f6361a90c8"
+  },
+  "head-therapist-CTR/x": {
+   "revenue": "bb71a6173d2e6bab45fd3d5944df9fbab1a11cf7",
+   "pnl": "bf3ac416cf1c982ee762307d473159f96bc7748e",
+   "capacity": "16602659e836025f74cd526abb1de4efe7bb9277",
+   "waste": "f3c089d6e83f364d114b301e0b6fc0970680e607",
+   "reviews": "86b9494967cc529726ee51b75f922b8574382085",
+   "satisfaction": "0484d547ee297b68f764702ad2fb79fbd0d867ad",
+   "retention": "5971fe900efa299482017c6b431d685bb0acffab",
+   "complaints": "1d0e34e2cce5265d6e3d36b61bae3efbec6b9bfc",
+   "tripadvisor": "6c819c1fe79d8458af8b2fb2fc633626fcaa1222",
+   "maintenance": "807353125fc2bb1a76b0f3434846344a2bd7069b",
+   "grading": "7b74b5e28a737cab69a1d31aff930ce60abecf0f",
+   "competency": "28e3e14f2409d2f56d71d11c1c37e983b5801fac",
+   "grooming": "d3bae53930659d87269f7dd2aa2ccbfa04d09677",
+   "process": "532529c02f9011319ed04ed54449eab45279744a"
+  },
+  "hosp-jro-okta/x": {
+   "revenue": "45ce93091f20cc8ebea382f6414457993276d7b2",
+   "pnl": "d6b820f9ab5b4f35d9bdfbf472cda6578ea0e66c",
+   "capacity": "735f48b0144c18b3be9ef0384c373d738ddd524e",
+   "waste": "5339a1f316ec0038ba0b55b4747b044c0bfc6e97",
+   "reviews": "e519f55557ae857d9d4af321d872cf87a77334a6",
+   "satisfaction": "f7220cb41647c9b0eeef63ce43bad498bcb69c83",
+   "retention": "a0385abc327a15f8cbb8db1d8253339ae253df4c",
+   "complaints": "d2111a7cc7c7d54529518439a46a5d1a847832ad",
+   "tripadvisor": "fc70f808447e06a520a1c9b5e6237487fc3ab09e",
+   "maintenance": "2fa725eaeb6ea939d9e1303d785d1ac4a6d5de35",
+   "grading": "7b9a98f724ca49e9428f9c51cdca7506f465017e",
+   "competency": "dd7031633543532f5463f8b94e90d77c43ab90a2",
+   "grooming": "7bea16baf3189f0d0c9b68257b822caa2f06e301",
+   "process": "20ee001087194fe08e0f0d6a6d8a876013d699f1"
+  }
+ },
+ "gov": 1,
+ "govList": [
+  {
+   "id": "TK-SIM-01",
+   "name": "Tata Kelola Pelayanan Tamu (simulasi)",
+   "state": "Approved",
+   "approvedAt": "2026-10-24"
+  }
+ ],
+ "access": {
+  "mgr-eni": [
+   true,
+   true,
+   24
+  ],
+  "asm-tika": [
+   true,
+   true,
+   24
+  ],
+  "hosp-jro-okta": [
+   true,
+   true,
+   24
+  ],
+  "spv-CTR": [
+   true,
+   true,
+   6
+  ],
+  "head-reception-CTR": [
+   true,
+   true,
+   2
+  ],
+  "head-therapist-CTR": [
+   true,
+   true,
+   0
+  ],
+  "head-attendant-CTR": [
+   true,
+   true,
+   2
+  ],
+  "reception-CTR": [
+   false,
+   false,
+   0
+  ],
+  "therapist-CTR": [
+   false,
+   false,
+   0
+  ],
+  "attendant-CTR": [
+   false,
+   false,
+   0
+  ],
+  "security-CTR": [
+   false,
+   false,
+   0
+  ],
+  "spv-SHT": [
+   true,
+   true,
+   6
+  ],
+  "head-reception-SHT": [
+   true,
+   true,
+   2
+  ],
+  "head-therapist-SHT": [
+   true,
+   true,
+   0
+  ],
+  "head-attendant-SHT": [
+   true,
+   true,
+   2
+  ],
+  "reception-SHT": [
+   false,
+   false,
+   0
+  ],
+  "therapist-SHT": [
+   false,
+   false,
+   0
+  ],
+  "attendant-SHT": [
+   false,
+   false,
+   0
+  ],
+  "security-SHT": [
+   false,
+   false,
+   0
+  ],
+  "spv-TRL": [
+   true,
+   true,
+   6
+  ],
+  "head-reception-TRL": [
+   true,
+   true,
+   2
+  ],
+  "head-therapist-TRL": [
+   true,
+   true,
+   0
+  ],
+  "head-attendant-TRL": [
+   true,
+   true,
+   2
+  ],
+  "reception-TRL": [
+   false,
+   false,
+   0
+  ],
+  "therapist-TRL": [
+   false,
+   false,
+   0
+  ],
+  "attendant-TRL": [
+   false,
+   false,
+   0
+  ],
+  "security-TRL": [
+   false,
+   false,
+   0
+  ],
+  "spv-BSM": [
+   true,
+   true,
+   6
+  ],
+  "head-reception-BSM": [
+   true,
+   true,
+   2
+  ],
+  "head-therapist-BSM": [
+   true,
+   true,
+   0
+  ],
+  "head-attendant-BSM": [
+   true,
+   true,
+   2
+  ],
+  "reception-BSM": [
+   false,
+   false,
+   0
+  ],
+  "therapist-BSM": [
+   false,
+   false,
+   0
+  ],
+  "attendant-BSM": [
+   false,
+   false,
+   0
+  ],
+  "security-BSM": [
+   false,
+   false,
+   0
+  ]
+ }
+}

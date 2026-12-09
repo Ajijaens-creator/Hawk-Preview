@@ -3,6 +3,8 @@
    Baseline (fixtures/op-pnl-ytd-trend-baseline.json) diambil dari main f342ad0 dengan CAPTURE=1 (BASE menunjuk ke main).
    Keputusan Aji 2 Des 2026 ("oke" untuk D1–D9). Fixture nilai hanya disuntikkan di halaman tes, lalu dikembalikan. DATA DEMO / SIMULASI. */
 'use strict';
+/* NP-HAWK-OP-BISNIS-PROSES-002 (9 Des 2026): Diagram 02 Bisnis Proses (process-role) diganti sengaja; dikecualikan dari baseline lama, diuji di op-bisnis-proses-diagram02.e2e.js. */
+const noBpD02 = l => (l || []).filter(([c]) => c !== 'process-role');
 /* NP-HAWK-OP-DASHBOARD-010 (2 Des 2026): Diagram 05 baru (profit-margin) dikecualikan dari perbandingan dengan baseline lama; diuji di op-pnl-margin.e2e.js. */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -141,7 +143,7 @@ const FILTERS = { oktAll: ['2026-10-01', '2026-10-31', 'all'], oktCTR: ['2026-10
 
   /* T24 diagram lain di seluruh dashboard */
   await as('mgr-eni'); await setF('oktAll');
-  const ac = await allCharts(), acBad = Object.entries(BL.allCharts).filter(([d, l]) => !same(ac[d], l)).map(([d]) => d);
+  const ac = await allCharts(), acBad = Object.entries(BL.allCharts).filter(([d, l]) => !same(noBpD02(ac[d]), noBpD02(l))).map(([d]) => d);
   ok(`T24 Semua diagram lain di ${Object.keys(BL.allCharts).length} dashboard identik dengan main; varian YTD hanya di Diagram 03 P&L`, acBad.length === 0 && same(Object.keys(ac), Object.keys(BL.allCharts)), acBad.join(','));
   let ytdElsewhere = 0; for (const d of Object.keys(BL.allCharts)) { await go('op-analytics-' + d); await ev(() => OPX.render()); ytdElsewhere += await ev(() => [...document.querySelectorAll('#opx-root .an-ytd-plot,#opx-root .an-ytd-summary')].filter(x => !x.closest('[data-chart-id="profit-trend"]')).length); }
   ok('T25 Tidak ada grafik garis lain yang memakai varian YTD', ytdElsewhere === 0);

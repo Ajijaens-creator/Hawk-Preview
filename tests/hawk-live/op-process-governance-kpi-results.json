@@ -1,22 +1,22 @@
 {
- "at": "2026-11-29T07:19:36.447Z",
+ "at": "2026-12-09T10:44:07.195Z",
  "pass": 25,
  "fail": 0,
  "out": [
   {
-   "name": "T01 Empat kartu urut: TOTAL BISNIS PROSES · TOTAL TATA KELOLA · APPROVED RATE · PROCESSED",
+   "name": "T01 (NP-BISNIS-PROSES-002: Tata Kelola disembunyikan) Tiga kartu urut: TOTAL BISNIS PROSES · APPROVED RATE · PROCESSED",
    "ok": true,
-   "info": "TOTAL BISNIS PROSES | TOTAL TATA KELOLA | APPROVED RATE | PROCESSED"
+   "info": "TOTAL BISNIS PROSES | APPROVED RATE | PROCESSED"
   },
   {
-   "name": "T02 Desktop 1440: empat kartu dalam satu baris",
+   "name": "T02 Desktop 1440: tiga kartu dalam satu baris",
    "ok": true,
    "info": ""
   },
   {
-   "name": "T03 Teks pendukung sesuai NV; Total Tata Kelola berlabel SIMULASI",
+   "name": "T03 Teks pendukung Total Bisnis Proses sesuai NV",
    "ok": true,
-   "info": "SIMULASI · Jumlah tata kelola Approved secara keseluruhan dalam periode terpilih. Sumber data tata kelola belum terhubung."
+   "info": "Jumlah bisnis proses Approved dalam periode terpilih."
   },
   {
    "name": "T04 Ikon Approved rate (warm) dan Processed (hijau) sama seperti sebelum",
@@ -29,7 +29,7 @@
    "info": "22 = 22"
   },
   {
-   "name": "T06 Total Tata Kelola Okt 2026 = 1 (simulasi, ditandai simulated)",
+   "name": "T06 Data Tata Kelola (simulasi) tetap ada: hitungan Okt 2026 = 1, kartu tidak ditampilkan",
    "ok": true,
    "info": ""
   },
@@ -39,7 +39,7 @@
    "info": "[91.67,2]"
   },
   {
-   "name": "T08 Diagram 01 Document contribution & Diagram 02 by role identik dengan main",
+   "name": "T08 Diagram 01 Document contribution identik dengan main (Diagram 02 diuji di op-bisnis-proses-diagram02)",
    "ok": true,
    "info": ""
   },
@@ -94,14 +94,14 @@
    "info": "BP=5"
   },
   {
-   "name": "T19 Jan–Okt 2026: Total BP 22, Tata Kelola 1; Approved rate, Processed, diagram identik dengan main",
+   "name": "T19 Jan–Okt 2026: Total BP 22; Approved rate, Processed, Diagram 01 identik dengan main",
    "ok": true,
    "info": ""
   },
   {
    "name": "T20 Periode tanpa data (Sep 2026): semua kartu indikator tidak tersedia (\"—\"), bukan angka palsu",
    "ok": true,
-   "info": "— — — —"
+   "info": "— — —"
   },
   {
    "name": "T21 Tab Data & verifikasi identik dengan main",
@@ -109,19 +109,19 @@
    "info": ""
   },
   {
-   "name": "T22 35 akun: akses, scope data, Approved rate & Processed sama dengan main; yang berhak melihat 4 kartu",
+   "name": "T22 35 akun: akses, scope data, Approved rate & Processed sama dengan main; yang berhak melihat 3 kartu",
    "ok": true,
    "info": ""
   },
   {
-   "name": "T23 Mode EN: empat kartu tampil",
+   "name": "T23 Mode EN: tiga kartu tampil",
    "ok": true,
-   "info": "TOTAL BISNIS PROSES | TOTAL TATA KELOLA | APPROVED RATE | PROCESSED"
+   "info": "TOTAL BISNIS PROSES | APPROVED RATE | PROCESSED"
   },
   {
-   "name": "T24 Tablet & mobile: 4 kartu, 2 per baris di ≤760 px (breakpoint existing), tanpa overlap/terpotong/scroll horizontal",
+   "name": "T24 Tablet & mobile: 3 kartu (Tata Kelola disembunyikan, NP-BISNIS-PROSES-002), 2 per baris di ≤760 px (breakpoint existing), tanpa overlap/terpotong/scroll horizontal",
    "ok": true,
-   "info": "tablet-1024:{\"n\":4,\"cols\":4,\"overlap\":false,\"clip\":false,\"over\":false} tablet-768:{\"n\":4,\"cols\":4,\"overlap\":false,\"clip\":false,\"over\":false} mobile-390:{\"n\":4,\"cols\":2,\"overlap\":false,\"clip\":false,\"over\":false}"
+   "info": "tablet-1024:{\"n\":3,\"cols\":3,\"overlap\":false,\"clip\":false,\"over\":false} tablet-768:{\"n\":3,\"cols\":3,\"overlap\":false,\"clip\":false,\"over\":false} mobile-390:{\"n\":3,\"cols\":2,\"overlap\":false,\"clip\":false,\"over\":false}"
   },
   {
    "name": "T25 Tidak ada error konsol/JS",

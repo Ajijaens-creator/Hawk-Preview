@@ -309,6 +309,14 @@
   /* NP-HAWK-OP-BISNIS-PROSES-001 (D3/D7): tampilan saja; data lama tidak diberi makna baru. */
   A.processOwnerText=v=>Array.isArray(v?.processOwners)?v.processOwners.map(o=>PROCESS_OWNERS.find(x=>x.value===o)?.label||o).join(', '):v?.department;
   A.processYearText=v=>v?.createdYear!==undefined&&v.createdYear!==''?v.createdYear:(v?.year!==undefined&&v.year!==''?v.year+' (berlaku)':'');
+  /* NP-HAWK-OP-BISNIS-PROSES-002 (D2/D3): kontribusi per Pemilik Proses dari dokumen yang sama dengan Approved rate/Processed.
+     Satu dokumen = satu kontribusi per Pemilik Proses unik. Pemilik proses lama (department) TIDAK dipetakan. */
+  A.processOwnerContributions=docs=>{
+    const keys=PROCESS_OWNERS.map(o=>o.value),approved=keys.map(()=>0),processed=keys.map(()=>0);let unassigned=0;
+    (docs||[]).forEach(x=>{const list=[...new Set(Array.isArray(x.values?.processOwners)?x.values.processOwners:[])].filter(o=>keys.includes(o));if(!list.length){unassigned++;return;}const bucket=x.values.state==='Approved'?approved:x.values.state==='Processed'?processed:null;if(bucket)list.forEach(o=>bucket[keys.indexOf(o)]++);});
+    const sumA=approved.reduce((a,b)=>a+b,0),sumP=processed.reduce((a,b)=>a+b,0);
+    return {categories:PROCESS_OWNERS.map(o=>o.label),approved,processed,approvedTotal:sumA,processedTotal:sumP,total:sumA+sumP,documents:(docs||[]).length,unassigned};
+  };
   A.GOVERNANCE_SIMULATION=[{id:'TK-SIM-01',name:'Tata Kelola Pelayanan Tamu (simulasi)',state:'Approved',approvedAt:'2026-10-24'}];
   A.governanceApprovedCount=(list,from,to)=>new Set(list.filter(g=>g.state==='Approved'&&g.approvedAt&&g.approvedAt>=from&&g.approvedAt<=to).map(g=>g.id)).size;
   /* NP-HAWK-OP-HANDLING-COMPLAIN-001: Diagram 03 Complaint by source → Online / Offline (sumber awal kasus).
@@ -520,13 +528,13 @@
       const pFrom=H.ui.analyticsFrom||'2026-10-01',pTo=H.ui.analyticsTo||'2026-10-31';
       const bp=A.processApprovals(A.records('process',true,{from:'0000-01-01',to:pTo}),pFrom,pTo);
       m.cards=[card('bp-total','Total Bisnis Proses',bp.count,'number','neutral','Jumlah bisnis proses Approved dalam periode terpilih.'),
-        Object.assign(card('governance-total','Total Tata Kelola',A.governanceApprovedCount(A.GOVERNANCE_SIMULATION,pFrom,pTo),'number','neutral','SIMULASI · Jumlah tata kelola Approved secara keseluruhan dalam periode terpilih. Sumber data tata kelola belum terhubung.'),{simulated:true}),
+        /* NP-HAWK-OP-BISNIS-PROSES-002 (D1): kartu Total Tata Kelola disembunyikan dari dashboard ini; A.GOVERNANCE_SIMULATION & A.governanceApprovedCount tetap ada. */
         {...card('approved','Approved rate',pct(approved.length,latest.length),'percent','higher',approved.length+' dokumen approved dari '+latest.length+' dokumen terverifikasi.'),iconWarm:true},{...card('processed','Processed',latest.length?latest.length-approved.length:null,'number','lower'),iconWarm:false}];
-      const docs=grouped(latest,x=>x.values.title,rr=>rr.length),deps=['reception','therapist','attendant','security','management'];
-      m.charts=[chart('document-contribution','Document contribution','donut','number',docs.keys,[{name:'Dokumen',values:docs.values}]),chart('process-role','Business process completion by role','bar','number',deps.map(d=>({reception:'Front Office',therapist:'Therapist',attendant:'Attendant',security:'Security',management:'Management'}[d])),['Approved','Processed'].map(state=>({name:state,values:deps.map(dep=>latest.filter(x=>x.values.department===dep&&x.values.state===state).length)})))];
+      const docs=grouped(latest,x=>x.values.title,rr=>rr.length),own=A.processOwnerContributions(latest);
+      m.charts=[chart('document-contribution','Document contribution','donut','number',docs.keys,[{name:'Dokumen',values:docs.values}]),chart('process-role','Business Process Completion by Process Owner','bar','number',own.categories,[{name:'Approved',values:own.approved},{name:'Processed',values:own.processed}],{keepCategories:true,info:'Jumlah bisnis proses pada masing-masing Pemilik Proses. Satu dokumen dapat memberikan kontribusi kepada beberapa bagian.',sourceLabel:'Sumber: Input Data Tim',contribution:own,insight:{focus:'Setiap dokumen terverifikasi dihitung sekali untuk setiap Pemilik Proses yang dicantumkan; total kontribusi ('+own.total+') dapat lebih besar dari jumlah dokumen unik ('+own.documents+').'+(own.unassigned?' '+own.unassigned+' dokumen belum memiliki Pemilik Proses sehingga belum masuk diagram ini.':''),cause:'Jumlah dokumen per bagian menunjukkan cakupan bisnis proses, bukan kinerja. Bagian dengan dokumen terbanyak tidak otomatis memiliki kinerja terbaik; periksa dokumen yang masih Processed dan versi yang belum disahkan.',action:'Gunakan Detail untuk melihat Approved dan Processed per Pemilik Proses, lalu lengkapi Pemilik Proses pada dokumen yang belum terklasifikasi melalui Input Data Tim.'}})];
       m.table=table([col('document','Document ID'),col('title','Bisnis proses'),col('outlet','Outlet'),col('state','Status'),col('year','Tahun'),col('version','Versi'),col('department','Pemilik')],latest.map(x=>({document:x.values.documentRef,title:x.values.title,outlet:isDivisionDoc(x)?A.schemas.process.division.display:short(x.outlet),state:x.values.state,year:A.processYearText(x.values),version:x.values.version,department:A.processOwnerText(x.values)})));
     }
-    if(!r.length){m.cards=m.cards.map(c=>({...c,value:null}));m.charts=m.charts.map(c=>c.ytd?c:({...c,categories:[],series:c.series.map(s=>({...s,values:[]}))}));/* NP-009: Diagram 03 YTD memakai periode lokalnya sendiri */m.table.rows=[];if(m.tables)m.tables.forEach(t=>t.rows=[]);if(m.outletCards)m.outletCards=[];}
+    if(!r.length){m.cards=m.cards.map(c=>({...c,value:null}));m.charts=m.charts.map(c=>c.ytd||c.keepCategories?c:({...c,categories:[],series:c.series.map(s=>({...s,values:[]}))}));/* NP-009: Diagram 03 YTD memakai periode lokalnya sendiri */m.table.rows=[];if(m.tables)m.tables.forEach(t=>t.rows=[]);if(m.outletCards)m.outletCards=[];}
     return m;
   };
   A.ensure();
