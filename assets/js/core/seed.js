@@ -131,6 +131,12 @@
       { id: 'TGT-2027-ESS', fy: 2027, bu: 'BU-ESS', revenue: 7200000000, profit: 1150000000, status: 'DRAFT', version: 1 },
     ];
     s.actualRevenue = { 'BU-SPA': 14760000000, 'BU-ESS': 4620000000 }; // YTD Jan–Okt 2026 DEMO
+    /* NV-10 (NP-HAWK-FINANCE-ANNUAL-TARGET-010): realisasi per FY & BU — DEMO. Revenue sama dengan actualRevenue di atas.
+       netProfit = laba bersih YTD (sumber P&L HAWK: TO VERIFY). Revenue & net profit satu periode (BL-26). */
+    s.targetActuals = [
+      { fy: 2026, bu: 'BU-SPA', period: 'Jan–Okt', revenue: 14760000000, netProfit: 2800000000, source: 'DEMO' },
+      { fy: 2026, bu: 'BU-ESS', period: 'Jan–Okt', revenue: 4620000000, netProfit: 630000000, source: 'DEMO' },
+    ];
     s.branchRevenue = { 'BR-UBD': 5310000000, 'BR-SHN': 3690000000, 'BR-TRK': 3240000000, 'BR-BSM': 2520000000 };
     s.drivers = [
       { bu: 'BU-SPA', id: 'D1', name: 'Jumlah tamu / bulan', unit: 'tamu', target: 6200, actual: 5870 },
