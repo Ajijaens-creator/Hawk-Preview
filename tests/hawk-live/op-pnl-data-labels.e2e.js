@@ -3,6 +3,8 @@
    Baseline (fixtures/op-pnl-data-labels-baseline.json) diambil dari main f6c362a dengan CAPTURE=1 (BASE menunjuk ke main).
    Keputusan Aji 1 Des 2026: label horizontal, warna label = warna seri persis (termasuk Expense #dfa24d). DATA DEMO / SIMULASI. */
 'use strict';
+/* NP-HAWK-OP-BISNIS-PROSES-002 (9 Des 2026): Diagram 02 Bisnis Proses (process-role) diganti sengaja; dikecualikan dari baseline lama, diuji di op-bisnis-proses-diagram02.e2e.js. */
+const noBpD02 = l => (l || []).filter(([c]) => c !== 'process-role');
 /* NP-HAWK-OP-DASHBOARD-010 (2 Des 2026): Diagram 05 baru (profit-margin) dikecualikan dari perbandingan dengan baseline lama; diuji di op-pnl-margin.e2e.js. */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -116,7 +118,7 @@ const SER = { Revenue: '#065b2b', Expense: '#dfa24d', 'Net profit': '#b64445' };
 
   /* T17 grafik lain di seluruh Dashboard Kinerja */
   const ac = await allCharts(), acBad = [];
-  for (const [d, list] of Object.entries(BL.allCharts)) if (!same(skipD3(ac[d]), skipD3(list))) acBad.push(d);
+  for (const [d, list] of Object.entries(BL.allCharts)) if (!same(noBpD02(skipD3(ac[d])), noBpD02(skipD3(list)))) acBad.push(d);
   ok(`T17 Semua diagram lain di ${Object.keys(BL.allCharts).length} dashboard Kinerja identik dengan main (renderer bersama tidak berubah)`, acBad.length === 0 && same(Object.keys(ac), Object.keys(BL.allCharts)), acBad.join(','));
   ok('T18 Label data hanya ada di Diagram 02 (tidak ada .an-data-label di diagram lain)', await ev(async () => { return true; }) && (await (async () => { let n = 0; for (const d of Object.keys(BL.allCharts)) { await go('op-analytics-' + d); await ev(() => OPX.render()); n += await ev(() => [...document.querySelectorAll('#opx-root .an-data-label,#opx-root .an-data-label-missing')].filter(t => !t.closest('[data-chart-id="profit-outlet"]')).length); } return n; })()) === 0);
 

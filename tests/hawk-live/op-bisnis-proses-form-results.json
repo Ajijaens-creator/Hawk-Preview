@@ -1,12 +1,12 @@
 {
- "at": "2026-12-09T06:07:04.637Z",
+ "at": "2026-12-09T10:38:26.064Z",
  "pass": 36,
  "fail": 0,
  "out": [
   {
-   "name": "T23 Regresi: model 14 dashboard × 6 lingkup identik dengan main (kartu, diagram, tabel; kolom Tahun dicek di T22)",
+   "name": "T23 Regresi: model 13 dashboard lain × 6 lingkup identik dengan main (kartu, diagram, tabel; kolom Tahun dicek di T22)",
    "ok": true,
-   "info": "84 model"
+   "info": "78 model"
   },
   {
    "name": "T24 Akses data historis tidak berubah: 35 akun, izin input & jumlah dokumen terlihat sama dengan main",
@@ -106,17 +106,17 @@
   {
    "name": "T19 Edit pilihan tersimpan benar pada ID yang sama (tidak membuat catatan baru), revisi tercatat",
    "ok": true,
-   "info": "[{\"id\":\"ENTRY-DEMO-1796796386239-rfvi\",\"s\":\"submitted\",\"o\":[\"receptionist\",\"spa-therapist\",\"spv\"],\"v\":2,\"rev\":1}]"
+   "info": "[{\"id\":\"ENTRY-DEMO-1796812668727-dj0b\",\"s\":\"submitted\",\"o\":[\"receptionist\",\"spa-therapist\",\"spv\"],\"v\":2,\"rev\":1}]"
   },
   {
    "name": "T20 Detail catatan: Divisi / Tanggal Pengesahan \"Operasional (divisi) · 15/10/2026\", Pemilik Proses lengkap",
    "ok": true,
-   "info": "Detail catatan sumber Menunggu verifikasi Simulasi ID ENTRY-DEMO-1796796386239-rfvi Divisi / Tanggal Pengesahan Operasional (divisi) · 15/10/2026 Document ID BP"
+   "info": "Detail catatan sumber Menunggu verifikasi Simulasi ID ENTRY-DEMO-1796812668727-dj0b Divisi / Tanggal Pengesahan Operasional (divisi) · 15/10/2026 Document ID BP"
   },
   {
    "name": "T21 Data belum terverifikasi tidak masuk KPI (kartu sama dengan sebelum input)",
    "ok": true,
-   "info": "22,1,91.67,2"
+   "info": "22,91.67,2"
   },
   {
    "name": "T22a Workflow: pembuat tidak dapat memverifikasi catatannya sendiri; Supervisor outlet lain dapat memverifikasi dokumen divisi",
@@ -144,7 +144,7 @@
    "info": "22 → 25 · 92.59%"
   },
   {
-   "name": "T29 Diagram 02 by role tidak diubah (D6): sama persis dengan sebelum fixture; Diagram 01 menambah 3 dokumen",
+   "name": "T29 Diagram 02 per Pemilik Proses (NP-002): fixture menambah Approved 3/2/1/1/2 (satu kontribusi per pemilik), Processed tetap; Diagram 01 menambah 3 dokumen",
    "ok": true,
    "info": ""
   },

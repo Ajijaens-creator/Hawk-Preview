@@ -4,6 +4,8 @@
    Keputusan Aji 2 Des 2026: D1 = kotak D04 & D05 sejajar tinggi; D2–D9 sesuai rekomendasi ("oke" 17:42 WITA).
    Fixture keuangan hanya disuntikkan di halaman tes lalu dikembalikan; data sumber tidak diubah. DATA DEMO / SIMULASI. */
 'use strict';
+/* NP-HAWK-OP-BISNIS-PROSES-002 (9 Des 2026): Diagram 02 Bisnis Proses (process-role) diganti sengaja; dikecualikan dari baseline lama, diuji di op-bisnis-proses-diagram02.e2e.js. */
+const noBpD02 = l => (l || []).filter(([c]) => c !== 'process-role');
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const BASE = process.env.BASE || 'http://localhost:8811/hawk-live/';
@@ -132,7 +134,7 @@ const D5 = '#opx-root [data-chart-id="profit-margin"]', D4 = '#opx-root [data-ch
   const np8 = await ev(() => document.querySelectorAll('#opx-root [data-chart-id="profit-outlet"] .an-data-label').length), np9 = await ev(() => ({ plot: !!document.querySelector('#opx-root [data-chart-id="profit-trend"] .an-ytd-plot'), lines: document.querySelectorAll('#opx-root [data-chart-id="profit-trend"] .an-ytd-series').length, total: !!document.querySelector('.an-ytd-total') }));
   ok('T24 NP-008 & NP-009 tetap: Diagram 02 12 label data; Diagram 03 YTD 4 garis tanpa kotak total', np8 === 12 && np9.plot && np9.lines === 4 && !np9.total, `${np8} label · ${JSON.stringify(np9)}`);
   const now = await allCharts(), cd = [];
-  Object.keys(BL.allCharts).forEach(id => { if (!same(now[id], BL.allCharts[id])) cd.push(id); });
+  Object.keys(BL.allCharts).forEach(id => { if (!same(noBpD02(now[id]), noBpD02(BL.allCharts[id]))) cd.push(id); });
   let marginElsewhere = 0; for (const d of Object.keys(BL.allCharts)) { await go('op-analytics-' + d); await ev(() => OPX.render()); marginElsewhere += await ev(() => document.querySelectorAll('#opx-root .an-margin').length - document.querySelectorAll('#opx-root [data-chart-id="profit-margin"] .an-margin').length); }
   ok('T25 Semua diagram di 14 dashboard identik dengan main (selain Diagram 05 baru); varian margin hanya di P&L', cd.length === 0 && Object.keys(now).length === Object.keys(BL.allCharts).length && marginElsewhere === 0, cd.join(','));
 

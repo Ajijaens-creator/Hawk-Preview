@@ -1331,3 +1331,7 @@ a.st-chip:hover { background: #f5e4b5; }
 .opx .ms-chip-x:hover{background:#0000000f}
 .opx .ms-counter{font-size:11px}
 .opx .ms-field .ms-opt{font-size:13px;font-weight:500;letter-spacing:0;text-transform:none}
+
+/* NP-HAWK-OP-BISNIS-PROSES-002 · keterangan & sumber di kepala diagram (opt-in c.info / c.sourceLabel) */
+.opx .an-chart-info{margin:4px 0 0;font-size:9px;line-height:1.45;color:var(--ink-2);max-width:62ch}
+.opx .an-chart-source{display:inline-block;margin-top:4px;font-size:8px;font-weight:600;color:var(--gold-dark)}
