@@ -1311,3 +1311,23 @@ a.st-chip:hover { background: #f5e4b5; }
 .opx .an-chart-card[data-chart-id="profit-margin"]{container-type:inline-size}
 @container (max-width:500px){.opx .an-margin{grid-template-columns:1fr}.opx .an-margin-donut{justify-self:center}}
 @container (max-width:360px){.opx .an-margin-target strong{font-size:13px}.opx .an-margin-target div{padding:6px 7px}.opx .an-margin-target small{font-size:8.5px;letter-spacing:.02em}}
+
+/* NP-HAWK-OP-BISNIS-PROSES-001 · Pemilik Proses multi-select (opt-in, hanya field type multiselect) */
+.opx .ms-field{position:relative;gap:6px}
+.opx .ms-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:1px solid #ded9cb;border-radius:8px;padding:9px 11px;background:white;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.opx .ms-trigger:focus-visible{outline:2px solid var(--gold-dark);outline-offset:1px}
+.opx .ms-field.is-open .ms-trigger{border-color:var(--gold-dark)}
+.opx .ms-field.is-open .ms-trigger svg{transform:rotate(180deg)}
+.opx .ms-panel{position:absolute;z-index:30;left:0;right:0;top:64px;background:white;border:1px solid #ded9cb;border-radius:8px;box-shadow:0 8px 24px #0000001f;padding:6px}
+.opx .ms-panel[hidden]{display:none}
+.opx .ms-opt{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:6px;cursor:pointer;color:var(--ink);font-size:13px}
+.opx .ms-opt:hover{background:#f7f2e4}
+.opx .ms-all{border-bottom:1px solid #eee7d6;border-radius:6px 6px 0 0;font-weight:600;margin-bottom:2px}
+.opx .ms-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #eee7d6;padding:8px 4px 2px;margin-top:2px}
+.opx .ms-chips{display:flex;flex-wrap:wrap;gap:6px}
+.opx .ms-chips:empty{display:none}
+.opx .ms-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;background:var(--champ);border:1px solid #e6d29c;color:#5b4512;border-radius:999px;padding:3px 4px 3px 10px;font-size:12px;font-weight:600;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+.opx .ms-chip-x{border:0;background:transparent;color:inherit;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;cursor:pointer;padding:0;flex-shrink:0}
+.opx .ms-chip-x:hover{background:#0000000f}
+.opx .ms-counter{font-size:11px}
+.opx .ms-field .ms-opt{font-size:13px;font-weight:500;letter-spacing:0;text-transform:none}

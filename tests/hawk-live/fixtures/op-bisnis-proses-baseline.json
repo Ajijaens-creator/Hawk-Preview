@@ -1,0 +1,818 @@
+{
+ "mgr-eni": {
+  "model": {
+   "cards": [
+    [
+     "bp-total",
+     "Total Bisnis Proses",
+     22
+    ],
+    [
+     "governance-total",
+     "Total Tata Kelola",
+     1
+    ],
+    [
+     "approved",
+     "Approved rate",
+     91.67
+    ],
+    [
+     "processed",
+     "Processed",
+     2
+    ]
+   ],
+   "charts": [
+    [
+     "document-contribution",
+     [
+      "Handling complaint",
+      "Monitoring grooming",
+      "Pemeriksaan keamanan",
+      "Penerimaan pelanggan",
+      "Pengelolaan linen",
+      "Persiapan beverage"
+     ],
+     [
+      {
+       "name": "Dokumen",
+       "values": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+       ],
+       "color": "#065b2b"
+      }
+     ]
+    ],
+    [
+     "process-role",
+     [
+      "Front Office",
+      "Therapist",
+      "Attendant",
+      "Security",
+      "Management"
+     ],
+     [
+      {
+       "name": "Approved",
+       "values": [
+        8,
+        0,
+        6,
+        4,
+        4
+       ],
+       "color": "#065b2b"
+      },
+      {
+       "name": "Processed",
+       "values": [
+        0,
+        0,
+        2,
+        0,
+        0
+       ],
+       "color": "#dfa24d"
+      }
+     ]
+    ]
+   ],
+   "tableCols": [
+    "Document ID",
+    "Bisnis proses",
+    "Outlet",
+    "Status",
+    "Tahun",
+    "Versi",
+    "Pemilik"
+   ],
+   "rows": [
+    {
+     "document": "DOC-DEMO-CTR-0",
+     "title": "Penerimaan pelanggan",
+     "outlet": "Ubud Center",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.0",
+     "department": "reception"
+    },
+    {
+     "document": "DOC-DEMO-SHT-0",
+     "title": "Penerimaan pelanggan",
+     "outlet": "Shanti",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.0",
+     "department": "reception"
+    },
+    {
+     "document": "DOC-DEMO-TRL-0",
+     "title": "Penerimaan pelanggan",
+     "outlet": "Triloka",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.0",
+     "department": "reception"
+    },
+    {
+     "document": "DOC-DEMO-BSM-0",
+     "title": "Penerimaan pelanggan",
+     "outlet": "Bisma",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.0",
+     "department": "reception"
+    },
+    {
+     "document": "DOC-DEMO-CTR-1",
+     "title": "Monitoring grooming",
+     "outlet": "Ubud Center",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.1",
+     "department": "management"
+    },
+    {
+     "document": "DOC-DEMO-SHT-1",
+     "title": "Monitoring grooming",
+     "outlet": "Shanti",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.1",
+     "department": "management"
+    },
+    {
+     "document": "DOC-DEMO-TRL-1",
+     "title": "Monitoring grooming",
+     "outlet": "Triloka",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.1",
+     "department": "management"
+    },
+    {
+     "document": "DOC-DEMO-BSM-1",
+     "title": "Monitoring grooming",
+     "outlet": "Bisma",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.1",
+     "department": "management"
+    },
+    {
+     "document": "DOC-DEMO-CTR-2",
+     "title": "Pengelolaan linen",
+     "outlet": "Ubud Center",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.2",
+     "department": "attendant"
+    },
+    {
+     "document": "DOC-DEMO-SHT-2",
+     "title": "Pengelolaan linen",
+     "outlet": "Shanti",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.2",
+     "department": "attendant"
+    },
+    {
+     "document": "DOC-DEMO-TRL-2",
+     "title": "Pengelolaan linen",
+     "outlet": "Triloka",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.2",
+     "department": "attendant"
+    },
+    {
+     "document": "DOC-DEMO-BSM-2",
+     "title": "Pengelolaan linen",
+     "outlet": "Bisma",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.2",
+     "department": "attendant"
+    },
+    {
+     "document": "DOC-DEMO-CTR-3",
+     "title": "Handling complaint",
+     "outlet": "Ubud Center",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.3",
+     "department": "reception"
+    },
+    {
+     "document": "DOC-DEMO-SHT-3",
+     "title": "Handling complaint",
+     "outlet": "Shanti",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.3",
+     "department": "reception"
+    },
+    {
+     "document": "DOC-DEMO-TRL-3",
+     "title": "Handling complaint",
+     "outlet": "Triloka",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.3",
+     "department": "reception"
+    },
+    {
+     "document": "DOC-DEMO-BSM-3",
+     "title": "Handling complaint",
+     "outlet": "Bisma",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.3",
+     "department": "reception"
+    },
+    {
+     "document": "DOC-DEMO-CTR-4",
+     "title": "Persiapan beverage",
+     "outlet": "Ubud Center",
+     "state": "Processed",
+     "year": 2026,
+     "version": "1.4",
+     "department": "attendant"
+    },
+    {
+     "document": "DOC-DEMO-SHT-4",
+     "title": "Persiapan beverage",
+     "outlet": "Shanti",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.4",
+     "department": "attendant"
+    },
+    {
+     "document": "DOC-DEMO-TRL-4",
+     "title": "Persiapan beverage",
+     "outlet": "Triloka",
+     "state": "Processed",
+     "year": 2026,
+     "version": "1.4",
+     "department": "attendant"
+    },
+    {
+     "document": "DOC-DEMO-BSM-4",
+     "title": "Persiapan beverage",
+     "outlet": "Bisma",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.4",
+     "department": "attendant"
+    },
+    {
+     "document": "DOC-DEMO-CTR-5",
+     "title": "Pemeriksaan keamanan",
+     "outlet": "Ubud Center",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.5",
+     "department": "security"
+    },
+    {
+     "document": "DOC-DEMO-SHT-5",
+     "title": "Pemeriksaan keamanan",
+     "outlet": "Shanti",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.5",
+     "department": "security"
+    },
+    {
+     "document": "DOC-DEMO-TRL-5",
+     "title": "Pemeriksaan keamanan",
+     "outlet": "Triloka",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.5",
+     "department": "security"
+    },
+    {
+     "document": "DOC-DEMO-BSM-5",
+     "title": "Pemeriksaan keamanan",
+     "outlet": "Bisma",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.5",
+     "department": "security"
+    }
+   ]
+  },
+  "canEnter": true,
+  "entryBtn": true,
+  "form": [
+   {
+    "label": "Outlet",
+    "ctrl": "<select name=\"outlet\" required=\"\"><option value=\"\">Pilih outlet</option><option value=\"CTR\">Jaens Spa Ubud Center</option><option value=\"SHT\">Jaens Spa Shanti</option><option value=\"TRL\">Jaens Spa Triloka</option><option value=\"BSM\">Jaens Spa Bisma</option></select>"
+   },
+   {
+    "label": "Tanggal kejadian",
+    "ctrl": "<input type=\"date\" name=\"date\" required=\"\" value=\"2026-10-31\">"
+   },
+   {
+    "label": "Document ID",
+    "ctrl": "<input type=\"text\" name=\"v_documentRef\" required=\"\" value=\"\" maxlength=\"180\">"
+   },
+   {
+    "label": "Judul bisnis proses",
+    "ctrl": "<input type=\"text\" name=\"v_title\" required=\"\" value=\"\" maxlength=\"180\">"
+   },
+   {
+    "label": "Tahun berlaku",
+    "ctrl": "<input type=\"number\" name=\"v_year\" required=\"\" min=\"2000\" max=\"2100\" step=\"1\" value=\"2026\">"
+   },
+   {
+    "label": "Versi",
+    "ctrl": "<input type=\"text\" name=\"v_version\" required=\"\" value=\"\" maxlength=\"180\">"
+   },
+   {
+    "label": "Pemilik proses",
+    "ctrl": "<select name=\"v_department\" required=\"\"><option value=\"reception\">reception</option><option value=\"therapist\">therapist</option><option value=\"attendant\">attendant</option><option value=\"security\">security</option><option value=\"management\">management</option></select>"
+   },
+   {
+    "label": "Status dokumen",
+    "ctrl": "<select name=\"v_state\" required=\"\"><option value=\"Processed\">Processed</option><option value=\"Approved\">Approved</option></select>"
+   },
+   {
+    "label": "Ringkasan perubahan",
+    "ctrl": "<textarea name=\"v_note\" maxlength=\"1500\"></textarea>"
+   },
+   {
+    "label": "Bukti / referensi pemeriksaan",
+    "ctrl": "<textarea name=\"evidence\" minlength=\"8\" maxlength=\"1500\" placeholder=\"Tuliskan ID dokumen, hasil pemeriksaan atau catatan bukti demo…\"></textarea>"
+   }
+  ]
+ },
+ "spv-CTR": {
+  "model": {
+   "cards": [
+    [
+     "bp-total",
+     "Total Bisnis Proses",
+     5
+    ],
+    [
+     "governance-total",
+     "Total Tata Kelola",
+     1
+    ],
+    [
+     "approved",
+     "Approved rate",
+     83.33
+    ],
+    [
+     "processed",
+     "Processed",
+     1
+    ]
+   ],
+   "charts": [
+    [
+     "document-contribution",
+     [
+      "Handling complaint",
+      "Monitoring grooming",
+      "Pemeriksaan keamanan",
+      "Penerimaan pelanggan",
+      "Pengelolaan linen",
+      "Persiapan beverage"
+     ],
+     [
+      {
+       "name": "Dokumen",
+       "values": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+       ],
+       "color": "#065b2b"
+      }
+     ]
+    ],
+    [
+     "process-role",
+     [
+      "Front Office",
+      "Therapist",
+      "Attendant",
+      "Security",
+      "Management"
+     ],
+     [
+      {
+       "name": "Approved",
+       "values": [
+        2,
+        0,
+        1,
+        1,
+        1
+       ],
+       "color": "#065b2b"
+      },
+      {
+       "name": "Processed",
+       "values": [
+        0,
+        0,
+        1,
+        0,
+        0
+       ],
+       "color": "#dfa24d"
+      }
+     ]
+    ]
+   ],
+   "tableCols": [
+    "Document ID",
+    "Bisnis proses",
+    "Outlet",
+    "Status",
+    "Tahun",
+    "Versi",
+    "Pemilik"
+   ],
+   "rows": [
+    {
+     "document": "DOC-DEMO-CTR-0",
+     "title": "Penerimaan pelanggan",
+     "outlet": "Ubud Center",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.0",
+     "department": "reception"
+    },
+    {
+     "document": "DOC-DEMO-CTR-1",
+     "title": "Monitoring grooming",
+     "outlet": "Ubud Center",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.1",
+     "department": "management"
+    },
+    {
+     "document": "DOC-DEMO-CTR-2",
+     "title": "Pengelolaan linen",
+     "outlet": "Ubud Center",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.2",
+     "department": "attendant"
+    },
+    {
+     "document": "DOC-DEMO-CTR-3",
+     "title": "Handling complaint",
+     "outlet": "Ubud Center",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.3",
+     "department": "reception"
+    },
+    {
+     "document": "DOC-DEMO-CTR-4",
+     "title": "Persiapan beverage",
+     "outlet": "Ubud Center",
+     "state": "Processed",
+     "year": 2026,
+     "version": "1.4",
+     "department": "attendant"
+    },
+    {
+     "document": "DOC-DEMO-CTR-5",
+     "title": "Pemeriksaan keamanan",
+     "outlet": "Ubud Center",
+     "state": "Approved",
+     "year": 2026,
+     "version": "1.5",
+     "department": "security"
+    }
+   ]
+  },
+  "canEnter": true,
+  "entryBtn": true,
+  "form": [
+   {
+    "label": "Outlet",
+    "ctrl": "<select name=\"outlet\" required=\"\"><option value=\"CTR\" selected=\"\">Jaens Spa Ubud Center</option></select>"
+   },
+   {
+    "label": "Tanggal kejadian",
+    "ctrl": "<input type=\"date\" name=\"date\" required=\"\" value=\"2026-10-31\">"
+   },
+   {
+    "label": "Document ID",
+    "ctrl": "<input type=\"text\" name=\"v_documentRef\" required=\"\" value=\"\" maxlength=\"180\">"
+   },
+   {
+    "label": "Judul bisnis proses",
+    "ctrl": "<input type=\"text\" name=\"v_title\" required=\"\" value=\"\" maxlength=\"180\">"
+   },
+   {
+    "label": "Tahun berlaku",
+    "ctrl": "<input type=\"number\" name=\"v_year\" required=\"\" min=\"2000\" max=\"2100\" step=\"1\" value=\"2026\">"
+   },
+   {
+    "label": "Versi",
+    "ctrl": "<input type=\"text\" name=\"v_version\" required=\"\" value=\"\" maxlength=\"180\">"
+   },
+   {
+    "label": "Pemilik proses",
+    "ctrl": "<select name=\"v_department\" required=\"\"><option value=\"reception\">reception</option><option value=\"therapist\">therapist</option><option value=\"attendant\">attendant</option><option value=\"security\">security</option><option value=\"management\">management</option></select>"
+   },
+   {
+    "label": "Status dokumen",
+    "ctrl": "<select name=\"v_state\" required=\"\"><option value=\"Processed\">Processed</option><option value=\"Approved\">Approved</option></select>"
+   },
+   {
+    "label": "Ringkasan perubahan",
+    "ctrl": "<textarea name=\"v_note\" maxlength=\"1500\"></textarea>"
+   },
+   {
+    "label": "Bukti / referensi pemeriksaan",
+    "ctrl": "<textarea name=\"evidence\" minlength=\"8\" maxlength=\"1500\" placeholder=\"Tuliskan ID dokumen, hasil pemeriksaan atau catatan bukti demo…\"></textarea>"
+   }
+  ]
+ },
+ "heads": [
+  "head-reception-CTR:reception",
+  "head-therapist-CTR:therapist",
+  "head-attendant-CTR:attendant",
+  "head-reception-SHT:reception",
+  "head-therapist-SHT:therapist",
+  "head-attendant-SHT:attendant",
+  "head-reception-TRL:reception",
+  "head-therapist-TRL:therapist",
+  "head-attendant-TRL:attendant",
+  "head-reception-BSM:reception",
+  "head-therapist-BSM:therapist",
+  "head-attendant-BSM:attendant"
+ ],
+ "canEnterAll": {
+  "mgr-eni": [
+   "manager",
+   "management",
+   null,
+   true,
+   24
+  ],
+  "asm-tika": [
+   "assistant",
+   "management",
+   null,
+   true,
+   24
+  ],
+  "hosp-jro-okta": [
+   "hospitality",
+   "hospitality",
+   null,
+   true,
+   24
+  ],
+  "spv-CTR": [
+   "supervisor",
+   "management",
+   "CTR",
+   true,
+   6
+  ],
+  "head-reception-CTR": [
+   "head",
+   "reception",
+   "CTR",
+   true,
+   2
+  ],
+  "head-therapist-CTR": [
+   "head",
+   "therapist",
+   "CTR",
+   true,
+   0
+  ],
+  "head-attendant-CTR": [
+   "head",
+   "attendant",
+   "CTR",
+   true,
+   2
+  ],
+  "reception-CTR": [
+   "reception",
+   "reception",
+   "CTR",
+   false,
+   0
+  ],
+  "therapist-CTR": [
+   "therapist",
+   "therapist",
+   "CTR",
+   false,
+   0
+  ],
+  "attendant-CTR": [
+   "attendant",
+   "attendant",
+   "CTR",
+   false,
+   0
+  ],
+  "security-CTR": [
+   "security",
+   "security",
+   "CTR",
+   false,
+   0
+  ],
+  "spv-SHT": [
+   "supervisor",
+   "management",
+   "SHT",
+   true,
+   6
+  ],
+  "head-reception-SHT": [
+   "head",
+   "reception",
+   "SHT",
+   true,
+   2
+  ],
+  "head-therapist-SHT": [
+   "head",
+   "therapist",
+   "SHT",
+   true,
+   0
+  ],
+  "head-attendant-SHT": [
+   "head",
+   "attendant",
+   "SHT",
+   true,
+   2
+  ],
+  "reception-SHT": [
+   "reception",
+   "reception",
+   "SHT",
+   false,
+   0
+  ],
+  "therapist-SHT": [
+   "therapist",
+   "therapist",
+   "SHT",
+   false,
+   0
+  ],
+  "attendant-SHT": [
+   "attendant",
+   "attendant",
+   "SHT",
+   false,
+   0
+  ],
+  "security-SHT": [
+   "security",
+   "security",
+   "SHT",
+   false,
+   0
+  ],
+  "spv-TRL": [
+   "supervisor",
+   "management",
+   "TRL",
+   true,
+   6
+  ],
+  "head-reception-TRL": [
+   "head",
+   "reception",
+   "TRL",
+   true,
+   2
+  ],
+  "head-therapist-TRL": [
+   "head",
+   "therapist",
+   "TRL",
+   true,
+   0
+  ],
+  "head-attendant-TRL": [
+   "head",
+   "attendant",
+   "TRL",
+   true,
+   2
+  ],
+  "reception-TRL": [
+   "reception",
+   "reception",
+   "TRL",
+   false,
+   0
+  ],
+  "therapist-TRL": [
+   "therapist",
+   "therapist",
+   "TRL",
+   false,
+   0
+  ],
+  "attendant-TRL": [
+   "attendant",
+   "attendant",
+   "TRL",
+   false,
+   0
+  ],
+  "security-TRL": [
+   "security",
+   "security",
+   "TRL",
+   false,
+   0
+  ],
+  "spv-BSM": [
+   "supervisor",
+   "management",
+   "BSM",
+   true,
+   6
+  ],
+  "head-reception-BSM": [
+   "head",
+   "reception",
+   "BSM",
+   true,
+   2
+  ],
+  "head-therapist-BSM": [
+   "head",
+   "therapist",
+   "BSM",
+   true,
+   0
+  ],
+  "head-attendant-BSM": [
+   "head",
+   "attendant",
+   "BSM",
+   true,
+   2
+  ],
+  "reception-BSM": [
+   "reception",
+   "reception",
+   "BSM",
+   false,
+   0
+  ],
+  "therapist-BSM": [
+   "therapist",
+   "therapist",
+   "BSM",
+   false,
+   0
+  ],
+  "attendant-BSM": [
+   "attendant",
+   "attendant",
+   "BSM",
+   false,
+   0
+  ],
+  "security-BSM": [
+   "security",
+   "security",
+   "BSM",
+   false,
+   0
+  ]
+ },
+ "errs": []
+}

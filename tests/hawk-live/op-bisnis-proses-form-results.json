@@ -1,0 +1,187 @@
+{
+ "at": "2026-12-09T06:07:04.637Z",
+ "pass": 36,
+ "fail": 0,
+ "out": [
+  {
+   "name": "T23 Regresi: model 14 dashboard × 6 lingkup identik dengan main (kartu, diagram, tabel; kolom Tahun dicek di T22)",
+   "ok": true,
+   "info": "84 model"
+  },
+  {
+   "name": "T24 Akses data historis tidak berubah: 35 akun, izin input & jumlah dokumen terlihat sama dengan main",
+   "ok": true,
+   "info": "19 akun bisa input"
+  },
+  {
+   "name": "T01 Judul modal, notice Process owner → Supervisor / Manager dan tombol existing tetap",
+   "ok": true,
+   "info": "Simpan draft|Kirim untuk verifikasi"
+  },
+  {
+   "name": "T02 Urutan field: Divisi · Tanggal Pengesahan · Document ID · Judul · Tahun Pembuatan · Versi · Pemilik Proses · Status · Ringkasan · Bukti",
+   "ok": true,
+   "info": "Divisi|Tanggal Pengesahan|Document ID|Judul bisnis proses|Tahun Pembuatan|Versi|Pemilik Proses|Status dokumen|Ringkasan perubahan|Bukti / referensi pemeriksaan"
+  },
+  {
+   "name": "T03 Divisi: satu pilihan Operasional, terisi default; tidak ada pilihan outlet",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T04 Layout dua kolom: kiri Divisi/Document ID/Tahun/Pemilik/Ringkasan, kanan Tanggal/Judul/Versi/Status",
+   "ok": true,
+   "info": "{\"div\":408,\"date\":729,\"doc\":408,\"title\":728,\"year\":408,\"ver\":728,\"own\":408,\"st\":728,\"note\":408}"
+  },
+  {
+   "name": "T05 Tanggal Pengesahan = date picker wajib, dapat dipilih (bukan otomatis tanggal hari ini)",
+   "ok": true,
+   "info": "2026-10-31"
+  },
+  {
+   "name": "T06 Tahun Pembuatan: input angka 2000–2100, bilangan bulat, default tahun berjalan (tidak di-hardcode)",
+   "ok": true,
+   "info": "{\"type\":\"number\",\"min\":\"2000\",\"max\":\"2100\",\"step\":\"1\",\"val\":\"2026\",\"now\":2026}"
+  },
+  {
+   "name": "T07 Pemilik Proses tertutup: \"Pilih Pemilik Proses\" dan 0 dari 5 bagian dipilih",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T08 Dropdown terbuka: checkbox Pilih Semua + tepat lima bagian berurutan, tombol Terapkan",
+   "ok": true,
+   "info": "Pilih Semua|Receptionist|Reservasi|Spa Therapist|Spa Attendant|SPV"
+  },
+  {
+   "name": "T09 Setiap bagian dapat dipilih satu per satu (Receptionist, Reservasi, Spa Therapist, Spa Attendant, SPV)",
+   "ok": true,
+   "info": "true,true,true,true,true"
+  },
+  {
+   "name": "T10 Pilih beberapa: chip Receptionist ×, Reservasi ×, SPV × dan \"3 dari 5 bagian dipilih\"",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T11 Pilih Semua: lima bagian terpilih, semua chip terlihat (wrap, tidak terpotong)",
+   "ok": true,
+   "info": "Terapkan (3)"
+  },
+  {
+   "name": "T12 Hapus satu pilihan lewat × → 4 dari 5",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T13 Batalkan semua (uncheck Pilih Semua) → field kosong, 0 dari 5",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T14 Esc / klik di luar menutup dropdown tanpa menerapkan pilihan; modal tetap terbuka",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T15 Kirim tanpa Pemilik Proses ditolak (wajib minimal 1, mengikuti aturan wajib existing)",
+   "ok": true,
+   "info": "Lengkapi Pemilik Proses (minimal 1)."
+  },
+  {
+   "name": "T16 Tahun Pembuatan setelah tahun Tanggal Pengesahan ditolak",
+   "ok": true,
+   "info": "Tahun Pembuatan tidak boleh setelah tahun Tanggal Pengesahan."
+  },
+  {
+   "name": "T17 Simpan: satu catatan, Divisi Operasional tanpa outlet, tanggal 2026-10-15, Tahun Pembuatan 2025 (berbeda dari tahun pengesahan), 3 Pemilik Proses",
+   "ok": true,
+   "info": "{\"documentRef\":\"BP-UI-001\",\"title\":\"SOP Penerimaan Tamu\",\"createdYear\":2025,\"version\":\"1.0\",\"processOwners\":[\"receptionist\",\"reservasi\",\"spv\"],\"state\":\"Approved\",\"note\":\"\",\"division\":\"operasional\"}"
+  },
+  {
+   "name": "T18 Dokumen dibuka kembali: seluruh Pemilik Proses, Tanggal Pengesahan, Tahun Pembuatan dan Divisi tampil kembali",
+   "ok": true,
+   "info": "{\"chips\":[\"Receptionist\",\"Reservasi\",\"SPV\"],\"date\":\"2026-10-15\",\"year\":\"2025\",\"div\":\"operasional\"}"
+  },
+  {
+   "name": "T19 Edit pilihan tersimpan benar pada ID yang sama (tidak membuat catatan baru), revisi tercatat",
+   "ok": true,
+   "info": "[{\"id\":\"ENTRY-DEMO-1796796386239-rfvi\",\"s\":\"submitted\",\"o\":[\"receptionist\",\"spa-therapist\",\"spv\"],\"v\":2,\"rev\":1}]"
+  },
+  {
+   "name": "T20 Detail catatan: Divisi / Tanggal Pengesahan \"Operasional (divisi) · 15/10/2026\", Pemilik Proses lengkap",
+   "ok": true,
+   "info": "Detail catatan sumber Menunggu verifikasi Simulasi ID ENTRY-DEMO-1796796386239-rfvi Divisi / Tanggal Pengesahan Operasional (divisi) · 15/10/2026 Document ID BP"
+  },
+  {
+   "name": "T21 Data belum terverifikasi tidak masuk KPI (kartu sama dengan sebelum input)",
+   "ok": true,
+   "info": "22,1,91.67,2"
+  },
+  {
+   "name": "T22a Workflow: pembuat tidak dapat memverifikasi catatannya sendiri; Supervisor outlet lain dapat memverifikasi dokumen divisi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T25 Akses Head (D5): Head Reception melihat & meninjau dokumen ber-Receptionist; Head Therapist hanya BP-TEST-003; Head Attendant outlet lain hanya BP-TEST-003",
+   "ok": true,
+   "info": "[[\"BP-TEST-001\",\"BP-TEST-002\",\"BP-TEST-003\"],[\"BP-TEST-003\"],[\"BP-TEST-003\"]]"
+  },
+  {
+   "name": "T26 Tanpa duplikasi: 3 dokumen = 3 catatan (1, 3 dan 5 Pemilik Proses); input ulang Document ID+versi pada tanggal sama ditolak",
+   "ok": true,
+   "info": "[[\"BP-TEST-001\",\"verified\",1],[\"BP-TEST-002\",\"verified\",3],[\"BP-TEST-003\",\"verified\",5]]"
+  },
+  {
+   "name": "T27 Pilihan ganda dipadatkan (tidak ada bagian dobel); bagian/divisi di luar daftar ditolak",
+   "ok": true,
+   "info": "[\"receptionist\",\"spv\"]"
+  },
+  {
+   "name": "T28 Satu dokumen = satu: Total Bisnis Proses naik tepat 3 (bukan 9), Approved rate & Processed dihitung per Document ID",
+   "ok": true,
+   "info": "22 → 25 · 92.59%"
+  },
+  {
+   "name": "T29 Diagram 02 by role tidak diubah (D6): sama persis dengan sebelum fixture; Diagram 01 menambah 3 dokumen",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T30 Tabel: kolom sama; dokumen divisi tampil \"Operasional (divisi)\", Pemilik dipisah koma, Tahun = Tahun Pembuatan",
+   "ok": true,
+   "info": "{\"document\":\"BP-TEST-002\",\"title\":\"Fixture BP-TEST-002\",\"outlet\":\"Operasional (divisi)\",\"state\":\"Approved\",\"year\":2026,\"version\":\"1.0\",\"department\":\"Receptionist, Reservasi, SPV\"}"
+  },
+  {
+   "name": "T31 Filter outlet: dokumen divisi berlaku untuk semua outlet (tampil di Ubud dan Shanti), dihitung sekali di Semua outlet",
+   "ok": true,
+   "info": "{\"CTR\":3,\"SHT\":3}"
+  },
+  {
+   "name": "T22 Data historis: 24 dokumen per outlet tetap (outlet, versi, status, Pemilik lama); Tahun lama ditandai \"(berlaku)\", tidak dimaknai ulang",
+   "ok": true,
+   "info": "{\"document\":\"DOC-DEMO-CTR-0\",\"title\":\"Penerimaan pelanggan\",\"outlet\":\"Ubud Center\",\"state\":\"Approved\",\"year\":\"2026 (berlaku)\",\"version\":\"1.0\",\"department\":\"reception\"}"
+  },
+  {
+   "name": "T32 Detail dokumen historis: Outlet tetap, \"Tahun berlaku (data lama) 2026\" dan \"Pemilik proses (data lama) reception\" tetap tertelusur",
+   "ok": true,
+   "info": "Detail catatan sumber Terverifikasi Simulasi ID SRC-DEMO-00197 Outlet / Tanggal Pengesahan Ubud Center · 03/10/2026 Document ID DOC-DEMO-CTR-0 Judul bisnis proses Penerimaan pelanggan Tahun Pembuatan "
+  },
+  {
+   "name": "T33 Form sumber lain (Grooming, Complaint) tetap Outlet + Tanggal kejadian, tanpa Divisi/multi-select",
+   "ok": true,
+   "info": "{\"grooming\":{\"labels\":[\"Outlet\",\"Tanggal kejadian\"],\"outlet\":true,\"division\":false,\"ms\":false},\"complaints\":{\"labels\":[\"Outlet\",\"Tanggal kejadian\"],\"outlet\":true,\"division\":false,\"ms\":false}}"
+  },
+  {
+   "name": "T34 Responsif 1280 / 1024 / 390: tanpa overflow horizontal, lima chip terlihat, dropdown di dalam layar",
+   "ok": true,
+   "info": "{\"390\":{\"over\":false,\"chips\":5},\"1024\":{\"over\":false,\"chips\":5},\"1280\":{\"over\":false,\"chips\":5},\"panel\":true}"
+  },
+  {
+   "name": "T35 Tidak ada error konsol/JS",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}
