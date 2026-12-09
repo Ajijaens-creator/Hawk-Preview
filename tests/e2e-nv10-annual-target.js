@@ -110,7 +110,8 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   spa = await card('BU-SPA'); ess = await card('BU-ESS');
   ok('TC-11: actual = 0 tampil Rp 0 · 0% dan bar 0% (bukan netral)', /^Rp 0\b.*· 0%$/.test(row(spa, 'Realisasi YTD')[0]) && bars(spa)[0] === '0%' && row(spa, 'Remaining Target')[0] === 'Rp 20,50 M · 100%', row(spa, 'Realisasi YTD').join('|') + ' ' + bars(spa).join());
   ok('TC-25: actual revenue 0 → Actual Margin — (tanpa NaN/Infinity)', /Actual: —/.test(spa.margin) && !/NaN|Infinity/.test(await p.innerText('#view')), spa.margin);
-  ok('TC-34: Essence tanpa data → summary Actual — (tidak dianggap 0) + catatan data belum lengkap', (await summary())[0][1] === '—' && /belum lengkap/.test(await p.innerText('#tg-summary')));
+  { const t34 = await p.innerText('#tg-summary');
+    ok('TC-34 (BL-30, Aji 2026-12-09): Essence tanpa data → summary Actual tetap tampil dari BU yang ada (Rp 0 Spa) + catatan belum lengkap, Essence tidak dianggap 0', /^Rp 0\b/.test((await summary())[0][1]) && /belum lengkap/.test(t34) && /Essence[^,]*\(belum ada data\)/.test(t34), (await summary())[0][1] + ' | ' + t34.split('\n').pop()); }
 
   /* ---------- TC-20..24 exceeded, loss ---------- */
   await S(() => { const a = HAWK.store.state.targetActuals.find((x) => x.fy === 2027 && x.bu === 'BU-SPA'); Object.assign(a, { revenue: 24600000000, netProfit: -500000000 }); HAWK.render(); });
@@ -126,11 +127,18 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   await S(() => { const t = HAWK.store.state.targets.find((x) => x.id === 'TGT-2027-ESS'); t._p = t.profit; t.profit = 0; HAWK.store.state.targetActuals.push({ fy: 2027, bu: 'BU-ESS', period: 'Jan', revenue: 500000000, netProfit: 10000000, source: 'TEST' }); HAWK.render(); });
   await wait(250);
   ess = await card('BU-ESS');
-  ok('TC-26: target Net Profit 0 → Achievement/Remaining/Growth "—", bar netral (kebijakan BL-25 TO VERIFY)', /· —$/.test(row(ess, 'Realisasi YTD')[1]) && row(ess, 'Remaining Target')[1] === '—' && bars(ess)[1] === 'neutral' && !/NaN|Infinity/.test(await p.innerText('#view')), row(ess, 'Realisasi YTD').join('|') + ' ' + row(ess, 'Remaining Target').join('|'));
+  ok('TC-26 (BL-25, Aji 2026-12-09): target Net Profit 0 → nominal tetap tampil (Realisasi Rp 10,0 jt, Remaining Rp 0), persen — karena bagi 0, tanpa NaN', /^Rp 10,0 jt · —$/.test(row(ess, 'Realisasi YTD')[1]) && /^Rp 0 · —$/.test(row(ess, 'Remaining Target')[1]) && bars(ess)[1] === 'neutral' && !/NaN|Infinity/.test(await p.innerText('#view')), row(ess, 'Realisasi YTD').join('|') + ' ' + row(ess, 'Remaining Target').join('|'));
+  await S(() => { HAWK.store.state.targets.find((x) => x.id === 'TGT-2027-ESS').profit = -100000000; HAWK.store.state.targetActuals.find((x) => x.source === 'TEST' && x.bu === 'BU-ESS').netProfit = -50000000; HAWK.render(); });
+  await wait(250);
+  ess = await card('BU-ESS');
+  ok('TC-26b (BL-25): target Net Profit negatif tetap ditampilkan & dihitung: Achievement 50%, Remaining Rp 0', /^-Rp 50,0 jt · 50%$/.test(row(ess, 'Realisasi YTD')[1]) && /^Rp 0 · /.test(row(ess, 'Remaining Target')[1]) && !/NaN|Infinity/.test(await p.innerText('#view')), row(ess, 'Realisasi YTD').join('|') + ' ' + row(ess, 'Remaining Target').join('|'));
+  await S(() => { HAWK.store.state.targets.find((x) => x.id === 'TGT-2027-ESS').profit = 0; HAWK.store.state.targetActuals.find((x) => x.source === 'TEST' && x.bu === 'BU-ESS').netProfit = 10000000; HAWK.render(); });
+  await wait(250);
   ok('TC-30: periode Spa & Essence sama (Jan) → summary Actual terisi; total margin dari total', (await summary())[0][1] !== '—');
   await S(() => { HAWK.store.state.targetActuals.find((x) => x.fy === 2027 && x.bu === 'BU-ESS').period = 'Jan–Feb'; HAWK.render(); });
   await wait(250);
-  ok('TC-30: periode berbeda antar BU → summary Actual — (tidak menyesatkan)', (await summary()).every((c) => c[1] === '—'));
+  { const t30 = await p.innerText('#tg-summary');
+    ok('TC-30 (BL-30, Aji 2026-12-09): periode berbeda antar BU → summary Actual tetap tampil + catatan periode per BU', (await summary())[0][1] !== '—' && /periode berbeda/.test(t30) && /\(Jan\)/.test(t30) && /\(Jan–Feb\)/.test(t30), t30.split('\n').pop()); }
   await S(() => { const s = HAWK.store.state; const t = s.targets.find((x) => x.id === 'TGT-2027-ESS'); t.profit = t._p; delete t._p; s.targetActuals = s.targetActuals.filter((a) => a.source !== 'TEST'); HAWK.render(); });
   await wait(250);
   ok('Data uji dibersihkan: FY2027 kembali tanpa actual', (await summary())[0][1] === '—' && bars(await card('BU-SPA')).join() === 'neutral,neutral');
