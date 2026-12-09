@@ -11,25 +11,81 @@
   const short = (v) => U.rp(v, { short: true });
   const scopeNote = () => `<div class="alert info">${ui.icon('alert', 16)}<span>Target grup & valuasi JAENS Enterprises (Rp125 M) berada <b>di luar</b> lingkup operasional Spa–Essence dan tidak dijumlahkan ke target, budget, atau AI di aplikasi ini. Semua angka target adalah DEMO.</span></div>`;
 
-  /* ---------- NV-10 Annual Target Planning ---------- */
+  /* ---------- NV-10 Annual Target Planning ----------
+     NP-HAWK-FINANCE-ANNUAL-TARGET-010: satu template ringkas untuk FY Histori / Berjalan / Perencanaan.
+     Profit = Net Profit (laba bersih). Data kosong = '—' (bukan 0), progress netral. FY dihitung dari tanggal sistem
+     (DEMO: U.DEMO_TODAY), tanpa daftar tahun hardcode. Status approval tidak pernah diubah oleh pergantian FY. */
+  const DASH = '—';
+  const isNum = (v) => typeof v === 'number' && isFinite(v);
+  const ratio = (a, b) => (isNum(a) && isNum(b) && b > 0 ? a / b : null); // BL-21 pembagi 0/kosong; BL-25 target ≤ 0 → '—' (TO VERIFY)
+  const pctT = (r, d = 2) => (r === null ? DASH : U.pct(r, d).replace(/,0+%$/, '%')); // 82% · 77,78%
+  const ppT = (g) => (g === null ? DASH : (g > 0 ? '+' : '') + U.num(g * 100, 2) + ' pp');
+  const curFY = () => +String(U.DEMO_TODAY).slice(0, 4); // produksi: tahun sistem (Asia/Makassar) — TO VERIFY INT-04
+  const fyCat = (y, cur) => (y < cur ? 'Histori' : y === cur ? 'Berjalan' : 'Perencanaan');
+  let seedActuals = null;
+  const actualsOf = (s) => s.targetActuals || (seedActuals = seedActuals || HAWK.seed().targetActuals || []); // state demo lama tanpa field ini
+  const perf = (t, a) => {
+    const R = t ? t.revenue : null, P = t ? t.profit : null;
+    const aR = a && isNum(a.revenue) ? a.revenue : null, aP = a && isNum(a.netProfit) ? a.netProfit : null;
+    const rem = (T, A) => (A === null || !isNum(T) || T <= 0 ? null : Math.max(0, T - A)); // BL-08/09/20/22
+    const remR = rem(R, aR), remP = rem(P, aP);
+    const tm = ratio(P, R), am = aR !== null && aP !== null ? ratio(aP, aR) : null; // BL-11/12/26
+    return { R, P, aR, aP, achR: aR === null ? null : ratio(aR, R), achP: aP === null ? null : ratio(aP, P), remR, remP, remRp: remR === null ? null : ratio(remR, R), remPp: remP === null ? null : ratio(remP, P), tm, am, gap: tm !== null && am !== null ? am - tm : null };
+  };
+  const pbar = (r, expected) => (r === null
+    ? `<div class="bar neutral" title="Data belum tersedia" aria-label="Data belum tersedia"></div>`
+    : ui.bar(Math.max(0, r), r < 0 ? 'bad' : r >= expected ? 'ok' : 'warn')); // BL-23/24: maks 100%, tidak negatif
+  const nomPct = (v, r) => (v === null ? DASH : `${short(v)} <span class="muted">·</span> ${pctT(r)}`);
   V[10] = {
     render(ctx) {
       const { s, L } = ctx;
-      const fy = +(L.fy || 2027);
-      const list = s.targets.filter((t) => t.fy === fy);
-      const prev = (bu) => s.targets.find((t) => t.fy === fy - 1 && t.bu === bu);
+      const cur = curFY();
+      const acts = actualsOf(s);
+      const years = U.uniq([...s.targets.map((t) => t.fy), ...acts.map((a) => a.fy), cur, cur + 1]).filter((y) => y >= cur || s.targets.some((t) => t.fy === y) || acts.some((a) => a.fy === y)).sort((x, y) => x - y);
+      const fy = years.includes(+L.fy) ? +L.fy : cur;
+      const bus = U.uniq(s.targets.map((t) => t.bu));
+      const tg = (y, bu) => s.targets.find((t) => t.fy === y && t.bu === bu) || null;
+      const ac = (bu) => acts.find((a) => a.fy === fy && a.bu === bu) || null;
       const editable = (t) => ['DRAFT', 'REVISION'].includes(t.status) && ctx.can('target.save');
-      return `<div class="stack">${scopeNote()}${ui.tabs('fy', [['2026', 'FY2026 (berjalan)'], ['2027', 'FY2027 (perencanaan)']], String(fy))}
-        <div class="grid g2">${list.map((t) => {
-          const pv = prev(t.bu);
-          const act = s.actualRevenue[t.bu];
-          return `<div class="card"><div class="card-head"><h3>${esc(S.orgName(s, t.bu))} · FY${t.fy}</h3><span class="r">${ui.status(t.status)}</span></div>
-            <div class="grid g2"><div class="field"><label>Target revenue (Rp)</label>${editable(t) ? `<input class="inp" type="number" id="tg-r-${t.id}" value="${t.revenue}">` : `<b style="font-size:20px">${short(t.revenue)}</b>`}</div><div class="field"><label>Target profit (Rp)</label>${editable(t) ? `<input class="inp" type="number" id="tg-p-${t.id}" value="${t.profit}">` : `<b style="font-size:20px">${short(t.profit)}</b>`}</div></div>
-            <dl class="kv" style="margin-top:10px"><dt>Margin target</dt><dd>${U.pct(t.profit / t.revenue)}</dd>${pv ? `<dt>Pertumbuhan vs FY${fy - 1}</dt><dd>${U.pct(t.revenue / pv.revenue - 1, 1)} revenue · ${U.pct(t.profit / pv.profit - 1, 1)} profit</dd>` : ''}${fy === 2026 && act ? `<dt>Realisasi YTD (Jan–Okt)</dt><dd>${short(act)} · ${U.pct(act / t.revenue)}</dd>` : ''}<dt>Budget terkait</dt><dd>${(s.budgets.filter((b) => b.fy === t.fy && b.bu === t.bu).map((b) => `<button class="link" data-nav="15" data-q='${esc(JSON.stringify({ b: b.id }))}'>${b.id}</button>`).join(' ')) || '—'}</dd></dl>
-            ${fy === 2026 && act ? ui.bar(act / t.revenue, act / t.revenue >= 10 / 12 ? 'ok' : 'warn') : ''}
-            <div class="row" style="justify-content:flex-end;margin-top:10px">${editable(t) ? `<button class="btn ghost sm" data-a="save" data-p="${t.id}">Simpan</button>` : ''}${t.status === 'DRAFT' && ctx.can('target.submit') ? `<button class="btn sm" data-a="submit" data-p="${t.id}">Ajukan ke Owner</button>` : ''}${t.status === 'SUBMITTED' && ctx.can('target.approve') ? `<button class="btn sm bad" data-a="rej" data-p="${t.id}">Kembalikan</button><button class="btn sm ok" data-a="ok" data-p="${t.id}">Setujui</button>` : ''}${t.status === 'SUBMITTED' && !ctx.can('target.approve') ? '<span class="badge warn">Menunggu Owner</span>' : ''}</div></div>`;
-        }).join('')}</div>
-        <div class="card"><h3>Ringkasan Spa + Essence FY${fy}</h3><div class="grid g3"><div class="p7" style="--pc:#0f9d8a"><div class="nm">Revenue</div><div class="v">${short(U.sum(list, (t) => t.revenue))}</div></div><div class="p7" style="--pc:#22a355"><div class="nm">Profit (P7 — hasil)</div><div class="v">${short(U.sum(list, (t) => t.profit))}</div></div><div class="p7" style="--pc:#c99a2e"><div class="nm">Margin</div><div class="v">${U.pct(U.sum(list, (t) => t.profit) / U.sum(list, (t) => t.revenue))}</div></div></div><p class="tiny muted" style="margin:8px 0 0">Target turun ke driver (NV-11) dan budget 7P (NV-15). Validasi: profit &lt; revenue; target yang disetujui hanya berubah lewat revisi. <span class="mono">target.*</span> ${ui.intBadge('NEW INTEGRATION REQUIRED')}</p></div></div>`;
+      const months = (a) => { const m = /–(\w+)/.exec((a && a.period) || ''); const i = m ? U.BULAN.findIndex((x) => x.toLowerCase().startsWith(m[1].toLowerCase().slice(0, 3))) : -1; return i >= 0 ? i + 1 : 12; };
+      const cards = bus.map((bu) => {
+        const t = tg(fy, bu), pv = tg(fy - 1, bu), a = ac(bu), k = perf(t, a);
+        const grR = t && pv ? ratio(t.revenue - pv.revenue, pv.revenue) : null, grP = t && pv ? ratio(t.profit - pv.profit, pv.profit) : null; // BL-03
+        const exp = months(a) / 12;
+        const big = (v, id) => (t && editable(t) ? `<input class="inp" type="number" id="${id}" value="${v}" aria-label="${id.startsWith('tg-r') ? 'Target revenue' : 'Target net profit'}">` : `<b class="tg-big">${v === null ? DASH : short(v)}</b>`);
+        const row = (lbl, r, p, cls = '') => `<tr class="${cls}"><th scope="row">${lbl}</th><td>${r}</td><td>${p}</td></tr>`;
+        return `<div class="card tg-card" data-bu="${bu}"><div class="card-head"><h3>${esc(S.orgName(s, bu))} · FY${fy}</h3><span class="r">${t ? ui.status(t.status) : '<span class="badge">Belum ada target</span>'}</span></div>
+          <table class="tg-tbl"><thead><tr><th>Keterangan</th><th>Revenue (Rp)</th><th>Net Profit (Rp)</th></tr></thead><tbody>
+          ${row('Annual Target', big(k.R, 'tg-r-' + (t ? t.id : bu)), big(k.P, 'tg-p-' + (t ? t.id : bu)), 'tg-main')}
+          ${row('Target Growth vs FY' + (fy - 1), pctT(grR, 1), pctT(grP, 1))}
+          ${row('Realisasi YTD' + (a && a.period ? ' (' + esc(a.period) + ')' : ''), nomPct(k.aR, k.achR), nomPct(k.aP, k.achP))}
+          ${row('Remaining Target', nomPct(k.remR, k.remRp), nomPct(k.remP, k.remPp))}
+          ${row('Progress', pbar(k.aR === null ? null : k.achR, exp), pbar(k.aP === null ? null : k.achP, exp), 'tg-prog')}
+          </tbody></table>
+          <div class="tg-margin"><b>Net Profit Margin</b> <span>Target: <b>${pctT(k.tm)}</b></span> <span>Actual: <b>${pctT(k.am)}</b>${k.gap !== null ? ` <span class="${k.gap < 0 ? 'bad-t' : 'ok-t'}">(${ppT(k.gap)})</span>` : ''}</span></div>
+          <dl class="kv" style="margin-top:6px"><dt>Budget terkait</dt><dd>${(s.budgets.filter((b) => b.fy === fy && b.bu === bu).map((b) => `<button class="link" data-nav="15" data-q='${esc(JSON.stringify({ b: b.id }))}'>${b.id}</button>`).join(' ')) || DASH}</dd></dl>
+          ${t ? `<div class="row" style="justify-content:flex-end;margin-top:10px">${editable(t) ? `<button class="btn ghost sm" data-a="save" data-p="${t.id}">Simpan</button>` : ''}${t.status === 'DRAFT' && ctx.can('target.submit') ? `<button class="btn sm" data-a="submit" data-p="${t.id}">Ajukan ke Owner</button>` : ''}${t.status === 'SUBMITTED' && ctx.can('target.approve') ? `<button class="btn sm bad" data-a="rej" data-p="${t.id}">Kembalikan</button><button class="btn sm ok" data-a="ok" data-p="${t.id}">Setujui</button>` : ''}${t.status === 'SUBMITTED' && !ctx.can('target.approve') ? '<span class="badge warn">Menunggu Owner</span>' : ''}</div>` : ''}</div>`;
+      });
+      /* Summary: BL-14..19, BL-29 margin = total NP ÷ total revenue, BL-30 data parsial → '—' */
+      const list = bus.map((bu) => tg(fy, bu));
+      const allT = list.length && list.every(Boolean);
+      const sumT = (f) => (allT ? U.sum(list, f) : null);
+      const aList = bus.map(ac);
+      const sameP = aList.every((a) => a && a.period === aList[0].period);
+      const allA = aList.length && aList.every((a) => a && isNum(a.revenue) && isNum(a.netProfit)) && sameP;
+      const tR = sumT((t) => t.revenue), tP = sumT((t) => t.profit);
+      const aR = allA ? U.sum(aList, (a) => a.revenue) : null, aP = allA ? U.sum(aList, (a) => a.netProfit) : null;
+      const tM = ratio(tP, tR), aM = aR !== null ? ratio(aP, aR) : null, gM = tM !== null && aM !== null ? aM - tM : null;
+      const partial = !allA && aList.some(Boolean);
+      const sc = (cls, color, nm, tv, av) => `<div class="p7 ${cls}" style="--pc:${color}"><div class="nm">${nm}</div><div class="tg-sum"><span class="muted">Target</span><b>${tv}</b><span class="muted">Actual</span><b>${av}</b></div></div>`;
+      return `<div class="stack">${scopeNote()}
+        <div class="card"><div class="row"><label class="small muted" for="tg-fy">Financial Year</label><select class="inp" id="tg-fy" data-ch="fy" style="max-width:240px">${years.map((y) => `<option value="${y}" ${y === fy ? 'selected' : ''}>FY${y} (${fyCat(y, cur)})</option>`).join('')}</select><span class="tiny muted">Berlaku untuk kartu Spa, Essence & ringkasan · Data DEMO</span></div></div>
+        <div class="grid g2">${cards.join('')}</div>
+        <div class="card" id="tg-summary"><h3>Ringkasan Spa + Essence FY${fy}</h3><div class="grid g3">
+          ${sc('tg-s-rev', '#0f9d8a', 'Revenue', tR === null ? DASH : short(tR), aR === null ? DASH : nomPct(aR, ratio(aR, tR)))}
+          ${sc('tg-s-np', '#22a355', 'Net Profit (P7 — hasil)', tP === null ? DASH : short(tP), aP === null ? DASH : nomPct(aP, ratio(aP, tP)))}
+          ${sc('tg-s-mg', '#c99a2e', 'Net Profit Margin', pctT(tM), aM === null ? DASH : `${pctT(aM)}${gM !== null ? ` <span class="${gM < 0 ? 'bad-t' : 'ok-t'}">(${ppT(gM)})</span>` : ''}`)}
+        </div>${partial ? '<p class="tiny warn-t" style="margin:8px 0 0">Actual gabungan belum ditampilkan: data realisasi belum lengkap untuk semua BU / periode berbeda.</p>' : ''}<p class="tiny muted" style="margin:8px 0 0">Target turun ke driver (NV-11) dan budget 7P (NV-15). Validasi: profit &lt; revenue; target yang disetujui hanya berubah lewat revisi. Realisasi Net Profit dari P&amp;L ${ui.intBadge('TO VERIFY')} · <span class="mono">target.*</span> ${ui.intBadge('NEW INTEGRATION REQUIRED')}</p></div></div>`;
     },
     actions: {
       save(el, ctx) {
@@ -50,6 +106,10 @@
       },
       rej(el, ctx) {
         ctx.act('target.approve', { id: el.dataset.p, decision: 'REJECT' }, 'Target dikembalikan ke draft');
+      },
+      fy(el, ctx) {
+        ctx.L.fy = +el.value;
+        ctx.rerender();
       },
     },
   };
