@@ -5,7 +5,7 @@
     {
       "name": "T01 Submenu Lowongan Pekerjaan tidak tampil",
       "ok": true,
-      "info": "Profil · Karier | Manajemen Rekrutmen | Kandidat | Jadwal Interview | Interview & Praktik | Keputusan & Penawaran | Kontrak & Dokumen | Onboarding | Penempatan & Akun"
+      "info": "Profil · Karier | Manajemen Rekrutmen | Kandidat | Manajemen Interview | Keputusan & Penawaran | Kontrak & Dokumen | Onboarding | Penempatan & Akun"
     },
     {
       "name": "T02 Urutan submenu lain sesuai NV After",
@@ -40,7 +40,7 @@
     {
       "name": "T07 Kolom & aksi pengelolaan lowongan lengkap",
       "ok": true,
-      "info": "Vacancy ID|Posisi|Outlet|Formasi|Status|Versi kriteria|Lamaran|Tautan & kanal|Aksi"
+      "info": "No.|Vacancy ID|Posisi|Outlet/Lokasi|Formasi|Platform Publikasi|Tautan (Profil Karier)|Status|Lamaran|Aksi"
     },
     {
       "name": "T08 Route #hrd-rec-jobs tetap aktif (hide, bukan delete)",

@@ -35,7 +35,7 @@
     'Approval Presensi': 'Attendance Approval', 'Jadwal Kerja': 'Work Schedule', 'Presensi': 'Check-in', 'Izin & Cuti': 'Leave & Permits',
     'Kunjungan Klien': 'Client Visits', 'Pelacakan Lokasi': 'Location Tracking', 'Rekrutmen': 'Recruitment', 'Profil · Karier': 'Profile · Career',
     'Manajemen Rekrutmen': 'Recruitment Management', 'Lowongan Pekerjaan': 'Job Openings', 'Kandidat': 'Candidates', 'Jadwal Interview': 'Interview Schedule',
-    'Interview & Praktik': 'Interview & Practical', 'Keputusan & Penawaran': 'Decision & Offer', 'Kontrak & Dokumen': 'Contracts & Documents',
+    'Interview & Praktik': 'Interview & Practical', 'Manajemen Interview': 'Interview Management', 'Keputusan & Penawaran': 'Decision & Offer', 'Kontrak & Dokumen': 'Contracts & Documents',
     'Penempatan & Akun': 'Placement & Account', 'Detail Lowongan': 'Opening Detail', 'Formulir Lamaran': 'Application Form', 'Komponen & Aturan': 'Components & Rules',
     'Komisi POS': 'POS Commission', 'Proses Payroll': 'Payroll Run', 'Slip & Pembayaran': 'Payslips & Payment', 'Keuangan': 'Finance', 'Kasbon': 'Cash Advance',
     'Reimburse': 'Reimbursement', 'Klien': 'Clients', 'Laporan': 'Reports', 'Tugas': 'Tasks', 'Detail Kartu': 'Card Detail', 'Pengaturan': 'Settings',

@@ -518,7 +518,11 @@ set('hrd-recruit', 'F4-NV05'); set('hrd-rec-profile', 'F4-NV01', 'Profil · Kari
    Manajemen Rekrutmen tab Lowongan; route #hrd-rec-jobs tetap aktif untuk tautan lama. */
 items.find(i => i[0] === 'hrd-rec-jobs')[3] = 'hidden';
 const ix = items.findIndex(i => i[0] === 'hrd-rec-candidates');
-items.splice(ix + 1, 0, ['hrd-rec-schedule', 'Jadwal Interview', 'F4-NV07', 'ready', '', 'sub'], ['hrd-rec-interview', 'Interview & Praktik', 'F4-NV08', 'ready', '', 'sub'], ['hrd-rec-offer', 'Keputusan & Penawaran', 'F4-NV09', 'ready', '', 'sub'], ['hrd-rec-contract', 'Kontrak & Dokumen', 'F4-NV10', 'ready', '', 'sub'], ['hrd-rec-onboard', 'Onboarding', 'F4-NV11', 'ready', '', 'sub'], ['hrd-rec-place', 'Penempatan & Akun', 'F4-NV12', 'ready', '', 'sub'], ['hrd-career-job', 'Detail Lowongan', 'F4-NV02', 'hidden'], ['hrd-career-apply', 'Formulir Lamaran', 'F4-NV03', 'hidden']);
+items.splice(ix + 1, 0, ['hrd-rec-schedule', 'Jadwal Interview', 'F4-NV07', 'ready', '', 'sub'], ['hrd-rec-interview', 'Manajemen Interview', 'F4-NV08', 'ready', '', 'sub'], ['hrd-rec-offer', 'Keputusan & Penawaran', 'F4-NV09', 'ready', '', 'sub'], ['hrd-rec-contract', 'Kontrak & Dokumen', 'F4-NV10', 'ready', '', 'sub'], ['hrd-rec-onboard', 'Onboarding', 'F4-NV11', 'ready', '', 'sub'], ['hrd-rec-place', 'Penempatan & Akun', 'F4-NV12', 'ready', '', 'sub'], ['hrd-career-job', 'Detail Lowongan', 'F4-NV02', 'hidden'], ['hrd-career-apply', 'Formulir Lamaran', 'F4-NV03', 'hidden']);
+/* NP-HAWK-HRD-F4 Manajemen Interview v1.0 (9 Des 2026, PIC Harja): Jadwal Interview (F4-NV07) disembunyikan dari sidebar (hide, bukan delete).
+   Route #hrd-rec-schedule tetap aktif lewat Kandidat ⋯ Undang/Lihat Jadwal Interview dan tab Jadwal di detail kandidat.
+   Interview & Praktik (F4-NV08) berganti label sidebar menjadi Manajemen Interview; route, kode dan isi halaman tetap. */
+items.find(i => i[0] === 'hrd-rec-schedule')[3] = 'hidden';
 Object.assign(H.PURPOSE, {
   'hrd-rec-profile': 'HRD: kelola profil & lowongan (Aktif/Tidak Aktif, tambah, edit). Role lain: pratinjau landing karier publik (karier.html).',
   'hrd-career-job': 'Tanggung jawab, kualifikasi, outlet, shift, tombol Lamar, tautan & kode kanal.',
