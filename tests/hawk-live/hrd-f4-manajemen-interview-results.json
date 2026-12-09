@@ -1,0 +1,76 @@
+{
+  "at": "2026-12-09T06:04:45.887Z",
+  "fail": 0,
+  "out": [
+    {
+      "name": "AC01 Jadwal Interview tidak tampil di sidebar",
+      "ok": true,
+      "info": "Profil · Karier | Manajemen Rekrutmen | Kandidat | Manajemen Interview | Keputusan & Penawaran | Kontrak & Dokumen | Onboarding | Penempatan & Akun"
+    },
+    {
+      "name": "AC02 Interview & Praktik berganti nama Manajemen Interview",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC03/AC08 Urutan submenu sesuai NP, tidak ada submenu baru",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC04 Route #hrd-rec-interview tetap, posisi setelah Kandidat",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC05 Judul & isi halaman tidak berubah",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC04/AC06 Route #hrd-rec-schedule tetap aktif (hide, bukan delete)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC09 Kandidat ⋯ Undang Interview tetap menuju penjadwalan",
+      "ok": true,
+      "info": "#hrd-rec-schedule?id=APP-2611-0001"
+    },
+    {
+      "name": "AC09 Tab Jadwal di detail kandidat tetap ada",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC06/AC09 Form penjadwalan tetap bisa dipakai HRD",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC09 Kandidat yang baru dijadwalkan muncul di Manajemen Interview",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC07 Role Supervisor Outlet: akses tetap, label baru, tanpa Jadwal Interview",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC07 Guard route tidak berubah (role di luar Rekrutmen ditolak)",
+      "ok": true,
+      "info": "finance-manager"
+    },
+    {
+      "name": "Label EN: Interview Management",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Tidak ada error JavaScript",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}
