@@ -36,6 +36,11 @@
   const select = (key,label,options,extra={})=>({key,label,type:'select',required:true,options,...extra});
   const when = (key,label,extra={})=>({key,label,type:'datetime-local',required:true,...extra});
   const teamRoles=['manager','assistant','supervisor','head'];
+  /* NP-HAWK-OP-BISNIS-PROSES-001: Pemilik Proses (multi) untuk dokumen Divisi Operasional. Bukan role akun dan tidak memberi akses.
+     PROCESS_OWNER_HEAD hanya dipakai agar Head tetap melihat/meninjau dokumen bagiannya sendiri (D5, disetujui Aji 9 Des 2026). */
+  const PROCESS_OWNERS=[{value:'receptionist',label:'Receptionist'},{value:'reservasi',label:'Reservasi'},{value:'spa-therapist',label:'Spa Therapist'},{value:'spa-attendant',label:'Spa Attendant'},{value:'spv',label:'SPV'}];
+  const PROCESS_OWNER_HEAD={receptionist:'reception','spa-therapist':'therapist','spa-attendant':'attendant'};
+  A.PROCESS_OWNERS=PROCESS_OWNERS;A.PROCESS_OWNER_HEAD=PROCESS_OWNER_HEAD;
   A.schemas = {
     revenue:{label:'Transaksi service & retail',owner:'POS existing',mode:'integrated',roles:[],departments:[],fields:[text('invoiceRef','Invoice ID'),select('category','Jenis penjualan',['Service','Retail']),number('amount','Revenue net demo',{unit:'currency'}),text('roomType','Kategori ruang')]},
     finance:{label:'Rekap pembukuan outlet',owner:'Finance / Accounting',mode:'integrated',roles:[],departments:[],fields:[text('ledgerRef','Referensi ledger'),number('revenue','Revenue',{unit:'currency'}),number('expense','Total expense',{unit:'currency'}),number('profitTarget','Target profit demo',{unit:'currency'}),number('advertising','Advertising & promotion',{unit:'currency'}),number('cleaning','Kebersihan',{unit:'currency'}),number('electricity','Listrik',{unit:'currency'}),number('maintenance','Repair & maintenance',{unit:'currency'}),number('peopleUsagePercent','People budget usage (persen saja)',{unit:'percent'})]},
@@ -49,7 +54,7 @@
     grading:{label:'Tahapan program grading FO',owner:'Hospitality / HRD',mode:'manual',roles:[...teamRoles,'hospitality','reception'],departments:['reception'],fields:[text('programRef','Program ID'),text('milestone','Tahapan kerja'),select('grade','Grade fokus',['Grade A','Grade B','Grade C']),select('phase','Tahap',['Penyusunan materi','Pelatihan','Evaluasi','Validasi']),number('weight','Bobot relatif',{min:0.01,max:100}),number('progress','Progress',{unit:'percent',max:100}),text('pic','PIC (nama demo)')]},
     competency:{label:'Assessment kompetensi',owner:'Assessor HRD / Head / Hospitality',mode:'manual',roles:[...teamRoles,'hospitality'],departments:['reception','therapist','attendant'],fields:[text('employeeRef','Employee ID (demo)'),select('department','Departemen',['reception','therapist','attendant']),text('instrument','Instrumen / versi'),number('achieved','Poin diperoleh'),number('possible','Poin maksimum',{min:1}),text('note','Catatan assessor',{type:'textarea',required:false})]},
     grooming:{label:'Pemeriksaan grooming',owner:'Head departemen / Supervisor',mode:'manual',roles:[...teamRoles,'hospitality','reception','therapist','attendant','security'],departments:['reception','therapist','attendant','security'],fields:[text('employeeRef','Employee ID (demo)'),select('department','Departemen',['reception','therapist','attendant','security']),select('checkStatus','Hasil pemeriksaan',['Sesuai','Perlu perbaikan','Belum diperiksa']),text('checklistVersion','Versi checklist',{default:'GROOM-DEMO-01'}),text('note','Catatan perbaikan',{type:'textarea',required:false})]},
-    process:{label:'Dokumen bisnis proses',owner:'Process owner → Supervisor / Manager',mode:'manual',roles:[...teamRoles,'hospitality'],departments:['reception','therapist','attendant','security'],fields:[text('documentRef','Document ID'),text('title','Judul bisnis proses'),number('year','Tahun berlaku',{min:2000,max:2100,step:1,default:2026}),text('version','Versi'),select('department','Pemilik proses',['reception','therapist','attendant','security','management']),select('state','Status dokumen',['Processed','Approved']),text('note','Ringkasan perubahan',{type:'textarea',required:false})]}
+    process:{label:'Dokumen bisnis proses',owner:'Process owner → Supervisor / Manager',mode:'manual',roles:[...teamRoles,'hospitality'],departments:['reception','therapist','attendant','security'],division:{key:'operasional',label:'Operasional',display:'Operasional (divisi)'},dateLabel:'Tanggal Pengesahan',dateHelp:'Tanggal dokumen disahkan. Untuk status Processed isi tanggal pengajuan, lalu perbarui saat Approved.',fields:[text('documentRef','Document ID'),text('title','Judul bisnis proses'),number('createdYear','Tahun Pembuatan',{min:2000,max:2100,step:1,format:'year',default:()=>new Date().getFullYear(),help:'Tahun dokumen dibuat (YYYY); boleh berbeda dengan tahun pengesahan.'}),text('version','Versi'),{key:'processOwners',label:'Pemilik Proses',type:'multiselect',required:true,placeholder:'Pilih Pemilik Proses',unitLabel:'bagian',options:PROCESS_OWNERS},select('state','Status dokumen',['Processed','Approved']),text('note','Ringkasan perubahan',{type:'textarea',required:false})],legacyFields:[number('year','Tahun berlaku (data lama)',{required:false,format:'year'}),select('department','Pemilik proses (data lama)',['reception','therapist','attendant','security','management'],{required:false})]}
   };
   A.format=(value,unit='number')=>{
     if(value===null||value===undefined||!Number.isFinite(Number(value)))return '—';
@@ -159,12 +164,18 @@
   A.NAV_HIDDEN=['tripadvisor','maintenance','satisfaction']; /* NP-HAWK-OP-CUSTOMER-SATISFACTION-001: menu Customer Satisfaction disembunyikan, halaman & rute tetap */
   A.isNavHidden=id=>A.NAV_HIDDEN.includes(id);
   A.navDefinitions=()=>A.visibleDefinitions().filter(d=>!A.isNavHidden(d.id));
+  /* NP-HAWK-OP-BISNIS-PROSES-001 (D1): dokumen tingkat Divisi Operasional tidak terikat outlet, berlaku untuk semua outlet.
+     Catatan per outlet tetap memakai H.scope seperti sebelumnya. */
+  const isDivisionDoc=r=>{const d=r&&A.schemas[r.group]?.division;return !!(d&&!r.outlet&&r.values?.division===d.key);};
+  const inScope=rows=>(rows||[]).filter(r=>isDivisionDoc(r)||H.scope([r]).length);
+  const headMatch=(r,u)=>r.group==='process'&&Array.isArray(r.values?.processOwners)?r.values.processOwners.some(o=>PROCESS_OWNER_HEAD[o]===u.dept):(!r.values.department||r.values.department===u.dept);
+  A.isDivisionDoc=isDivisionDoc;A.inScope=inScope;
   A.records=(group,approvedOnly=true,range=null)=>{
     const state=A.ensure(),from=range?.from||H.ui.analyticsFrom||'2026-10-01',to=range?.to||H.ui.analyticsTo||'2026-10-31',u=H.user();
     if(!A.schemas[group]||(!management.includes(u.role)&&!A.definitions.some(d=>d.group===group&&A.canViewDashboard(d.id))))return [];
-    return H.scope(state.records).filter(r=>r.group===group&&r.date>=from&&r.date<=to&&(!approvedOnly||r.status==='verified')).filter(r=>{
+    return inScope(state.records).filter(r=>r.group===group&&r.date>=from&&r.date<=to&&(!approvedOnly||r.status==='verified')).filter(r=>{
       if(management.includes(u.role))return true;
-      if(u.role==='head')return A.schemas[group]?.departments.includes(u.dept) && (!r.values.department||r.values.department===u.dept);
+      if(u.role==='head')return A.schemas[group]?.departments.includes(u.dept) && headMatch(r,u);
       return r.authorId===u.id || r.values.employeeRef===u.id;
     });
   };
@@ -174,14 +185,14 @@
   };
   const visibleRecord=id=>{
     const r=A.ensure().records.find(x=>x.id===id);
-    return r&&H.scope([r]).length?r:null;
+    return r&&inScope([r]).length?r:null;
   };
   A.canReview=r=>{
-    if(!r||r.status!=='submitted'||r.authorId===H.user().id||!H.scope([r]).length||A.schemas[r.group]?.mode==='integrated')return false;
+    if(!r||r.status!=='submitted'||r.authorId===H.user().id||!inScope([r]).length||A.schemas[r.group]?.mode==='integrated')return false;
     const u=H.user();
     if(['manager','assistant','supervisor'].includes(u.role))return true;
     if(u.role==='hospitality')return qualityGroups.includes(r.group)&&r.headReviewedBy!==u.id;
-    if(u.role==='head')return A.schemas[r.group]?.departments.includes(u.dept)&&(!r.values.department||r.values.department===u.dept)&&r.headReviewedBy!==u.id;
+    if(u.role==='head')return A.schemas[r.group]?.departments.includes(u.dept)&&headMatch(r,u)&&r.headReviewedBy!==u.id;
     return false;
   };
   function normalize(group,values,strict){
@@ -189,9 +200,15 @@
     if(!schema)throw Error('Jenis sumber tidak ditemukan.');
     schema.fields.forEach(f=>{
       let value=values?.[f.key];
+      if(f.type==='multiselect'){
+        const allowed=f.options.map(o=>o.value),list=[...new Set((Array.isArray(value)?value:String(value??'').split(',')).map(v=>String(v).trim()).filter(Boolean))];
+        if(list.some(v=>!allowed.includes(v)))throw Error('Pilih nilai '+f.label+' yang tersedia.');
+        if(strict&&f.required&&!list.length)throw Error('Lengkapi '+f.label+' (minimal 1).');
+        out[f.key]=allowed.filter(v=>list.includes(v));return;
+      }
       if(value===undefined||value===null||value===''){
         if(strict&&f.required)throw Error('Lengkapi '+f.label+'.');
-        if(f.default!==undefined)value=f.default;else{out[f.key]='';return;}
+        if(f.default!==undefined)value=typeof f.default==='function'?f.default():f.default;else{out[f.key]='';return;}
       }
       if(f.type==='number'){
         value=Number(value);if(!Number.isFinite(value))throw Error(f.label+' harus berupa angka.');
@@ -205,6 +222,7 @@
       }
       out[f.key]=value;
     });
+    (schema.legacyFields||[]).forEach(f=>{const v=values?.[f.key];if(v!==undefined&&v!==null&&v!=='')out[f.key]=v;});/* NP-BISNIS-PROSES-001: nilai lama tidak dibuang */
     if(strict&&group==='competency'&&n(out.achieved)>n(out.possible))throw Error('Poin diperoleh tidak boleh melebihi poin maksimum.');
     if(strict&&['complaints','maintenance'].includes(group)){
       if(['Resolved','Done'].includes(out.state)&&!out.resolvedAt)throw Error('Waktu selesai diperlukan untuk status selesai.');
@@ -214,11 +232,15 @@
   }
   function validateInput(input,strict){
     if(!A.canEnter(input.group))throw Error('Sumber ini mengikuti kewenangan portal pemiliknya; tidak dapat diedit oleh akun ini.');
-    if(!H.outlets.some(o=>o.id===input.outlet)||!H.scope([{outlet:input.outlet}]).length)throw Error('Outlet berada di luar lingkup akun.');
-    if(!safeDate(input.date))throw Error('Tanggal pencatatan tidak valid.');
+    const division=A.schemas[input.group]?.division&&!input.outlet?A.schemas[input.group].division:null;
+    if(division){if((input.division||input.values?.division)!==division.key)throw Error('Divisi tidak valid. Pilih '+division.label+'.');}
+    else if(!H.outlets.some(o=>o.id===input.outlet)||!H.scope([{outlet:input.outlet}]).length)throw Error('Outlet berada di luar lingkup akun.');
+    if(!safeDate(input.date))throw Error((A.schemas[input.group]?.dateLabel||'Tanggal pencatatan')+' tidak valid.');
     const evidence=String(input.evidence||'').trim().slice(0,3000);
     if(strict&&!evidence)throw Error('Catatan bukti / referensi sumber wajib diisi sebelum dikirim.');
     const values=normalize(input.group,input.values,strict);
+    if(division)values.division=division.key;
+    if(values.createdYear!==undefined&&values.createdYear!==''&&Number(values.createdYear)>Number(String(input.date).slice(0,4)))throw Error('Tahun Pembuatan tidak boleh setelah tahun Tanggal Pengesahan.');
     if(input.group==='grooming'&&!management.includes(H.user().role)&&H.user().role!=='head'){
       if(values.employeeRef&&values.employeeRef!==H.user().id)throw Error('Staff hanya dapat mencatat pemeriksaan dirinya sendiri.');
       if(values.department&&values.department!==H.user().dept)throw Error('Departemen tidak sesuai penugasan akun.');
@@ -284,6 +306,9 @@
     byRef.forEach((list,ref)=>{const first=list.find(x=>x.values.state==='Approved');if(!first||first.date<from||first.date>to)return;const upto=list.filter(x=>x.date<=to);if(upto[upto.length-1].values.state!=='Approved')return;ids.push(ref);});
     return {count:ids.length,ids};
   };
+  /* NP-HAWK-OP-BISNIS-PROSES-001 (D3/D7): tampilan saja; data lama tidak diberi makna baru. */
+  A.processOwnerText=v=>Array.isArray(v?.processOwners)?v.processOwners.map(o=>PROCESS_OWNERS.find(x=>x.value===o)?.label||o).join(', '):v?.department;
+  A.processYearText=v=>v?.createdYear!==undefined&&v.createdYear!==''?v.createdYear:(v?.year!==undefined&&v.year!==''?v.year+' (berlaku)':'');
   A.GOVERNANCE_SIMULATION=[{id:'TK-SIM-01',name:'Tata Kelola Pelayanan Tamu (simulasi)',state:'Approved',approvedAt:'2026-10-24'}];
   A.governanceApprovedCount=(list,from,to)=>new Set(list.filter(g=>g.state==='Approved'&&g.approvedAt&&g.approvedAt>=from&&g.approvedAt<=to).map(g=>g.id)).size;
   /* NP-HAWK-OP-HANDLING-COMPLAIN-001: Diagram 03 Complaint by source → Online / Offline (sumber awal kasus).
@@ -499,7 +524,7 @@
         {...card('approved','Approved rate',pct(approved.length,latest.length),'percent','higher',approved.length+' dokumen approved dari '+latest.length+' dokumen terverifikasi.'),iconWarm:true},{...card('processed','Processed',latest.length?latest.length-approved.length:null,'number','lower'),iconWarm:false}];
       const docs=grouped(latest,x=>x.values.title,rr=>rr.length),deps=['reception','therapist','attendant','security','management'];
       m.charts=[chart('document-contribution','Document contribution','donut','number',docs.keys,[{name:'Dokumen',values:docs.values}]),chart('process-role','Business process completion by role','bar','number',deps.map(d=>({reception:'Front Office',therapist:'Therapist',attendant:'Attendant',security:'Security',management:'Management'}[d])),['Approved','Processed'].map(state=>({name:state,values:deps.map(dep=>latest.filter(x=>x.values.department===dep&&x.values.state===state).length)})))];
-      m.table=table([col('document','Document ID'),col('title','Bisnis proses'),col('outlet','Outlet'),col('state','Status'),col('year','Tahun'),col('version','Versi'),col('department','Pemilik')],latest.map(x=>({document:x.values.documentRef,title:x.values.title,outlet:short(x.outlet),state:x.values.state,year:x.values.year,version:x.values.version,department:x.values.department})));
+      m.table=table([col('document','Document ID'),col('title','Bisnis proses'),col('outlet','Outlet'),col('state','Status'),col('year','Tahun'),col('version','Versi'),col('department','Pemilik')],latest.map(x=>({document:x.values.documentRef,title:x.values.title,outlet:isDivisionDoc(x)?A.schemas.process.division.display:short(x.outlet),state:x.values.state,year:A.processYearText(x.values),version:x.values.version,department:A.processOwnerText(x.values)})));
     }
     if(!r.length){m.cards=m.cards.map(c=>({...c,value:null}));m.charts=m.charts.map(c=>c.ytd?c:({...c,categories:[],series:c.series.map(s=>({...s,values:[]}))}));/* NP-009: Diagram 03 YTD memakai periode lokalnya sendiri */m.table.rows=[];if(m.tables)m.tables.forEach(t=>t.rows=[]);if(m.outletCards)m.outletCards=[];}
     return m;
