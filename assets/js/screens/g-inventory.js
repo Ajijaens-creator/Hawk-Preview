@@ -509,3 +509,369 @@
     },
   };
 })();
+
+/* ======================================================================
+   NV-40 Inventory Control Center — Inventory & Asset PIC (role ASSET). NP-HAWK-FINANCE-NV40-001, keputusan D1–D16
+   (Aji, 2026-12-10 12:01 WITA). 6 tab dalam satu halaman. Tab 1/3/5/6 dibangun dari data DEMO yang sudah ada;
+   Tab 2 (Stock Usage) & Tab 4 (Min & Max Setting) = BLOCKED sampai baseline NB-40 tersedia (D1) — tanpa angka buatan.
+   Stock Order Tracking read-only: rantai MRF (PR) → PO (mrfRefs per alokasi) → GRN (terima fisik) → posting ledger.
+   Tidak ada transaksi, approval, atau perubahan data dari layar ini. Role lain tetap NV-40 lama.
+   ====================================================================== */
+(function () {
+  'use strict';
+  const HAWK = window.HAWK;
+  const U = HAWK.U;
+  const S = HAWK.selectors;
+  const ui = HAWK.ui;
+  const esc = U.esc;
+  const qj = (o) => esc(JSON.stringify(o));
+
+  const TABS = { MOV: 'Stock Movement & Availability', USE: 'Stock Usage', LED: 'Stock Ledger', MM: 'Min & Max Setting', ITEM: 'Item Details', ORD: 'Stock Order Tracking' };
+  const LT = { RECEIPT: 'Penerimaan', ISSUE: 'Pemakaian', TRANSFER_OUT: 'Transfer keluar', TRANSFER_IN: 'Transfer masuk', ADJUST: 'Penyesuaian', RETURN: 'Retur' };
+  /* D7: label referensi → state dokumen yang ada (bukan status workflow baru) */
+  const OST = {
+    NO_PR: { l: 'No PR', cls: 'bad', d: 'SOH ≤ Min dan belum ada PR/PO aktif' },
+    PENDING_APPROVAL: { l: 'Pending Approval', cls: 'warn', d: 'MRF diajukan (SUBMITTED/ESCALATED), menunggu approval' },
+    PENDING_PO: { l: 'Pending PO', cls: 'warn', d: 'MRF disetujui, alokasi PURCHASE belum dibuatkan PO' },
+    PO_CREATED: { l: 'PO Created', cls: 'info', d: 'PO DRAFT / PENDING_APPROVAL / APPROVED' },
+    ON_DELIVERY: { l: 'On Delivery', cls: 'info', d: 'PO SENT ke vendor (bukan konfirmasi kurir); ETA = tanggal janji vendor' },
+    PARTIAL_RECEIVED: { l: 'Partial Received', cls: 'gold', d: 'Sebagian qty PO sudah diterima' },
+    RECEIVED: { l: 'Received', cls: 'gold', d: 'Barang diterima fisik (GRN), belum diposting ke stok' },
+    STOCK_UPDATED: { l: 'Stock Updated', cls: 'ok', d: 'GRN diposting ke ledger (RECEIPT) — order selesai' },
+    NONE: { l: 'Tidak ada order', cls: '', d: 'Stok di atas Min, tanpa PR/PO aktif' },
+  };
+  const STAGE = ['PENDING_APPROVAL', 'PENDING_PO', 'PO_CREATED', 'ON_DELIVERY', 'PARTIAL_RECEIVED', 'RECEIVED']; // urutan "paling awal terbuka" (D8)
+  const CARDS = ['NO_PR', 'PENDING_APPROVAL', 'PENDING_PO', 'PO_CREATED', 'ON_DELIVERY', 'PARTIAL_RECEIVED'];
+  const PR_ST = { SUBMITTED: 'Pending Approval', ESCALATED: 'Pending Approval (eskalasi)', REVISION: 'Returned', REJECTED: 'Rejected', CANCELLED: 'Cancelled', APPROVED: 'Approved', IN_FULFILLMENT: 'Approved · fulfillment', FULFILLED: 'Closed (fulfilled)', DRAFT: 'Draft' };
+  const PERIODS = { '': 'Semua periode', MTD: 'Bulan berjalan', PREV: 'Bulan lalu', L3M: '3 bulan terakhir' };
+  const PAGE_SIZES = [10, 25, 50];
+  const dash = '<span class="muted">—</span>';
+  const num = (v) => (v === null || v === undefined ? dash : U.num ? U.num(v) : String(v));
+
+  /* ---------- tracking model (D3, D5, D6, D11) ---------- */
+  function poLineInfo(s, po, line) {
+    const grns = s.grns.filter((g) => g.po === po.id).map((g) => {
+      const gl = (g.lines || []).find((l) => l.item === line.item);
+      return gl ? { id: g.id, status: g.status, date: g.date, received: gl.received, accepted: gl.accepted !== undefined ? gl.accepted : gl.received - (gl.damaged || 0), damaged: gl.damaged || 0, posted: g.status !== 'RECEIVED' } : null;
+    }).filter(Boolean);
+    const unposted = U.sum(grns.filter((g) => !g.posted), (g) => g.accepted);
+    const outstanding = Math.max(0, line.qty - line.received); // per baris PO, tidak di-net lintas PO (D11)
+    let stage;
+    if (['DRAFT', 'PENDING_APPROVAL', 'APPROVED'].includes(po.status)) stage = 'PO_CREATED';
+    else if (unposted > 0) stage = outstanding - unposted > 0 ? 'PARTIAL_RECEIVED' : 'RECEIVED';
+    else if (po.status === 'PARTIAL' || (line.received > 0 && outstanding > 0)) stage = 'PARTIAL_RECEIVED';
+    else if (po.status === 'SENT') stage = 'ON_DELIVERY';
+    else stage = 'STOCK_UPDATED'; // RECEIVED dan semua GRN sudah diposting
+    const bills = s.bills.filter((b) => b.po === po.id).map((b) => b.id);
+    return { po: po.id, status: po.status, date: po.date, eta: po.promised || null, emergency: !!po.emergency, ordered: line.qty, received: line.received, rejected: line.rejected || 0, outstanding, unposted, grns, bills, mrfRefs: line.mrfRefs || [], stage, active: stage !== 'STOCK_UPDATED' };
+  }
+
+  function track(ctx) {
+    const { s } = ctx;
+    const whs = s.warehouses.filter((w) => ctx.inScope(w.org)).map((w) => w.id);
+    /* baris = stok gudang×item; ditambah kombinasi yang hanya muncul di MRF/PO (tanpa saldo) agar order tidak hilang */
+    const base = s.stock.filter((x) => whs.includes(x.wh));
+    const have = new Set(base.map((x) => x.wh + '|' + x.item));
+    const extra = [];
+    const addKey = (wh, item) => { const k = wh + '|' + item; if (!whs.includes(wh) || have.has(k)) return; have.add(k); extra.push({ wh, item, onHand: null, reserved: null, min: null, max: null, bin: null, noStock: true }); };
+    s.mrfs.forEach((m) => m.status !== 'DRAFT' && m.lines.forEach((l) => addKey(m.wh, l.item)));
+    s.pos.forEach((po) => po.lines.forEach((l) => addKey(po.deliverTo, l.item)));
+    return base.concat(extra).map((x) => {
+      const prs = [];
+      s.mrfs.forEach((m) => {
+        if (m.wh !== x.wh || m.status === 'DRAFT') return;
+        m.lines.forEach((l, li) => {
+          if (l.item !== x.item) return;
+          const purch = (l.alloc || []).filter((a) => a.path === 'PURCHASE');
+          const pre = ['SUBMITTED', 'ESCALATED', 'REVISION', 'REJECTED', 'CANCELLED', 'APPROVED'].includes(m.status) && !purch.length;
+          if (!pre && !purch.length) return; // dipenuhi lokal / transfer → bukan pengadaan
+          const qty = pre ? l.qty : U.sum(purch, (a) => a.qty);
+          const ordered = U.sum(purch.filter((a) => a.ref), (a) => a.qty);
+          const stage = ['SUBMITTED', 'ESCALATED'].includes(m.status) ? 'PENDING_APPROVAL' : m.status === 'IN_FULFILLMENT' && qty - ordered > 0 ? 'PENDING_PO' : null;
+          prs.push({ id: m.id, li, status: m.status, label: PR_ST[m.status] || m.status, date: m.date, qty, ordered: pre ? null : ordered, notOrdered: pre ? null : qty - ordered, pos: U.uniq(purch.filter((a) => a.ref).map((a) => a.ref)), stage, active: !!stage || (m.status === 'IN_FULFILLMENT' && ordered > 0) });
+        });
+      });
+      const pos = [];
+      s.pos.forEach((po) => po.deliverTo === x.wh && po.lines.forEach((l) => l.item === x.item && pos.push(poLineInfo(s, po, l))));
+      const stages = prs.filter((p) => p.stage).map((p) => p.stage).concat(pos.filter((p) => p.active).map((p) => p.stage));
+      const stockSt = S.stockStatus(x);
+      let st = STAGE.find((k) => stages.includes(k));
+      if (!st) st = ['LOW', 'OUT', 'NEG'].includes(stockSt) ? 'NO_PR' : pos.length ? 'STOCK_UPDATED' : 'NONE';
+      const actPr = prs.filter((p) => p.active);
+      const actPo = pos.filter((p) => p.active);
+      const w = S.wh(s, x.wh);
+      return {
+        noStock: !!x.noStock, key: x.wh + '|' + x.item, x, wh: x.wh, item: x.item, it: S.item(s, x.item), org: w.org, outlet: w.name, stockSt, st, extra: Math.max(0, new Set(stages).size - 1), prs, pos, actPr, actPo,
+        qtyPr: actPr.length ? U.sum(actPr, (p) => p.qty) : null,
+        qtyPo: actPo.length ? U.sum(actPo, (p) => p.ordered) : null,
+        received: actPo.length ? U.sum(actPo, (p) => p.received) : null,
+        outstanding: actPo.length ? U.sum(actPo, (p) => p.outstanding) : null,
+        dates: prs.map((p) => p.date).concat(pos.map((p) => p.date)).filter(Boolean),
+      };
+    });
+  }
+
+  /* ---------- helpers ---------- */
+  const badge = (k) => `<span class="badge ${OST[k].cls} nv40-ost" data-ost="${k}" title="${esc(OST[k].d)}">${OST[k].l}</span>`;
+  const sbadge = (k) => { const m = S.STOCK_STATUS[k]; return `<span class="badge ${k === 'LOW' ? 'bad' : m.cls} nv40-sst" data-sst="${k}">${m.label}</span>`; };
+  const refSum = (ids) => (ids.length ? `<span class="mono small">${esc(ids[0])}</span>${ids.length > 1 ? ` <span class="badge">+${ids.length - 1}</span>` : ''}` : dash);
+  const inPeriod = (s, per, d) => {
+    if (!per) return true;
+    const t = String(s.meta.demoDate).slice(0, 7);
+    const [y, m] = t.split('-').map(Number);
+    const ym = (k) => { const dt = new Date(Date.UTC(y, m - 1 - k, 1)); return dt.toISOString().slice(0, 7); };
+    const dd = String(d || '').slice(0, 7);
+    if (per === 'MTD') return dd === t;
+    if (per === 'PREV') return dd === ym(1);
+    if (per === 'L3M') return dd >= ym(2) && dd <= t;
+    return true;
+  };
+  function pager(L, key, total) {
+    const ps = PAGE_SIZES.includes(+L.ps) ? +L.ps : 10;
+    const pages = Math.max(1, Math.ceil(total / ps));
+    const pg = Math.min(Math.max(1, +L['pg_' + key] || 1), pages);
+    L['pg_' + key] = pg;
+    return { from: (pg - 1) * ps, ps, html: (shown) => `<div class="row nv2-pager nv40-pager" id="nv40-pager"><span class="tiny muted" id="nv40-count">${total ? `Menampilkan ${(pg - 1) * ps + 1}–${(pg - 1) * ps + shown} dari ${total}` : '0 data'}</span><span class="row" style="gap:6px;margin-left:auto"><label class="tiny muted" for="nv40-ps">Baris</label><select class="inp sm" id="nv40-ps" data-ch="ps" style="width:auto">${PAGE_SIZES.map((n) => `<option value="${n}" ${n === ps ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn sm ghost" data-a="pg" data-v="${pg - 1}" ${pg <= 1 ? 'disabled' : ''} aria-label="Halaman sebelumnya">‹</button><span class="tiny" id="nv40-page">${pg} / ${pages}</span><button class="btn sm ghost" data-a="pg" data-v="${pg + 1}" ${pg >= pages ? 'disabled' : ''} aria-label="Halaman berikutnya">›</button></span></div>` };
+  }
+  const sel = (id, ch, label, all, opts, cur) => `<div class="field"><label for="${id}">${label}</label><select class="inp" id="${id}" data-ch="${ch}">${all !== null ? `<option value="">${esc(all)}</option>` : ''}${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+  function scopeSel(ctx) {
+    const { s, user } = ctx;
+    const myBus = S.bus(s).filter((b) => (user.scope || []).includes(b.id));
+    const bu = myBus.some((b) => b.id === ctx.scope.bu) ? ctx.scope.bu : 'ALL';
+    const outlets = s.org.filter((o) => ['BRANCH', 'DIVISION'].includes(o.type) && o.status === 'ACTIVE' && (bu === 'ALL' ? myBus.some((b) => b.id === S.buOf(s, o.id)) : S.buOf(s, o.id) === bu));
+    const br = outlets.some((o) => o.id === ctx.scope.branch) ? ctx.scope.branch : 'ALL';
+    return `<div class="field"><label for="nv40-bu">Business Unit</label><select class="inp" id="nv40-bu" data-ch="bu"><option value="ALL">All Business Units</option>${myBus.map((b) => `<option value="${b.id}" ${b.id === bu ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="nv40-br">Outlet</label><select class="inp" id="nv40-br" data-ch="br"><option value="ALL">All Outlets</option>${outlets.map((o) => `<option value="${o.id}" ${o.id === br ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></div>`;
+  }
+  const searchBar = (ph, v) => `<div class="nv2-search nv40-search"><input class="inp" id="nv40-q" type="search" value="${esc(v || '')}" placeholder="${esc(ph)}" aria-label="Cari" data-ch="q"><button class="btn sm ghost" data-a="reset" id="nv40-reset">↺ Reset Filter</button></div>`;
+  const exportBar = (rows) => `<div class="row nv40-exp"><span class="tiny muted">Export mengikuti tab, filter & scope aktif.</span><button class="btn sm" data-a="export" id="nv40-export" ${rows ? '' : 'disabled'}>${ui.icon('download', 15)} Export Excel</button></div>`;
+  const matchQ = (q, ...vals) => !q || vals.some((v) => String(v || '').toLowerCase().includes(q));
+
+  /* ---------- per-tab data (dipakai render & export) ---------- */
+  function movRows(ctx, rows) {
+    const L = ctx.L;
+    const q = String(L.m_q || '').trim().toLowerCase();
+    return rows.filter((r) => !r.noStock && (!L.m_wh || r.wh === L.m_wh) && (!L.m_cat || r.it.cat === L.m_cat) && (!L.m_st || r.stockSt === L.m_st) && (!L.m_ost || r.st === L.m_ost) && matchQ(q, r.it.name, r.it.barcode, r.it.id));
+  }
+  function ordRows(ctx, rows) {
+    const L = ctx.L;
+    const s = ctx.s;
+    const q = String(L.o_q || '').trim().toLowerCase();
+    return rows.filter((r) => {
+      if (L.o_key && r.key !== L.o_key) return false;
+      if (L.o_cat && r.it.cat !== L.o_cat) return false;
+      if (L.o_st && r.stockSt !== L.o_st) return false;
+      if (L.o_ost && r.st !== L.o_ost) return false;
+      if (L.o_per && !(r.dates.some((d) => inPeriod(s, L.o_per, d)) || r.actPr.length || r.actPo.length)) return false; // D10: outstanding periode lalu tetap tampil
+      return matchQ(q, r.it.name, r.it.barcode, r.it.id, ...r.prs.map((p) => p.id), ...r.pos.map((p) => p.po));
+    });
+  }
+  function ledRows(ctx) {
+    const { s, L } = ctx;
+    const whs = s.warehouses.filter((w) => ctx.inScope(w.org)).map((w) => w.id);
+    const all = s.ledger.filter((l) => whs.includes(l.wh)).slice().sort((a, b) => String(a.ts).localeCompare(String(b.ts)) || String(a.id).localeCompare(String(b.id)));
+    /* D12: saldo awal (turunan) = SOH sekarang − Σ mutasi; saldo berjalan per gudang×item */
+    const bal = {};
+    const open = {};
+    all.forEach((l) => { const k = l.wh + '|' + l.item; open[k] = (open[k] || 0) + l.qty; });
+    Object.keys(open).forEach((k) => { const [w, i] = k.split('|'); const r = S.stock(s, w, i); open[k] = (r ? r.onHand : 0) - open[k]; bal[k] = open[k]; });
+    const rows = all.map((l) => { const k = l.wh + '|' + l.item; bal[k] += l.qty; return { l, k, bal: bal[k], open: open[k] }; });
+    const q = String(L.l_q || '').trim().toLowerCase();
+    return rows.filter((r) => (!L.l_wh || r.l.wh === L.l_wh) && (!L.l_item || r.l.item === L.l_item) && (!L.l_type || r.l.type === L.l_type) && matchQ(q, r.l.ref, r.l.id, S.itemName(s, r.l.item)));
+  }
+
+  /* ---------- render ---------- */
+  function render(ctx) {
+    const { s, L } = ctx;
+    if (ctx.q.r && ctx.q.r !== L._r) { // datang dari NV-01 / NV-03 / NV-04: filter lama dibuang
+      Object.keys(L).forEach((k) => k !== 'ps' && delete L[k]);
+      L._r = ctx.q.r;
+      if (S.STOCK_STATUS[ctx.q.st]) { L.tab = 'MOV'; L.m_st = ctx.q.st; }
+      if (ctx.q.q && S.item(s, ctx.q.q)) { L.tab = 'ITEM'; L.i_item = ctx.q.q; }
+      if (TABS[ctx.q.tab]) L.tab = ctx.q.tab;
+    }
+    if (!TABS[L.tab]) L.tab = ctx.q.t === 'ledger' ? 'LED' : 'MOV';
+    const tab = L.tab;
+    let rows, err = '';
+    try { rows = track(ctx); } catch (e) { err = e.message || String(e); rows = null; }
+    const tabs = `<div class="tabs nv40-tabs" role="tablist">${Object.entries(TABS).map(([k, l]) => `<button class="tab ${k === tab ? 'on' : ''}" role="tab" aria-selected="${k === tab}" data-a="tab" data-v="${k}">${esc(l)}${['USE', 'MM'].includes(k) ? ' <span class="nv40-lock" title="Menunggu baseline NB-40">•</span>' : ''}</button>`).join('')}</div>`;
+    let body = '';
+    const cats = U.uniq(s.items.map((i) => i.cat)).map((c) => [c, c]);
+    const stOpts = Object.entries(S.STOCK_STATUS).map(([k, v]) => [k, v.label]);
+    const ostOpts = Object.entries(OST).map(([k, v]) => [k, v.l]);
+    const ordErr = `<div class="nv40-state" id="nv40-ord-error">${ui.icon('alert', 18)} <b>Data pengadaan gagal dimuat.</b> <span class="small muted">${esc(err)} — status order tidak ditampilkan (bukan "No PR").</span></div>`;
+
+    if (tab === 'MOV') {
+      const list = rows ? movRows(ctx, rows) : [];
+      const pg = pager(L, 'MOV', list.length);
+      const page = list.slice(pg.from, pg.from + pg.ps);
+      const whs = s.warehouses.filter((w) => ctx.inScope(w.org)).map((w) => [w.id, w.name]);
+      body = `<div class="card nv40-filter"><div class="nv40-fgrid">${scopeSel(ctx)}${sel('nv40-m-wh', 'm_wh', 'Gudang', 'Semua gudang', whs, L.m_wh)}${sel('nv40-m-cat', 'm_cat', 'Item Category', 'Semua kategori', cats, L.m_cat)}${sel('nv40-m-st', 'm_st', 'Stock Status', 'Semua status', stOpts, L.m_st)}${sel('nv40-m-ost', 'm_ost', 'Order Status', 'Semua order status', ostOpts, L.m_ost)}</div>${searchBar('Cari nama produk, barcode atau kode...', L.m_q)}</div>
+        <div class="card" id="nv40-body">${err ? ordErr : ''}${rows ? ui.table([
+          { h: 'Gudang', f: (r) => esc(r.outlet) },
+          { h: 'Item', f: (r) => `<button class="link nv40-item" data-a="item" data-p="${esc(r.item)}">${esc(r.it.name)}</button><div class="tiny muted mono">${esc(r.item)}</div>` },
+          { h: 'Bin', f: (r) => `<span class="mono small">${esc(r.x.bin || '—')}</span>` },
+          { h: 'On hand', num: true, f: (r) => r.x.onHand },
+          { h: 'Reservasi', num: true, f: (r) => r.x.reserved },
+          { h: 'Tersedia', num: true, f: (r) => `<b>${r.x.onHand - r.x.reserved}</b>` },
+          { h: 'Min', num: true, f: (r) => (typeof r.x.min === 'number' ? r.x.min : dash) },
+          { h: 'Max', num: true, f: (r) => (typeof r.x.max === 'number' ? r.x.max : dash) },
+          { h: 'Nilai', num: true, f: (r) => U.rp(r.x.onHand * S.avgCost(s, r.item)) },
+          { h: 'Stock Status', f: (r) => sbadge(r.stockSt) },
+          { h: 'Order Status', f: (r) => `<button class="nv40-ostbtn" data-a="toOrd" data-k="${esc(r.key)}" title="Buka Stock Order Tracking">${badge(r.st)}${r.extra ? ` <span class="badge">+${r.extra}</span>` : ''}</button>` },
+        ], page, { rowAttr: (r) => `data-key="${esc(r.key)}"`, rowCls: () => 'nv40-mrow', empty: 'Tidak ada stok yang sesuai filter.' }) + pg.html(page.length) : ''}
+        <p class="tiny muted" style="margin:8px 0 0">Tersedia = on hand − reservasi MRF. Order Status dari rantai MRF → PO → GRN → posting (bukan stok fisik). Baseline 12 kolom NB-40 belum tersedia — kolom di atas = kolom yang ada + Min/Max dipisah + Order Status.</p>${exportBar(list.length)}</div>`;
+    } else if (tab === 'USE' || tab === 'MM') {
+      const miss = tab === 'USE'
+        ? ['Definisi 10 kolom baseline Stock Usage (NB-40)', 'Data Real Usage (pemakaian aktual) — tidak ada di sistem', 'Rumus variance & Average Daily Usage yang disetujui', 'Data High/Low Season', 'Mekanisme alasan & validasi pemakaian abnormal']
+        : ['Definisi 11 kolom baseline Min & Max Setting (NB-40)', 'Formula register (Safety Stock, Maximum Coverage, Recommended Min/Max)', 'Data High/Low Season & Average Daily Usage', 'Mapping Lead Time per item (sumber Purchasing: supplier/quotation leadDays tersedia)', 'Operasi simpan Min/Max + audit (belum ada — perubahan API perlu approval)'];
+      body = `<div class="card nv40-blocked" id="nv40-blocked">${ui.icon('alert', 18)} <b>${esc(TABS[tab])} — menunggu baseline NB-40</b><p class="small">Tab ini belum dapat ditampilkan tanpa mengarang formula atau data. Yang dibutuhkan:</p><ul class="small">${miss.map((m) => `<li>${esc(m)}</li>`).join('')}</ul><p class="tiny muted">Min & Max saat ini tetap terlihat (read-only) di Stock Movement & Availability dan Item Details.</p></div>`;
+    } else if (tab === 'LED') {
+      const list = ledRows(ctx);
+      const pg = pager(L, 'LED', list.length);
+      const page = list.slice(pg.from, pg.from + pg.ps);
+      const whs = s.warehouses.filter((w) => ctx.inScope(w.org)).map((w) => [w.id, w.name]);
+      const single = L.l_wh && L.l_item;
+      const openRow = single ? (() => { const k = L.l_wh + '|' + L.l_item; const any = ledRows({ ...ctx, L: { l_wh: L.l_wh, l_item: L.l_item } })[0]; const r = S.stock(s, L.l_wh, L.l_item); return `<div class="nv40-open" id="nv40-open">Saldo awal (turunan): <b>${any ? any.open : r ? r.onHand : 0}</b> ${esc((S.item(s, L.l_item) || {}).unit || '')} · saldo sekarang <b>${r ? r.onHand : '—'}</b></div>`; })() : '';
+      body = `<div class="card nv40-filter"><div class="nv40-fgrid">${scopeSel(ctx)}${sel('nv40-l-wh', 'l_wh', 'Gudang', 'Semua gudang', whs, L.l_wh)}${sel('nv40-l-item', 'l_item', 'Item', 'Semua item', s.items.map((i) => [i.id, i.name]), L.l_item)}${sel('nv40-l-type', 'l_type', 'Transaction', 'Semua transaksi', Object.entries(LT), L.l_type)}</div>${searchBar('Cari referensi atau item...', L.l_q)}</div>
+        <div class="card" id="nv40-body">${openRow}${ui.table([
+          { h: 'Date', f: (r) => `<span class="nowrap">${U.datetime(r.l.ts)}</span>` },
+          { h: 'Reference', f: (r) => `${ui.id(r.l.ref)}<div class="tiny muted">${esc(S.itemName(s, r.l.item))} · ${esc(S.whName(s, r.l.wh))}</div>` },
+          { h: 'Transaction', f: (r) => `<span class="badge">${esc(LT[r.l.type] || r.l.type)}</span>` },
+          { h: 'Stock In', num: true, f: (r) => (r.l.qty > 0 ? `<b class="ok-t">${r.l.qty}</b>` : dash) },
+          { h: 'Stock Out', num: true, f: (r) => (r.l.qty < 0 ? `<b class="bad-t">${-r.l.qty}</b>` : dash) },
+          { h: 'Balance', num: true, f: (r) => `<b class="${r.bal < 0 ? 'bad-t' : ''}">${r.bal}</b>` },
+        ], page, { rowCls: () => 'nv40-lrow', rowAttr: (r) => `data-lg="${esc(r.l.id)}"`, empty: 'Belum ada pergerakan untuk filter ini.' })}${pg.html(page.length)}
+        <p class="tiny muted" style="margin:8px 0 0">Ledger read-only, urut waktu lalu ID. Balance = saldo berjalan per gudang × item; saldo awal diturunkan dari SOH sekarang − Σ mutasi (data demo tidak punya entri saldo awal).</p>${exportBar(list.length)}</div>`;
+    } else if (tab === 'ITEM') {
+      const itemId = S.item(s, L.i_item) ? L.i_item : s.items[0].id;
+      const it = S.item(s, itemId);
+      const list = (rows || []).filter((r) => !r.noStock && r.item === itemId);
+      body = `<div class="card nv40-filter"><div class="nv40-fgrid">${scopeSel(ctx)}${sel('nv40-i-item', 'i_item', 'Item', null, s.items.map((i) => [i.id, i.name + ' · ' + i.id]), itemId)}</div></div>
+        <div class="card" id="nv40-body"><div class="nv40-prod" id="nv40-prod"><h3 style="margin:0">${esc(it.name)}</h3><dl class="kv"><dt>Kode</dt><dd class="mono">${esc(it.id)}</dd><dt>Barcode</dt><dd class="mono">${esc(it.barcode || '—')}</dd><dt>Kategori</dt><dd>${esc(it.cat || '—')}</dd><dt>Satuan inventory</dt><dd>${esc(it.unit)}</dd><dt>Harga standar</dt><dd>${U.rp(it.price)}</dd><dt>Supplier utama</dt><dd>${esc(S.supplierName(s, it.supplier))}</dd></dl></div>
+        <h4 style="margin:14px 0 6px">Stock by Outlet</h4>${ui.table([
+          { h: 'Outlet', f: (r) => esc(r.outlet) },
+          { h: 'SOH', num: true, f: (r) => r.x.onHand },
+          { h: 'Min', num: true, f: (r) => (typeof r.x.min === 'number' ? r.x.min : dash) },
+          { h: 'Max', num: true, f: (r) => (typeof r.x.max === 'number' ? r.x.max : dash) },
+          { h: 'Stock Value', num: true, f: (r) => U.rp(r.x.onHand * S.avgCost(s, r.item)) },
+          { h: 'Status', f: (r) => sbadge(r.stockSt) },
+        ], list, { rowCls: () => 'nv40-irow', empty: 'Item ini tidak punya saldo di outlet dalam scope.' })}
+        <div class="row" style="margin-top:10px;gap:8px"><button class="btn sm ghost" data-a="toLed" data-p="${esc(itemId)}" id="nv40-to-led">Lihat Stock Ledger</button><button class="btn sm ghost" data-a="toOrdItem" data-p="${esc(itemId)}" id="nv40-to-ord">Lihat Stock Order Tracking</button></div>${exportBar(list.length)}</div>`;
+    } else {
+      if (!rows) body = `<div class="card">${ordErr}</div>`;
+      else {
+        const list = ordRows(ctx, rows);
+        const base = ordRows({ ...ctx, L: { ...L, o_ost: '' } }, rows);
+        const cnt = Object.fromEntries(CARDS.map((k) => [k, base.filter((r) => r.st === k).length]));
+        const cards = `<div class="nv40-cards" id="nv40-cards">${CARDS.map((k) => `<button class="card nv40-card ${L.o_ost === k ? 'on' : ''}" data-a="card" data-v="${k}" data-k="${k}" title="${esc(OST[k].d)}"><span class="tiny muted">${OST[k].l}</span><b class="nv40-cnum">${cnt[k]}</b><span class="tiny muted">produk-outlet</span></button>`).join('')}</div>`;
+        const pg = pager(L, 'ORD', list.length);
+        const page = list.slice(pg.from, pg.from + pg.ps);
+        const keyChip = L.o_key ? (() => { const r = rows.find((x) => x.key === L.o_key); return `<div class="row nv40-chip" id="nv40-keychip"><span class="badge gold">Filter: ${esc(r ? r.it.name + ' @ ' + r.outlet : L.o_key)}</span><button class="link small" data-a="clearKey">Hapus</button></div>`; })() : '';
+        body = `${cards}<div class="card nv40-filter"><div class="nv40-fgrid">${scopeSel(ctx)}${sel('nv40-o-cat', 'o_cat', 'Item Category', 'Semua kategori', cats, L.o_cat)}${sel('nv40-o-st', 'o_st', 'Stock Status', 'Semua status', stOpts, L.o_st)}${sel('nv40-o-ost', 'o_ost', 'Order Status', 'Semua order status', ostOpts, L.o_ost)}${sel('nv40-o-per', 'o_per', 'Periode', null, Object.entries(PERIODS), L.o_per || '')}</div>${searchBar('Cari nama produk, barcode, nomor PR atau PO...', L.o_q)}${keyChip}</div>
+          <div class="card" id="nv40-body">${ui.table([
+            { h: 'Item', f: (r) => `<b>${esc(r.it.name)}</b><div class="tiny muted mono">${esc(r.item)}</div>` },
+            { h: 'Outlet', f: (r) => esc(r.outlet) },
+            { h: 'Unit', f: (r) => esc(r.it.unit) },
+            { h: 'SOH', num: true, f: (r) => (r.noStock ? `${dash}<div class="tiny muted">tanpa saldo</div>` : r.x.onHand) },
+            { h: 'Min', num: true, f: (r) => (typeof r.x.min === 'number' ? r.x.min : dash) },
+            { h: 'No. PR', f: (r) => refSum(r.actPr.map((p) => p.id)) },
+            { h: 'Qty PR', num: true, f: (r) => num(r.qtyPr) },
+            { h: 'No. PO', f: (r) => refSum(U.uniq(r.actPo.map((p) => p.po))) },
+            { h: 'Qty PO', num: true, f: (r) => num(r.qtyPo) },
+            { h: 'Received', num: true, f: (r) => num(r.received) },
+            { h: 'Outstanding PO', num: true, f: (r) => (r.outstanding === null ? dash : `<b>${r.outstanding}</b>`) },
+            { h: 'Order Status', f: (r) => `${badge(r.st)}${r.extra ? ` <span class="badge" title="Ada tahap lain di dokumen terkait">+${r.extra}</span>` : ''}` },
+            { h: 'Aksi', f: (r) => `<button class="btn sm ghost nv40-trk" data-a="trk" data-k="${esc(r.key)}">Tracking</button>` },
+          ], page, { rowCls: () => 'nv40-orow', rowAttr: (r) => `data-key="${esc(r.key)}" data-st="${r.st}"`, empty: 'Tidak ada produk-outlet yang sesuai filter.' })}${pg.html(page.length)}
+          <p class="tiny muted" style="margin:8px 0 0">1 baris = 1 produk-outlet (gudang). Kartu saling eksklusif: tiap baris dihitung sekali pada tahap paling awal yang masih terbuka; "+N" = ada tahap lain di dokumen terkait (lihat Tracking). Qty dari baris MRF/PO/GRN terkait, satu satuan inventory (tanpa konversi). "—" = tidak ada dokumen aktif. Periode = tanggal PR/PO; order aktif dari periode lalu tetap tampil. Read-only — tidak ada aksi pengadaan di sini.</p>${exportBar(list.length)}</div>`;
+      }
+    }
+    return `<div class="stack nv40"><div class="nv40-head"><span class="badge gold">Inventory &amp; Asset PIC</span></div>${tabs}${body}</div>`;
+  }
+
+  function trackingModal(ctx, r) {
+    const { s } = ctx;
+    const prRows = r.prs.length ? ui.table([
+      { h: 'PR', f: (p) => ui.id(p.id) }, { h: 'Tanggal', f: (p) => (p.date ? U.date(p.date) : dash) }, { h: 'Status', f: (p) => `<span class="badge ${p.active ? 'warn' : ''}">${esc(p.label)}</span>` },
+      { h: 'Qty diminta', num: true, f: (p) => p.qty }, { h: 'Sudah di-PO', num: true, f: (p) => num(p.ordered) }, { h: 'Belum di-PO', num: true, f: (p) => num(p.notOrdered) },
+    ], r.prs) : '<p class="small muted" id="nv40-t-nopr">Tidak ada PR (MRF) pengadaan untuk produk-outlet ini.</p>';
+    const poRows = r.pos.length ? ui.table([
+      { h: 'PO', f: (p) => `${ui.id(p.po)}${p.emergency ? ' <span class="badge bad">Darurat</span>' : ''}${p.mrfRefs.length ? `<div class="tiny muted">dari ${esc(p.mrfRefs.map((m) => m.mrf + ' (' + m.qty + ')').join(', '))}</div>` : '<div class="tiny muted">tanpa PR (Purchasing)</div>'}` },
+      { h: 'Status PO', f: (p) => `${ui.status(p.status)} ${badge(p.stage)}` }, { h: 'Ordered', num: true, f: (p) => p.ordered }, { h: 'Received', num: true, f: (p) => `${p.received}${p.rejected ? `<div class="tiny bad-t">ditolak ${p.rejected}</div>` : ''}${p.unposted ? `<div class="tiny muted">+${p.unposted} diterima, belum posting</div>` : ''}` },
+      { h: 'Outstanding', num: true, f: (p) => `<b>${p.outstanding}</b>` }, { h: 'ETA (estimasi)', f: (p) => (p.eta && p.active ? U.date(p.eta) : dash) },
+      { h: 'Penerimaan', f: (p) => (p.grns.length ? p.grns.map((g) => `${ui.id(g.id)} <span class="tiny">${g.received}${g.damaged ? ` (rusak ${g.damaged})` : ''} · ${g.posted ? 'diposting' : 'belum posting'}</span>`).join('<br>') : dash) + (p.bills.length ? `<div class="tiny muted">Bill: ${esc(p.bills.join(', '))}</div>` : '') },
+    ], r.pos) : '<p class="small muted" id="nv40-t-nopo">Belum ada PO untuk produk-outlet ini.</p>';
+    const ev = (label, ok, when) => `<li class="${ok ? 'done' : ''}"><span class="badge ${ok ? 'ok' : ''}">${ok ? '✓' : '○'}</span> ${label}${when ? ` <span class="tiny muted">${esc(when)}</span>` : ''}</li>`;
+    const prog = r.pos.length ? r.pos.map((p) => {
+      const po = s.pos.find((x) => x.id === p.po) || {};
+      const h = (a) => ((po.history || []).find((x) => x.action === a) || {}).ts;
+      const g1 = p.grns[0];
+      const gp = p.grns.filter((g) => g.posted);
+      return `<div class="nv40-prog"><b class="mono small">${esc(p.po)}</b><ul class="nv40-ev">${ev('PO Created', true, po.date ? U.datetime(po.date) : '')}${ev('On Delivery (PO dikirim ke vendor)', ['SENT', 'PARTIAL', 'RECEIVED'].includes(p.status), h('SEND') ? U.datetime(h('SEND')) : '')}${ev(`Barang Diterima${p.grns.length > 1 ? ' (' + p.grns.length + ' penerimaan)' : ''}`, !!g1, g1 && g1.date ? U.datetime(g1.date) : '')}${ev(p.outstanding > 0 && gp.length ? 'Stock Updated (sebagian)' : 'Stock Updated', gp.length > 0, gp.length ? gp.map((g) => g.id).join(', ') : '')}</ul></div>`;
+    }).join('') : '<p class="small muted">Belum ada progres PO.</p>';
+    const bu = S.buOf(s, r.org);
+    const body = `<div class="nv40-trkd" id="nv40-trkd" data-key="${esc(r.key)}">
+      <h4>1 · Product Information</h4><dl class="kv"><dt>Produk</dt><dd>${esc(r.it.name)} <span class="mono tiny">${esc(r.item)}</span></dd><dt>Business Unit</dt><dd>${esc(S.orgName(s, bu))}</dd><dt>Outlet</dt><dd>${esc(r.outlet)}</dd><dt>Satuan</dt><dd>${esc(r.it.unit)}</dd></dl>
+      <h4>2 · Stock Summary</h4><dl class="kv"><dt>SOH</dt><dd>${r.noStock ? 'Tidak ada saldo stok untuk gudang ini' : r.x.onHand}</dd><dt>Min / Max</dt><dd>${num(r.x.min)} / ${num(r.x.max)}</dd><dt>Stock Status</dt><dd>${sbadge(r.stockSt)}</dd><dt>Order Status</dt><dd>${badge(r.st)}</dd></dl>
+      <h4>3 · Purchase Request</h4>${prRows}
+      <h4>4 · Purchase Order & Receiving</h4>${poRows}
+      <h4>5 · Order Progress</h4>${prog}
+      <p class="tiny muted">Tanggal hanya dari event yang tercatat; ETA = tanggal janji vendor (estimasi), bukan tanggal terima. Order Journey (NV-62) belum ditautkan — menunggu review Module K.</p></div>`;
+    ui.openModal('Tracking · ' + r.it.name + ' @ ' + r.outlet, body, `<button class="btn ghost" data-close-modal id="nv40-trk-back">← Kembali ke Stock Order Tracking</button>`);
+  }
+
+  function exportXlsx(ctx) {
+    const { s, L } = ctx;
+    const rows = track(ctx);
+    let head, data, name;
+    if (L.tab === 'MOV') { head = ['Gudang', 'Kode', 'Item', 'Bin', 'On hand', 'Reservasi', 'Tersedia', 'Min', 'Max', 'Nilai', 'Stock Status', 'Order Status']; data = movRows(ctx, rows).map((r) => [r.outlet, r.item, r.it.name, r.x.bin || '', r.x.onHand, r.x.reserved, r.x.onHand - r.x.reserved, r.x.min, r.x.max, r.x.onHand * S.avgCost(s, r.item), S.STOCK_STATUS[r.stockSt].label, OST[r.st].l]); name = 'StockMovement'; }
+    else if (L.tab === 'LED') { head = ['Date', 'Reference', 'Item', 'Gudang', 'Transaction', 'Stock In', 'Stock Out', 'Balance']; data = ledRows(ctx).map((r) => [r.l.ts, r.l.ref, S.itemName(s, r.l.item), S.whName(s, r.l.wh), LT[r.l.type] || r.l.type, r.l.qty > 0 ? r.l.qty : '', r.l.qty < 0 ? -r.l.qty : '', r.bal]); name = 'StockLedger'; }
+    else if (L.tab === 'ITEM') { const id = S.item(s, L.i_item) ? L.i_item : s.items[0].id; head = ['Item', 'Outlet', 'SOH', 'Min', 'Max', 'Stock Value', 'Status']; data = rows.filter((r) => !r.noStock && r.item === id).map((r) => [r.it.name, r.outlet, r.x.onHand, r.x.min, r.x.max, r.x.onHand * S.avgCost(s, r.item), S.STOCK_STATUS[r.stockSt].label]); name = 'ItemDetails_' + id; }
+    else if (L.tab === 'ORD') { head = ['Item', 'Kode', 'Outlet', 'Unit', 'SOH', 'Min', 'No. PR', 'Qty PR', 'No. PO', 'Qty PO', 'Received', 'Outstanding PO', 'Order Status']; data = ordRows(ctx, rows).map((r) => [r.it.name, r.item, r.outlet, r.it.unit, r.x.onHand, r.x.min, r.actPr.map((p) => p.id).join(', '), r.qtyPr === null ? '' : r.qtyPr, U.uniq(r.actPo.map((p) => p.po)).join(', '), r.qtyPo === null ? '' : r.qtyPo, r.received === null ? '' : r.received, r.outstanding === null ? '' : r.outstanding, OST[r.st].l]); name = 'StockOrderTracking'; }
+    else return;
+    const file = `HAWK_NV40_${name}_${s.meta.demoDate}.xlsx`;
+    const bytes = HAWK.P7.xlsx([{ name: name.slice(0, 28), rows: [head, ...data] }]);
+    HAWK.lastExport = { name: file, rows: data.length, head, data };
+    const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = file;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    ui.toast(`Export ${data.length} baris`, 'ok', file);
+  }
+
+  const V40 = HAWK.views[40];
+  const prevRender = V40.render;
+  const prevMount = V40.mount;
+  V40.render = (ctx) => (ctx.role === 'ASSET' ? render(ctx) : prevRender(ctx));
+  V40.mount = (ctx) => (ctx.role !== 'ASSET' && prevMount ? prevMount(ctx) : undefined);
+  const prevActs = V40.actions || {};
+  const only = (name, fn) => (el, ctx, e) => (ctx.role === 'ASSET' ? fn(el, ctx, e) : prevActs[name] && prevActs[name](el, ctx, e));
+  const setF = (k) => only(k, (el, ctx) => { ctx.L[k] = el.value; ctx.L['pg_' + ctx.L.tab] = 1; ctx.rerender(); });
+  const TAB_KEYS = { MOV: ['m_wh', 'm_cat', 'm_st', 'm_ost', 'm_q'], LED: ['l_wh', 'l_item', 'l_type', 'l_q'], ITEM: [], ORD: ['o_cat', 'o_st', 'o_ost', 'o_per', 'o_q', 'o_key'] };
+  V40.actions = Object.assign({}, prevActs, {
+    tab: only('tab', (el, ctx) => { ctx.L.tab = el.dataset.v; ctx.rerender(); }),
+    m_wh: setF('m_wh'), m_cat: setF('m_cat'), m_st: setF('m_st'), m_ost: setF('m_ost'),
+    l_wh: setF('l_wh'), l_item: setF('l_item'), l_type: setF('l_type'),
+    i_item: setF('i_item'),
+    o_cat: setF('o_cat'), o_st: setF('o_st'), o_ost: setF('o_ost'), o_per: setF('o_per'),
+    q: only('q', (el, ctx) => { const k = { MOV: 'm_q', LED: 'l_q', ORD: 'o_q' }[ctx.L.tab]; if (k) ctx.L[k] = el.value; ctx.L['pg_' + ctx.L.tab] = 1; ctx.rerender(); }),
+    ps: only('ps', (el, ctx) => { ctx.L.ps = el.value; ctx.L['pg_' + ctx.L.tab] = 1; ctx.rerender(); }),
+    pg: only('pg', (el, ctx) => { ctx.L['pg_' + ctx.L.tab] = +el.dataset.v || 1; ctx.rerender(); }),
+    reset: only('reset', (el, ctx) => { (TAB_KEYS[ctx.L.tab] || []).forEach((k) => delete ctx.L[k]); ctx.L['pg_' + ctx.L.tab] = 1; HAWK.setScope('ALL', 'ALL'); }),
+    bu: only('bu', (el) => HAWK.setScope(el.value, 'ALL')),
+    br: only('br', (el, ctx) => HAWK.setScope(el.value === 'ALL' ? ctx.scope.bu : S.buOf(ctx.s, el.value) || ctx.scope.bu, el.value)),
+    item: only('item', (el, ctx) => { ctx.L.tab = 'ITEM'; ctx.L.i_item = el.dataset.p; ctx.rerender(); }),
+    toOrd: only('toOrd', (el, ctx) => { ctx.L.tab = 'ORD'; ['o_cat', 'o_st', 'o_ost', 'o_per', 'o_q'].forEach((k) => delete ctx.L[k]); ctx.L.o_key = el.dataset.k; ctx.L.pg_ORD = 1; ctx.rerender(); }),
+    toOrdItem: only('toOrdItem', (el, ctx) => { ctx.L.tab = 'ORD'; ['o_cat', 'o_st', 'o_ost', 'o_per', 'o_key'].forEach((k) => delete ctx.L[k]); ctx.L.o_q = (S.item(ctx.s, el.dataset.p) || {}).name || ''; ctx.L.pg_ORD = 1; ctx.rerender(); }),
+    toLed: only('toLed', (el, ctx) => { ctx.L.tab = 'LED'; ['l_wh', 'l_type', 'l_q'].forEach((k) => delete ctx.L[k]); ctx.L.l_item = el.dataset.p; ctx.L.pg_LED = 1; ctx.rerender(); }),
+    clearKey: only('clearKey', (el, ctx) => { delete ctx.L.o_key; ctx.rerender(); }),
+    card: only('card', (el, ctx) => { ctx.L.o_ost = ctx.L.o_ost === el.dataset.v ? '' : el.dataset.v; ctx.L.pg_ORD = 1; ctx.rerender(); }),
+    trk: only('trk', (el, ctx) => { const r = track(ctx).find((x) => x.key === el.dataset.k); if (r) trackingModal(ctx, r); else ui.toast('Data tidak tersedia', 'bad'); }),
+    export: only('export', (el, ctx) => exportXlsx(ctx)),
+  });
+  HAWK.nv40Asset = { track, render, OST, CARDS, ledRows };
+})();

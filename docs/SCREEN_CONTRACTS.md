@@ -1008,9 +1008,9 @@ Daftar gudang dinamis, rak & bin (QR) dan kapasitas.
 
 - `bin.add` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Gudang / Receiving, System Administrator · input `{ wh, bin }` → Warehouse · transisi: — · audit: BIN_CREATE
 
-### NV-40 Stock Balance, Item Details & Ledger
+### NV-40 Inventory Control Center
 
-Saldo per gudang (fisik, reservasi, tersedia) dan mutasi (ledger).
+Monitoring persediaan, analisis penggunaan, pengaturan stok dan tracking pengadaan.
 
 | Aspek | Spesifikasi |
 |---|---|

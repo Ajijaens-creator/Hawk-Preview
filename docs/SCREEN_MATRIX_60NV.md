@@ -87,7 +87,7 @@ Semua layar yang memiliki view juga lulus `browser-all.js` (12 pengguna × 62 NV
 |---|---|---|---|---|---|---|
 | NV-38 | G | Inventory Control Dashboard | Gudang / Receiving, Purchasing, Finance / Accounting, BU Manager, Owner / Eksekutif, Supervisor Outlet, Head of Division | — (baca) | TO VERIFY | E2E |
 | NV-39 | G | Warehouse, Storage, Rack & Bin Management | Gudang / Receiving, System Administrator, Owner / Eksekutif | `bin.add` | NEW INTEGRATION REQUIRED | Engine |
-| NV-40 | G | Stock Balance, Item Details & Ledger | Owner / Eksekutif, BU Manager, Head of Division, Supervisor Outlet, Staff / Therapist / Housekeeping, Purchasing, Gudang / Receiving, Finance / Accounting, Asset / Facility PIC, System Administrator | — (baca) | TO VERIFY | Render |
+| NV-40 | G | Inventory Control Center | Owner / Eksekutif, BU Manager, Head of Division, Supervisor Outlet, Staff / Therapist / Housekeeping, Purchasing, Gudang / Receiving, Finance / Accounting, Asset / Facility PIC, System Administrator | — (baca) | TO VERIFY | Render |
 | NV-41 | G | Incoming Deliveries / Receiving Queue | Gudang / Receiving, Purchasing, Supervisor Outlet, Owner / Eksekutif | `transfer.receive` | TO VERIFY | E2E |
 | NV-42 | G | PO Receiving, Item Checklist & Document Scan | Gudang / Receiving, Owner / Eksekutif | `grn.receive`, `grn.post` | TO VERIFY | E2E |
 | NV-43 | G | Put-Away / QR Storage Confirmation | Gudang / Receiving | `grn.putaway` | NEW INTEGRATION REQUIRED | E2E |

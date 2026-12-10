@@ -159,7 +159,7 @@
     n(39, 'G', 'Warehouse, Storage, Rack & Bin Management', 'WHS ADM OWN', 'Daftar gudang dinamis, rak & bin (QR) dan kapasitas.', {
       components: 'Daftar gudang, peta rak/bin, form bin', fields: 'Gudang, rak, bin', actions: [['Tambah bin', 'bin.add']], filters: 'Gudang', drawers: '—', responsive: DESK,
       inputs: 'Kode bin', validation: 'Format KOD-R-NN', status: '—', approval: '—', exceptions: '—', related: 'NV-43', ops: ['bin.add'], ids: 'WH-*, bin' }),
-    n(40, 'G', 'Stock Balance, Item Details & Ledger', 'ALL', 'Saldo per gudang (fisik, reservasi, tersedia) dan mutasi (ledger).', {
+    n(40, 'G', 'Inventory Control Center', 'ALL', 'Monitoring persediaan, analisis penggunaan, pengaturan stok dan tracking pengadaan.', {
       components: 'Cari item, tabel saldo, kartu item, ledger', fields: 'Fisik, reservasi, tersedia, min, max, bin', actions: [['Lihat ledger', 'ui:tab']], filters: 'Item, gudang', drawers: '—', responsive: DESK,
       inputs: '—', validation: '—', status: 'Read', approval: '—', exceptions: '—', related: 'Semua mutasi', ops: ['stock.query'], ids: 'LG-*' }),
     n(41, 'G', 'Incoming Deliveries / Receiving Queue', 'WHS PUR SPV OWN', 'PO yang dikirim ke vendor & transfer masuk yang menunggu diterima.', {
