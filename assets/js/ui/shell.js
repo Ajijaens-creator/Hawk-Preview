@@ -194,7 +194,73 @@
   };
 
   /* ---------- notifications (NV-03) ---------- */
+  /* NP-HAWK-FINANCE-NV03-001 (D2–D4): notifikasi Inventory & Asset PIC — tetap turunan dari tugas aktif + audit yang ada
+     (tanpa event baru), dibatasi ke operasi Produk/Aset di dalam scope user, label Indonesia, waktu = waktu kejadian. */
+  const NOTIF_OPS = {
+    'mt.create': ['ASET', 'TRANSAKSI', () => 'Laporan kerusakan baru'],
+    'mt.review': ['ASET', 'STATUS', (a) => (a.detail === 'REJECTED' ? 'Request maintenance ditolak' : 'Request maintenance disetujui')],
+    'wo.create': ['ASET', 'TRANSAKSI', () => 'Work order dibuat'],
+    'wo.requestPart': ['ASET', 'TRANSAKSI', () => 'Permintaan suku cadang untuk work order'],
+    'wo.complete': ['ASET', 'STATUS', () => 'Work order selesai'],
+    'asset.capitalize': ['ASET', 'TRANSAKSI', () => 'Aset baru dikapitalisasi'],
+    'asset.dispose': ['ASET', 'STATUS', (a) => (a.detail === 'REQUEST' ? 'Usulan disposal aset' : 'Disposal aset disetujui')],
+    'opname.start': ['PRODUK', 'TRANSAKSI', () => 'Stock opname dimulai'],
+    'opname.submit': ['PRODUK', 'STATUS', () => 'Stock opname diajukan'],
+    'opname.approve': ['PRODUK', 'STATUS', () => 'Penyesuaian stock opname disetujui'],
+    'transfer.create': ['PRODUK', 'TRANSAKSI', () => 'Permintaan transfer stok'],
+    'transfer.dispatch': ['PRODUK', 'STATUS', () => 'Transfer stok dikirim'],
+    'transfer.receive': ['PRODUK', 'STATUS', () => 'Transfer stok diterima'],
+    'grn.receive': ['PRODUK', 'TRANSAKSI', () => 'Barang diterima (GRN)'],
+    'grn.post': ['PRODUK', 'STATUS', () => 'Penerimaan barang diposting ke inventory'],
+    'grn.putaway': ['PRODUK', 'STATUS', () => 'Put-away barang ke rak'],
+  };
+  const TASK_NOTIF = {
+    approval: ['APPROVAL', 'Request maintenance menunggu approval Anda'],
+    wo: ['PENUGASAN', null],
+    revision: ['PENUGASAN', 'MRF dikembalikan — perbaiki & kirim ulang'],
+  };
+  HAWK.recordOrg = (s, id) => {
+    const f = S.findRecord(s, id);
+    if (!f) return null;
+    const r = f.rec;
+    if (f.type === 'MAINT' || f.type === 'MRF') return r.branch;
+    if (f.type === 'WO') return (S.asset(s, r.asset) || {}).org || (s.maintenance.find((m) => m.id === r.mt) || {}).branch || null;
+    if (f.type === 'ASSET') return r.org;
+    if (f.type === 'OPNAME' || f.type === 'GRN') return (S.wh(s, r.wh) || {}).org || null;
+    if (f.type === 'TRANSFER') return (S.wh(s, r.to) || {}).org || null;
+    return null;
+  };
+  const recSummary = (s, id) => {
+    const f = S.findRecord(s, id);
+    if (!f) return '';
+    if (f.type === 'MAINT') return f.rec.issue || '';
+    if (f.type === 'WO') return (s.maintenance.find((m) => m.id === f.rec.mt) || {}).issue || '';
+    if (f.type === 'ASSET') return f.rec.name || '';
+    if (f.type === 'OPNAME' || f.type === 'GRN') return S.whName(s, f.rec.wh);
+    if (f.type === 'TRANSFER') return `${S.whName(s, f.rec.from)} → ${S.whName(s, f.rec.to)}`;
+    return '';
+  };
+  const lastEvent = (rec) => { const h = (rec && rec.history) || []; return h.reduce((m, x) => (x.ts && x.ts > m ? x.ts : m), ''); };
+  HAWK.assetNotifications = function (s, u) {
+    const out = [];
+    const mine = (org) => { if (!org) return false; const up = S.ancestors(s, org); return (u.scope || []).some((x) => up.includes(x) || S.buOf(s, org) === x); };
+    HAWK.tasks(s, u).forEach((t) => {
+      const f = S.findRecord(s, t.ref) || {};
+      const map = TASK_NOTIF[t.kind] || ['PENUGASAN', null];
+      const label = t.kind === 'wo' ? (t.type === 'WO' ? 'Work order perlu diselesaikan' : 'Request disetujui — buat work order') : map[1] || t.title;
+      out.push({ id: 'T:' + t.ref + t.kind, src: 'task', cat: t.type === 'MRF' ? 'PRODUK' : 'ASET', type: map[0], title: label, text: t.kind === 'approval' || t.type === 'MRF' ? t.title : (s.maintenance.find((m) => m.id === t.ref || m.wo === t.ref) || {}).issue || t.title, ref: t.ref, org: t.org || HAWK.recordOrg(s, t.ref), ts: lastEvent(f.rec) || (f.rec && f.rec.date) || s.meta.demoDate, task: t });
+    });
+    s.audit.forEach((a) => {
+      const m = NOTIF_OPS[a.op];
+      if (!m || a.user === u.id) return;
+      const org = HAWK.recordOrg(s, a.ref);
+      if (!mine(org)) return; // relevansi tidak dapat dipastikan → tidak ditampilkan
+      out.push({ id: 'A:' + a.id, src: 'audit', cat: m[0], type: m[1], title: m[2](a), text: `Oleh ${S.userName(s, a.user)}${recSummary(s, a.ref) ? ' — ' + recSummary(s, a.ref) : ''}`, ref: a.ref, org, ts: a.ts, op: a.op });
+    });
+    return out.sort((x, y) => String(y.ts).localeCompare(String(x.ts)) || String(y.id).localeCompare(String(x.id)));
+  };
   HAWK.notifications = function (s, u) {
+    if (u.role === 'ASSET') return HAWK.assetNotifications(s, u).map((n) => ({ ...n, cat: n.type === 'APPROVAL' ? 'approval' : n.src === 'task' ? 'transaksi' : 'sistem', catNv3: n.cat }));
     const out = [];
     HAWK.tasks(s, u).forEach((t) => out.push({ id: 'T:' + t.ref + t.kind, cat: t.kind === 'approval' ? 'approval' : 'transaksi', title: `${t.type} ${t.ref}`, text: t.title, ref: t.ref.split(',')[0], ts: s.meta.demoDate }));
     HAWK.AI.insights(s).filter((i) => i.severity === 'HIGH' && (u.role === 'OWNER' || i.owner === u.role)).forEach((i) => out.push({ id: 'AI:' + i.id, cat: 'ai', title: 'AI Insight', text: i.title, ins: i.id, ts: i.asOf }));
@@ -594,6 +660,7 @@
     const u = user();
     const ns = HAWK.notifications(s, u).slice(0, 12);
     showPop(anchor, `<div class="pop-head">${ui.icon('bell', 16)} Notifikasi <button class="link tiny" style="margin-left:auto" data-nav="3">Lihat semua</button></div>${ns.length ? ns.map((n) => `<div class="pop-item" ${n.ins ? `data-ins-open="${n.ins}"` : n.ref ? `data-id="${esc(n.ref)}"` : ''}><span class="av" style="background:${n.cat === 'ai' ? '#5b34c9' : n.cat === 'approval' ? '#a67c1f' : '#333'};color:#fff">${n.cat === 'ai' ? 'AI' : n.cat === 'approval' ? '✓' : '•'}</span><span><b>${esc(n.title)}</b><br><span class="tiny muted">${esc(n.text)}</span></span></div>`).join('') : '<div class="empty">Tidak ada notifikasi</div>'}`);
+    if (u.role === 'ASSET') return; // NV03-001 D5: membuka lonceng tidak menandai semua terbaca; dibaca per item di NV-03
     ns.forEach((n) => (s.notificationsRead[n.id + u.id] = true));
     store.save();
   }

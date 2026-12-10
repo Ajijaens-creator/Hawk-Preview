@@ -245,18 +245,13 @@
   const PER = { DAILY: 'Daily', MTD: 'MTD', YTD: 'YTD', CUSTOM: 'Custom' };
   const OPEN_OPNAME = ['COUNTING', 'SUBMITTED'];
   const OPEN_MT = ['SUBMITTED', 'APPROVED', 'IN_PROGRESS'];
-  const SEV = { HIGH: 0, MEDIUM: 1, LOW: 2 };
   const SEV_LABEL = { HIGH: 'Tinggi', MEDIUM: 'Sedang', LOW: 'Rendah' };
+  const PSEV = { URGENT: 'HIGH', HIGH: 'MEDIUM', NORMAL: 'LOW' }; // warna titik prioritas (merah / oranye / netral-hijau)
 
   /* ---------- data (sama persis dengan basis modul tujuan agar angka rekonsiliasi) ---------- */
   const whsFor = (ctx) => ctx.s.warehouses.filter((w) => ctx.inScope(w.org)); // = NV-40 / NV-46
   const stockFor = (ctx) => { const ids = whsFor(ctx).map((w) => w.id); return ctx.s.stock.filter((x) => ids.includes(x.wh)); };
   const assetsFor = (ctx) => ctx.s.assets.filter((a) => ctx.inScope(a.org)); // = NV-53 / NV-55
-  const insOrg = (s, i) => {
-    if (/^AI-STK-/.test(i.id)) return (S.wh(s, i.id.split('-').slice(2, 4).join('-')) || {}).org;
-    if (/^AI-AST-/.test(i.id)) return (S.asset(s, i.id.slice(7)) || {}).org;
-    return null;
-  };
   function data(ctx) {
     const { s } = ctx;
     const tasks = HAWK.vh.tasksScoped(ctx);
@@ -271,9 +266,7 @@
     const cur = assets.filter((a) => S.assetCondition(s, a));
     const acCount = Object.fromEntries(Object.keys(S.ASSET_COND).map((k) => [k, 0]));
     cur.forEach((a) => (acCount[S.assetCondition(s, a)] += 1));
-    const ins = HAWK.vh.insightsFor(ctx)
-      .filter((i) => ['OPEN', 'ACKNOWLEDGE', 'ASSIGN'].includes(i.state.status) && ['Inventory', 'Asset'].includes(i.area) && (!insOrg(s, i) || ctx.inScope(insOrg(s, i))))
-      .sort((a, b) => SEV[a.severity] - SEV[b.severity]);
+    const ins = HAWK.nv03Asset.insights(ctx); // NV03-001 D11: sumber insight sama dengan NV-03 AI Insight (kondisi terkini per tipe)
     return {
       task: tasks.length - approvals.length, approval: approvals.length,
       opname: ops.filter((o) => OPEN_OPNAME.includes(o.status)).length,
@@ -359,8 +352,8 @@
       <p class="tiny muted">Aset disposed tidak dihitung. Prioritas: Inactive → Under Maintenance (WO berjalan) → Damaged (Rusak / Perlu perbaikan) → Good.</p></div>`;
     const top = d.ins.slice(0, 2);
     const ai = `<div class="card ai nv1-ai" id="nv1-ai"><div class="card-head"><h3>${ui.icon('ai', 16)} AI Insight – Ringkasan Prioritas</h3><span class="r"><span class="ai-tag">SIMULASI</span></span></div>
-      ${top.length ? top.map((i) => `<div class="nv1-ins" data-ins-open="${i.id}" role="button" tabindex="0"><span class="sev ${i.severity}" aria-hidden="true"></span><div style="min-width:0"><b class="small">${esc(i.title)}</b><div class="tiny muted">${esc(i.finding || '')}</div><div class="tiny"><span class="badge ${i.area === 'Inventory' ? 'info' : 'gold'}">${esc(i.area)}</span> <span class="badge ${i.severity === 'HIGH' ? 'bad' : i.severity === 'MEDIUM' ? 'warn' : ''}">Urgensi ${SEV_LABEL[i.severity]}</span></div></div></div>`).join('') : `<p class="small muted nv1-state" id="nv1-ai-empty">Tidak ada insight prioritas untuk filter ini.</p>`}
-      <div class="row" style="justify-content:space-between;margin-top:8px"><span class="tiny muted">${d.ins.length > 2 ? `+${d.ins.length - 2} insight lain · ` : ''}AI hanya memberi informasi & rekomendasi.</span><button class="link small" data-nav="58" id="nv1-ai-all">Lihat seluruh insight →</button></div></div>`;
+      ${top.length ? top.map((i) => `<button class="nv1-ins" data-k="${i.key}" data-nav="${i.nv}" data-q='${q(i.q)}'><span class="sev ${PSEV[i.prio]}" aria-hidden="true"></span><div style="min-width:0;text-align:left"><b class="small">${esc(i.label)} · ${U.num(i.count)} ${esc(i.unit)}</b><div class="tiny muted">${esc(i.desc)}</div><div class="tiny"><span class="badge ${i.cat === 'INV' ? 'info' : 'gold'}">${i.cat === 'INV' ? 'Inventory' : 'Asset'}</span> <span class="badge ${i.prio === 'URGENT' ? 'bad' : i.prio === 'HIGH' ? 'warn' : ''}">Priority ${HAWK.nv03Asset.PRIO[i.prio][0]}</span></div></div></button>`).join('') : `<p class="small muted nv1-state" id="nv1-ai-empty">Tidak ada insight prioritas untuk filter ini.</p>`}
+      <div class="row" style="justify-content:space-between;margin-top:8px"><span class="tiny muted">${d.ins.length > 2 ? `+${d.ins.length - 2} insight lain · ` : ''}Kondisi terkini. AI hanya memberi informasi & rekomendasi.</span><button class="link small" data-nav="3" data-q='${q({ tab: 'INS' })}' id="nv1-ai-all">Lihat seluruh insight →</button></div></div>`;
     return `<div class="stack nv1">${hero}${filter}${cards}<div class="nv1-ovgrid">${inv}${ast}</div>${ai}</div>`;
   }
 
@@ -596,6 +589,294 @@
     reset(el, ctx) {
       ['bu', 'br', 'cat', 'job', 'st', 'pr', 'from', 'to', 'due', 'q'].forEach((k) => delete ctx.L[k]);
       ctx.L.pg = 1;
+      ctx.rerender();
+    },
+  });
+})();
+
+/* ======================================================================
+   NP-HAWK-FINANCE-NV03-001 — NV-03 Notifications & Activity Center untuk Inventory & Asset PIC (role ASSET).
+   Tiga tab: Notifikasi (read status per user), AI Insight (kondisi terkini per tipe, sumber = selector NV-01/NV-40/NV-53),
+   Aktivitas Saya (audit trail milik user, read-only). Tanpa approve/reject, tanpa transaksi, tanpa data simulasi baru.
+   ====================================================================== */
+(function () {
+  'use strict';
+  const HAWK = window.HAWK;
+  const U = HAWK.U;
+  const S = HAWK.selectors;
+  const ui = HAWK.ui;
+  const esc = U.esc;
+  let nonce = '0';
+  const qj = (o) => esc(JSON.stringify(o.r === undefined ? { ...o, r: nonce } : o));
+
+  const TABS = { NOTIF: ['Notifikasi', 'bell'], INS: ['AI Insight', 'ai'], ACT: ['Aktivitas Saya', 'clock'] };
+  const CAT = { PRODUK: 'Produk', ASET: 'Aset', SISTEM: 'Sistem' };
+  const NTYPE = { PENUGASAN: 'Penugasan', APPROVAL: 'Approval', TRANSAKSI: 'Transaksi', STATUS: 'Perubahan Status' }; // D3: hanya jenis yang punya sumber
+  const ICAT = { INV: 'Inventory', AST: 'Asset' };
+  const PRIO = { URGENT: ['Urgent', 'bad', '!!'], HIGH: ['High', 'warn', '!'], NORMAL: ['Normal', '', '•'] };
+  const PRANK = { URGENT: 0, HIGH: 1, NORMAL: 2 };
+  /* D6: 1 insight = 1 tipe kondisi aktif; prioritas per tipe disetujui Owner 2026-12-10 */
+  const ITYPE = {
+    NEG: { cat: 'INV', label: 'Negative Stock', prio: 'URGENT', unit: 'item-lokasi', desc: 'Saldo stok di bawah nol', rec: 'Telusuri mutasi & dokumen stok terkait di Stock Balance, lalu koreksi lewat prosedur penyesuaian yang berlaku.', nv: 40, q: { st: 'NEG' } },
+    OUT: { cat: 'INV', label: 'Out of Stock', prio: 'HIGH', unit: 'item-lokasi', desc: 'Saldo stok = 0', rec: 'Pastikan kebutuhan layanan; ajukan MRF replenishment atau transfer antar gudang sesuai prosedur.', nv: 40, q: { st: 'OUT' } },
+    LOW: { cat: 'INV', label: 'Low Stock', prio: 'NORMAL', unit: 'item-lokasi', desc: 'Saldo positif ≤ stok minimum', rec: 'Tinjau kebutuhan pemakaian; rencanakan replenishment sampai stok maksimum melalui MRF / transfer.', nv: 40, q: { st: 'LOW' } },
+    OVER: { cat: 'INV', label: 'Overstock', prio: 'NORMAL', unit: 'item-lokasi', desc: 'Saldo di atas stok maksimum', rec: 'Tahan pembelian item ini; pertimbangkan transfer ke gudang yang kekurangan.', nv: 40, q: { st: 'OVER' } },
+    OPV: { cat: 'INV', label: 'Stock Opname Variance', prio: 'NORMAL', unit: 'baris selisih', desc: 'Selisih hitung fisik vs sistem pada opname yang menunggu persetujuan (belum disesuaikan)', rec: 'Periksa penjelasan selisih pada dokumen opname sebelum penyesuaian disetujui Finance / BU Manager.', nv: 46, q: { status: 'open' } },
+    SVO: { cat: 'AST', label: 'Overdue Maintenance', prio: 'HIGH', unit: 'aset', desc: 'Servis preventif melewati jadwal (servis terakhir + interval)', rec: 'Jadwalkan perbaikan/servis lewat request maintenance & work order (NV-55).', nv: 53, q: { svc: 'OVERDUE' } },
+    SVU: { cat: 'AST', label: 'Upcoming Maintenance', prio: 'NORMAL', unit: 'aset', desc: 'Servis preventif jatuh tempo s/d akhir bulan berjalan', rec: 'Rencanakan jadwal servis dengan outlet agar tidak mengganggu layanan.', nv: 53, q: { svc: 'UPCOMING' } },
+    DMG: { cat: 'AST', label: 'Damaged Asset', prio: 'HIGH', unit: 'aset', desc: 'Kondisi aset aktif tercatat Rusak / Perlu perbaikan', rec: 'Pastikan sudah ada request maintenance; bila belum, laporkan lewat NV-55.', nv: 53, q: { cond: 'DAMAGED' } },
+    INA: { cat: 'AST', label: 'Inactive Asset', prio: 'NORMAL', unit: 'aset', desc: 'Aset menunggu keputusan disposal (Finance / Owner)', rec: 'Pantau keputusan disposal; aset tidak dipakai untuk layanan sampai diputuskan.', nv: 53, q: { cond: 'INACTIVE' } },
+  };
+  /* D10: tipe referensi yang belum punya data sumber — tidak ditampilkan sebagai kartu */
+  const BLOCKED = ['Overdue Stock Opname (opname tanpa deadline)', 'Near Expiry (tidak ada data kedaluwarsa)', 'Overdue Asset Opname', 'Asset Opname Variance', 'Asset Location Discrepancy (modul Asset Opname belum ada)'];
+  /* D12: aksi riwayat = jenis pekerjaan NV-02 */
+  const JOB = { MT_APPROVAL: ['ASET', 'Approval Maintenance'], WO_CREATE: ['ASET', 'Buat Work Order'], WO_COMPLETE: ['ASET', 'Selesaikan Work Order'], MRF_REVISION: ['PRODUK', 'Revisi MRF'] };
+  const AST = { APPROVED: ['Approved', 'ok'], REJECTED: ['Rejected', 'bad'], COMPLETED: ['Completed', 'ok'] };
+  const PAGE_SIZES = [10, 25, 50];
+  const TAB_KEYS = { NOTIF: ['n_cat', 'n_type', 'n_read', 'n_from', 'n_to'], INS: ['i_cat', 'i_type', 'i_pr'], ACT: ['a_cat', 'a_job', 'a_st', 'a_from', 'a_to'] };
+
+  /* ---------- data ---------- */
+  function insights(ctx) {
+    const { s } = ctx;
+    const whs = s.warehouses.filter((w) => ctx.inScope(w.org)).map((w) => w.id); // = NV-40 / NV-01
+    const stock = s.stock.filter((x) => whs.includes(x.wh));
+    const assets = s.assets.filter((a) => ctx.inScope(a.org)); // = NV-53 / NV-01
+    const cnt = {};
+    const add = (k, n) => (cnt[k] = (cnt[k] || 0) + n);
+    stock.forEach((x) => { const st = S.stockStatus(x); if (ITYPE[st]) add(st, 1); });
+    (s.opnames || []).filter((o) => o.status === 'SUBMITTED' && whs.includes(o.wh)).forEach((o) => add('OPV', o.lines.filter((l) => l.counted !== null && l.counted !== l.system).length));
+    assets.forEach((a) => {
+      const sv = S.serviceState(s, a);
+      if (sv === 'OVERDUE') add('SVO', 1);
+      if (sv === 'UPCOMING') add('SVU', 1);
+      const c = S.assetCondition(s, a);
+      if (c === 'DAMAGED') add('DMG', 1);
+      if (a.status === 'PENDING_DISPOSAL') add('INA', 1);
+    });
+    const scopeTxt = `${ctx.scope.bu === 'ALL' ? 'All Business Units' : S.orgName(s, ctx.scope.bu)} · ${ctx.scope.branch === 'ALL' ? 'All Outlets' : S.orgName(s, ctx.scope.branch)}`;
+    return Object.entries(ITYPE)
+      .filter(([k]) => cnt[k] > 0)
+      .map(([k, t]) => ({ key: k, ...t, count: cnt[k], scopeTxt }))
+      .sort((a, b) => PRANK[a.prio] - PRANK[b.prio] || b.count - a.count);
+  }
+
+  function history(ctx) {
+    const { s, user } = ctx;
+    const out = [];
+    s.audit.filter((a) => a.user === user.id).forEach((a) => {
+      let job = null, st = null, src = null, mt = null;
+      if (a.op === 'mt.review') { job = 'MT_APPROVAL'; st = a.detail === 'REJECTED' ? 'REJECTED' : 'APPROVED'; src = mt = s.maintenance.find((m) => m.id === a.ref); }
+      else if (a.op === 'wo.create') { job = 'WO_CREATE'; st = 'COMPLETED'; src = s.workOrders.find((w) => w.id === a.ref); mt = src && s.maintenance.find((m) => m.id === src.mt); }
+      else if (a.op === 'wo.complete') { job = 'WO_COMPLETE'; st = 'COMPLETED'; src = s.workOrders.find((w) => w.id === a.ref); mt = src && s.maintenance.find((m) => m.id === src.mt); }
+      else if (a.op === 'mrf.submitDraft') {
+        src = s.mrfs.find((m) => m.id === a.ref);
+        const wasRev = src && (src.history || []).some((h) => h.ts < a.ts && /REVISION/.test(h.action || ''));
+        if (!wasRev) return;
+        job = 'MRF_REVISION'; st = 'COMPLETED';
+      }
+      if (!job) return;
+      const h = ((src && src.history) || []).concat((mt && mt !== src && mt.history) || []).find((x) => x.ts === a.ts && x.by === a.user && x.note && !/^WO\d/.test(x.note));
+      let reqDate = null, by = null, title = '', sub = '';
+      if (job === 'MRF_REVISION') { reqDate = src && src.date; by = src && src.requester; title = (src && src.memo) || ''; }
+      else {
+        reqDate = job === 'WO_COMPLETE' ? (((src && src.history) || []).find((x) => x.action === 'CREATE') || {}).ts || (mt && mt.date) : mt && mt.date;
+        by = mt && mt.reporter; title = (mt && mt.issue) || ''; sub = (S.asset(s, (mt || src || {}).asset) || {}).name || (mt && mt.area) || '';
+      }
+      const org = HAWK.recordOrg(s, a.ref);
+      const o = S.org(s, org) || {};
+      const bu = org ? S.buOf(s, org) : null;
+      out.push({
+        id: a.id, a, job, cat: JOB[job][0], jobLabel: JOB[job][1], ref: a.ref, st, notes: h ? h.note : '',
+        reqDate, by, title, sub, ts: a.ts, actor: a.user, org, bu, buName: bu ? S.orgName(s, bu) : '—', outlet: o.type === 'BRANCH' ? o.id : null, outletName: o.type === 'BRANCH' ? o.name : '—',
+        nav: /^MT|^WO/.test(a.ref) ? { nv: 55, q: { id: a.ref, from: 3 } } : /^PR/.test(a.ref) ? { nv: 27, q: { id: a.ref } } : null,
+      });
+    });
+    return out.sort((x, y) => String(y.ts).localeCompare(String(x.ts)) || y.id.localeCompare(x.id));
+  }
+
+  /* ---------- helpers ---------- */
+  const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === (cur || '') ? 'selected' : ''}>${esc(l)}</option>`;
+  const sel = (id, ch, label, all, items, cur) => `<div class="field"><label for="${id}">${label}</label><select class="inp" id="${id}" data-ch="${ch}">${opt('', all, cur)}${items.map(([v, l]) => opt(v, l, cur)).join('')}</select></div>`;
+  const dateF = (id, ch, label, v) => `<div class="field"><label for="${id}">${label}</label><input class="inp" type="date" id="${id}" value="${esc(v || '')}" data-ch="${ch}"></div>`;
+  const inDates = (iso, f, t) => { const d = String(iso || '').slice(0, 10); return (!f || (d && d >= f)) && (!t || (d && d <= t)); };
+  const prioB = (p) => `<span class="badge ${PRIO[p][1]} nv3-prio" data-p="${p}"><span aria-hidden="true">${PRIO[p][2]}</span> ${PRIO[p][0]}</span>`;
+  function pager(L, key, total) {
+    const ps = PAGE_SIZES.includes(+L.ps) ? +L.ps : 10;
+    const pages = Math.max(1, Math.ceil(total / ps));
+    const pg = Math.min(Math.max(1, +L['pg_' + key] || 1), pages);
+    L['pg_' + key] = pg;
+    return { ps, pg, pages, from: (pg - 1) * ps, html: (shown) => `<div class="row nv2-pager nv3-pager" id="nv3-pager"><span class="tiny muted" id="nv3-count">${total ? `Menampilkan ${(pg - 1) * ps + 1}–${(pg - 1) * ps + shown} dari ${total}` : '0 data'}</span><span class="row" style="gap:6px;margin-left:auto"><label class="tiny muted" for="nv3-ps">Baris</label><select class="inp sm" id="nv3-ps" data-ch="ps" style="width:auto">${PAGE_SIZES.map((n) => `<option value="${n}" ${n === ps ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn sm ghost" data-a="pg" data-v="${pg - 1}" ${pg <= 1 ? 'disabled' : ''} aria-label="Halaman sebelumnya">‹</button><span class="tiny" id="nv3-page">${pg} / ${pages}</span><button class="btn sm ghost" data-a="pg" data-v="${pg + 1}" ${pg >= pages ? 'disabled' : ''} aria-label="Halaman berikutnya">›</button></span></div>` };
+  }
+
+  /* ---------- render ---------- */
+  function render(ctx) {
+    const { s, user, L } = ctx;
+    nonce = String(Date.now());
+    if (ctx.q.r && ctx.q.r !== L._r) { // datang dari NV-01 (Lihat seluruh insight): filter lama dibuang
+      Object.keys(L).forEach((k) => delete L[k]);
+      L._r = ctx.q.r;
+    }
+    if (ctx.q.tab && TABS[ctx.q.tab] && L._qt !== ctx.q.tab + ctx.q.r) { L._qt = ctx.q.tab + ctx.q.r; L.tab = ctx.q.tab; }
+    if (!TABS[L.tab]) L.tab = 'NOTIF';
+    if (L._tab !== L.tab) { // D15: filter khusus tab lain dibersihkan; BU/Outlet (scope) tetap
+      if (L._tab) TAB_KEYS[L._tab].concat(['q_' + L._tab]).forEach((k) => delete L[k]);
+      L._tab = L.tab;
+    }
+    const tab = L.tab;
+    let ns, ins, hs;
+    try {
+      ns = HAWK.assetNotifications(s, user).filter((n) => !n.org || ctx.inScope(n.org));
+      ins = insights(ctx);
+      hs = history(ctx).filter((h) => !h.org || ctx.inScope(h.org));
+    } catch (e) {
+      return `<div class="card nv3-state" id="nv3-error">${ui.icon('alert', 18)} <b>Data Notifications & Activity Center gagal dimuat.</b><p class="small muted">${esc(e.message)} — coba muat ulang. Angka tidak ditampilkan sebagai 0.</p></div>`;
+    }
+    const isRead = (n) => !!s.notificationsRead[n.id + user.id];
+    const unread = ns.filter((n) => !isRead(n)).length;
+    /* BU / Outlet = scope global (sama dengan NV-01 & topbar) agar tujuan Lihat Detail membawa scope yang sama */
+    const myBus = S.bus(s).filter((b) => (user.scope || []).includes(b.id));
+    const bu = myBus.some((b) => b.id === ctx.scope.bu) ? ctx.scope.bu : 'ALL';
+    const outlets = s.org.filter((o) => ['BRANCH', 'DIVISION'].includes(o.type) && o.status === 'ACTIVE' && (bu === 'ALL' ? myBus.some((b) => b.id === S.buOf(s, o.id)) : S.buOf(s, o.id) === bu));
+    const br = outlets.some((o) => o.id === ctx.scope.branch) ? ctx.scope.branch : 'ALL';
+    const locF = `<div class="field"><label for="nv3-bu">Business Unit</label><select class="inp" id="nv3-bu" data-ch="bu"><option value="ALL">All Business Units</option>${myBus.map((b) => `<option value="${b.id}" ${b.id === bu ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="nv3-br">Outlet</label><select class="inp" id="nv3-br" data-ch="br"><option value="ALL">All Outlets</option>${outlets.map((o) => `<option value="${o.id}" ${o.id === br ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></div>`;
+    const qv = String(L['q_' + tab] || '');
+    const qs = qv.trim().toLowerCase();
+    let fields = '', body = '', dateErr = '';
+    if (tab === 'NOTIF') {
+      if (L.n_from && L.n_to && L.n_from > L.n_to) dateErr = 'Start Date tidak boleh setelah End Date.';
+      fields = `${locF}${sel('nv3-cat', 'n_cat', 'Kategori', 'Semua', Object.entries(CAT), L.n_cat)}${sel('nv3-type', 'n_type', 'Jenis Notifikasi', 'Semua Jenis', Object.entries(NTYPE), L.n_type)}${sel('nv3-read', 'n_read', 'Read Status', 'Semua', [['UNREAD', 'Belum dibaca'], ['READ', 'Sudah dibaca']], L.n_read)}${dateF('nv3-from', 'n_from', 'Start Date', L.n_from)}${dateF('nv3-to', 'n_to', 'End Date', L.n_to)}`;
+      const list = ns.filter((n) => (!L.n_cat || n.cat === L.n_cat) && (!L.n_type || n.type === L.n_type) && (!L.n_read || (L.n_read === 'READ') === isRead(n)) && (dateErr || inDates(n.ts, L.n_from, L.n_to)) && (!qs || [n.title, n.text, n.ref].join(' ').toLowerCase().includes(qs)));
+      const pgr = pager(L, 'NOTIF', list.length);
+      const page = list.slice(pgr.from, pgr.from + pgr.ps);
+      const exists = (ref) => !!S.findRecord(s, ref);
+      const item = (n) => {
+        const read = isRead(n);
+        const o = S.org(s, n.org) || {};
+        const b = n.org ? S.orgName(s, S.buOf(s, n.org)) : '';
+        const ok = exists(n.ref);
+        const go = n.src === 'task' ? `<button class="btn sm ghost nv3-go" data-a="open" data-id="${esc(n.id)}">${n.type === 'APPROVAL' ? 'Buka Approval' : 'Buka Tugas'} ›</button>` : ok ? `<button class="btn sm ghost nv3-go" data-a="open" data-id="${esc(n.id)}">Lihat dokumen ›</button>` : '<span class="tiny muted nv3-na">Dokumen sumber tidak tersedia</span>';
+        return `<div class="nv3-n ${read ? 'is-read' : 'is-unread'}" data-n="${esc(n.id)}" data-read="${read ? 1 : 0}"><span class="nv3-ic ${n.cat === 'ASET' ? 'ic-ast' : 'ic-prd'}" aria-hidden="true">${ui.icon(n.type === 'APPROVAL' ? 'check' : n.cat === 'ASET' ? 'wrench' : 'box', 16)}</span>
+          <div class="nv3-nb"><div class="row" style="gap:6px;flex-wrap:wrap">${read ? '' : '<span class="nv3-dot" title="Belum dibaca"></span><span class="sr">Belum dibaca</span>'}<b class="small">${esc(n.title)}</b><span class="badge ${n.cat === 'ASET' ? 'gold' : 'info'}">${CAT[n.cat]}</span><span class="badge">${NTYPE[n.type]}</span>${read ? '<span class="tiny muted">✓ Dibaca</span>' : ''}</div>
+          <div class="tiny muted">${esc(n.text)}</div><div class="tiny muted">${b ? esc(b) + (o.type === 'BRANCH' ? ' · ' + esc(o.name) : '') + ' · ' : ''}${n.ref ? `<span class="mono">${esc(n.ref)}</span> · ` : ''}${U.datetime(n.ts)}</div></div>
+          <div class="nv3-na-col">${go}${read ? '' : `<button class="link tiny nv3-mark" data-a="read" data-id="${esc(n.id)}">Tandai dibaca</button>`}</div></div>`;
+      };
+      body = `<div class="row nv3-bulk"><span class="small muted">${unread} belum dibaca dari ${ns.length} notifikasi</span><button class="btn sm ghost" data-a="readAll" id="nv3-readall" ${unread ? '' : 'disabled'} title="Berlaku untuk semua notifikasi Anda yang belum dibaca, bukan hanya hasil filter">Tandai Semua Dibaca (${unread})</button></div>
+        <div id="nv3-list">${page.length ? page.map(item).join('') : `<div class="empty nv3-empty">Tidak ada notifikasi yang sesuai.</div>`}</div>${pgr.html(page.length)}
+        <p class="tiny muted" style="margin:8px 0 0">Status dibaca hanya untuk akun Anda dan tidak menyelesaikan tugas, approval, atau insight. "Tandai Semua Dibaca" berlaku untuk semua notifikasi Anda yang belum dibaca.</p>`;
+    } else if (tab === 'INS') {
+      const types = Object.entries(ITYPE).filter(([, t]) => !L.i_cat || t.cat === L.i_cat).map(([k, t]) => [k, t.label]);
+      if (L.i_type && !types.some(([k]) => k === L.i_type)) L.i_type = '';
+      fields = `${locF}${sel('nv3-icat', 'i_cat', 'Kategori', 'Semua', Object.entries(ICAT), L.i_cat)}${sel('nv3-itype', 'i_type', 'Jenis Insight', 'Semua Jenis', types, L.i_type)}${sel('nv3-ipr', 'i_pr', 'Priority', 'Semua', Object.entries(PRIO).map(([k, v]) => [k, v[0]]), L.i_pr)}`;
+      const list = ins.filter((i) => (!L.i_cat || i.cat === L.i_cat) && (!L.i_type || i.key === L.i_type) && (!L.i_pr || i.prio === L.i_pr) && (!qs || [i.label, i.desc, i.rec, i.scopeTxt].join(' ').toLowerCase().includes(qs)));
+      body = `<p class="tiny muted nv3-now" id="nv3-now">Kondisi terkini per ${U.date(s.meta.demoDate)} — bukan histori. 1 insight = 1 jenis kondisi aktif; angka di kartu = jumlah record terdampak.</p>
+        <div class="nv3-cards" id="nv3-cards">${list.length ? list.map((i) => `<div class="card nv3-ic-card p-${i.prio}" data-k="${i.key}"><div class="row" style="justify-content:space-between;gap:8px"><b>${esc(i.label)}</b>${prioB(i.prio)}</div>
+          <div class="row" style="gap:6px;margin:4px 0"><span class="badge ${i.cat === 'INV' ? 'info' : 'gold'}">${ICAT[i.cat]}</span><span class="tiny muted">${esc(i.scopeTxt)}</span></div>
+          <div class="nv3-cnt"><b class="nv3-num">${U.num(i.count)}</b> <span class="small muted">${esc(i.unit)} terdampak</span></div>
+          <p class="small" style="margin:4px 0">${esc(i.desc)}.</p><p class="small muted" style="margin:0"><span class="kind k-rec">Rekomendasi</span> ${esc(i.rec)}</p>
+          <div style="margin-top:8px"><button class="btn sm ghost nv3-detail" data-nav="${i.nv}" data-q='${qj(i.q)}'>Lihat Detail ›</button></div></div>`).join('') : `<div class="card"><div class="empty nv3-empty">Tidak ada insight aktif yang sesuai.</div></div>`}</div>
+        <p class="tiny muted" id="nv3-blocked" style="margin:8px 0 0">Belum tersedia (data sumber tidak ada): ${BLOCKED.map(esc).join(' · ')}. AI hanya memberi informasi & rekomendasi — tidak membuat transaksi atau approval.</p>`;
+    } else {
+      const jobs = Object.entries(JOB).filter(([, j]) => !L.a_cat || j[0] === L.a_cat).map(([k, j]) => [k, j[1]]);
+      if (L.a_job && !jobs.some(([k]) => k === L.a_job)) L.a_job = '';
+      if (L.a_from && L.a_to && L.a_from > L.a_to) dateErr = 'Start Date tidak boleh setelah End Date.';
+      fields = `${locF}${sel('nv3-acat', 'a_cat', 'Kategori', 'Semua', [['PRODUK', 'Produk'], ['ASET', 'Aset']], L.a_cat)}${sel('nv3-ajob', 'a_job', 'Jenis Pekerjaan', 'Semua Jenis', jobs, L.a_job)}${sel('nv3-ast', 'a_st', 'Status Tindakan', 'Semua', Object.entries(AST).map(([k, v]) => [k, v[0]]), L.a_st)}${dateF('nv3-afrom', 'a_from', 'Start Date', L.a_from)}${dateF('nv3-ato', 'a_to', 'End Date', L.a_to)}`;
+      const list = hs.filter((h) => (!L.a_cat || h.cat === L.a_cat) && (!L.a_job || h.job === L.a_job) && (!L.a_st || h.st === L.a_st) && (dateErr || inDates(h.ts, L.a_from, L.a_to)) && (!qs || [h.ref, h.jobLabel, h.title, h.sub, h.notes].join(' ').toLowerCase().includes(qs)));
+      const pgr = pager(L, 'ACT', list.length);
+      const page = list.slice(pgr.from, pgr.from + pgr.ps);
+      const refB = (h) => (h.nav ? `<button class="link mono small nv3-ref" data-nav="${h.nav.nv}" data-q='${esc(JSON.stringify(h.nav.q))}'>${esc(h.ref)}</button>` : ui.id(h.ref));
+      body = `<div class="nv2 nv3-hist">${ui.table(
+        [
+          { h: 'No', f: (h, i) => pgr.from + i + 1 },
+          { h: 'Request Date', f: (h) => (h.reqDate ? `<span class="nowrap">${U.date(h.reqDate)}</span>${String(h.reqDate).length > 10 ? `<div class="tiny muted">${String(h.reqDate).slice(11, 16)}</div>` : ''}` : '<span class="muted">—</span>') },
+          { h: 'Kategori', f: (h) => `<span class="badge ${h.cat === 'ASET' ? 'gold' : 'info'}">${CAT[h.cat]}</span>` },
+          { h: 'Jenis', f: (h) => esc(h.jobLabel) },
+          { h: 'Referensi', f: refB },
+          { h: 'Business Unit', f: (h) => esc(h.buName) },
+          { h: 'Outlet', f: (h) => esc(h.outletName) },
+          { h: 'Permintaan / Tugas', f: (h) => `<div class="nv2-title"><b class="small">${esc(h.title || '—')}</b>${h.sub ? `<div class="tiny muted">${esc(h.sub)}</div>` : ''}</div>` },
+          { h: 'Requested By', f: (h) => esc(h.by ? S.userName(s, h.by) : '—') },
+          { h: 'Due Date', f: () => '<span class="muted" title="Due date belum tersedia di sumber data">—</span>' },
+          { h: 'Action Date', f: (h) => `<span class="nowrap">${U.date(h.ts)}</span><div class="tiny muted">${String(h.ts).slice(11, 16)}</div>` },
+          { h: 'Action By', f: (h) => esc(S.userName(s, h.actor)) },
+          { h: 'Status', f: (h) => `<span class="badge ${AST[h.st][1]} nv3-ast" data-st="${h.st}">${AST[h.st][0]}</span>` },
+          { h: 'Notes', f: (h) => (h.notes ? `<span class="small">${esc(h.notes)}</span>` : '<span class="muted">—</span>') },
+          { h: 'Aksi', f: (h) => `<button class="btn sm ghost nv3-hdetail" data-a="hist" data-id="${h.id}">Lihat Detail</button>` },
+        ],
+        page,
+        { rowCls: () => 'nv3-hrow', rowAttr: (h) => `data-au="${h.id}" data-ref="${esc(h.ref)}"`, empty: 'Tidak ada riwayat tindakan yang sesuai.' }
+      )}</div>${pgr.html(page.length)}<p class="tiny muted" style="margin:8px 0 0">Riwayat read-only dari audit trail: tindakan Anda pada jenis pekerjaan NV-02 (Approval Maintenance, Buat/Selesaikan Work Order, Revisi MRF). Status = hasil tindakan saat itu, bukan status dokumen sekarang. Returned/Cancelled tidak tersedia untuk role ini.</p>`;
+    }
+    const counter = (k) => (k === 'NOTIF' ? `<span class="c" aria-label="${unread} belum dibaca">${unread}</span>` : k === 'INS' ? `<span class="c" aria-label="${ins.length} insight aktif">${ins.length}</span>` : '');
+    const tabs = `<div class="tabs nv3-tabs" role="tablist">${Object.entries(TABS).map(([k, [l, ic]]) => `<button class="tab ${k === tab ? 'on' : ''}" role="tab" aria-selected="${k === tab}" data-tab="tab" data-v="${k}">${ui.icon(ic, 15)} ${l}${counter(k)}</button>`).join('')}</div>`;
+    const filter = `<div class="card nv3-filter" id="nv3-filter"><div class="nv3-fgrid">${fields}</div>
+      <div class="nv2-search" style="margin:10px 0 0"><input class="inp" id="nv3-q" type="search" value="${esc(qv)}" placeholder="Cari informasi, insight atau referensi..." aria-label="Cari di tab ini" data-ch="q"><button class="btn sm ghost" data-a="reset" id="nv3-reset">↺ Reset</button></div>
+      ${dateErr ? `<p class="tiny bad-t" id="nv3-date-err" role="alert" style="margin:6px 0 0">${dateErr}</p>` : ''}</div>`;
+    return `<div class="stack nv3"><div class="nv3-head"><span class="badge gold">Inventory &amp; Asset PIC</span></div>${tabs}${filter}<div class="card" id="nv3-body">${body}</div></div>`;
+  }
+
+  HAWK.nv03Asset = { render, insights, history, ITYPE, PRIO };
+  const V3 = HAWK.views[3];
+  const prevRender = V3.render;
+  V3.render = (ctx) => (ctx.role === 'ASSET' ? render(ctx) : prevRender(ctx));
+  const prevReadAll = V3.actions.readAll;
+  const set = (k) => (el, ctx) => { ctx.L[k] = el.value; ctx.L['pg_' + ctx.L.tab] = 1; ctx.rerender(); };
+  const markRead = (ctx, ids) => {
+    const s = ctx.s;
+    const prev = {};
+    ids.forEach((id) => { prev[id] = s.notificationsRead[id + ctx.user.id]; s.notificationsRead[id + ctx.user.id] = true; });
+    try {
+      HAWK.store.save();
+      return true;
+    } catch (e) { // gagal simpan → kembalikan, jangan tampilkan sukses
+      ids.forEach((id) => { if (prev[id] === undefined) delete s.notificationsRead[id + ctx.user.id]; });
+      ui.toast('Status dibaca gagal disimpan: ' + e.message, 'bad');
+      return false;
+    }
+  };
+  V3.actions = Object.assign(V3.actions || {}, {
+    readAll(el, ctx) {
+      if (ctx.role !== 'ASSET') return prevReadAll(el, ctx);
+      const ids = HAWK.assetNotifications(ctx.s, ctx.user).filter((n) => (!n.org || ctx.inScope(n.org)) && !ctx.s.notificationsRead[n.id + ctx.user.id]).map((n) => n.id);
+      if (markRead(ctx, ids)) ui.toast(`${ids.length} notifikasi ditandai dibaca`, 'ok');
+      ctx.rerender();
+    },
+    read(el, ctx) {
+      if (markRead(ctx, [el.dataset.id])) ctx.rerender();
+    },
+    open(el, ctx) {
+      const n = HAWK.assetNotifications(ctx.s, ctx.user).find((x) => x.id === el.dataset.id);
+      if (!n) return ctx.rerender();
+      markRead(ctx, [n.id]);
+      if (n.src === 'task') return HAWK.go(2, { kind: n.type === 'APPROVAL' ? 'approval' : 'task', r: String(Date.now()) }); // D14
+      if (/^MT|^WO/.test(n.ref)) return HAWK.go(55, { id: n.ref, from: 3 });
+      if (/^AST/.test(n.ref)) return HAWK.go(54, { id: n.ref });
+      if (!S.findRecord(ctx.s, n.ref)) return ctx.rerender();
+      HAWK.render();
+      HAWK.openRecord(n.ref); // detail dokumen (drawer read-only yang sudah ada)
+    },
+    hist(el, ctx) {
+      const h = history(ctx).find((x) => x.id === el.dataset.id);
+      if (!h) return;
+      const s = ctx.s;
+      const kv = [['Referensi', esc(h.ref)], ['Jenis pekerjaan', esc(h.jobLabel)], ['Hasil tindakan', `<span class="badge ${AST[h.st][1]}">${AST[h.st][0]}</span>`], ['Action Date', U.datetime(h.ts)], ['Action By', esc(S.userName(s, h.actor))], ['Request Date', h.reqDate ? U.datetime(h.reqDate) : '—'], ['Requested By', esc(h.by ? S.userName(s, h.by) : '—')], ['Notes', esc(h.notes || '—')], ['ID audit', `<span class="mono">${esc(h.id)}</span>`]];
+      ui.openModal('Detail tindakan (read-only)', `<dl class="kv" id="nv3-hmodal">${kv.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><p class="tiny muted">Riwayat tidak dapat diubah dari sini. Dokumen sumber mengikuti hak akses modulnya.</p>`, `<button class="btn ghost" data-close-modal>Tutup</button>${h.nav ? `<button class="btn" data-nav="${h.nav.nv}" data-q='${esc(JSON.stringify(h.nav.q))}'>Buka dokumen sumber</button>` : ''}`);
+    },
+    bu(el, ctx) { HAWK.setScope(el.value, 'ALL'); },
+    br(el, ctx) {
+      const bu = el.value === 'ALL' ? ctx.scope.bu : S.buOf(ctx.s, el.value) || ctx.scope.bu;
+      HAWK.setScope(bu, el.value);
+    },
+    n_cat: set('n_cat'), n_type: set('n_type'), n_read: set('n_read'), n_from: set('n_from'), n_to: set('n_to'),
+    i_cat: set('i_cat'), i_type: set('i_type'), i_pr: set('i_pr'),
+    a_cat: set('a_cat'), a_job: set('a_job'), a_st: set('a_st'), a_from: set('a_from'), a_to: set('a_to'),
+    q(el, ctx) { ctx.L['q_' + ctx.L.tab] = el.value; ctx.L['pg_' + ctx.L.tab] = 1; ctx.rerender(); },
+    ps(el, ctx) { ctx.L.ps = el.value; ctx.L['pg_' + ctx.L.tab] = 1; ctx.rerender(); },
+    pg(el, ctx) { ctx.L['pg_' + ctx.L.tab] = +el.dataset.v || 1; ctx.rerender(); },
+    reset(el, ctx) {
+      const t = ctx.L.tab;
+      TAB_KEYS[t].concat(['q_' + t]).forEach((k) => delete ctx.L[k]);
+      ctx.L['pg_' + t] = 1;
       ctx.rerender();
     },
   });
