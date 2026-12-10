@@ -1169,7 +1169,7 @@ Hitung fisik, selisih, persetujuan & penyesuaian.
 
 | Aspek | Spesifikasi |
 |---|---|
-| Role akses | Gudang / Receiving, Finance / Accounting, BU Manager, Owner / Eksekutif |
+| Role akses | Gudang / Receiving, Finance / Accounting, BU Manager, Owner / Eksekutif, Asset / Facility PIC |
 | Komponen | Mulai sesi, tabel hitung, ringkasan selisih |
 | Field | Sistem, fisik, selisih, nilai |
 | Aksi | Mulai opname → `opname.start`; Ajukan hasil → `opname.submit`; Setujui penyesuaian → `opname.approve` |

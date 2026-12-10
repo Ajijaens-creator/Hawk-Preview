@@ -16,7 +16,8 @@
     const ids = whsFor(ctx).map((w) => w.id);
     return ctx.s.stock.filter((x) => ids.includes(x.wh));
   };
-  const health = (x) => (x.onHand <= 0 ? ['Habis', 'bad'] : x.onHand < x.min ? ['Di bawah minimum', 'bad'] : x.onHand > x.max ? ['Di atas maksimum', 'warn'] : ['Normal', 'ok']);
+  /* Status stok = S.stockStatus (NP-HAWK-FINANCE-NV01-001 D1): Low = 0 < SOH ≤ Min, Negatif terpisah dari Habis. */
+  const health = (x) => { const k = S.stockStatus(x); return [S.STOCK_STATUS[k].id, k === 'LOW' ? 'bad' : S.STOCK_STATUS[k].cls]; };
   const whSel = (ctx, id, cur, all) => `<select class="inp" style="max-width:260px" data-ch="${id}" aria-label="Gudang">${all ? `<option value="">Semua gudang</option>` : ''}${whsFor(ctx).map((w) => `<option value="${w.id}" ${w.id === cur ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>`;
   const suggestBin = (s, whId, item) => {
     const r = S.stock(s, whId, item);
@@ -86,13 +87,15 @@
   V[40] = {
     render(ctx) {
       const { s, L } = ctx;
+      if (ctx.q.r && ctx.q.r !== L._r) { L._r = ctx.q.r; L.wh = ''; L.item = ''; delete L.st; L.t = 'bal'; } // datang dari klik NV-01: filter lokal lama dibuang agar hasil = angka dashboard
       const cur = L.t || ctx.q.t || 'bal';
       const item = L.item !== undefined ? L.item : ctx.q.q && S.item(s, ctx.q.q) ? ctx.q.q : '';
       const wh = L.wh || '';
-      const st = stockFor(ctx).filter((x) => (!wh || x.wh === wh) && (!item || x.item === item));
+      const stf = L.st !== undefined ? L.st : S.STOCK_STATUS[ctx.q.st] ? ctx.q.st : ''; // ?st= dari NV-01 (klik donut)
+      const st = stockFor(ctx).filter((x) => (!wh || x.wh === wh) && (!item || x.item === item) && (!stf || S.stockStatus(x) === stf));
       const led = s.ledger.filter((l) => whsFor(ctx).some((w) => w.id === l.wh) && (!wh || l.wh === wh) && (!item || l.item === item));
       const it = item && S.item(s, item);
-      const filters = `<div class="card"><div class="row">${whSel(ctx, 'wh', wh, true)}<select class="inp" style="max-width:300px" data-ch="item" aria-label="Item"><option value="">Semua item</option>${s.items.map((i) => `<option value="${i.id}" ${i.id === item ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</select><span class="small muted">Sumber: <span class="mono">stock.query</span> ${ui.intBadge('TO VERIFY')} (kolom SOURCE/REQUEST SOH di PR HAWK)</span></div></div>`;
+      const filters = `<div class="card"><div class="row">${whSel(ctx, 'wh', wh, true)}<select class="inp" style="max-width:300px" data-ch="item" aria-label="Item"><option value="">Semua item</option>${s.items.map((i) => `<option value="${i.id}" ${i.id === item ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</select><select class="inp" style="max-width:220px" data-ch="st" id="sb-status" aria-label="Status stok"><option value="">Semua status</option>${Object.entries(S.STOCK_STATUS).map(([k, v]) => `<option value="${k}" ${k === stf ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select><span class="small muted">Sumber: <span class="mono">stock.query</span> ${ui.intBadge('TO VERIFY')} (kolom SOURCE/REQUEST SOH di PR HAWK)</span></div></div>`;
       const itemCard = it
         ? `<div class="card"><div class="row" style="align-items:flex-start"><div style="font-size:36px">${vh.thumb(it)}</div><div style="flex:1"><h3 style="margin:0">${esc(it.name)} ${ui.p7(it.p)}</h3><div class="small muted">${it.id} · barcode ${it.barcode} · ${esc(it.unit)} · ${esc(it.cat)} · ${it.routine ? 'rutin' : 'non-rutin'}</div><div class="small">Harga standar ${U.rp(it.price)} · supplier utama ${ui.id(it.supplier)}</div></div><div style="text-align:right"><div class="tiny muted">Total on hand semua gudang</div><b style="font-size:22px">${S.totalStock(s, it.id)}</b> ${esc(it.unit)}</div></div></div>`
         : '';
@@ -133,6 +136,10 @@
     actions: {
       wh(el, ctx) {
         ctx.L.wh = el.value;
+        ctx.rerender();
+      },
+      st(el, ctx) {
+        ctx.L.st = el.value;
         ctx.rerender();
       },
       item(el, ctx) {
@@ -462,10 +469,19 @@
         { rowCls: (l) => (l.counted !== l.system ? 'sel' : '') }
       )}<p class="small">Penjelasan: ${esc(o.note || '—')}</p><div class="row" style="justify-content:flex-end">${ctx.can('opname.approve') ? `<button class="btn ok" data-a="approve" data-p="${o.id}">Setujui penyesuaian</button>` : '<span class="badge warn">Menunggu Finance / BU Manager</span>'}</div></div>`).join('');
       const hist = ops.filter((o) => o.status === 'APPROVED');
-      return `<div class="stack"><div class="alert warn">${ui.icon('alert', 16)}<span>Penyesuaian stok <b>wajib disetujui</b> Finance atau BU Manager (pemisahan tugas dari penghitung). Setelah disetujui: ledger ADJUST + jurnal selisih persediaan (menunggu review di NV-51).</span></div>
+      if (ctx.q.r && ctx.q.r !== L._r) { L._r = ctx.q.r; delete L.open; }
+      const open = L.open !== undefined ? L.open : ctx.q.status === 'open'; // ?status=open dari NV-01 (NP-HAWK-FINANCE-NV01-001 D4)
+      const pend = ops.filter((o) => ['COUNTING', 'SUBMITTED'].includes(o.status));
+      const viewOnly = !['opname.start', 'opname.submit', 'opname.approve'].some((op) => ctx.can(op));
+      const openCard = open ? `<div class="card" id="op-open"><div class="card-head"><h3>Opname belum selesai</h3><span class="r"><span class="badge gold">${pend.length} dokumen</span> <button class="link small" data-a="allOp">Tutup filter</button></span></div>${ui.table([{ h: 'Opname', f: (o) => `<span class="mono small">${esc(o.id)}</span>` }, { h: 'Gudang', f: (o) => esc(S.whName(s, o.wh)) }, { h: 'Mulai', f: (o) => U.date(o.date) }, { h: 'Item', num: true, f: (o) => o.lines.length }, { h: 'Status', f: (o) => ui.status(o.status) }], pend, { empty: 'Tidak ada stock opname yang belum selesai di scope ini.' })}</div>` : '';
+      return `<div class="stack">${viewOnly ? `<div class="alert info" id="op-viewonly">${ui.icon('alert', 16)}<span>Akses <b>lihat saja</b> untuk role Anda — memulai, mengajukan, dan menyetujui opname tetap oleh Gudang / Finance / BU Manager.</span></div>` : ''}${openCard}<div class="alert warn">${ui.icon('alert', 16)}<span>Penyesuaian stok <b>wajib disetujui</b> Finance atau BU Manager (pemisahan tugas dari penghitung). Setelah disetujui: ledger ADJUST + jurnal selisih persediaan (menunggu review di NV-51).</span></div>
         <div class="grid g2">${counting ? countCard : startCard}<div class="card"><h3>Riwayat opname</h3>${ui.table([{ h: 'Opname', f: (o) => `<span class="mono small">${esc(o.id)}</span>` }, { h: 'Gudang', f: (o) => esc(S.whName(s, o.wh)) }, { h: 'Tanggal', f: (o) => U.date(o.date) }, { h: 'Selisih', num: true, f: (o) => o.lines.filter((l) => l.counted !== l.system).length }, { h: 'Status', f: (o) => ui.status(o.status) }], ops, { empty: 'Belum ada opname dalam sesi demo ini.' })}${hist.length ? '' : ''}</div></div>${review}</div>`;
     },
     actions: {
+      allOp(el, ctx) {
+        ctx.L.open = false;
+        ctx.rerender();
+      },
       start(el, ctx) {
         ctx.L.note = '';
         Object.keys(ctx.L).forEach((k) => /^c\d+$/.test(k) && delete ctx.L[k]);

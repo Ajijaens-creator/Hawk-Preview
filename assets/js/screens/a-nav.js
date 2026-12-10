@@ -42,13 +42,17 @@
     const all = HAWK.AI.insights(ctx.s);
     if (['OWNER', 'BU_MANAGER'].includes(ctx.role)) return all;
     if (ctx.role === 'HEAD_DIV') return all.filter((i) => ['BU_MANAGER', 'SUPERVISOR'].includes(i.owner));
+    if (ctx.role === 'ASSET') return all.filter((i) => i.owner === 'ASSET' || i.area === 'Inventory'); // NP-HAWK-FINANCE-NV01-001 D9: Inventory & Asset PIC ikut memantau insight stok
     return all.filter((i) => i.owner === ctx.role);
   };
+  /* Tugas dalam scope topbar: tugas yang punya unit organisasi (org) ikut filter BU/outlet; tanpa org selalu tampil. */
+  vh.tasksScoped = (ctx) => HAWK.tasks(ctx.s, ctx.user).filter((t) => !t.org || ctx.inScope(t.org));
   vh.months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
   /* ---------- NV-01 Role-Based Dashboard ---------- */
   V[1] = {
     render(ctx) {
+      if (ctx.role === 'ASSET' && HAWK.nv01Asset) return HAWK.nv01Asset.render(ctx); // NP-HAWK-FINANCE-NV01-001: dashboard khusus Inventory & Asset PIC
       const { s, user, role } = ctx;
       const tasks = HAWK.tasks(s, user);
       const ins = vh.insightsFor(ctx);
@@ -122,12 +126,15 @@
   V[2] = {
     render(ctx) {
       const { s, user, L } = ctx;
-      const all = HAWK.tasks(s, user);
+      if (ctx.q.r && ctx.q.r !== L._r) { L._r = ctx.q.r; L.t = 'ALL'; }
+      const kind = ['approval', 'task'].includes(ctx.q.kind) ? ctx.q.kind : ''; // dari kartu NV-01: Tugas Saya / Menunggu Persetujuan
+      const all = vh.tasksScoped(ctx).filter((t) => !kind || (kind === 'approval' ? t.kind === 'approval' : t.kind !== 'approval'));
       const types = [...new Set(all.map((t) => t.type))];
       const cur = L.t || 'ALL';
       const list = cur === 'ALL' ? all : all.filter((t) => t.type === cur);
       const rows = list.map((t, i) => ({ ...t, i }));
-      return `<div class="card">${ui.tabs('t', [['ALL', 'Semua', all.length], ...types.map((t) => [t, t, all.filter((x) => x.type === t).length])], cur)}
+      const chip = kind ? `<div class="row nv2-kind" style="margin-bottom:10px"><span class="badge gold">Filter: ${kind === 'approval' ? 'Menunggu persetujuan' : 'Tugas saya (non-approval)'} · ${all.length}</span><button class="link small" data-nav="2">Hapus filter</button></div>` : '';
+      return `<div class="card">${chip}${ui.tabs('t', [['ALL', 'Semua', all.length], ...types.map((t) => [t, t, all.filter((x) => x.type === t).length])], cur)}
         ${ui.table(
           [
             { h: 'No', f: (r, i) => i + 1 },
@@ -218,4 +225,173 @@
       },
     },
   };
+})();
+
+/* NV-01 Role-Based Dashboard — Inventory & Asset PIC (role ASSET). NP-HAWK-FINANCE-NV01-001, keputusan D1–D16 (Aji, 2026-12-10).
+   Monitoring only: tidak ada form transaksi, approval langsung, register, atau quick action. Semua angka dihitung dari state DEMO
+   bersama (tanpa angka simulasi yang di-hardcode). Klik membuka modul sumber yang sudah ada dengan filter yang sama:
+   BU/Outlet = scope topbar (HAWK.setScope), status/kondisi = parameter URL. Role lain tidak memakai file ini. */
+(function () {
+  'use strict';
+  const HAWK = window.HAWK;
+  const U = HAWK.U;
+  const S = HAWK.selectors;
+  const ui = HAWK.ui;
+  const esc = U.esc;
+  let nonce = '0'; // r = penanda klik dari NV-01: modul tujuan membuang filter lokal lama sehingga hasil = angka dashboard
+  const q = (o) => esc(JSON.stringify({ ...o, r: nonce }));
+  const short = (v) => U.rp(v, { short: true });
+  const PER = { DAILY: 'Daily', MTD: 'MTD', YTD: 'YTD', CUSTOM: 'Custom' };
+  const OPEN_OPNAME = ['COUNTING', 'SUBMITTED'];
+  const OPEN_MT = ['SUBMITTED', 'APPROVED', 'IN_PROGRESS'];
+  const SEV = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+  const SEV_LABEL = { HIGH: 'Tinggi', MEDIUM: 'Sedang', LOW: 'Rendah' };
+
+  /* ---------- data (sama persis dengan basis modul tujuan agar angka rekonsiliasi) ---------- */
+  const whsFor = (ctx) => ctx.s.warehouses.filter((w) => ctx.inScope(w.org)); // = NV-40 / NV-46
+  const stockFor = (ctx) => { const ids = whsFor(ctx).map((w) => w.id); return ctx.s.stock.filter((x) => ids.includes(x.wh)); };
+  const assetsFor = (ctx) => ctx.s.assets.filter((a) => ctx.inScope(a.org)); // = NV-53 / NV-55
+  const insOrg = (s, i) => {
+    if (/^AI-STK-/.test(i.id)) return (S.wh(s, i.id.split('-').slice(2, 4).join('-')) || {}).org;
+    if (/^AI-AST-/.test(i.id)) return (S.asset(s, i.id.slice(7)) || {}).org;
+    return null;
+  };
+  function data(ctx) {
+    const { s } = ctx;
+    const tasks = HAWK.vh.tasksScoped(ctx);
+    const approvals = tasks.filter((t) => t.kind === 'approval');
+    const ops = (s.opnames || []).filter((o) => ctx.inScope((S.wh(s, o.wh) || {}).org));
+    const assets = assetsFor(ctx);
+    const ids = assets.map((a) => a.id);
+    const mts = s.maintenance.filter((m) => ids.includes(m.asset));
+    const stock = stockFor(ctx);
+    const stCount = Object.fromEntries(Object.keys(S.STOCK_STATUS).map((k) => [k, 0]));
+    stock.forEach((x) => (stCount[S.stockStatus(x)] += 1));
+    const cur = assets.filter((a) => S.assetCondition(s, a));
+    const acCount = Object.fromEntries(Object.keys(S.ASSET_COND).map((k) => [k, 0]));
+    cur.forEach((a) => (acCount[S.assetCondition(s, a)] += 1));
+    const ins = HAWK.vh.insightsFor(ctx)
+      .filter((i) => ['OPEN', 'ACKNOWLEDGE', 'ASSIGN'].includes(i.state.status) && ['Inventory', 'Asset'].includes(i.area) && (!insOrg(s, i) || ctx.inScope(insOrg(s, i))))
+      .sort((a, b) => SEV[a.severity] - SEV[b.severity]);
+    return {
+      task: tasks.length - approvals.length, approval: approvals.length,
+      opname: ops.filter((o) => OPEN_OPNAME.includes(o.status)).length,
+      mt: mts.filter((m) => OPEN_MT.includes(m.status)).length,
+      stockRows: stock.length, stockValue: U.sum(stock, (x) => x.onHand * S.avgCost(s, x.item)), stCount,
+      assetCount: cur.length, nbv: U.sum(cur, (a) => S.depreciation(s, a).book), acCount,
+      ins,
+    };
+  }
+
+  /* ---------- period (D12): label only — saldo & kondisi = posisi saat ini ---------- */
+  function period(ctx) {
+    const L = ctx.L;
+    const today = ctx.s.meta.demoDate || U.DEMO_TODAY;
+    const p = PER[L.per] ? L.per : 'DAILY';
+    if (p === 'DAILY') return { p, ok: true, text: U.date(today) };
+    if (p === 'MTD') return { p, ok: true, text: `${U.date(today.slice(0, 8) + '01')} – ${U.date(today)}` };
+    if (p === 'YTD') return { p, ok: true, text: `${U.date(today.slice(0, 5) + '01-01')} – ${U.date(today)}` };
+    const f = L.from || '', t = L.to || '';
+    const err = !f || !t ? 'Isi tanggal mulai dan tanggal akhir.' : f > t ? 'Tanggal mulai tidak boleh setelah tanggal akhir.' : t > today ? `Tanggal akhir tidak boleh melewati tanggal sistem (${U.date(today)}).` : '';
+    return { p, ok: !err, err, text: err ? '—' : `${U.date(f)} – ${U.date(t)}` };
+  }
+
+  /* ---------- components ---------- */
+  const card = (cls, label, value, icon, nv, qq, hint) =>
+    `<button class="nv1-card ${cls}" data-nav="${nv}" ${qq ? `data-q='${q(qq)}'` : ''} aria-label="${esc(label)}: ${value}. ${esc(hint)}"><span class="nv1-card-top"><span>${esc(label)}</span>${ui.icon(icon, 18)}</span><b class="nv1-num">${value}</b><span class="nv1-card-foot"><span class="tiny muted">${esc(hint)}</span><span class="nv1-chev" aria-hidden="true">›</span></span></button>`;
+  function donut(items, total, unit, nv, key) {
+    const tot = U.sum(items, (i) => i.value);
+    const r = 60, C = 2 * Math.PI * r;
+    let off = 0;
+    const arcs = tot
+      ? items.filter((i) => i.value > 0).map((i) => {
+          const len = (i.value / tot) * C;
+          const a = `<circle class="nv1-seg" data-k="${i.k}" data-nav="${nv}" data-q='${q({ [key]: i.k })}' r="${r}" cx="80" cy="80" fill="none" stroke="${i.color}" stroke-width="24" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"><title>${esc(i.label)}: ${i.value}</title></circle>`;
+          off += len;
+          return a;
+        }).join('')
+      : `<circle r="${r}" cx="80" cy="80" fill="none" stroke="#e7e2d8" stroke-width="24" stroke-dasharray="4 4"><title>Tidak ada data dalam scope ini</title></circle>`;
+    const legend = items.map((i) => `<button class="nv1-leg" data-k="${i.k}" data-nav="${nv}" data-q='${q({ [key]: i.k })}'><i class="p-dot" style="background:${i.color}"></i><span class="nv1-leg-l">${esc(i.label)}</span><b>${i.value}</b><span class="nv1-chev" aria-hidden="true">›</span></button>`).join('');
+    return `<div class="nv1-donut"><svg viewBox="0 0 160 160" role="img" aria-label="${esc(unit)}: ${total}">${arcs}<text x="80" y="80" text-anchor="middle" font-size="26" font-weight="800" fill="#17140f">${total}</text><text x="80" y="99" text-anchor="middle" font-size="10" fill="#6b6455">${esc(unit)}</text></svg><div class="nv1-legend">${legend}</div></div>`;
+  }
+  const stat = (label, value, nv, qq, id) => `<button class="nv1-stat" id="${id}" data-nav="${nv}" ${qq ? `data-q='${q(qq)}'` : ''}><span class="tiny muted">${esc(label)}</span><b>${value}</b><span class="nv1-chev" aria-hidden="true">›</span></button>`;
+
+  function render(ctx) {
+    const { s, user, L } = ctx;
+    nonce = String(Date.now());
+    const per = period(ctx);
+    const myBus = S.bus(s).filter((b) => (user.scope || []).includes(b.id));
+    const sc = ctx.scope;
+    const bu = myBus.some((b) => b.id === sc.bu) ? sc.bu : 'ALL';
+    const outlets = s.org.filter((o) => ['BRANCH', 'DIVISION'].includes(o.type) && o.status === 'ACTIVE' && (bu === 'ALL' ? myBus.some((b) => b.id === S.buOf(s, o.id)) : S.buOf(s, o.id) === bu));
+    const br = outlets.some((o) => o.id === sc.branch) ? sc.branch : 'ALL';
+    let d;
+    try {
+      d = data(ctx);
+    } catch (e) {
+      return `<div class="stack"><div class="card nv1-state" id="nv1-error">${ui.icon('alert', 18)} <b>Data dashboard gagal dimuat.</b><p class="small muted">${esc(e.message)} — coba muat ulang. Angka tidak ditampilkan sebagai 0.</p></div></div>`;
+    }
+    const hero = `<div class="hero nv1-hero"><h2>Selamat pagi, ${esc(user.name.split(' ')[0])}</h2><p class="nv1-role">Inventory &amp; Asset PIC</p>
+      <svg class="scene" viewBox="0 0 300 160" preserveAspectRatio="xMaxYMax meet"><g fill="none" stroke="#e5c66a" stroke-width="1.4" opacity=".9"><path d="M210 150V80l20-14 20 14v70M200 80h60M205 66h50M215 55h30M225 44h10M230 30v14"/><path d="M40 150c30-40 70-60 110-55s60 20 90 55"/><circle cx="70" cy="40" r="14"/></g></svg></div>`;
+    const filter = `<div class="card nv1-filter" id="nv1-filter"><div class="nv1-fgrid">
+      <div class="field"><label for="nv1-bu">Business Unit</label><select class="inp" id="nv1-bu" data-ch="bu"><option value="ALL">All Business Units</option>${myBus.map((b) => `<option value="${b.id}" ${b.id === bu ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="nv1-br">Outlet</label><select class="inp" id="nv1-br" data-ch="br"><option value="ALL">All Outlets</option>${outlets.map((o) => `<option value="${o.id}" ${o.id === br ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="nv1-per">Periode</label><select class="inp" id="nv1-per" data-ch="per">${Object.entries(PER).map(([k, v]) => `<option value="${k}" ${k === per.p ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      ${per.p === 'CUSTOM' ? `<div class="field"><label for="nv1-from">Start Date</label><input class="inp" type="date" id="nv1-from" value="${esc(L.from || '')}" max="${s.meta.demoDate}" data-ch="from"></div><div class="field"><label for="nv1-to">End Date</label><input class="inp" type="date" id="nv1-to" value="${esc(L.to || '')}" max="${s.meta.demoDate}" data-ch="to"></div>` : ''}
+      </div><div class="row nv1-frow"><span class="tiny muted" id="nv1-per-text">Periode: <b>${esc(PER[per.p])}</b> · ${esc(per.text)}</span><button class="btn sm ghost" data-a="reset" id="nv1-reset">↺ Reset Filter</button></div>
+      ${per.err ? `<p class="tiny bad-t" id="nv1-per-err" role="alert" style="margin:6px 0 0">${esc(per.err)}</p>` : ''}</div>`;
+    const cards = `<div><div class="nv1-sec"><span class="small muted">Monitoring Overview</span><span class="tiny muted">Status terkini, termasuk yang belum selesai dari periode sebelumnya</span></div><div class="nv1-cards" id="nv1-cards">
+      ${card('c-task', 'Tugas Saya', d.task, 'inbox', 2, { kind: 'task' }, 'Tugas aktif · NV-02')}
+      ${card('c-appr', 'Menunggu Persetujuan', d.approval, 'check', 2, { kind: 'approval' }, 'Butuh keputusan Anda · NV-02')}
+      ${card('c-op', 'Pending Stock Opname', d.opname, 'box', 46, { status: 'open' }, 'Dokumen belum selesai · NV-46')}
+      ${card('c-mt', 'Pending Maintenance', d.mt, 'wrench', 55, { status: 'open' }, 'Request belum selesai · NV-55')}</div></div>`;
+    const now = `<p class="tiny muted nv1-asof">Posisi saat ini per ${U.date(s.meta.demoDate)}${per.p !== 'DAILY' ? ` — periode ${esc(PER[per.p])} tidak berlaku: histori saldo belum tersedia` : ''}.</p>`;
+    const stItems = ['NORMAL', 'LOW', 'OUT', 'OVER', 'NEG'].map((k) => ({ k, label: S.STOCK_STATUS[k].label, color: S.STOCK_STATUS[k].color, value: d.stCount[k] }));
+    const unc = d.stCount.UNCLASSIFIED;
+    const inv = `<div class="card nv1-ov" id="nv1-inv"><h3>Inventory Overview</h3>${now}<div class="nv1-stats">${stat('Total Stock Items', U.num(d.stockRows), 40, { st: 'ALL' }, 'nv1-inv-items')}${stat('Total Stock Value', U.rp(d.stockValue), 40, { st: 'ALL' }, 'nv1-inv-value')}</div>
+      ${d.stockRows ? donut(stItems, U.num(d.stockRows), 'Stock Items', 40, 'st') : `<div class="nv1-state" id="nv1-inv-empty">${donut(stItems, 0, 'Stock Items', 40, 'st')}<p class="small muted">Belum ada data stok di gudang dalam filter ini.</p></div>`}
+      ${unc ? `<p class="tiny warn-t">${unc} record belum diklasifikasi (Min/Max belum valid) — tidak dihitung sebagai Normal. <button class="link tiny" data-nav="40" data-q='${q({ st: 'UNCLASSIFIED' })}'>Lihat</button></p>` : ''}
+      <p class="tiny muted">1 item = 1 kombinasi gudang × item (sama dengan baris NV-40). Nilai = on hand × harga rata-rata.</p></div>`;
+    const acItems = ['GOOD', 'MAINT', 'DAMAGED', 'INACTIVE'].map((k) => ({ k, label: S.ASSET_COND[k].label, color: S.ASSET_COND[k].color, value: d.acCount[k] }));
+    const ast = `<div class="card nv1-ov" id="nv1-ast"><h3>Asset Overview</h3>${now}<div class="nv1-stats">${stat('Total Assets', U.num(d.assetCount), 53, { cond: 'CURRENT' }, 'nv1-ast-count')}${stat('Net Book Value', U.rp(d.nbv), 53, { cond: 'CURRENT' }, 'nv1-ast-nbv')}</div>
+      ${d.assetCount ? donut(acItems, U.num(d.assetCount), 'Assets', 53, 'cond') : `<div class="nv1-state" id="nv1-ast-empty">${donut(acItems, 0, 'Assets', 53, 'cond')}<p class="small muted">Belum ada aset dalam filter ini.</p></div>`}
+      <p class="tiny muted">Aset disposed tidak dihitung. Prioritas: Inactive → Under Maintenance (WO berjalan) → Damaged (Rusak / Perlu perbaikan) → Good.</p></div>`;
+    const top = d.ins.slice(0, 2);
+    const ai = `<div class="card ai nv1-ai" id="nv1-ai"><div class="card-head"><h3>${ui.icon('ai', 16)} AI Insight – Ringkasan Prioritas</h3><span class="r"><span class="ai-tag">SIMULASI</span></span></div>
+      ${top.length ? top.map((i) => `<div class="nv1-ins" data-ins-open="${i.id}" role="button" tabindex="0"><span class="sev ${i.severity}" aria-hidden="true"></span><div style="min-width:0"><b class="small">${esc(i.title)}</b><div class="tiny muted">${esc(i.finding || '')}</div><div class="tiny"><span class="badge ${i.area === 'Inventory' ? 'info' : 'gold'}">${esc(i.area)}</span> <span class="badge ${i.severity === 'HIGH' ? 'bad' : i.severity === 'MEDIUM' ? 'warn' : ''}">Urgensi ${SEV_LABEL[i.severity]}</span></div></div></div>`).join('') : `<p class="small muted nv1-state" id="nv1-ai-empty">Tidak ada insight prioritas untuk filter ini.</p>`}
+      <div class="row" style="justify-content:space-between;margin-top:8px"><span class="tiny muted">${d.ins.length > 2 ? `+${d.ins.length - 2} insight lain · ` : ''}AI hanya memberi informasi & rekomendasi.</span><button class="link small" data-nav="58" id="nv1-ai-all">Lihat seluruh insight →</button></div></div>`;
+    return `<div class="stack nv1">${hero}${filter}${cards}<div class="nv1-ovgrid">${inv}${ast}</div>${ai}</div>`;
+  }
+
+  HAWK.nv01Asset = { render, data };
+  /* actions are dispatched through V[1].actions; merge without touching other roles */
+  const V1 = HAWK.views[1];
+  V1.actions = Object.assign(V1.actions || {}, {
+    bu(el, ctx) {
+      HAWK.setScope(el.value, 'ALL'); // Outlet yang tidak cocok otomatis kembali ke All Outlets
+    },
+    br(el, ctx) {
+      const s = ctx.s;
+      const bu = el.value === 'ALL' ? ctx.scope.bu : S.buOf(s, el.value) || ctx.scope.bu;
+      HAWK.setScope(bu, el.value);
+    },
+    per(el, ctx) {
+      ctx.L.per = el.value;
+      ctx.rerender();
+    },
+    from(el, ctx) {
+      ctx.L.from = el.value;
+      ctx.rerender();
+    },
+    to(el, ctx) {
+      ctx.L.to = el.value;
+      ctx.rerender();
+    },
+    reset(el, ctx) {
+      ctx.L.per = 'DAILY';
+      ctx.L.from = '';
+      ctx.L.to = '';
+      HAWK.setScope('ALL', 'ALL');
+    },
+  });
 })();

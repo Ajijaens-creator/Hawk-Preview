@@ -55,7 +55,7 @@ Role: `OWNER` = Owner / Eksekutif · `BU_MANAGER` = BU Manager · `HEAD_DIV` = H
 | NV-43 | Put-Away / QR Storage Confirmation | ✓ |  |  |  |  |  | ✓ |  |  |  |
 | NV-44 | Inter-Branch Stock Transfer | ✓ |  |  | ✓ |  |  | ✓ |  |  |  |
 | NV-45 | Stock Issue, Usage & Return | ✓ |  |  | ✓ |  |  | ✓ |  |  |  |
-| NV-46 | Stock Opname, Adjustment & Discrepancy | ✓ | ✓ |  |  |  |  | ✓ | ✓ |  |  |
+| NV-46 | Stock Opname, Adjustment & Discrepancy | ✓ | ✓ |  |  |  |  | ✓ | ✓ | ✓ |  |
 | NV-47 | Finance Control Dashboard | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |
 | NV-48 | AI Invoice & Receipt Capture | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |
 | NV-49 | PO–Receipt–Invoice Three-Way Matching | ✓ |  |  |  |  | ✓ |  | ✓ |  |  |

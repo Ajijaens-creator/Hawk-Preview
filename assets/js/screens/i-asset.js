@@ -21,13 +21,16 @@
   V[53] = {
     render(ctx) {
       const { s, L } = ctx;
+      if (ctx.q.r && ctx.q.r !== L._r) { L._r = ctx.q.r; L.cat = ''; delete L.cond; } // datang dari klik NV-01
       const all = assetsFor(ctx);
       const cat = L.cat || '';
-      const list = all.filter((a) => !cat || a.cat === cat);
+      const CONDS = { CURRENT: 'Semua aset (tanpa disposed)', ...Object.fromEntries(Object.entries(S.ASSET_COND).map(([k, v]) => [k, v.label])) };
+      const cond = L.cond !== undefined ? L.cond : CONDS[ctx.q.cond] ? ctx.q.cond : ''; // ?cond= dari NV-01 (NP-HAWK-FINANCE-NV01-001 D8)
+      const list = all.filter((a) => (!cat || a.cat === cat) && (!cond || (cond === 'CURRENT' ? !!S.assetCondition(s, a) : S.assetCondition(s, a) === cond)));
       const dep = (a) => S.depreciation(s, a);
       const due = all.filter((a) => a.status === 'ACTIVE' && nextDue(a) <= s.meta.demoDate);
       return `<div class="stack"><div class="grid g4 keep2">${ui.kpi('Aset terdaftar', all.length, all.filter((a) => a.status === 'ACTIVE').length + ' aktif', 'g-gold', 'asset')}${ui.kpi('Nilai perolehan', short(U.sum(all, (a) => a.cost)), 'DEMO', '', 'finance')}${ui.kpi('Nilai buku', short(U.sum(all.filter((a) => a.status !== 'DISPOSED'), (a) => dep(a).book)), 'garis lurus', 'g-blue', 'budget')}${ui.kpi('Servis jatuh tempo', due.length, 'preventif', due.length ? 'g-violet' : '', 'wrench')}</div>
-        <div class="card"><div class="row" style="margin-bottom:10px"><select class="inp" style="max-width:220px" data-ch="cat" aria-label="Kategori"><option value="">Semua kategori</option>${U.uniq(all.map((a) => a.cat)).map((c) => `<option ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><span class="small muted">Sumber: Asset Management HAWK ${ui.intBadge('TO VERIFY')}</span></div>${ui.table(
+        <div class="card"><div class="row" style="margin-bottom:10px"><select class="inp" style="max-width:220px" data-ch="cat" aria-label="Kategori"><option value="">Semua kategori</option>${U.uniq(all.map((a) => a.cat)).map((c) => `<option ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><select class="inp" style="max-width:240px" data-ch="cond" id="ar-cond" aria-label="Kondisi aset"><option value="">Semua (termasuk disposed)</option>${Object.entries(CONDS).map(([k, v]) => `<option value="${k}" ${k === cond ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select><span class="small muted" id="ar-count">${list.length} aset · nilai buku ${short(U.sum(list.filter((a) => a.status !== 'DISPOSED'), (a) => dep(a).book))}</span><span class="small muted">Sumber: Asset Management HAWK ${ui.intBadge('TO VERIFY')}</span></div>${ui.table(
           [
             { h: 'Aset', f: (a) => `<button class="link" data-nav="54" data-q='${q({ id: a.id })}'><b>${esc(a.name)}</b></button><div class="tiny muted mono">${a.id}</div>` },
             { h: 'Kategori', f: (a) => esc(a.cat) },
@@ -45,6 +48,10 @@
     actions: {
       cat(el, ctx) {
         ctx.L.cat = el.value;
+        ctx.rerender();
+      },
+      cond(el, ctx) {
+        ctx.L.cond = el.value;
         ctx.rerender();
       },
     },
@@ -84,7 +91,10 @@
       const { s, L } = ctx;
       const assets = assetsFor(ctx);
       const ids = assets.map((a) => a.id);
-      const mts = s.maintenance.filter((m) => ids.includes(m.asset));
+      if (ctx.q.r && ctx.q.r !== L._r) { L._r = ctx.q.r; L.t = 'REQ'; delete L.open; } // datang dari klik NV-01
+      const open = L.open !== undefined ? L.open : ctx.q.status === 'open'; // ?status=open: request belum selesai (NP-HAWK-FINANCE-NV01-001 D5)
+      const mtsAll = s.maintenance.filter((m) => ids.includes(m.asset));
+      const mts = open ? mtsAll.filter((m) => ['SUBMITTED', 'APPROVED', 'IN_PROGRESS'].includes(m.status)) : mtsAll;
       const wos = s.workOrders.filter((w) => ids.includes(w.asset));
       const cur = L.t || (ctx.q.tab === 'WO' ? 'WO' : 'REQ');
       const parts = s.items.filter((i) => i.cat === 'Suku Cadang');
@@ -107,11 +117,15 @@
           <div class="row" style="margin-top:8px"><input class="inp" id="wc-notes-${w.id}" placeholder="Catatan penyelesaian *" style="max-width:320px"><input class="inp" type="number" id="wc-cost-${w.id}" placeholder="Biaya tambahan (Rp)" style="max-width:180px"><button class="btn sm ok" data-a="done" data-p="${w.id}">Selesaikan WO</button></div>` : ''}</div>`).join('')
         : `<div class="card">${ui.empty('Belum ada work order.')}</div>`;
       return `<div class="stack"><div class="grid g4 keep2">${ui.kpi('Permintaan baru', mts.filter((m) => m.status === 'SUBMITTED').length, 'menunggu tinjauan', 'g-gold', 'wrench')}${ui.kpi('WO berjalan', wos.filter((w) => ['OPEN', 'WAITING_PARTS'].includes(w.status)).length, wos.filter((w) => w.status === 'WAITING_PARTS').length + ' menunggu suku cadang', '', 'check')}${ui.kpi('WO selesai', wos.filter((w) => w.status === 'COMPLETED').length, 'riwayat aset diperbarui', '', 'asset')}${ui.kpi('Biaya pemeliharaan', short(U.sum(wos, (w) => w.cost || 0)), 'beban Facility (7P)', 'g-blue', 'finance')}</div>
-        <div class="grid g-2-1"><div>${ui.tabs('t', [['REQ', 'Permintaan', mts.length], ['WO', 'Work order', wos.length]], cur)}<div style="margin-top:10px">${cur === 'REQ' ? `<div class="card">${reqT}</div>` : `<div class="stack">${woT}</div>`}</div></div>
+        <div class="grid g-2-1"><div>${ui.tabs('t', [['REQ', 'Permintaan', mts.length], ['WO', 'Work order', wos.length]], cur)}<div style="margin-top:10px">${cur === 'REQ' ? `<div class="card">${open ? `<div class="row nv55-open" style="margin-bottom:8px"><span class="badge gold">Filter: Belum selesai (diajukan / disetujui / WO berjalan) · ${mts.length}</span><button class="link small" data-a="allReq">Tampilkan semua</button></div>` : ''}${reqT}</div>` : `<div class="stack">${woT}</div>`}</div></div>
         <div class="card" style="align-self:start"><h3>${ui.icon('wrench', 16)} Lapor kerusakan</h3>${ctx.can('mt.create') ? reportForm(ctx, assets) : '<p class="small muted">Role ini tidak dapat melapor.</p>'}<p class="tiny muted">Alur: Staff lapor → Supervisor tinjau → Asset PIC buat WO → suku cadang via MRF (rantai approval normal) → selesai → biaya ke beban Facility & riwayat aset. Pembelian darurat lewat NV-37.</p></div></div></div>`;
     },
     actions: {
       report,
+      allReq(el, ctx) {
+        ctx.L.open = false;
+        ctx.rerender();
+      },
       mtOk(el, ctx) {
         ctx.act('mt.review', { id: el.dataset.p, decision: 'APPROVE' }, 'Permintaan disetujui — Asset PIC dapat membuat WO');
       },

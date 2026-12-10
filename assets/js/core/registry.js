@@ -177,7 +177,7 @@
     n(45, 'G', 'Stock Issue, Usage & Return', 'WHS SPV OWN', 'Penyerahan ke pemohon MRF, pemakaian langsung, dan retur.', {
       components: 'MRF siap diserahkan, form pemakaian, form retur', fields: 'Item, qty, gudang', actions: [['Serahkan MRF', 'mrf.issue'], ['Pemakaian langsung', 'stock.issueDirect'], ['Retur', 'stock.return']], filters: 'Gudang', drawers: '—', responsive: 'Tablet-first',
       inputs: 'Qty', validation: 'Tersedia cukup', status: 'Ledger ISSUE/RETURN', approval: '—', exceptions: '—', related: 'NV-23 (aktual)', ops: ['mrf.issue', 'stock.issueDirect', 'stock.return'], ids: 'LG-*' }),
-    n(46, 'G', 'Stock Opname, Adjustment & Discrepancy', 'WHS FIN BUM OWN', 'Hitung fisik, selisih, persetujuan & penyesuaian.', {
+    n(46, 'G', 'Stock Opname, Adjustment & Discrepancy', 'WHS FIN BUM OWN AST', 'Hitung fisik, selisih, persetujuan & penyesuaian.', {
       components: 'Mulai sesi, tabel hitung, ringkasan selisih', fields: 'Sistem, fisik, selisih, nilai', actions: [['Mulai opname', 'opname.start'], ['Ajukan hasil', 'opname.submit'], ['Setujui penyesuaian', 'opname.approve']], filters: 'Gudang', drawers: '—', responsive: 'Tablet-first',
       inputs: 'Qty fisik', validation: 'Semua dihitung; selisih dijelaskan', status: 'COUNTING → SUBMITTED → APPROVED', approval: 'Finance/BU Manager', exceptions: 'Stok < reservasi ditolak', related: 'NV-51', ops: ['opname.start', 'opname.submit', 'opname.approve'], ids: 'OP-*' }),
 
