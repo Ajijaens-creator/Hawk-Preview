@@ -881,3 +881,247 @@
     },
   });
 })();
+
+/* ======================================================================
+   NV-04 Global Search & Quick Actions — Inventory & Asset PIC (role ASSET). NP-HAWK-FINANCE-NV04-001, keputusan D1–D16
+   (Aji, 2026-12-10 11:32 WITA). Centralized Search & Quick Access: cari Produk / Aset / Dokumen Inventory / Dokumen Asset
+   dari state DEMO yang sudah ada (logika lokal yang sama dengan HAWK.search — tanpa index/API baru), filter BU/Outlet = scope
+   topbar, Recent Search per user (localStorage perangkat), 6 + 7 Quick Action ke modul yang sudah ada. Tidak ada transaksi,
+   approval, atau pembuatan data dari layar ini. Role lain tetap memakai NV-04 lama.
+   ====================================================================== */
+(function () {
+  'use strict';
+  const HAWK = window.HAWK;
+  const U = HAWK.U;
+  const S = HAWK.selectors;
+  const ui = HAWK.ui;
+  const esc = U.esc;
+
+  const CATS = { ALL: ['Semua', 'search'], PRD: ['Produk', 'box'], AST: ['Aset', 'asset'], DINV: ['Dokumen Inventory', 'rack'], DAST: ['Dokumen Asset', 'wrench'] };
+  /* D7 / D8: hanya jenis dokumen yang punya sumber data */
+  const DTYPES = { DINV: { OPNAME: 'Stock Opname', TRANSFER: 'Stock Transfer' }, DAST: { MT: 'Maintenance Request', WO: 'Work Order' } };
+  const DT_NOTE = {
+    DINV: 'Stock Adjustment tercatat di dokumen Stock Opname (tidak ada dokumen terpisah).',
+    DAST: 'Asset Opname, Asset Transfer & Asset Adjustment belum ada di sistem; Disposal = status aset (cari di tab Aset).',
+  };
+  const PAGE_SIZES = [10, 25, 50];
+  const MIN_Q = 2; // validasi registry NV-04: min 2 karakter
+  const MAX_RECENT = 5;
+  const COND = { DAMAGED: 'bad', MAINT: 'warn', GOOD: 'ok', INACTIVE: '' };
+
+  /* ---------- Quick Actions (D10–D13, D16) ---------- */
+  const QA_INV = [
+    { k: 'REG_PRD', l: 'Register Produk', ic: 'plus', blocked: 'Form registrasi produk belum ada di sistem' },
+    { k: 'STOCK', l: 'Stock Balance', ic: 'box', nv: 40, q: {} },
+    { k: 'OPNAME', l: 'Stock Opname', ic: 'check', nv: 46, q: {} },
+    { k: 'TRANSFER', l: 'Stock Transfer', ic: 'truck', nv: 44, q: {} },
+    { k: 'ADJ', l: 'Stock Adjustment', ic: 'reset', nv: 46, q: {}, note: 'Di halaman Stock Opname' },
+    { k: 'MINMAX', l: 'Min & Max Setting', ic: 'filter', blocked: 'Halaman setting belum ada (Min/Max tampil read-only di Stock Balance)' },
+  ];
+  const QA_AST = [
+    { k: 'REG_AST', l: 'Register Aset', ic: 'plus', nv: 56, q: { sec: 'cap' }, note: 'Form Kapitalisasi aset' },
+    { k: 'REGISTER', l: 'Asset Register', ic: 'asset', nv: 53, q: {} },
+    { k: 'AOPNAME', l: 'Asset Opname', ic: 'check', blocked: 'Modul Asset Opname belum ada' },
+    { k: 'ATRANSFER', l: 'Asset Transfer', ic: 'truck', blocked: 'Modul Asset Transfer belum ada' },
+    { k: 'AADJ', l: 'Asset Adjustment', ic: 'reset', blocked: 'Modul Asset Adjustment belum ada' },
+    { k: 'MAINT', l: 'Maintenance & WO', ic: 'wrench', nv: 55, q: {}, note: 'Termasuk Lapor Kerusakan' },
+    { k: 'DISPOSAL', l: 'Asset Disposal', ic: 'x', nv: 56, q: { sec: 'disp' } },
+  ];
+
+  /* ---------- Recent Search (D14): hanya keyword, per user id, perangkat ini ---------- */
+  const recentAll = () => { const p = HAWK.uiPrefs.get(); p.recentSearch = p.recentSearch && typeof p.recentSearch === 'object' ? p.recentSearch : {}; return p.recentSearch; };
+  const recent = (uid) => (Array.isArray(recentAll()[uid]) ? recentAll()[uid] : []).slice(0, MAX_RECENT);
+  const setRecent = (uid, list) => { const all = recentAll(); if (list.length) all[uid] = list.slice(0, MAX_RECENT); else delete all[uid]; HAWK.uiPrefs.save(); };
+  const pushRecent = (uid, kw) => {
+    const k = kw.trim().replace(/\s+/g, ' ');
+    if (k.length < MIN_Q) return;
+    setRecent(uid, [k, ...recent(uid).filter((x) => x.toLowerCase() !== k.toLowerCase())]);
+  };
+
+  /* ---------- search (logika lokal sama dengan HAWK.search: includes, case-insensitive) ---------- */
+  function search(ctx, raw) {
+    const { s } = ctx;
+    const q = String(raw || '').trim().toLowerCase();
+    if (q.length < MIN_Q) return [];
+    const has = (v) => String(v || '').toLowerCase().includes(q);
+    const rank = (...ids) => (ids.some((v) => String(v || '').toLowerCase() === q) ? 0 : ids.some((v) => String(v || '').toLowerCase().startsWith(q)) ? 1 : 2);
+    const scoped = ctx.scope.bu !== 'ALL' || ctx.scope.branch !== 'ALL';
+    const whIn = (wh) => { const w = S.wh(s, wh); return !!w && ctx.inScope(w.org); };
+    const hits = [];
+    const seen = new Set();
+    const add = (h) => { const key = h.cat + ':' + h.id; if (seen.has(key)) return; seen.add(key); hits.push(h); };
+    /* Produk — master bersama; dengan BU/Outlet terpilih hanya produk yang punya saldo di gudang lokasi itu (D4) */
+    s.items.forEach((i) => {
+      if (!(has(i.name) || has(i.barcode) || has(i.id))) return;
+      if (scoped && !s.stock.some((x) => x.item === i.id && whIn(x.wh))) return;
+      add({ cat: 'PRD', id: i.id, title: i.name, r: rank(i.id, i.barcode, i.name), it: i, nav: { nv: 40, q: { q: i.id, r: String(Date.now()) } } });
+    });
+    s.assets.forEach((a) => {
+      if (!(has(a.name) || has(a.id)) || !ctx.inScope(a.org)) return;
+      add({ cat: 'AST', id: a.id, title: a.name, r: rank(a.id, a.name), a, org: a.org, nav: { nv: 54, q: { id: a.id, r: String(Date.now()) } } });
+    });
+    const lineNames = (lines) => (lines || []).map((l) => S.itemName(s, l.item));
+    (s.opnames || []).forEach((o) => {
+      const names = lineNames(o.lines);
+      if (!(has(o.id) || names.some(has)) || !whIn(o.wh)) return;
+      const w = S.wh(s, o.wh);
+      add({ cat: 'DINV', dt: 'OPNAME', id: o.id, title: 'Stock Opname · ' + S.whName(s, o.wh), desc: names.length + ' item', r: rank(o.id), org: w.org, loc: S.whName(s, o.wh), date: o.date, status: o.status, nav: { nv: 46, q: {} } });
+    });
+    s.transfers.forEach((t) => {
+      const names = lineNames(t.lines);
+      if (!(has(t.id) || names.some(has)) || !(whIn(t.from) || whIn(t.to))) return; // D5: asal ATAU tujuan dalam scope
+      add({ cat: 'DINV', dt: 'TRANSFER', id: t.id, title: 'Stock Transfer · ' + names.join(', '), r: rank(t.id), org: S.wh(s, t.from).org, loc: S.whName(s, t.from) + ' → ' + S.whName(s, t.to), date: t.date, status: t.status, drawer: true });
+    });
+    s.maintenance.forEach((m) => {
+      const an = (S.asset(s, m.asset) || {}).name || m.area || '';
+      if (!(has(m.id) || has(an) || has(m.issue)) || !ctx.inScope(m.branch)) return;
+      add({ cat: 'DAST', dt: 'MT', id: m.id, title: m.issue, desc: an, r: rank(m.id), org: m.branch, loc: S.orgName(s, m.branch), date: m.date, status: m.status, nav: { nv: 55, q: { id: m.id } } });
+    });
+    s.workOrders.forEach((w) => {
+      const mt = s.maintenance.find((m) => m.id === w.mt) || {};
+      const an = (S.asset(s, w.asset) || {}).name || mt.area || '';
+      const org = HAWK.recordOrg(s, w.id);
+      if (!(has(w.id) || has(an) || has(w.notes) || has(mt.issue)) || (org && !ctx.inScope(org))) return;
+      const created = ((w.history || []).find((h) => h.action === 'CREATE') || {}).ts || null;
+      add({ cat: 'DAST', dt: 'WO', id: w.id, title: w.notes || mt.issue || '', desc: an, r: rank(w.id), org, loc: org ? S.orgName(s, org) : '', date: created, status: w.status, nav: { nv: 55, q: { id: w.id } } });
+    });
+    const order = { PRD: 0, AST: 1, DINV: 2, DAST: 3 };
+    return hits.map((h, i) => ({ ...h, i })).sort((a, b) => a.r - b.r || order[a.cat] - order[b.cat] || a.i - b.i);
+  }
+
+  /* ---------- render ---------- */
+  const qj = (o) => esc(JSON.stringify(o));
+  const fmtDate = (d) => (d ? U.date(d) : '—');
+  const field = (l, v) => `<span class="nv4-f"><span class="muted">${l}:</span> ${v}</span>`;
+  const buOf = (s, org) => (org ? S.orgName(s, S.buOf(s, org) || org) : '—');
+
+  function hitRow(ctx, h) {
+    const { s } = ctx;
+    const ic = CATS[h.cat][1];
+    let meta = '';
+    if (h.cat === 'PRD') {
+      const i = h.it;
+      meta = [field('Kode', `<span class="mono">${esc(i.id)}</span>`), field('Barcode', `<span class="mono">${esc(i.barcode || '—')}</span>`), field('Kategori', esc(i.cat || '—')), field('Satuan', esc(i.unit || '—')), '<span class="badge">Master bersama</span>'].join('');
+    } else if (h.cat === 'AST') {
+      const a = h.a;
+      const c = S.assetCondition(s, a);
+      meta = [field('Kode', `<span class="mono">${esc(a.id)}</span>`), field('Lokasi', esc(a.location || S.orgName(s, a.org))), field('Kondisi', `<span class="badge ${COND[c] || ''}">${esc(a.condition || '—')}</span>`), ui.status(a.status)].join('');
+    } else {
+      meta = [field('Ref', `<span class="mono">${esc(h.id)}</span>`), field('Jenis', esc(DTYPES[h.cat][h.dt])), field('BU', esc(buOf(s, h.org))), field('Lokasi', esc(h.loc || '—')), field('Tanggal', fmtDate(h.date)), ui.status(h.status)].join('');
+    }
+    return `<div class="nv4-hit" data-hit="${esc(h.cat + ':' + h.id)}" data-cat="${h.cat}"><span class="nv4-ic ic-${h.cat}">${ui.icon(ic, 18)}</span>
+      <div class="nv4-hb"><div class="nv4-ht"><span class="badge nv4-cl">${esc(CATS[h.cat][0])}</span> <b>${esc(h.title || h.id)}</b>${h.desc ? ` <span class="small muted">· ${esc(h.desc)}</span>` : ''}</div><div class="nv4-meta tiny">${meta}</div></div>
+      <button class="btn sm ghost nv4-open" data-a="open" data-k="${esc(h.cat + ':' + h.id)}">Lihat Detail</button></div>`;
+  }
+
+  function qaCard(ctx, a) {
+    const ok = !a.blocked && HAWK.canSee(ctx.role, a.nv);
+    const reason = a.blocked || (!ok ? 'Tidak ada akses untuk role ini (NV-' + a.nv + ')' : '');
+    if (!ok) return `<div class="nv4-qa is-off" data-qa="${a.k}" aria-disabled="true" title="${esc(reason)}"><span class="nv4-qic">${ui.icon(a.ic, 20)}</span><span class="nv4-ql">${esc(a.l)}</span><span class="badge nv4-na">Belum tersedia</span><span class="tiny muted nv4-qn">${esc(reason)}</span></div>`;
+    return `<button class="nv4-qa" data-qa="${a.k}" data-nav="${a.nv}" data-q='${qj({ ...a.q, r: String(Date.now()) })}'><span class="nv4-qic">${ui.icon(a.ic, 20)}</span><span class="nv4-ql">${esc(a.l)}</span>${a.note ? `<span class="tiny muted nv4-qn">${esc(a.note)}</span>` : ''}<span class="nv4-chev">${ui.icon('chev', 16)}</span></button>`;
+  }
+
+  function render(ctx) {
+    const { s, user, L } = ctx;
+    /* keyword dari topbar (#gsearch → #/nv/4?q=) dipakai sekali per hash; kembali dari modul sumber memakai state L (D: restore) */
+    if (ctx.q.q !== undefined && ctx.q.q !== L._tq) { L._tq = ctx.q.q; L.q = String(ctx.q.q).trim(); L.cat = 'ALL'; delete L.dt; L.pg = 1; if (L.q.length >= MIN_Q) pushRecent(user.id, L.q); }
+    if (!CATS[L.cat]) L.cat = 'ALL';
+    if (L._cat !== L.cat) { if (L._cat) delete L.dt; L._cat = L.cat; } // Jenis Dokumen tidak kompatibel → reset
+    const cat = L.cat;
+    if (L.dt && !(DTYPES[cat] && DTYPES[cat][L.dt])) delete L.dt;
+    const kw = String(L.q || '');
+    const head = `<div class="nv4-head"><span class="badge gold">Inventory &amp; Asset PIC</span></div>`;
+    const myBus = S.bus(s).filter((b) => (user.scope || []).includes(b.id));
+    const bu = myBus.some((b) => b.id === ctx.scope.bu) ? ctx.scope.bu : 'ALL';
+    const outlets = s.org.filter((o) => ['BRANCH', 'DIVISION'].includes(o.type) && o.status === 'ACTIVE' && (bu === 'ALL' ? myBus.some((b) => b.id === S.buOf(s, o.id)) : S.buOf(s, o.id) === bu));
+    const br = outlets.some((o) => o.id === ctx.scope.branch) ? ctx.scope.branch : 'ALL';
+
+    let all = [], err = '';
+    const noAccess = !ctx.can('search.global');
+    if (!noAccess && kw.trim().length >= MIN_Q) {
+      try { all = search(ctx, kw); } catch (e) { err = e.message || String(e); }
+    }
+    const cnt = { ALL: all.length };
+    Object.keys(CATS).forEach((k) => k !== 'ALL' && (cnt[k] = all.filter((h) => h.cat === k).length));
+    const searched = kw.trim().length >= MIN_Q && !noAccess && !err;
+    const tabs = `<div class="tabs nv4-tabs" role="tablist" aria-label="Kategori hasil">${Object.entries(CATS).map(([k, [l, ic]]) => `<button class="tab ${k === cat ? 'on' : ''}" role="tab" aria-selected="${k === cat}" data-tab="cat" data-v="${k}">${ui.icon(ic, 15)} ${l}${searched ? `<span class="c">${cnt[k]}</span>` : ''}</button>`).join('')}</div>`;
+    const dtF = DTYPES[cat] ? `<div class="field" id="nv4-dt-wrap"><label for="nv4-dt">Jenis Dokumen</label><select class="inp" id="nv4-dt" data-ch="dt"><option value="">Semua Jenis</option>${Object.entries(DTYPES[cat]).map(([v, l]) => `<option value="${v}" ${v === L.dt ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><span class="tiny muted">${esc(DT_NOTE[cat])}</span></div>` : '';
+    const filters = `<div class="nv4-fgrid ${dtF ? 'has-dt' : ''}"><div class="field"><label for="nv4-bu">Business Unit</label><select class="inp" id="nv4-bu" data-ch="bu"><option value="ALL">All Business Units</option>${myBus.map((b) => `<option value="${b.id}" ${b.id === bu ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="nv4-br">Outlet</label><select class="inp" id="nv4-br" data-ch="br"><option value="ALL">All Outlets</option>${outlets.map((o) => `<option value="${o.id}" ${o.id === br ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></div>${dtF}</div>`;
+    const panel = `<div class="card nv4-panel" id="nv4-panel"><div class="nv4-sbar">${ui.icon('search', 18)}<input class="inp" id="nv4-q" type="search" value="${esc(kw)}" placeholder="Cari produk, aset, barcode atau nomor dokumen..." aria-label="Pencarian global" autocomplete="off"><button class="btn" data-a="go" id="nv4-go">Cari</button><button class="btn ghost" data-a="reset" id="nv4-reset">↺ Reset Filter</button></div>
+      ${kw.trim() && kw.trim().length < MIN_Q ? `<p class="tiny bad-t" id="nv4-min" role="alert" style="margin:6px 0 0">Minimal ${MIN_Q} karakter.</p>` : ''}
+      <div style="margin-top:12px">${tabs}</div>${filters}</div>`;
+
+    let body;
+    if (noAccess) body = `<div class="nv4-state" id="nv4-noaccess">${ui.icon('shield', 18)} <b>Tidak ada akses pencarian untuk role ini.</b></div>`;
+    else if (err) body = `<div class="nv4-state" id="nv4-error">${ui.icon('alert', 18)} <b>Pencarian gagal dimuat.</b><p class="small muted">${esc(err)} — coba lagi. Hasil tidak ditampilkan sebagai 0.</p></div>`;
+    else if (!searched) {
+      const rec = recent(user.id);
+      body = `<div class="nv4-state nv4-init" id="nv4-initial">${ui.icon('search', 18)} <span>Cari produk, aset atau dokumen yang dibutuhkan.</span></div>
+        <div class="nv4-recent" id="nv4-recent"><div class="row nv4-rhead"><b>${ui.icon('clock', 16)} Recent Search</b>${rec.length ? `<button class="link small" data-a="clearRecent" id="nv4-clear">Hapus Semua</button>` : ''}</div>
+        ${rec.length ? rec.map((k) => `<div class="nv4-rk" data-rk="${esc(k)}"><button class="nv4-rkw" data-a="useRecent" data-v="${esc(k)}">${ui.icon('clock', 15)} <span>${esc(k)}</span></button><button class="icon-btn nv4-rx" data-a="rmRecent" data-v="${esc(k)}" aria-label="Hapus ${esc(k)} dari riwayat" title="Hapus">${ui.icon('x', 14)}</button></div>`).join('') : '<p class="small muted" id="nv4-recent-empty">Belum ada riwayat pencarian.</p>'}
+        <p class="tiny muted" style="margin:6px 0 0">Riwayat hanya berisi kata kunci, milik ${esc(user.name)}, tersimpan di perangkat ini (maks. ${MAX_RECENT}).</p></div>`;
+    } else {
+      const list = all.filter((h) => (cat === 'ALL' || h.cat === cat) && (!L.dt || h.dt === L.dt));
+      const ps = PAGE_SIZES.includes(+L.ps) ? +L.ps : 10;
+      const pages = Math.max(1, Math.ceil(list.length / ps));
+      const pg = Math.min(Math.max(1, +L.pg || 1), pages);
+      L.pg = pg;
+      const page = list.slice((pg - 1) * ps, pg * ps);
+      body = list.length
+        ? `<div class="row nv4-rhead"><b id="nv4-total">${list.length} hasil</b><span class="tiny muted">untuk “${esc(kw.trim())}”${cat !== 'ALL' ? ' · ' + esc(CATS[cat][0]) : ''}${L.dt ? ' · ' + esc(DTYPES[cat][L.dt]) : ''} — angka di tab = jumlah per kategori sebelum filter Jenis Dokumen</span></div>
+          <div id="nv4-results">${page.map((h) => hitRow(ctx, h)).join('')}</div>
+          <div class="row nv2-pager nv4-pager" id="nv4-pager"><span class="tiny muted" id="nv4-count">Menampilkan ${(pg - 1) * ps + 1}–${(pg - 1) * ps + page.length} dari ${list.length}</span><span class="row" style="gap:6px;margin-left:auto"><label class="tiny muted" for="nv4-ps">Baris</label><select class="inp sm" id="nv4-ps" data-ch="ps" style="width:auto">${PAGE_SIZES.map((n) => `<option value="${n}" ${n === ps ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn sm ghost" data-a="pg" data-v="${pg - 1}" ${pg <= 1 ? 'disabled' : ''} aria-label="Halaman sebelumnya">‹</button><span class="tiny" id="nv4-page">${pg} / ${pages}</span><button class="btn sm ghost" data-a="pg" data-v="${pg + 1}" ${pg >= pages ? 'disabled' : ''} aria-label="Halaman berikutnya">›</button></span></div>`
+        : `<div class="nv4-state" id="nv4-empty">${ui.icon('search', 18)} <span>Data tidak ditemukan. Coba kata kunci atau filter lainnya.</span></div>`;
+    }
+    const qa = `<div class="grid nv4-qas"><div class="card" id="nv4-qa-inv"><h3>${ui.icon('box', 16)} Inventory Quick Actions</h3><div class="nv4-qgrid">${QA_INV.map((a) => qaCard(ctx, a)).join('')}</div></div>
+      <div class="card" id="nv4-qa-ast"><h3>${ui.icon('asset', 16)} Asset Quick Actions</h3><div class="nv4-qgrid">${QA_AST.map((a) => qaCard(ctx, a)).join('')}</div></div></div>
+      <p class="tiny muted" style="margin:0">Quick Action hanya membuka halaman modul yang sudah ada; tidak membuat transaksi atau data apa pun. Integrasi: <span class="mono">search.global</span> ${ui.intBadge('TO VERIFY')} — hasil wajib difilter hak akses di server HAWK.</p>`;
+    return `<div class="stack nv4">${head}${panel}<div class="card" id="nv4-body">${body}</div>${qa}</div>`;
+  }
+
+  function run(ctx, kw) {
+    const k = String(kw || '').trim().replace(/\s+/g, ' ');
+    ctx.L.q = k;
+    ctx.L.pg = 1;
+    if (k.length >= MIN_Q && ctx.can('search.global')) pushRecent(ctx.user.id, k);
+    ctx.rerender();
+  }
+
+  const V4 = HAWK.views[4];
+  const prevRender = V4.render;
+  const prevMount = V4.mount;
+  V4.render = (ctx) => (ctx.role === 'ASSET' ? render(ctx) : prevRender(ctx));
+  V4.mount = (ctx) => {
+    if (ctx.role !== 'ASSET') return prevMount && prevMount(ctx);
+    const el = document.getElementById('nv4-q');
+    if (!el) return;
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(ctx, el.value); } });
+  };
+  const prevActs = V4.actions || {};
+  const only = (name, fn) => (el, ctx, e) => (ctx.role === 'ASSET' ? fn(el, ctx, e) : prevActs[name] && prevActs[name](el, ctx, e));
+  V4.actions = Object.assign({}, prevActs, {
+    go: only('go', (el, ctx) => run(ctx, ctx.val('nv4-q'))),
+    reset: only('reset', (el, ctx) => {
+      ['q', 'dt', 'pg', '_cat'].forEach((k) => delete ctx.L[k]);
+      ctx.L.cat = 'ALL';
+      HAWK.setScope('ALL', 'ALL'); // BU & Outlet ke default (scope topbar, D9); Recent Search tidak dihapus
+    }),
+    open: only('open', (el, ctx) => {
+      const h = search(ctx, ctx.L.q).find((x) => x.cat + ':' + x.id === el.dataset.k);
+      if (!h) { ui.toast('Data tidak tersedia atau di luar akses Anda', 'bad'); return ctx.rerender(); }
+      if (h.drawer) return HAWK.openRecord(h.id); // D6: Stock Transfer → detail read-only
+      if (!HAWK.canSee(ctx.role, h.nav.nv)) { ui.toast('Data tidak tersedia untuk role ini', 'bad'); return; }
+      HAWK.go(h.nav.nv, h.nav.q);
+    }),
+    useRecent: only('useRecent', (el, ctx) => run(ctx, el.dataset.v)),
+    rmRecent: only('rmRecent', (el, ctx) => { setRecent(ctx.user.id, recent(ctx.user.id).filter((k) => k !== el.dataset.v)); ctx.rerender(); }),
+    clearRecent: only('clearRecent', (el, ctx) => { setRecent(ctx.user.id, []); ctx.rerender(); }),
+    bu: only('bu', (el) => HAWK.setScope(el.value, 'ALL')),
+    br: only('br', (el, ctx) => HAWK.setScope(el.value === 'ALL' ? ctx.scope.bu : S.buOf(ctx.s, el.value) || ctx.scope.bu, el.value)),
+    dt: only('dt', (el, ctx) => { ctx.L.dt = el.value; ctx.L.pg = 1; ctx.rerender(); }),
+    ps: only('ps', (el, ctx) => { ctx.L.ps = el.value; ctx.L.pg = 1; ctx.rerender(); }),
+    pg: only('pg', (el, ctx) => { ctx.L.pg = +el.dataset.v || 1; ctx.rerender(); }),
+  });
+  HAWK.nv04Asset = { render, search, recent, QA_INV, QA_AST, DTYPES };
+})();

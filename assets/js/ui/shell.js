@@ -31,6 +31,7 @@
       localStorage.setItem('hawk-ui-prefs', JSON.stringify(prefs));
     } catch (e) {}
   };
+  HAWK.uiPrefs = { get: () => prefs, save: savePrefs }; // NV-04 Recent Search (NP-HAWK-FINANCE-NV04-001 D14): device-only, per user id
   /* Embedded mode (Demo Experience Center frames): ?embed=1&as=U-XXX — the frame's DEMO user lives in memory only,
      never in shared prefs, so five frames can show five roles at once. This is a demo role switch, NOT a login. */
   const qs = new URLSearchParams(location.search);
