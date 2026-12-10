@@ -91,6 +91,15 @@
     window.scrollTo(0, 0);
   };
 
+  /* NV-01 Global Filter (NP-HAWK-FINANCE-NV01-001 D13): the dashboard filter writes the same topbar scope,
+     so BU/outlet context carries into every destination screen and is restored on return. */
+  HAWK.setScope = (bu, branch) => {
+    prefs.bu = bu || 'ALL';
+    prefs.branch = branch || 'ALL';
+    savePrefs();
+    render();
+  };
+
   /* ---------- scope (BU / branch selector) ---------- */
   function scopeInfo(u) {
     const s = store.state;
@@ -166,10 +175,10 @@
       s.targets.filter((x) => x.status === 'SUBMITTED').forEach((x) => add({ type: 'TARGET', ref: x.id, unit: S.orgName(s, x.bu), title: 'Approval target FY' + x.fy, value: x.revenue, status: x.status, nv: 10, kind: 'approval' }));
     }
     if (['SUPERVISOR', 'ASSET'].includes(role))
-      s.maintenance.filter((m) => m.status === 'SUBMITTED' && (role === 'ASSET' || u.scope.includes(m.branch))).forEach((m) => add({ type: 'MAINTENANCE', ref: m.id, unit: S.orgName(s, m.branch), title: m.issue, status: m.status, nv: 55, kind: 'approval' }));
+      s.maintenance.filter((m) => m.status === 'SUBMITTED' && (role === 'ASSET' || u.scope.includes(m.branch))).forEach((m) => add({ type: 'MAINTENANCE', ref: m.id, unit: S.orgName(s, m.branch), org: m.branch, title: m.issue, status: m.status, nv: 55, kind: 'approval' }));
     if (role === 'ASSET') {
-      s.maintenance.filter((m) => m.status === 'APPROVED').forEach((m) => add({ type: 'MAINTENANCE', ref: m.id, unit: S.orgName(s, m.branch), title: 'Buat work order', status: m.status, nv: 55, kind: 'wo' }));
-      s.workOrders.filter((w) => ['OPEN', 'WAITING_PARTS'].includes(w.status)).forEach((w) => add({ type: 'WO', ref: w.id, unit: (S.asset(s, w.asset) || { name: (s.maintenance.find((x) => x.id === w.mt) || {}).area || w.id }).name, title: 'Selesaikan work order', status: w.status, nv: 55, kind: 'wo' }));
+      s.maintenance.filter((m) => m.status === 'APPROVED').forEach((m) => add({ type: 'MAINTENANCE', ref: m.id, unit: S.orgName(s, m.branch), org: m.branch, title: 'Buat work order', status: m.status, nv: 55, kind: 'wo' }));
+      s.workOrders.filter((w) => ['OPEN', 'WAITING_PARTS'].includes(w.status)).forEach((w) => add({ type: 'WO', ref: w.id, unit: (S.asset(s, w.asset) || { name: (s.maintenance.find((x) => x.id === w.mt) || {}).area || w.id }).name, org: (S.asset(s, w.asset) || {}).org || (s.maintenance.find((x) => x.id === w.mt) || {}).branch, title: 'Selesaikan work order', status: w.status, nv: 55, kind: 'wo' }));
     }
     (s.spends || []).forEach((sp) => {
       const st = S.canActSpend && S.canActSpend(s, sp, u);

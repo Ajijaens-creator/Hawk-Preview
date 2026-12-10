@@ -278,6 +278,44 @@
     return { monthly, accumulated: acc, book: a.cost - acc, ageRatio: Math.min(1, months / a.life) };
   };
 
+  /* NP-HAWK-FINANCE-NV01-001 D1 (Aji, 2026-12-10): one stock status per gudang × item record, shared by NV-01 and NV-40.
+     Order: Negatif (< 0) → Habis (= 0) → Low (0 < SOH ≤ Min) → Overstock (> Max) → Normal.
+     Min/Max kosong atau tidak valid (Min > Max) → UNCLASSIFIED, tidak pernah dianggap Normal. Rumus Min/Max tidak berubah. */
+  S.STOCK_STATUS = {
+    NORMAL: { label: 'Normal Stock', id: 'Normal', cls: 'ok', color: '#22a355' },
+    LOW: { label: 'Low Stock', id: 'Stok rendah (≤ min)', cls: 'warn', color: '#e0a526' },
+    OUT: { label: 'Out of Stock', id: 'Habis', cls: 'bad', color: '#d14343' },
+    OVER: { label: 'Overstock', id: 'Di atas maksimum', cls: 'warn', color: '#f08a24' },
+    NEG: { label: 'Negative Stock', id: 'Stok negatif', cls: 'violet', color: '#8b5cf6' },
+    UNCLASSIFIED: { label: 'Belum diklasifikasi', id: 'Min/Max belum valid', cls: '', color: '#9aa1ab' },
+  };
+  S.stockStatus = (x) => {
+    const n = (v) => typeof v === 'number' && isFinite(v);
+    if (!n(x.onHand)) return 'UNCLASSIFIED';
+    if (x.onHand < 0) return 'NEG';
+    if (x.onHand === 0) return 'OUT';
+    if (!n(x.min) || !n(x.max) || x.min < 0 || x.min > x.max) return 'UNCLASSIFIED';
+    if (x.onHand <= x.min) return 'LOW';
+    if (x.onHand > x.max) return 'OVER';
+    return 'NORMAL';
+  };
+  /* NP-HAWK-FINANCE-NV01-001 D7: asset condition category for monitoring (derived, no new asset status).
+     DISPOSED → null (tidak dihitung). Prioritas: Inactive (status ≠ ACTIVE) → Under Maintenance (WO OPEN/WAITING_PARTS)
+     → Damaged (Rusak / Perlu perbaikan) → Good (Baik, Baru, Menurun). */
+  S.ASSET_COND = {
+    GOOD: { label: 'Good Condition', id: 'Kondisi baik', color: '#22a355' },
+    MAINT: { label: 'Under Maintenance', id: 'Dalam maintenance', color: '#e0a526' },
+    DAMAGED: { label: 'Damaged', id: 'Rusak', color: '#d14343' },
+    INACTIVE: { label: 'Inactive', id: 'Tidak aktif', color: '#9aa1ab' },
+  };
+  S.assetCondition = (s, a) => {
+    if (a.status === 'DISPOSED') return null;
+    if (a.status !== 'ACTIVE') return 'INACTIVE';
+    if ((s.workOrders || []).some((w) => w.asset === a.id && ['OPEN', 'WAITING_PARTS'].includes(w.status))) return 'MAINT';
+    if (['Rusak', 'Perlu perbaikan'].includes(a.condition)) return 'DAMAGED';
+    return 'GOOD';
+  };
+
   /* Find any record by ID (drill-down engine) */
   S.findRecord = (s, id) => {
     if (!id) return null;
