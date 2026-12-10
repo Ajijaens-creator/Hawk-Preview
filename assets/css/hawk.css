@@ -1371,3 +1371,23 @@ button.nv4-qa:hover,button.nv4-qa:focus-visible{border-color:#d9b75a;box-shadow:
 .nv40-ev li.done{color:var(--ink)}
 @media (max-width:1100px){.nv40-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:760px){.nv40-fgrid{grid-template-columns:1fr}.nv40-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* NV-46 Inventory Accuracy Center (ASSET / Supervisor Outlet / Finance) */
+.nv46-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.nv46-cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nv46-vcard{padding:12px;display:flex;flex-direction:column;gap:2px}
+.nv46-vcard b{font-size:22px;line-height:1.25}
+.nv46-tablecard td:last-child,.nv46-tablecard th:last-child{position:sticky;right:0;z-index:1}
+.nv46-tablecard td:last-child{background:var(--card,#fff);box-shadow:-6px 0 6px -6px rgba(0,0,0,.18)}
+.nv46-rev{padding:10px 12px;margin:8px 0;background:#faf7ef;border-radius:8px}
+.nv46-acts{flex-wrap:wrap;gap:8px;margin-top:10px}
+.nv46-actrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.nv46-items{max-height:360px;overflow:auto}
+.nv46-kv{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nv46-resp{padding:8px 10px;border-left:3px solid #d9b75a;background:#fffaf0;margin:6px 0;border-radius:4px}
+.nv46-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nv46-in{width:90px}
+.nv46-in.dirty{outline:2px solid #e5c66a}
+.nv46-invd h4,.nv46-hist h4{margin:14px 0 6px}
+.nv46-tablecard{overflow-x:auto}
+@media (max-width:760px){.nv46-cards3,.nv46-form,.nv46-kv{grid-template-columns:1fr}.nv46-in{width:72px}}
+

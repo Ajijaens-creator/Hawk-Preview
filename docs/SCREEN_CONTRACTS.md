@@ -1163,29 +1163,47 @@ Penyerahan ke pemohon MRF, pemakaian langsung, dan retur.
 - `stock.issueDirect` — **TO VERIFY** · HAWK: Inventory issue · izin: Gudang / Receiving, Supervisor Outlet · input `{ wh, item, qty, note }` → Ledger ISSUE + Journal CONSUMPTION · transisi: onHand − · audit: STOCK_ISSUE_DIRECT
 - `stock.return` — **TO VERIFY** · HAWK: Inventory return · izin: Gudang / Receiving, Supervisor Outlet · input `{ wh, item, qty, note }` → Ledger RETURN + Journal · transisi: onHand + · audit: STOCK_RETURN
 
-### NV-46 Stock Opname, Adjustment & Discrepancy
+### NV-46 Inventory Accuracy Center
 
-Hitung fisik, selisih, persetujuan & penyesuaian.
+Monitoring, Stock Opname, Investigation & Adjustment.
 
 | Aspek | Spesifikasi |
 |---|---|
-| Role akses | Gudang / Receiving, Finance / Accounting, BU Manager, Owner / Eksekutif, Asset / Facility PIC |
-| Komponen | Mulai sesi, tabel hitung, ringkasan selisih |
-| Field | Sistem, fisik, selisih, nilai |
-| Aksi | Mulai opname → `opname.start`; Ajukan hasil → `opname.submit`; Setujui penyesuaian → `opname.approve` |
-| Filter | Gudang |
-| Drawer/modal | — |
-| Input | Qty fisik |
-| Validasi | Semua dihitung; selisih dijelaskan |
-| Transisi status | COUNTING → SUBMITTED → APPROVED |
-| Approval | Finance/BU Manager |
-| Pengecualian | Stok < reservasi ditolak |
+| Role akses | Gudang / Receiving, Finance / Accounting, BU Manager, Owner / Eksekutif, Asset / Facility PIC, Supervisor Outlet |
+| Komponen | ASSET: 5 tab (Dashboard, Stock Opname, Stock Discrepancy, Stock Adjustment, Opname & Adjustment History); Supervisor Outlet: permintaan alasan & recount; Finance: kartu approval adjustment |
+| Field | Snapshot sistem (cut-off), fisik, selisih, nilai, alasan, respons outlet, recount, adjustment |
+| Aksi | Buat rencana opname → `iac.create`; Mulai hitung → `iac.start`; Simpan hitungan → `iac.saveCount`; Kirim hasil → `iac.submit`; Review → `iac.review`; Minta alasan outlet → `iac.requestReason`; Respons outlet → `iac.outletResponse`; Minta recount → `iac.requestRecount`; Recount → `iac.recount`; Putuskan baris → `iac.resolve`; Selesaikan → `iac.finalize`; Batalkan → `iac.cancel`; Buat adjustment → `adj.create`; Ubah adjustment → `adj.update`; Ajukan adjustment → `adj.submit`; Setujui / kembalikan / tolak → `adj.decide`; Batalkan adjustment → `adj.cancel`; Posting adjustment → `adj.post`; Mulai opname (legacy) → `opname.start`; Ajukan hasil (legacy) → `opname.submit`; Setujui penyesuaian (legacy) → `opname.approve` |
+| Filter | 29 filter lintas tab (periode, tipe, status, kategori, alasan, approval, posting, dokumen) |
+| Drawer/modal | Detail opname, investigasi, adjustment, riwayat |
+| Input | Qty fisik bilangan bulat ≥ 0, alasan, catatan |
+| Validasi | Snapshot saat mulai = cut-off; semua dihitung; item tidak boleh di dua opname aktif; adjustment = selisih terkini; tidak bisa diselesaikan selama ada selisih terbuka |
+| Transisi status | PLANNED → COUNTING → SUBMITTED → INVESTIGATION → ADJUSTMENT → COMPLETED / NO_ADJUSTMENT (CANCELLED); adjustment DRAFT → SUBMITTED → APPROVED → POSTED (RETURNED/REJECTED/CANCELLED) |
+| Approval | Adjustment: Finance (Asri U-FIN, Meli U-GAS) — bukan pembuat; posting stok: Inventory & Aset; GL: Finance NV-51 |
+| Pengecualian | Stok < reservasi ditolak; posting ganda ditolak; lampiran bukti BLOCKED (belum ada storage) |
 | Responsif | Tablet-first |
-| Layar terkait | NV-51 |
-| Format ID | OP-* |
+| Layar terkait | NV-01, 02, 03, 04, 40, 51 |
+| Format ID | OP-*, ADJ… |
 
 **Operasi adapter:**
 
+- `iac.create` — **TO VERIFY** · HAWK: Inventory stock take (dokumen terencana) — belum terverifikasi · izin: Asset / Facility PIC, Supervisor Outlet · input `{ wh, type MONTHLY\|PARTIAL\|SPECIAL, date, cat?, items[]?, pic, note }` → Opname PLANNED · transisi: — → PLANNED (Not Started) · audit: OPNAME_CREATE
+- `iac.start` — **TO VERIFY** · HAWK: Inventory stock take · izin: Asset / Facility PIC · input `{ id }` → Opname COUNTING + snapshot · transisi: PLANNED → COUNTING (cut-off = waktu snapshot) · audit: OPNAME_START
+- `iac.saveCount` — **TO VERIFY** · HAWK: Inventory stock take · izin: Asset / Facility PIC · input `{ id, counts[] (null = belum dihitung) }` → Opname (draft hitung) · transisi: COUNTING (draft) · audit: OPNAME_COUNT
+- `iac.submit` — **TO VERIFY** · HAWK: Inventory stock take · izin: Asset / Facility PIC · input `{ id, counts[]? }` → Opname SUBMITTED · transisi: COUNTING → SUBMITTED · audit: OPNAME_SUBMIT
+- `iac.review` — **NEW INTEGRATION REQUIRED** · HAWK: Inventory stock take · izin: Asset / Facility PIC · input `{ id }` → Opname INVESTIGATION \| NO_ADJUSTMENT · transisi: SUBMITTED → INVESTIGATION (ada selisih) \| NO_ADJUSTMENT · audit: OPNAME_REVIEW
+- `iac.cancel` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id, reason }` → Opname CANCELLED · transisi: PLANNED/COUNTING → CANCELLED · audit: OPNAME_CANCEL
+- `iac.requestReason` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id, lines[], note }` → Baris selisih WAITING_OUTLET · transisi: Selisih → Waiting Outlet Response · audit: DISCREPANCY_REQUEST_REASON
+- `iac.outletResponse` — **NEW INTEGRATION REQUIRED** · HAWK: — (Outlet Portal belum terhubung) · izin: Supervisor Outlet · input `{ id, li, reason, expl, recount? }` → Respons Outlet (tidak dapat ditimpa) · transisi: WAITING_OUTLET → RESPONSE_RECEIVED \| RECOUNT_REQUIRED · audit: DISCREPANCY_OUTLET_RESPONSE
+- `iac.requestRecount` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC, Supervisor Outlet · input `{ id, li, reason }` → Baris RECOUNT_REQUIRED · transisi: Selisih → Recount Required · audit: DISCREPANCY_RECOUNT_REQUEST
+- `iac.recount` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id, li, counted, reason }` → Baris (riwayat recount + snapshot baru) · transisi: RECOUNT_REQUIRED → UNDER_REVIEW · audit: DISCREPANCY_RECOUNT
+- `iac.resolve` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id, li, action NO_ADJUSTMENT\|CORRECTION\|CORRECTED\|ADJUST\|REVIEW, note, ref? }` → Baris selisih (keputusan investigasi) · transisi: → NO_ADJUSTMENT \| CORRECTION_REQUIRED \| CORRECTED \| ADJUSTMENT_REQUIRED · audit: DISCREPANCY_RESOLVE
+- `iac.finalize` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id }` → Opname COMPLETED \| NO_ADJUSTMENT · transisi: INVESTIGATION/ADJUSTMENT → final · audit: OPNAME_FINALIZE
+- `adj.create` — **NEW INTEGRATION REQUIRED** · HAWK: Inventory adjustment (dokumen) — belum terverifikasi · izin: Asset / Facility PIC · input `{ opname, li, reason, notes }` → Adjustment DRAFT · transisi: — → DRAFT · audit: STOCK_ADJ_CREATE
+- `adj.update` — **NEW INTEGRATION REQUIRED** · HAWK: Inventory adjustment · izin: Asset / Facility PIC · input `{ id, reason?, notes? }` → Adjustment · transisi: DRAFT/RETURNED · audit: STOCK_ADJ_EDIT
+- `adj.submit` — **NEW INTEGRATION REQUIRED** · HAWK: Inventory adjustment · izin: Asset / Facility PIC · input `{ id }` → Adjustment PENDING_APPROVAL · transisi: DRAFT/RETURNED → PENDING_APPROVAL · audit: STOCK_ADJ_SUBMIT
+- `adj.decide` — **NEW INTEGRATION REQUIRED** · HAWK: Inventory adjustment approval · izin: Finance / Accounting · input `{ id, decision APPROVE\|RETURN\|REJECT, note }` → Adjustment APPROVED \| RETURNED \| REJECTED · transisi: PENDING_APPROVAL → … · audit: STOCK_ADJ_APPROVAL
+- `adj.cancel` — **NEW INTEGRATION REQUIRED** · HAWK: Inventory adjustment · izin: Asset / Facility PIC · input `{ id, reason }` → Adjustment CANCELLED · transisi: DRAFT/RETURNED → CANCELLED · audit: STOCK_ADJ_CANCEL
+- `adj.post` — **NEW INTEGRATION REQUIRED** · HAWK: Inventory adjustment posting · izin: Asset / Facility PIC · input `{ id }` → Ledger ADJUST + Journal STOCK_ADJUSTMENT (PENDING_REVIEW → NV-51) · transisi: APPROVED · NOT_POSTED → POSTED · audit: STOCK_ADJ_POSTED
 - `opname.start` — **TO VERIFY** · HAWK: Inventory (stock take — belum terverifikasi) · izin: Gudang / Receiving · input `{ wh }` → Opname COUNTING (snapshot sistem) · transisi: — → COUNTING · audit: OPNAME_START
 - `opname.submit` — **TO VERIFY** · HAWK: Inventory stock take · izin: Gudang / Receiving · input `{ id, counts[], note }` → Opname SUBMITTED · transisi: COUNTING → SUBMITTED · audit: OPNAME_SUBMIT
 - `opname.approve` — **TO VERIFY** · HAWK: Inventory adjustment · izin: Finance / Accounting, BU Manager · input `{ id }` → Ledger ADJUST + Journal selisih · transisi: SUBMITTED → APPROVED · audit: STOCK_ADJUSTMENT

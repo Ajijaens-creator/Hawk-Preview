@@ -55,7 +55,7 @@ Role: `OWNER` = Owner / Eksekutif · `BU_MANAGER` = BU Manager · `HEAD_DIV` = H
 | NV-43 | Put-Away / QR Storage Confirmation | ✓ |  |  |  |  |  | ✓ |  |  |  |
 | NV-44 | Inter-Branch Stock Transfer | ✓ |  |  | ✓ |  |  | ✓ |  |  |  |
 | NV-45 | Stock Issue, Usage & Return | ✓ |  |  | ✓ |  |  | ✓ |  |  |  |
-| NV-46 | Stock Opname, Adjustment & Discrepancy | ✓ | ✓ |  |  |  |  | ✓ | ✓ | ✓ |  |
+| NV-46 | Inventory Accuracy Center | ✓ | ✓ |  | ✓ |  |  | ✓ | ✓ | ✓ |  |
 | NV-47 | Finance Control Dashboard | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |
 | NV-48 | AI Invoice & Receipt Capture | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |
 | NV-49 | PO–Receipt–Invoice Three-Way Matching | ✓ |  |  |  |  | ✓ |  | ✓ |  |  |
@@ -135,6 +135,24 @@ Role: `OWNER` = Owner / Eksekutif · `BU_MANAGER` = BU Manager · `HEAD_DIV` = H
 | `opname.start` | tulis |  |  |  |  |  |  | E |  |  |  |
 | `opname.submit` | tulis |  |  |  |  |  |  | E |  |  |  |
 | `opname.approve` | tulis |  | E |  |  |  |  |  | E |  |  |
+| `iac.create` | tulis |  |  |  | E |  |  |  |  | E |  |
+| `iac.start` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `iac.saveCount` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `iac.submit` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `iac.review` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `iac.cancel` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `iac.requestReason` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `iac.outletResponse` | tulis |  |  |  | E |  |  |  |  |  |  |
+| `iac.requestRecount` | tulis |  |  |  | E |  |  |  |  | E |  |
+| `iac.recount` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `iac.resolve` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `iac.finalize` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `adj.create` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `adj.update` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `adj.submit` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `adj.decide` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `adj.cancel` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `adj.post` | tulis |  |  |  |  |  |  |  |  | E |  |
 | `doc.capture` | tulis |  |  |  |  |  |  |  | E |  |  |
 | `doc.match` | tulis |  |  |  |  |  |  |  | E |  |  |
 | `doc.verify` | tulis |  |  |  |  |  |  |  | E |  |  |

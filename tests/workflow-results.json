@@ -1,5 +1,5 @@
 {
- "pass": 442,
+ "pass": 488,
  "fail": 0,
  "results": [
   {
@@ -2209,6 +2209,236 @@
   },
   {
    "name": "Purchasing/Finance tidak bisa mengonfirmasi serah terima",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Outlet (Supervisor) tidak boleh membuat opname cabang lain",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "PIC opname wajib Inventory PIC / Gudang (Outlet tidak bisa jadi PIC hitung)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Outlet membuat opname dengan PIC Inventory → PLANNED (Not Started)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Item sama dalam opname terbuka ditolak (cegah hitung ganda)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Outlet tidak boleh mulai hitung / input fisik",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Inventory membatalkan opname Not Started dengan alasan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Partial opname hanya item kategori terpilih",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Gudang tidak dapat memakai operasi IAC (hanya Inventory PIC)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Start: snapshot System Stock = SOH saat cut-off (539), cut-off tercatat",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Mutasi setelah cut-off (−150) tidak mengubah snapshot",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Physical Stock negatif / desimal ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Draft tersimpan: kosong = belum dihitung, 0 = hitungan sah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Submit dengan item belum dihitung ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Submit lengkap → SUBMITTED (Pending Review)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Review: ada selisih → INVESTIGATION, hanya baris selisih yang jadi discrepancy",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Adjustment sebelum investigasi diputuskan ditolak (tanpa auto-adjust)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Request Reason → Waiting Outlet Response",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Outlet cabang lain tidak dapat merespons",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Alasan \"Other\" tanpa penjelasan cukup ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Outlet merespons + minta recount → RECOUNT_REQUIRED; respons tersimpan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Outlet tidak dapat input recount (hanya Inventory)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Recount: hasil asli disimpan (283/539), snapshot baru 389, fisik 233 → selisih −156",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Finalisasi dengan selisih terbuka ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Investigasi → Adjustment Required; opname → Pending Adjustment",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Adjustment tanpa alasan ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Adjustment DRAFT, qty = selisih terakhir (−156), nilai = qty × harga master",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Adjustment kedua untuk baris yang sama ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Edit draft (alasan/catatan) & submit → PENDING_APPROVAL",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Posting sebelum approval ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Inventory PIC tidak dapat approve (keputusan Owner)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "BU Manager tidak dapat approve adjustment",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Finance selain Asri/Meli (Idha) tidak dapat approve",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Return tanpa catatan ditolak; Asri return dengan catatan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Meli approve → APPROVED, Posting Status tetap NOT_POSTED (stok belum berubah)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Finance tidak dapat posting (posting = Inventory PIC)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Diana posting → stok 389 − 156 = 233, ledger ADJUST ref ADJ, jurnal seimbang PENDING_REVIEW",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Posting ganda ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Baris selisih → ADJUSTED; finalisasi → COMPLETED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Alur opname lama tidak dapat memposting ulang opname v2",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Skenario NP: 539 → fisik 283 (−256), −150 setelah cut-off → saldo akhir 133 (tanpa hitung ganda)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Review tanpa selisih → NO_ADJUSTMENT (final, tanpa adjustment)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Correction Required → Koreksi terkonfirmasi (tanpa adjustment) → finalisasi No Need Adjustment",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Outlet meminta recount langsung (scope cabang) — gudang BU tanpa cabang ditolak untuk Supervisor",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Reject (Asri) → selisih kembali Under Review; adjustment baru boleh dibuat",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Cancel draft adjustment dengan alasan → CANCELLED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Pembuat tidak dapat menyetujui dokumennya sendiri (SoD)",
    "ok": true,
    "info": ""
   }

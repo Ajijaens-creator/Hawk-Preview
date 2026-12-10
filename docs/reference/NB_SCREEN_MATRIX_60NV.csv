@@ -44,7 +44,7 @@ G,NV-42,"PO Receiving, Item Checklist & Document Scan",Static visual reference o
 G,NV-43,Put-Away / QR Storage Confirmation,Static visual reference only,07_G_Warehouse_Inventory
 G,NV-44,Inter-Branch Stock Transfer,Static visual reference only,07_G_Warehouse_Inventory
 G,NV-45,"Stock Issue, Usage & Return",Static visual reference only,07_G_Warehouse_Inventory
-G,NV-46,"Stock Opname, Adjustment & Discrepancy",Static visual reference only,07_G_Warehouse_Inventory
+G,NV-46,"Inventory Accuracy Center",Static visual reference only,07_G_Warehouse_Inventory
 H,NV-47,Finance Control Dashboard,Static visual reference only,08_H_Finance_Accounting
 H,NV-48,AI Invoice & Receipt Capture,Static visual reference only,08_H_Finance_Accounting
 H,NV-49,PO–Receipt–Invoice Three-Way Matching,Static visual reference only,08_H_Finance_Accounting

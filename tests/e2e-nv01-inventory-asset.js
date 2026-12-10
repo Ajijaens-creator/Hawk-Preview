@@ -93,7 +93,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   await shot('14-nv02-approval');
   await back();
   await clickThen('.nv1-card.c-op');
-  ok('Klik Pending Stock Opname → NV-46 (akses lihat) daftar belum selesai = 0', (await S(() => location.hash)).startsWith('#/nv/46') && (await p.$('#op-open')) && (await p.$('#op-viewonly')) && (await rows('#op-open')) === 0 && !/Akses dibatasi/.test(await txt('#view')));
+  ok('Klik Pending Stock Opname → NV-46 Inventory Accuracy Center tab Stock Opname, daftar belum selesai = 0', (await S(() => location.hash)).startsWith('#/nv/46') && (await S(() => (document.querySelector('.nv46-tabs .tab.on') || {}).dataset.v)) === 'SO' && (await S(() => document.querySelectorAll('.nv46-sorow').length)) === 0 && !/Akses dibatasi/.test(await txt('#view')));
   await back();
   await clickThen('.nv1-card.c-mt');
   ok('Klik Pending Maintenance → NV-55 filter belum selesai, baris = kartu', (await S(() => location.hash)).startsWith('#/nv/55') && (await p.$('.nv55-open')) && (await rows()) === exp.mt);
@@ -203,7 +203,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Edge: total item 29 = 5 kategori + 2 belum diklasifikasi', (await num('#nv1-inv-items b')) === 29 && Object.values(st2).reduce((a, b) => a + b, 0) + 2 === 29);
   ok('Edge: Pending Stock Opname = 2 dokumen (COUNTING + SUBMITTED; APPROVED tidak), bukan jumlah item', (await cardN('c-op')) === 2);
   await clickThen('.nv1-card.c-op');
-  ok('NV-46 daftar belum selesai = 2 (termasuk dari periode lalu)', (await rows('#op-open')) === 2);
+  ok('NV-46 daftar belum selesai = 2 (termasuk dari periode lalu)', (await S(() => document.querySelectorAll('.nv46-sorow').length)) === 2);
   await shot('07-nv46-pending-opname');
   await back();
   const ac2 = {}; for (const k of ['GOOD', 'MAINT', 'DAMAGED', 'INACTIVE']) ac2[k] = await leg('#nv1-ast', k);
@@ -236,7 +236,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
 
   /* ---------- RBAC ---------- */
   ok('RBAC: ASSET boleh lihat NV-46, tetap tidak bisa opname.start/approve', await S(() => HAWK.canSee('ASSET', 46) && !HAWK.api.can('opname.start', { role: 'ASSET' }) && !HAWK.api.can('opname.approve', { role: 'ASSET' })));
-  ok('RBAC: role lain tidak bertambah akses NV-46', await S(() => !HAWK.canSee('STAFF', 46) && !HAWK.canSee('SUPERVISOR', 46) && !HAWK.canSee('PURCHASING', 46)));
+  ok('RBAC: hanya Supervisor Outlet (proxy Outlet, D9 NV-46) yang ditambahkan ke NV-46', await S(() => !HAWK.canSee('STAFF', 46) && HAWK.canSee('SUPERVISOR', 46) && !HAWK.canSee('PURCHASING', 46)));
 
   /* ---------- keyboard ---------- */
   ok('Aksesibilitas: kartu, total dan legend adalah <button> (bisa Tab/Enter)', await S(() => [...document.querySelectorAll('.nv1-card,.nv1-stat,.nv1-leg')].every((e) => e.tagName === 'BUTTON')));

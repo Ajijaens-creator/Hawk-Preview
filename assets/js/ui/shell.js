@@ -158,8 +158,12 @@
       s.docs.filter((d) => ['EXTRACTED', 'MATCHED', 'MISMATCH'].includes(d.status)).forEach((d) => add({ type: 'DOKUMEN', ref: d.id, unit: d.fields.supplierText, title: 'Verifikasi hasil ekstraksi AI', value: d.fields.total, status: d.status, nv: 49, kind: 'verify' }));
       s.bills.filter((b) => b.status === 'APPROVED').forEach((b) => add({ type: 'TAGIHAN', ref: b.id, unit: S.supplierName(s, b.supplier), title: 'Jadwalkan / bayar', value: b.total, status: b.status, nv: 50, kind: 'pay' }));
       s.journals.filter((j) => j.status === 'PENDING_REVIEW').slice(0, 6).forEach((j) => add({ type: 'JURNAL', ref: j.id, unit: j.kind, title: 'Review & posting jurnal', value: U.sum(j.lines, (l) => l.dr), status: j.status, nv: 51, kind: 'post' }));
-      (s.opnames || []).filter((o) => o.status === 'SUBMITTED').forEach((o) => add({ type: 'OPNAME', ref: o.id, unit: S.whName(s, o.wh), title: 'Setujui penyesuaian opname', status: o.status, nv: 46, kind: 'approval' }));
+      (s.opnames || []).filter((o) => o.status === 'SUBMITTED' && !o.v2).forEach((o) => add({ type: 'OPNAME', ref: o.id, unit: S.whName(s, o.wh), title: 'Setujui penyesuaian opname', status: o.status, nv: 46, kind: 'approval' }));
+      /* NV-46 IAC: approval Stock Adjustment hanya Asri (U-FIN) & Meli (U-GAS), bukan pembuat — keputusan Owner 10 Des 2026 */
+      if (S.IAC && S.IAC.ADJ_APPROVERS.includes(u.id)) (s.adjustments || []).filter((a) => a.status === 'PENDING_APPROVAL' && a.createdBy !== u.id).forEach((a) => add({ type: 'ADJUSTMENT', ref: a.id, unit: S.whName(s, a.wh), org: (S.wh(s, a.wh) || {}).org, title: `Approval Stock Adjustment ${S.itemName(s, a.item)} (${a.qty > 0 ? '+' : ''}${a.qty})`, value: a.value === null ? undefined : Math.abs(a.value), status: a.status, nv: 46, kind: 'approval' }));
     }
+    if (role === 'SUPERVISOR')
+      (s.opnames || []).filter((o) => o.v2 && u.scope.includes((S.wh(s, o.wh) || {}).org)).forEach((o) => o.lines.forEach((l, i) => l.disc && l.disc.status === 'WAITING_OUTLET' && add({ type: 'OPNAME', ref: o.id, unit: S.whName(s, o.wh), org: (S.wh(s, o.wh) || {}).org, title: `Isi Reason & Evidence — ${S.itemName(s, l.item)}`, status: 'WAITING_OUTLET', nv: 46, kind: 'task' })));
     if (['FINANCE', 'BU_MANAGER'].includes(role))
       s.bills.filter((b) => b.status === 'DRAFT' && b.verifiedBy !== u.id).forEach((b) => add({ type: 'TAGIHAN', ref: b.id, unit: S.supplierName(s, b.supplier), title: 'Setujui tagihan (AP)', value: b.total, status: b.status, nv: 50, kind: 'approval' }));
     s.budgets.forEach((b) => {
@@ -179,6 +183,17 @@
       s.maintenance.filter((m) => m.status === 'SUBMITTED' && (role === 'ASSET' || u.scope.includes(m.branch))).forEach((m) => add({ type: 'MAINTENANCE', ref: m.id, unit: S.orgName(s, m.branch), org: m.branch, title: m.issue, status: m.status, nv: 55, kind: 'approval' }));
     if (role === 'ASSET') {
       s.maintenance.filter((m) => m.status === 'APPROVED').forEach((m) => add({ type: 'MAINTENANCE', ref: m.id, unit: S.orgName(s, m.branch), org: m.branch, title: 'Buat work order', status: m.status, nv: 55, kind: 'wo' }));
+      /* NV-46 Inventory Accuracy Center: tugas Inventory PIC (bukan approval adjustment — itu Finance) */
+      (s.opnames || []).filter((o) => o.v2).forEach((o) => {
+        const org = (S.wh(s, o.wh) || {}).org;
+        const T = { PLANNED: 'Mulai hitung stock opname', COUNTING: 'Input physical stock', SUBMITTED: 'Review hasil stock opname' }[o.status];
+        if (T) add({ type: 'OPNAME', ref: o.id, unit: S.whName(s, o.wh), org, title: T, status: o.status, nv: 46, kind: 'opname' });
+        if (['INVESTIGATION', 'ADJUSTMENT'].includes(o.status)) {
+          const n = o.lines.filter((l) => l.disc && ['PENDING_INVESTIGATION', 'RESPONSE_RECEIVED', 'RECOUNT_REQUIRED', 'UNDER_REVIEW', 'CORRECTION_REQUIRED'].includes(l.disc.status)).length;
+          if (n) add({ type: 'OPNAME', ref: o.id, unit: S.whName(s, o.wh), org, title: `Investigasi ${n} selisih`, status: o.status, nv: 46, kind: 'investigation' });
+        }
+      });
+      (s.adjustments || []).filter((a) => (a.status === 'APPROVED' && a.posting === 'NOT_POSTED') || a.status === 'RETURNED').forEach((a) => add({ type: 'ADJUSTMENT', ref: a.id, unit: S.whName(s, a.wh), org: (S.wh(s, a.wh) || {}).org, title: a.status === 'RETURNED' ? 'Adjustment dikembalikan — perbaiki & ajukan ulang' : 'Posting Stock Adjustment', status: a.status, nv: 46, kind: a.status === 'RETURNED' ? 'revision' : 'post' }));
       s.workOrders.filter((w) => ['OPEN', 'WAITING_PARTS'].includes(w.status)).forEach((w) => add({ type: 'WO', ref: w.id, unit: (S.asset(s, w.asset) || { name: (s.maintenance.find((x) => x.id === w.mt) || {}).area || w.id }).name, org: (S.asset(s, w.asset) || {}).org || (s.maintenance.find((x) => x.id === w.mt) || {}).branch, title: 'Selesaikan work order', status: w.status, nv: 55, kind: 'wo' }));
     }
     (s.spends || []).forEach((sp) => {
@@ -208,6 +223,18 @@
     'opname.start': ['PRODUK', 'TRANSAKSI', () => 'Stock opname dimulai'],
     'opname.submit': ['PRODUK', 'STATUS', () => 'Stock opname diajukan'],
     'opname.approve': ['PRODUK', 'STATUS', () => 'Penyesuaian stock opname disetujui'],
+    'iac.create': ['PRODUK', 'TRANSAKSI', () => 'Stock opname dibuat'],
+    'iac.start': ['PRODUK', 'STATUS', () => 'Stock opname mulai dihitung (snapshot)'],
+    'iac.submit': ['PRODUK', 'STATUS', () => 'Stock opname diajukan untuk review'],
+    'iac.review': ['PRODUK', 'STATUS', () => 'Stock opname direview'],
+    'iac.requestReason': ['PRODUK', 'TRANSAKSI', () => 'Permintaan Reason & Evidence ke Outlet'],
+    'iac.outletResponse': ['PRODUK', 'STATUS', () => 'Outlet mengirim Reason & Evidence'],
+    'iac.requestRecount': ['PRODUK', 'TRANSAKSI', () => 'Permintaan recount'],
+    'iac.recount': ['PRODUK', 'STATUS', () => 'Recount dicatat'],
+    'iac.finalize': ['PRODUK', 'STATUS', () => 'Stock opname difinalisasi'],
+    'adj.submit': ['PRODUK', 'STATUS', () => 'Stock adjustment diajukan ke Finance'],
+    'adj.decide': ['PRODUK', 'STATUS', (a) => (a.detail === 'APPROVED' ? 'Stock adjustment disetujui' : a.detail === 'RETURNED' ? 'Stock adjustment dikembalikan' : 'Stock adjustment ditolak')],
+    'adj.post': ['PRODUK', 'STATUS', () => 'Stock adjustment diposting ke stok'],
     'transfer.create': ['PRODUK', 'TRANSAKSI', () => 'Permintaan transfer stok'],
     'transfer.dispatch': ['PRODUK', 'STATUS', () => 'Transfer stok dikirim'],
     'transfer.receive': ['PRODUK', 'STATUS', () => 'Transfer stok diterima'],

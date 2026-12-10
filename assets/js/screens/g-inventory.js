@@ -437,11 +437,12 @@
     },
   };
 
-  /* ---------- NV-46 Stock Opname, Adjustment & Discrepancy ---------- */
+  /* ---------- NV-46 Inventory Accuracy Center — alur lama (Gudang/Finance/BU Manager) ---------- */
   V[46] = {
     render(ctx) {
       const { s, L } = ctx;
-      const ops = (s.opnames || []).filter((o) => ctx.inScope(S.wh(s, o.wh).org));
+      const all = (s.opnames || []).filter((o) => ctx.inScope(S.wh(s, o.wh).org));
+      const ops = all.filter((o) => !o.v2); // dokumen Inventory Accuracy Center (v2) diproses di NV-46 baru, bukan alur lama
       const counting = ops.find((o) => o.status === 'COUNTING');
       const submitted = ops.filter((o) => o.status === 'SUBMITTED');
       const whs = whsFor(ctx);
@@ -874,4 +875,586 @@
     export: only('export', (el, ctx) => exportXlsx(ctx)),
   });
   HAWK.nv40Asset = { track, render, OST, CARDS, ledRows };
+})();
+
+/* ======================================================================
+   NV-46 Inventory Accuracy Center — NP-HAWK-FINANCE-NV46-001 (Aji, 2026-12-10; keputusan D1–D20,
+   approval adjustment hanya Asri & Meli, posting oleh Inventory PIC). Role ASSET: 5 tab (2 monitoring, 3 working).
+   SUPERVISOR = proxy Outlet (D9): buat opname cabang, Reason & Evidence, Request Recount.
+   FINANCE (Asri/Meli): kartu approval Stock Adjustment di NV-46 lama. Role lain tetap NV-46 lama.
+   Semua aksi lewat HAWK.api (kontrak iac.* / adj.*, status TO VERIFY / NEW INTEGRATION REQUIRED) — DEMO.
+   ====================================================================== */
+(function () {
+  'use strict';
+  const HAWK = window.HAWK;
+  const U = HAWK.U;
+  const S = HAWK.selectors;
+  const ui = HAWK.ui;
+  const esc = U.esc;
+  const IAC = S.IAC;
+
+  const TABS = { DASH: 'Stock Opname Dashboard', SO: 'Stock Opname', DISC: 'Stock Discrepancy', ADJ: 'Stock Adjustment', HIST: 'Opname & Adjustment History' };
+  const OPST = {
+    PLANNED: ['Not Started', ''], COUNTING: ['In Progress', 'info'], SUBMITTED: ['Pending Review', 'warn'], INVESTIGATION: ['Pending Investigation', 'warn'],
+    ADJUSTMENT: ['Pending Adjustment', 'gold'], NO_ADJUSTMENT: ['No Need Adjustment', 'ok'], COMPLETED: ['Completed', 'ok'], CANCELLED: ['Cancelled', 'bad'], APPROVED: ['Completed (alur lama)', 'ok'],
+  };
+  const DST = {
+    PENDING_INVESTIGATION: ['Pending Investigation', 'warn'], WAITING_OUTLET: ['Waiting Outlet Response', 'info'], RESPONSE_RECEIVED: ['Response Received', 'gold'], RECOUNT_REQUIRED: ['Recount Required', 'warn'],
+    UNDER_REVIEW: ['Under Review', 'info'], CORRECTION_REQUIRED: ['Correction Required', 'warn'], ADJUSTMENT_REQUIRED: ['Adjustment Required', 'gold'], NO_ADJUSTMENT: ['No Need Adjustment', 'ok'], CORRECTED: ['Corrected (source)', 'ok'], ADJUSTED: ['Adjusted', 'ok'],
+  };
+  const AST = { DRAFT: ['Draft', ''], PENDING_APPROVAL: ['Pending Approval', 'warn'], RETURNED: ['Returned', 'warn'], REJECTED: ['Rejected', 'bad'], APPROVED: ['Approved', 'ok'], CANCELLED: ['Cancelled', 'bad'] };
+  const PST = { NOT_POSTED: ['Not Posted', ''], POSTED: ['Posted', 'ok'] };
+  const ACT = { NO_ADJUSTMENT: 'No Need Adjustment', CORRECTION: 'Correction Required', CORRECTED: 'Koreksi sumber terkonfirmasi', ADJUST: 'Adjustment Required', REVIEW: 'Under Review' };
+  const PERIODS = { '': 'Semua periode', MTD: 'Bulan berjalan', PREV: 'Bulan lalu', L3M: '3 bulan terakhir' };
+  const PAGE_SIZES = [10, 25, 50];
+  const dash = '<span class="muted nv46-na">—</span>';
+  const bdg = (m, k, cls) => { const x = m[k] || [k, '']; return `<span class="badge ${x[1]} ${cls || ''}" data-st="${esc(k)}">${esc(x[0])}</span>`; };
+  const n = (v) => (v === null || v === undefined ? dash : esc(String(v)));
+  const sgn = (v) => (v === null || v === undefined ? dash : v === 0 ? '0' : `<b class="${v < 0 ? 'bad-t' : 'ok-t'}">${v > 0 ? '+' : ''}${v}</b>`);
+  const rp = (v) => (v === null || v === undefined ? `<span class="muted nv46-na" title="Harga master tidak tersedia — bukan nol">n/a</span>` : U.rp(v));
+  const dt = (v) => (v ? U.datetime(v) : dash);
+  const dd = (v) => (v ? U.date(v) : dash);
+  const who = (s, id) => (id ? esc(S.userName(s, id)) : dash);
+  const matchQ = (q, ...vals) => !q || vals.some((v) => String(v || '').toLowerCase().includes(q));
+  const inPeriod = (s, per, d) => {
+    if (!per) return true;
+    const t = String(s.meta.demoDate).slice(0, 7);
+    const [y, m] = t.split('-').map(Number);
+    const ym = (k) => new Date(Date.UTC(y, m - 1 - k, 1)).toISOString().slice(0, 7);
+    const x = String(d || '').slice(0, 7);
+    if (per === 'MTD') return x === t;
+    if (per === 'PREV') return x === ym(1);
+    if (per === 'L3M') return x >= ym(2) && x <= t;
+    return true;
+  };
+
+  /* ---------- model ---------- */
+  const whOf = (s, o) => S.wh(s, o.wh) || {};
+  const buName = (s, org) => { const b = S.buOf(s, org); return b ? S.orgName(s, b) : '—'; };
+  const allOps = (ctx) => (ctx.s.opnames || []).filter((o) => ctx.inScope(whOf(ctx.s, o).org));
+  const counted = (o) => o.lines.filter((l) => l.counted !== null && l.counted !== undefined).length;
+  const discN = (o) => (['PLANNED', 'COUNTING'].includes(o.status) ? null : o.lines.filter((l) => S.iacVar(l) !== null && S.iacVar(l) !== 0).length);
+  const prog = (o) => (o.lines.length ? Math.round((counted(o) / o.lines.length) * 100) : 0);
+  const isOpen = (o) => IAC.OPEN.includes(o.status);
+  const adjOpen = (a) => !['REJECTED', 'CANCELLED'].includes(a.status) && a.posting !== 'POSTED';
+  const allAdj = (ctx) => (ctx.s.adjustments || []).filter((a) => ctx.inScope((S.wh(ctx.s, a.wh) || {}).org));
+  const opOf = (s, id) => (s.opnames || []).find((o) => o.id === id);
+  function discRows(ctx) {
+    const { s } = ctx;
+    const out = [];
+    allOps(ctx).filter((o) => o.v2).forEach((o) => o.lines.forEach((l, li) => {
+      if (!l.disc) return;
+      const it = S.item(s, l.item) || {};
+      const v = S.iacVar(l);
+      const resp = l.disc.responses[l.disc.responses.length - 1];
+      const note = l.disc.notes[l.disc.notes.length - 1];
+      const adj = (s.adjustments || []).filter((a) => a.opname === o.id && a.li === li);
+      out.push({ o, l, li, it, v, val: S.iacValue(s, l.item, v), resp, note, adj, key: o.id + '#' + li, org: whOf(s, o).org, outlet: whOf(s, o).name, reason: resp ? resp.reason : null, st: l.disc.status, date: o.date });
+    }));
+    return out;
+  }
+  function histRows(ctx) {
+    const { s } = ctx;
+    const ops = allOps(ctx).filter((o) => IAC.FINAL.includes(o.status)).map((o) => {
+      const h = (o.history || []).find((x) => x.action === 'APPROVE');
+      const adjs = (s.adjustments || []).filter((a) => a.opname === o.id && a.posting === 'POSTED');
+      return { kind: 'SO', id: o.id, doc: o, type: 'Stock Opname', org: whOf(s, o).org, outlet: whOf(s, o).name, date: o.date, done: o.completedAt || (h && h.ts), by: o.completedBy || (h && h.by), total: o.lines.length, disc: discN(o), value: adjs.length ? U.sum(adjs, (a) => a.value || 0) : null, fin: o.status, items: o.lines.map((l) => l.item) };
+    });
+    const adjs = allAdj(ctx).filter((a) => a.posting === 'POSTED' || ['REJECTED', 'CANCELLED'].includes(a.status)).map((a) => {
+      const last = (a.history || [])[a.history.length - 1] || {};
+      return { kind: 'ADJ', id: a.id, doc: a, type: 'Stock Adjustment', org: (S.wh(s, a.wh) || {}).org, outlet: S.whName(s, a.wh), date: a.date, done: a.postedAt || last.ts, by: a.postedBy || last.by, total: null, disc: null, value: a.value, fin: a.posting === 'POSTED' ? 'POSTED' : a.status, items: [a.item], opname: a.opname };
+    });
+    return ops.concat(adjs).sort((a, b) => String(b.done || '').localeCompare(String(a.done || '')));
+  }
+  const FIN = { NO_ADJUSTMENT: 'No Need Adjustment', COMPLETED: 'Completed', APPROVED: 'Completed (alur lama)', POSTED: 'Posted', CANCELLED: 'Cancelled', REJECTED: 'Rejected' };
+  const itemQ = (s, ids) => ids.map((i) => { const it = S.item(s, i) || {}; return `${it.name || ''} ${it.barcode || ''} ${i}`; }).join(' ');
+
+  /* ---------- filtering per tab (dipakai render, kartu & export) ---------- */
+  const typeOk = (L, o) => !L.chipType || (o && o.type === L.chipType);
+  function dashOps(ctx) { const { s, L } = ctx; return allOps(ctx).filter((o) => (!L.d_per || inPeriod(s, L.d_per, o.date) || isOpen(o)) && (!L.d_type || o.type === L.d_type) && (!L.d_st || o.status === L.d_st)); }
+  function soRows(ctx) {
+    const { s, L } = ctx;
+    const q = String(L.so_q || '').trim().toLowerCase();
+    return allOps(ctx).filter((o) => {
+      if (L.so_st === 'ALL') { /* kartu Total Opname: semua dokumen */ } else if (L.so_st) { if (o.status !== L.so_st) return false; } else if (!isOpen(o)) return false;
+      if (L.so_type && o.type !== L.so_type) return false;
+      if (L.so_cat && !o.lines.some((l) => (S.item(s, l.item) || {}).cat === L.so_cat)) return false;
+      if (L.so_per && !(inPeriod(s, L.so_per, o.date) || isOpen(o))) return false;
+      return matchQ(q, o.id, itemQ(s, o.lines.map((l) => l.item)));
+    });
+  }
+  function dRows(ctx) {
+    const { s, L } = ctx;
+    const q = String(L.di_q || '').trim().toLowerCase();
+    return discRows(ctx).filter((r) => (!L.di_ref || r.o.id === L.di_ref) && (!L.di_per || inPeriod(s, L.di_per, r.date) || !IAC.RESOLVED.includes(r.st)) && (!L.di_cat || r.it.cat === L.di_cat) && (!L.di_type || (L.di_type === 'SHORT' ? r.v < 0 : r.v > 0)) && (!L.di_st || r.st === L.di_st) && (!L.di_rs || r.reason === L.di_rs) && matchQ(q, r.o.id, r.it.name, r.it.barcode, r.l.item));
+  }
+  function aRows(ctx) {
+    const { s, L } = ctx;
+    const q = String(L.a_q || '').trim().toLowerCase();
+    return allAdj(ctx).filter((a) => (!L.a_unf || adjOpen(a)) && typeOk(L, opOf(s, a.opname)) && (!L.a_per || inPeriod(s, L.a_per, a.date) || adjOpen(a)) && (!L.a_rs || a.reason === L.a_rs) && (!L.a_ap || a.status === L.a_ap) && (!L.a_ps || a.posting === L.a_ps) && matchQ(q, a.id, a.opname, itemQ(s, [a.item])));
+  }
+  function hRows(ctx) {
+    const { s, L } = ctx;
+    const q = String(L.h_q || '').trim().toLowerCase();
+    return histRows(ctx).filter((r) => (!L.chipType || (r.kind === 'SO' ? r.doc.type === L.chipType : typeOk(L, opOf(s, r.opname)))) && (!L.h_per || inPeriod(s, L.h_per, r.date)) && (!L.h_doc || r.kind === L.h_doc) && (!L.h_fin || r.fin === L.h_fin) && matchQ(q, r.id, r.opname, itemQ(s, r.items)));
+  }
+
+  /* ---------- UI helpers ---------- */
+  function pager(L, key, total) {
+    const ps = PAGE_SIZES.includes(+L.ps) ? +L.ps : 10;
+    const pages = Math.max(1, Math.ceil(total / ps));
+    const pg = Math.min(Math.max(1, +L['pg_' + key] || 1), pages);
+    L['pg_' + key] = pg;
+    return { from: (pg - 1) * ps, ps, html: (shown) => `<div class="row nv2-pager nv40-pager"><span class="tiny muted" id="nv46-count">${total ? `Menampilkan ${(pg - 1) * ps + 1}–${(pg - 1) * ps + shown} dari ${total}` : '0 data'}</span><span class="row" style="gap:6px;margin-left:auto"><label class="tiny muted" for="nv46-ps">Baris</label><select class="inp sm" id="nv46-ps" data-ch="ps" style="width:auto">${PAGE_SIZES.map((x) => `<option value="${x}" ${x === ps ? 'selected' : ''}>${x}</option>`).join('')}</select><button class="btn sm ghost" data-a="pg" data-v="${pg - 1}" ${pg <= 1 ? 'disabled' : ''} aria-label="Halaman sebelumnya">‹</button><span class="tiny">${pg} / ${pages}</span><button class="btn sm ghost" data-a="pg" data-v="${pg + 1}" ${pg >= pages ? 'disabled' : ''} aria-label="Halaman berikutnya">›</button></span></div>` };
+  }
+  const sel = (id, ch, label, all, opts, cur) => `<div class="field"><label for="${id}">${label}</label><select class="inp" id="${id}" data-ch="${ch}">${all !== null ? `<option value="">${esc(all)}</option>` : ''}${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+  function scopeSel(ctx) {
+    const { s, user } = ctx;
+    const myBus = S.bus(s).filter((b) => (user.scope || []).includes(b.id));
+    const bu = myBus.some((b) => b.id === ctx.scope.bu) ? ctx.scope.bu : 'ALL';
+    const outlets = s.org.filter((o) => ['BRANCH', 'DIVISION'].includes(o.type) && o.status === 'ACTIVE' && (bu === 'ALL' ? myBus.some((b) => b.id === S.buOf(s, o.id)) : S.buOf(s, o.id) === bu));
+    const br = outlets.some((o) => o.id === ctx.scope.branch) ? ctx.scope.branch : 'ALL';
+    return `<div class="field"><label for="nv46-bu">Business Unit</label><select class="inp" id="nv46-bu" data-ch="bu"><option value="ALL">All Business Units</option>${myBus.map((b) => `<option value="${b.id}" ${b.id === bu ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="nv46-br">Outlet</label><select class="inp" id="nv46-br" data-ch="br"><option value="ALL">All Outlets</option>${outlets.map((o) => `<option value="${o.id}" ${o.id === br ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></div>`;
+  }
+  const searchBar = (v) => `<div class="nv2-search nv40-search"><input class="inp" id="nv46-q" type="search" value="${esc(v || '')}" placeholder="Cari item, barcode atau nomor dokumen..." aria-label="Cari" data-ch="q"><button class="btn sm ghost" data-a="reset" id="nv46-reset">↺ Reset Filter</button></div>`;
+  const exportBar = (rows) => `<div class="row nv40-exp"><span class="tiny muted">Export mengikuti tab, filter & scope aktif.</span><button class="btn sm" data-a="export" id="nv46-export" ${rows ? '' : 'disabled'}>${ui.icon('download', 15)} Export Excel</button></div>`;
+  const perSel = (id, ch, cur, label) => sel(id, ch, label || 'Periode', null, Object.entries(PERIODS), cur);
+  const typeOpts = Object.entries(IAC.TYPES);
+  const opStOpts = Object.keys(OPST).filter((k) => k !== 'APPROVED').map((k) => [k, OPST[k][0]]);
+  const chips = (L) => (L.chipType ? `<div class="row nv40-chip" id="nv46-chip"><span class="badge gold">Jenis opname: ${esc(IAC.TYPES[L.chipType])}</span><button class="link small" data-a="clearChip">Hapus filter ×</button></div>` : '') + (L.a_unf && L.tab === 'ADJ' ? `<div class="row nv40-chip" id="nv46-unf"><span class="badge gold">Adjustment belum selesai</span><button class="link small" data-a="clearUnf">Hapus filter ×</button></div>` : '') + (L.di_ref && L.tab === 'DISC' ? `<div class="row nv40-chip" id="nv46-ref"><span class="badge gold">Ref. ${esc(L.di_ref)}</span><button class="link small" data-a="clearRef">Hapus filter ×</button></div>` : '');
+  const canAct = (ctx, op) => ctx.can(op);
+
+  /* ---------- tabs ---------- */
+  function dashTab(ctx) {
+    const { s, L } = ctx;
+    const ops = dashOps(ctx);
+    const ids = new Set(ops.map((o) => o.id));
+    const pendAdj = allAdj(ctx).filter((a) => adjOpen(a) && ids.has(a.opname));
+    const C = [
+      ['TOTAL', 'Total Opname', ops.length, 'dokumen opname'],
+      ['PLANNED', 'Not Started', ops.filter((o) => o.status === 'PLANNED').length, 'dokumen terdaftar'],
+      ['COUNTING', 'In Progress', ops.filter((o) => o.status === 'COUNTING').length, 'dokumen dihitung'],
+      ['SUBMITTED', 'Pending Review', ops.filter((o) => o.status === 'SUBMITTED').length, 'dokumen'],
+      ['NO_ADJUSTMENT', 'No Need Adjustment', ops.filter((o) => o.status === 'NO_ADJUSTMENT').length, 'dokumen final'],
+      ['PADJ', 'Pending Adjustment', pendAdj.length, 'dokumen adjustment'],
+    ];
+    const cards = `<div class="nv40-cards nv46-cards" id="nv46-cards">${C.map(([k, l, v, u]) => `<button class="card nv40-card nv46-card" data-a="dcard" data-v="${k}" data-k="${k}"><span class="tiny muted">${l}</span><b class="nv40-cnum nv46-cnum">${v}</b><span class="tiny muted">${u}</span></button>`).join('')}</div><p class="tiny muted">Kartu tidak saling eksklusif: Total = semua dokumen opname; Pending Adjustment menghitung <b>dokumen adjustment</b> yang belum diposting/ditolak/dibatalkan.</p>`;
+    const filt = `<div class="card nv40-filter"><div class="nv40-fgrid">${scopeSel(ctx)}${perSel('nv46-d-per', 'd_per', L.d_per)}${sel('nv46-d-type', 'd_type', 'Stock Opname Type', 'Semua jenis', typeOpts, L.d_type)}${sel('nv46-d-st', 'd_st', 'Stock Opname Status', 'Semua status', opStOpts, L.d_st)}</div></div>`;
+    const prg = ops.filter((o) => ['PLANNED', 'COUNTING', 'SUBMITTED'].includes(o.status));
+    const table = ui.table([
+      { h: 'Outlet', f: (o) => esc(whOf(s, o).name) }, { h: 'Stock Opname Ref.', f: (o) => `<span class="mono small">${esc(o.id)}</span>` },
+      { h: 'Total Item', num: true, f: (o) => o.lines.length }, { h: 'Counted Item', num: true, f: (o) => counted(o) },
+      { h: 'Progress', num: true, f: (o) => prog(o) + '%' }, { h: 'Status', f: (o) => bdg(OPST, o.status, 'nv46-ost') },
+      { h: '', f: (o) => `<div class="nv46-bar" role="progressbar" aria-valuenow="${prog(o)}" aria-valuemin="0" aria-valuemax="100"><span style="width:${prog(o)}%"></span></div>` },
+    ], prg, { empty: 'Belum ada stock opname yang berjalan di scope ini.', rowCls: () => 'nv46-prow', rowAttr: (o) => `data-a="openSo" data-p="${esc(o.id)}" tabindex="0" style="cursor:pointer"` });
+    return `${filt}${cards}<div class="card"><div class="card-head"><h3>Stock Opname Progress by Outlet</h3><span class="r tiny muted">Progress = item terhitung valid / item wajib (0 = hitungan sah; kosong = belum)</span></div>${table}</div>`;
+  }
+
+  function soTab(ctx) {
+    const { s, L } = ctx;
+    if (L.so_id && opOf(s, L.so_id) && ctx.inScope(whOf(s, opOf(s, L.so_id)).org)) return soDetail(ctx, opOf(s, L.so_id));
+    const cats = U.uniq(s.items.map((i) => i.cat)).map((c) => [c, c]);
+    const rows = soRows(ctx);
+    const pg = pager(L, 'SO', rows.length);
+    const page = rows.slice(pg.from, pg.from + pg.ps);
+    const t = ui.table([
+      { h: 'No. Stock Opname', f: (o) => `<span class="mono small">${esc(o.id)}</span>${o.v2 ? '' : ' <span class="badge" title="Dokumen alur lama (Gudang)">lama</span>'}` },
+      { h: 'Business Unit', f: (o) => esc(buName(s, whOf(s, o).org)) }, { h: 'Outlet', f: (o) => esc(whOf(s, o).name) },
+      { h: 'Stock Opname Date', f: (o) => dd(o.date) }, { h: 'Stock Cut-off', f: (o) => (o.v2 ? (o.cutoff ? U.datetime(o.cutoff) : '<span class="muted tiny">saat Mulai Hitung</span>') : dt(o.date)) },
+      { h: 'PIC', f: (o) => who(s, o.pic || (o.history && o.history[0] && o.history[0].by)) }, { h: 'Total Item', num: true, f: (o) => o.lines.length },
+      { h: 'Counted Item', num: true, f: (o) => counted(o) }, { h: 'Discrepancy Item', num: true, f: (o) => n(discN(o)) }, { h: 'Progress', num: true, f: (o) => prog(o) + '%' },
+      { h: 'Status', f: (o) => bdg(OPST, o.status, 'nv46-ost') }, { h: 'Aksi', f: (o) => `<button class="btn sm ghost nv46-open" data-a="openSo" data-p="${esc(o.id)}">Detail</button>` },
+    ], page, { empty: 'Tidak ada stock opname sesuai filter.', rowCls: () => 'nv46-sorow', rowAttr: (o) => `data-id-op="${esc(o.id)}" data-st="${o.status}"` });
+    const filt = `<div class="card nv40-filter"><div class="nv40-fgrid">${scopeSel(ctx)}${perSel('nv46-so-per', 'so_per', L.so_per)}${sel('nv46-so-type', 'so_type', 'Stock Opname Type', 'Semua jenis', typeOpts, L.so_type)}${sel('nv46-so-st', 'so_st', 'Stock Opname Status', 'Belum selesai (default)', [['ALL', 'Semua (termasuk final)'], ...opStOpts], L.so_st)}${sel('nv46-so-cat', 'so_cat', 'Item Category', 'Semua kategori', cats, L.so_cat)}</div>${searchBar(L.so_q)}${chips(L)}</div>`;
+    const create = canAct(ctx, 'iac.create') ? `<button class="btn" data-a="cNew" id="nv46-new-so">+ Stock Opname</button>` : '';
+    return `<div class="row nv46-acts">${create}</div>${filt}<div class="card nv46-tablecard">${t}${pg.html(page.length)}${exportBar(rows.length)}</div>`;
+  }
+
+  function soDetail(ctx, o) {
+    const { s, L } = ctx;
+    const w = whOf(s, o);
+    const draft = (L.cnt && L.cnt[o.id]) || {};
+    const dirty = Object.keys(draft).some((i) => String(draft[i]) !== String(o.lines[i].counted === null ? '' : o.lines[i].counted));
+    const valOf = (l, i) => (draft[i] !== undefined ? draft[i] : l.counted === null ? '' : l.counted);
+    const lineSt = (l, i) => {
+      const raw = o.status === 'COUNTING' ? valOf(l, i) : l.counted;
+      if (raw === '' || raw === null || raw === undefined) return '<span class="badge nv46-cst" data-st="NC">Not Counted</span>';
+      if (!/^\d+$/.test(String(raw))) return '<span class="badge bad nv46-cst" data-st="INV">Invalid</span>';
+      return +raw === l.system ? '<span class="badge ok nv46-cst" data-st="MATCH">Match</span>' : '<span class="badge warn nv46-cst" data-st="DISC">Discrepancy</span>';
+    };
+    const varOf = (l, i) => { const raw = o.status === 'COUNTING' ? valOf(l, i) : l.counted; return raw === '' || raw === null || !/^\d+$/.test(String(raw)) || l.system === null ? null : +raw - l.system; };
+    const detail = ui.table([
+      { h: 'No', num: true, f: (l, i) => i + 1 }, { h: 'Barcode', f: (l) => `<span class="mono tiny">${esc((S.item(s, l.item) || {}).barcode || '')}</span>` },
+      { h: 'Item', f: (l) => esc(S.itemName(s, l.item)) }, { h: 'Unit', f: (l) => esc((S.item(s, l.item) || {}).unit || '') },
+      { h: 'System Stock', num: true, f: (l) => (l.system === null ? '<span class="muted tiny">snapshot saat mulai</span>' : `${l.system}${l.recounts && l.recounts.length ? ` <span class="badge" title="Snapshot baru saat recount">recount</span>` : ''}`) },
+      { h: 'Physical Stock', num: true, f: (l, i) => (o.status === 'COUNTING' && canAct(ctx, 'iac.saveCount') ? `<input class="qty nv46-in" type="number" min="0" step="1" inputmode="numeric" id="nv46-c-${i}" value="${esc(String(valOf(l, i)))}" data-in="cnt" data-op="${esc(o.id)}" data-k="${i}" aria-label="Physical stock ${esc(S.itemName(s, l.item))}">` : n(l.counted)) },
+      { h: 'Variance', num: true, f: (l, i) => sgn(varOf(l, i)) }, { h: 'Status', f: (l, i) => lineSt(l, i) },
+    ], o.lines, { rowCls: () => 'nv46-crow' });
+    const kv = [['No. Stock Opname', `<span class="mono">${esc(o.id)}</span>`], ['Stock Opname Type', esc(IAC.TYPES[o.type] || 'Alur lama (Gudang)')], ['Business Unit', esc(buName(s, w.org))], ['Outlet', esc(w.name)], ['Stock Opname Date', dd(o.date)], ['Stock Cut-off / Snapshot', o.v2 ? (o.cutoff ? `${U.datetime(o.cutoff)} <span class="tiny muted">(snapshot sistem, read-only)</span>` : '<span class="muted">Diambil otomatis saat Mulai Hitung</span>') : dt(o.date)], ['Item Category', esc(o.cat || '—')], ['PIC', who(s, o.pic)], ['Dibuat oleh', `${who(s, o.createdBy)} · ${dt(o.createdAt)}`], ['Status', bdg(OPST, o.status, 'nv46-ost')], ['Catatan', esc(o.note || '—')]];
+    const total = o.lines.length;
+    const cn = counted(o);
+    const matched = o.lines.filter((l) => S.iacVar(l) === 0).length;
+    const review = !['PLANNED', 'COUNTING'].includes(o.status) ? `<div class="nv46-rev" id="nv46-review"><div><span class="tiny muted">Total Item</span><b>${total}</b></div><div><span class="tiny muted">Counted Item</span><b>${cn}</b></div><div><span class="tiny muted">Matched Item</span><b>${matched}</b></div><div><span class="tiny muted">Discrepancy Item</span><b>${n(discN(o))}</b></div><div><span class="tiny muted">Snapshot</span><b class="small">${dt(o.cutoff)}</b></div></div>` : '';
+    const open = o.lines.filter((l) => l.disc && !IAC.RESOLVED.includes(l.disc.status)).length;
+    let acts = '';
+    if (o.v2 && canAct(ctx, 'iac.start')) {
+      if (o.status === 'PLANNED') acts = `<button class="btn" data-a="soStart" data-p="${esc(o.id)}" id="nv46-start">Start Counting</button>`;
+      if (o.status === 'COUNTING') acts = `<button class="btn ghost" data-a="soSave" data-p="${esc(o.id)}" id="nv46-save">Save Draft</button><button class="btn" data-a="soSubmit" data-p="${esc(o.id)}" id="nv46-submit">Submit for Review</button>`;
+      if (['PLANNED', 'COUNTING'].includes(o.status)) acts += `<input class="inp" id="nv46-cancel-r" placeholder="Alasan pembatalan" style="max-width:220px"><button class="btn ghost" data-a="soCancel" data-p="${esc(o.id)}" id="nv46-cancel">Batalkan</button>`;
+      if (o.status === 'SUBMITTED') acts = `<button class="btn" data-a="soReview" data-p="${esc(o.id)}" id="nv46-rev-btn">Review selesai — ${discN(o) ? 'lanjut investigasi selisih' : 'No Need Adjustment'}</button>`;
+      if (['INVESTIGATION', 'ADJUSTMENT'].includes(o.status)) acts = `<button class="btn ghost" data-a="toDisc" data-p="${esc(o.id)}" id="nv46-to-disc">Buka Stock Discrepancy (${open} terbuka)</button><button class="btn" data-a="soFinal" data-p="${esc(o.id)}" id="nv46-final" ${open ? 'disabled title="Masih ada selisih yang belum selesai"' : ''}>Finalize</button>`;
+    }
+    const histList = (o.history || []).map((h) => `<li><span class="mono tiny">${esc(U.datetime(h.ts))}</span> · ${esc(h.action)} · ${who(s, h.by)}${h.note ? ` — ${esc(h.note)}` : ''}</li>`).join('');
+    return `<div class="card nv46-detail" id="nv46-so-detail" data-id="${esc(o.id)}"><div class="card-head"><button class="link small" data-a="soBack" id="nv46-back">← Kembali ke daftar Stock Opname</button>${dirty ? '<span class="badge warn" id="nv46-dirty">Perubahan belum disimpan</span>' : ''}</div>
+      <dl class="kv nv46-kv">${kv.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${review}
+      <h4 style="margin:14px 0 6px">Stock Count Detail</h4>${detail}
+      ${o.status === 'COUNTING' ? '<p class="tiny muted">Physical Stock: bilangan bulat ≥ 0 (satuan item tidak pecahan). Kosong = Not Counted; 0 = hitungan sah. Submit memerlukan semua item terhitung.</p>' : ''}
+      <div class="row nv46-acts" style="margin-top:10px">${acts}</div>
+      <details class="nv46-hist"><summary class="small">Riwayat dokumen (${(o.history || []).length})</summary><ul class="tiny">${histList}</ul></details></div>`;
+  }
+
+  function discTab(ctx) {
+    const { s, L } = ctx;
+    const rows = dRows(ctx);
+    const short = rows.filter((r) => r.v < 0);
+    const sur = rows.filter((r) => r.v > 0);
+    const sum = (a) => (a.some((r) => r.val === null) ? null : U.sum(a, (r) => Math.abs(r.val)));
+    const sv = sum(short), uv = sum(sur);
+    const cards = `<div class="nv46-cards3" id="nv46-dcards"><div class="card nv46-vcard" data-k="SHORT"><span class="tiny muted">Shortage Value</span><b class="bad-t">${rp(sv)}</b><span class="tiny muted">${short.length} baris kurang</span></div><div class="card nv46-vcard" data-k="SURPLUS"><span class="tiny muted">Surplus Value</span><b class="ok-t">${rp(uv)}</b><span class="tiny muted">${sur.length} baris lebih</span></div><div class="card nv46-vcard" data-k="NET"><span class="tiny muted">Net Variance</span><b>${sv === null || uv === null ? rp(null) : U.rp(uv - sv)}</b><span class="tiny muted">Surplus − Shortage · harga master item (demo)</span></div></div>`;
+    const cats = U.uniq(s.items.map((i) => i.cat)).map((c) => [c, c]);
+    const filt = `<div class="card nv40-filter"><div class="nv40-fgrid">${scopeSel(ctx)}${perSel('nv46-di-per', 'di_per', L.di_per)}${sel('nv46-di-cat', 'di_cat', 'Item Category', 'Semua kategori', cats, L.di_cat)}${sel('nv46-di-type', 'di_type', 'Discrepancy Type', 'Semua', [['SHORT', 'Shortage (kurang)'], ['SURPLUS', 'Surplus (lebih)']], L.di_type)}${sel('nv46-di-st', 'di_st', 'Investigation Status', 'Semua status', Object.entries(DST).map(([k, v]) => [k, v[0]]), L.di_st)}${sel('nv46-di-rs', 'di_rs', 'Reason', 'Semua alasan', Object.entries(IAC.REASONS), L.di_rs)}</div>${searchBar(L.di_q)}${chips(L)}</div>`;
+    const pg = pager(L, 'DISC', rows.length);
+    const page = rows.slice(pg.from, pg.from + pg.ps);
+    const t = ui.table([
+      { h: 'Ref. Stock Opname', f: (r) => `<span class="mono small">${esc(r.o.id)}</span>` }, { h: 'Outlet', f: (r) => esc(r.outlet) }, { h: 'Item', f: (r) => esc(r.it.name) }, { h: 'Unit', f: (r) => esc(r.it.unit) },
+      { h: 'System Stock', num: true, f: (r) => n(r.l.system) }, { h: 'Physical Stock', num: true, f: (r) => n(r.l.counted) }, { h: 'Variance Qty', num: true, f: (r) => sgn(r.v) }, { h: 'Variance Value', num: true, f: (r) => rp(r.val) },
+      { h: 'Reason', f: (r) => (r.resp ? esc(IAC.REASONS[r.resp.reason]) : dash) }, { h: 'Evidence', f: (r) => (r.resp ? '<span class="badge" title="Penyimpanan lampiran belum tersedia (BLOCKED)">Penjelasan saja</span>' : dash) },
+      { h: 'Action Taken', f: (r) => (r.note ? esc(ACT[r.note.action]) : dash) }, { h: 'Status', f: (r) => bdg(DST, r.st, 'nv46-dst') },
+      { h: 'Aksi', f: (r) => `<button class="btn sm ghost nv46-inv" data-a="inv" data-p="${esc(r.key)}">Investigasi</button>` },
+    ], page, { empty: 'Tidak ada selisih sesuai filter.', rowCls: () => 'nv46-drow', rowAttr: (r) => `data-key="${esc(r.key)}" data-st="${r.st}"` });
+    return `${filt}${cards}<div class="card nv46-tablecard">${t}${pg.html(page.length)}${exportBar(rows.length)}</div>`;
+  }
+
+  function invModal(ctx, key) {
+    const { s } = ctx;
+    const r = discRows(ctx).find((x) => x.key === key);
+    if (!r) return ui.toast('Data selisih tidak tersedia', 'bad');
+    const { o, l, li } = r;
+    const d = l.disc;
+    const resolved = IAC.RESOLVED.includes(d.status);
+    const activeAdj = S.iacActiveAdj(s, o.id, li);
+    const can = (op) => ctx.can(op);
+    const resp = d.responses.length ? d.responses.map((x) => `<div class="nv46-resp"><b>${esc(IAC.REASONS[x.reason])}</b>${x.recount ? ' <span class="badge warn">minta recount</span>' : ''}<div class="small">${esc(x.expl)}</div><div class="tiny muted">oleh ${who(s, x.by)} · ${dt(x.ts)} · Evidence: <span class="badge">lampiran belum tersedia (BLOCKED — storage)</span></div></div>`).join('') : '<p class="small muted">Belum ada respons Outlet. <span class="badge">Evidence: lampiran belum tersedia (BLOCKED — storage)</span></p>';
+    const notes = d.notes.length ? `<ul class="small">${d.notes.map((x) => `<li><b>${esc(ACT[x.action])}</b> — ${esc(x.note)} <span class="tiny muted">${who(s, x.by)} · ${dt(x.ts)}</span></li>`).join('')}</ul>` : '<p class="small muted">Belum ada catatan investigasi.</p>';
+    const reqs = d.requests.length ? `<ul class="small">${d.requests.map((x) => `<li>${esc(x.note)} <span class="tiny muted">${who(s, x.by)} · ${dt(x.ts)}</span></li>`).join('')}</ul>` : '<p class="small muted">Belum ada permintaan.</p>';
+    const rec = l.recounts.length ? `<ul class="small" id="nv46-recounts">${l.recounts.map((x) => `<li>Sebelumnya fisik ${x.prevCounted} / sistem ${x.prevSystem} (snapshot ${esc(U.datetime(x.prevSnapshot))}) → fisik ${x.counted} / sistem ${x.system} — ${esc(x.reason)} <span class="tiny muted">${who(s, x.by)} · ${dt(x.ts)}</span></li>`).join('')}</ul>` : '<p class="small muted">Belum ada recount.</p>';
+    const A = [];
+    if (!resolved && !activeAdj) {
+      if (can('iac.requestReason') && d.status !== 'WAITING_OUTLET') A.push(`<div class="nv46-actrow"><input class="inp" id="nv46-rq-note" placeholder="Catatan permintaan ke Outlet"><button class="btn sm" data-a="rqReason" data-p="${esc(key)}" id="nv46-rq">Request Reason &amp; Evidence</button></div>`);
+      if (can('iac.requestRecount') && d.status !== 'RECOUNT_REQUIRED') A.push(`<div class="nv46-actrow"><input class="inp" id="nv46-rc-note" placeholder="Alasan recount"><button class="btn sm ghost" data-a="rqRecount" data-p="${esc(key)}" id="nv46-rc">Request Recount</button></div>`);
+      if (can('iac.recount') && d.status === 'RECOUNT_REQUIRED') A.push(`<div class="nv46-actrow"><input class="inp qty" type="number" min="0" step="1" id="nv46-rc-qty" placeholder="Fisik recount" style="max-width:130px"><input class="inp" id="nv46-rc-why" placeholder="Catatan recount"><button class="btn sm" data-a="recount" data-p="${esc(key)}" id="nv46-rc-save">Simpan Recount</button></div><p class="tiny muted">Hasil asli tetap tersimpan; recount memakai snapshot sistem baru saat recount.</p>`);
+      if (can('iac.resolve')) {
+        const opts = [['REVIEW', 'Review Response (Under Review)'], ['CORRECTION', 'Correction Required'], ...(d.status === 'CORRECTION_REQUIRED' ? [['CORRECTED', 'Koreksi sumber terkonfirmasi (tanpa adjustment)']] : []), ['ADJUST', 'Adjustment Required'], ['NO_ADJUSTMENT', 'No Need Adjustment']];
+        A.push(`<div class="nv46-actrow"><select class="inp" id="nv46-res-a" style="max-width:260px">${opts.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select><input class="inp" id="nv46-res-note" placeholder="Catatan investigasi (wajib)"><input class="inp" id="nv46-res-ref" placeholder="Ref. transaksi sumber (opsional)" style="max-width:200px"><button class="btn sm" data-a="resolve" data-p="${esc(key)}" id="nv46-res">Simpan keputusan</button></div>`);
+      }
+    }
+    if (d.status === 'ADJUSTMENT_REQUIRED' && !activeAdj && can('adj.create')) A.push(`<div class="nv46-actrow"><button class="btn sm" data-a="adjFrom" data-p="${esc(key)}" id="nv46-adj-from">+ Buat Stock Adjustment</button></div>`);
+    if (activeAdj) A.push(`<p class="small">Adjustment aktif: <span class="mono">${esc(activeAdj.id)}</span> ${bdg(AST, activeAdj.status)} ${bdg(PST, activeAdj.posting)}</p>`);
+    const body = `<div class="nv46-invd" id="nv46-invd" data-key="${esc(key)}">
+      <h4>1 · Product &amp; Reference</h4><dl class="kv"><dt>Stock Opname</dt><dd class="mono">${esc(o.id)}</dd><dt>Business Unit</dt><dd>${esc(buName(s, r.org))}</dd><dt>Outlet</dt><dd>${esc(r.outlet)}</dd><dt>Item</dt><dd>${esc(r.it.name)} <span class="mono tiny">${esc(l.item)}</span></dd><dt>Unit</dt><dd>${esc(r.it.unit)}</dd></dl>
+      <h4>2 · Stock Comparison</h4><dl class="kv"><dt>System Stock (snapshot)</dt><dd>${n(l.system)}</dd><dt>Physical Stock</dt><dd>${n(l.counted)}</dd><dt>Variance Qty</dt><dd>${sgn(r.v)}</dd><dt>Variance Value</dt><dd>${rp(r.val)}</dd><dt>Snapshot</dt><dd>${dt(l.snapAt || o.cutoff)}</dd><dt>Status</dt><dd>${bdg(DST, d.status, 'nv46-dst')}</dd></dl>
+      <h4>3 · Outlet Response</h4>${resp}
+      <h4>4 · Inventory Investigation</h4><p class="tiny muted">Permintaan ke Outlet:</p>${reqs}<p class="tiny muted">Recount:</p>${rec}<p class="tiny muted">Catatan &amp; keputusan investigasi (terpisah dari respons Outlet):</p>${notes}
+      <h4>5 · Related Actions</h4>${A.join('') || '<p class="small muted">Tidak ada aksi untuk status ini.</p>'}<div class="nv46-actrow"><button class="btn sm ghost" data-a="srcTx" data-p="${esc(l.item)}" id="nv46-src">Check Source Transaction (NV-40 Ledger)</button></div></div>`;
+    ui.openModal('Investigasi · ' + r.it.name + ' @ ' + r.outlet, body, `<button class="btn ghost" data-close-modal id="nv46-inv-back">← Kembali ke Stock Discrepancy</button>`);
+  }
+
+  function adjTab(ctx) {
+    const { s, L } = ctx;
+    const rows = aRows(ctx);
+    const pg = pager(L, 'ADJ', rows.length);
+    const page = rows.slice(pg.from, pg.from + pg.ps);
+    const t = ui.table([
+      { h: 'No. Adjustment', f: (a) => `<span class="mono small">${esc(a.id)}</span>` }, { h: 'Adjustment Date', f: (a) => dd(a.date) }, { h: 'Ref. Stock Opname', f: (a) => `<span class="mono small">${esc(a.opname)}</span>` },
+      { h: 'Outlet', f: (a) => esc(S.whName(s, a.wh)) }, { h: 'Item', f: (a) => esc(S.itemName(s, a.item)) }, { h: 'Unit', f: (a) => esc((S.item(s, a.item) || {}).unit || '') },
+      { h: 'Adjustment Qty', num: true, f: (a) => sgn(a.qty) }, { h: 'Adjustment Value', num: true, f: (a) => rp(a.value) }, { h: 'Reason', f: (a) => esc(IAC.REASONS[a.reason] || a.reason) },
+      { h: 'Created By', f: (a) => who(s, a.createdBy) }, { h: 'Approved By', f: (a) => who(s, a.approvedBy) }, { h: 'Approval Status', f: (a) => bdg(AST, a.status, 'nv46-ast') }, { h: 'Posting Status', f: (a) => bdg(PST, a.posting, 'nv46-pst') },
+      { h: 'Aksi', f: (a) => `<button class="btn sm ${a.status === 'APPROVED' && a.posting === 'NOT_POSTED' ? '' : 'ghost'} nv46-adet" data-a="adjDet" data-p="${esc(a.id)}">${a.status === 'APPROVED' && a.posting === 'NOT_POSTED' ? 'Post' : 'Detail'}</button>` },
+    ], page, { empty: 'Tidak ada stock adjustment sesuai filter.', rowCls: () => 'nv46-arow', rowAttr: (a) => `data-id-adj="${esc(a.id)}"` });
+    const filt = `<div class="card nv40-filter"><div class="nv40-fgrid">${scopeSel(ctx)}${perSel('nv46-a-per', 'a_per', L.a_per)}${sel('nv46-a-rs', 'a_rs', 'Reason', 'Semua alasan', Object.entries(IAC.REASONS), L.a_rs)}${sel('nv46-a-ap', 'a_ap', 'Approval Status', 'Semua', Object.entries(AST).map(([k, v]) => [k, v[0]]), L.a_ap)}${sel('nv46-a-ps', 'a_ps', 'Posting Status', 'Semua', Object.entries(PST).map(([k, v]) => [k, v[0]]), L.a_ps)}</div>${searchBar(L.a_q)}${chips(L)}</div>`;
+    const create = ctx.can('adj.create') ? `<button class="btn" data-a="adjNew" id="nv46-new-adj">+ Adjustment</button>` : '';
+    return `<div class="row nv46-acts">${create}<span class="tiny muted">Approval: Finance Manager (Asri) / GA Supervisor (Meli). Posting: Inventory PIC setelah Approved. Jurnal ke GL tetap direview Finance di NV-51.</span></div>${filt}<div class="card nv46-tablecard">${t}${pg.html(page.length)}${exportBar(rows.length)}</div>`;
+  }
+
+  function adjModal(ctx, id) {
+    const { s } = ctx;
+    const a = (s.adjustments || []).find((x) => x.id === id);
+    if (!a) return ui.toast('Adjustment tidak ditemukan', 'bad');
+    const o = opOf(s, a.opname);
+    const editable = ['DRAFT', 'RETURNED'].includes(a.status) && ctx.can('adj.update');
+    const kv = [['No. Adjustment', `<span class="mono">${esc(a.id)}</span>`], ['Adjustment Date', dd(a.date)], ['Business Unit', esc(buName(s, (S.wh(s, a.wh) || {}).org))], ['Outlet', esc(S.whName(s, a.wh))], ['Ref. Stock Opname', `<span class="mono">${esc(a.opname)}</span> · baris ${a.li + 1}`], ['Item', `${esc(S.itemName(s, a.item))} <span class="mono tiny">${esc(a.item)}</span>`], ['Unit', esc((S.item(s, a.item) || {}).unit || '')], ['Adjustment Qty', sgn(a.qty)], ['Adjustment Value', rp(a.value)],
+      ['Reason', editable ? `<select class="inp" id="nv46-ae-rs">${Object.entries(IAC.REASONS).map(([k, v]) => `<option value="${k}" ${k === a.reason ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>` : esc(IAC.REASONS[a.reason])],
+      ['Investigation Notes', editable ? `<input class="inp" id="nv46-ae-notes" value="${esc(a.notes)}">` : esc(a.notes)], ['Evidence', '<span class="badge">Lampiran belum tersedia (BLOCKED — storage)</span>'],
+      ['Created By', `${who(s, a.createdBy)} · ${dt(a.createdAt)}`], ['Approval Status', bdg(AST, a.status, 'nv46-ast')], ['Approved By', a.approvedBy ? `${who(s, a.approvedBy)} · ${dt(a.approvedAt)}` : dash], ['Catatan keputusan', esc(a.decisionNote || '—')],
+      ['Posting Status', bdg(PST, a.posting, 'nv46-pst')], ['Posted By', a.postedBy ? `${who(s, a.postedBy)} · ${dt(a.postedAt)}` : dash], ['Stock Ledger', a.ledgerRef ? `<span class="mono">${esc(a.ledgerRef)}</span> <button class="link small" data-a="srcTx" data-p="${esc(a.item)}">NV-40</button>` : dash], ['Jurnal (NV-51)', a.journalRef ? `<span class="mono">${esc(a.journalRef)}</span> ${ui.status((s.journals.find((j) => j.id === a.journalRef) || {}).status || '')}` : dash]];
+    const A = [];
+    if (editable) A.push(`<button class="btn sm ghost" data-a="adjSave" data-p="${esc(a.id)}" id="nv46-ae-save">Save Draft</button>`, `<button class="btn sm" data-a="adjSubmit" data-p="${esc(a.id)}" id="nv46-ae-submit">Submit for Approval</button>`, `<input class="inp" id="nv46-ae-cr" placeholder="Alasan pembatalan" style="max-width:200px"><button class="btn sm ghost" data-a="adjCancel" data-p="${esc(a.id)}" id="nv46-ae-cancel">Batalkan</button>`);
+    if (a.status === 'PENDING_APPROVAL') A.push('<span class="badge warn" id="nv46-wait-appr">Menunggu approval Finance (Asri / Meli)</span>');
+    if (a.status === 'APPROVED' && a.posting === 'NOT_POSTED' && ctx.can('adj.post')) A.push(`<button class="btn ok" data-a="adjPost" data-p="${esc(a.id)}" id="nv46-post">Post Adjustment</button><span class="tiny muted">Approved / Not Posted — stok belum berubah sampai diposting.</span>`);
+    if (a.posting === 'POSTED') A.push('<span class="badge ok" id="nv46-locked">Posted / Locked — tidak dapat diedit; koreksi lewat dokumen baru</span>');
+    const histList = (a.history || []).map((h) => `<li><span class="mono tiny">${esc(U.datetime(h.ts))}</span> · ${esc(h.action)} · ${who(s, h.by)}${h.note ? ` — ${esc(h.note)}` : ''}</li>`).join('');
+    const body = `<div id="nv46-adjd" data-id="${esc(a.id)}"><dl class="kv nv46-kv">${kv.map(([x, y]) => `<dt>${x}</dt><dd>${y}</dd>`).join('')}</dl><div class="row nv46-acts" style="margin-top:10px">${A.join('')}</div><details class="nv46-hist" open><summary class="small">Riwayat approval & posting</summary><ul class="tiny">${histList}</ul></details>${o ? '' : ''}</div>`;
+    ui.openModal('Stock Adjustment · ' + a.id, body, `<button class="btn ghost" data-close-modal id="nv46-adj-back">← Kembali</button>`);
+  }
+
+  function adjNewModal(ctx, preKey) {
+    const { s } = ctx;
+    const cand = discRows(ctx).filter((r) => r.st === 'ADJUSTMENT_REQUIRED' && !S.iacActiveAdj(s, r.o.id, r.li));
+    const body = cand.length ? `<div id="nv46-adj-new"><div class="field"><label for="nv46-an-line">Selisih (Adjustment Required)</label><select class="inp" id="nv46-an-line">${cand.map((r) => `<option value="${esc(r.key)}" ${r.key === preKey ? 'selected' : ''}>${esc(r.o.id)} · ${esc(r.it.name)} · ${r.v > 0 ? '+' : ''}${r.v} ${esc(r.it.unit)}</option>`).join('')}</select><span class="hint">Qty = selisih terakhir hasil investigasi (tidak dapat diubah). Sumber lain belum ada di aturan bisnis saat ini.</span></div>
+      <div class="field"><label for="nv46-an-rs">Reason</label><select class="inp" id="nv46-an-rs"><option value="">Pilih alasan</option>${Object.entries(IAC.REASONS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></div>
+      <div class="field"><label for="nv46-an-notes">Investigation Notes</label><input class="inp" id="nv46-an-notes"></div><div class="field"><label>Evidence</label><span class="badge">Lampiran belum tersedia (BLOCKED — storage)</span></div></div>` : '<p class="small muted" id="nv46-adj-none">Belum ada selisih berstatus "Adjustment Required" tanpa adjustment aktif. Putuskan dulu lewat Stock Discrepancy → Investigasi.</p>';
+    ui.openModal('+ Stock Adjustment', body, `<button class="btn ghost" data-close-modal>Batal</button>${cand.length ? '<button class="btn" data-a="adjCreate" id="nv46-an-save">Save Draft</button>' : ''}`);
+  }
+
+  function histTab(ctx) {
+    const { s, L } = ctx;
+    const rows = hRows(ctx);
+    const pg = pager(L, 'HIST', rows.length);
+    const page = rows.slice(pg.from, pg.from + pg.ps);
+    const t = ui.table([
+      { h: 'Reference', f: (r) => `<span class="mono small">${esc(r.id)}</span>` }, { h: 'Document Type', f: (r) => esc(r.type) }, { h: 'Business Unit', f: (r) => esc(buName(s, r.org)) }, { h: 'Outlet', f: (r) => esc(r.outlet) },
+      { h: 'Document Date', f: (r) => dd(r.date) }, { h: 'Completed Date', f: (r) => dt(r.done) }, { h: 'Total Item', num: true, f: (r) => n(r.total) }, { h: 'Discrepancy Item', num: true, f: (r) => n(r.disc) },
+      { h: 'Adjustment Value', num: true, f: (r) => (r.value === null || r.value === undefined ? dash : U.rp(r.value)) }, { h: 'Completed By', f: (r) => who(s, r.by) },
+      { h: 'Final Status', f: (r) => `<span class="badge ${['CANCELLED', 'REJECTED'].includes(r.fin) ? 'bad' : 'ok'} nv46-fin" data-st="${r.fin}">${esc(FIN[r.fin] || r.fin)}</span>` },
+      { h: 'Aksi', f: (r) => `<button class="btn sm ghost" data-a="${r.kind === 'SO' ? 'histSo' : 'adjDet'}" data-p="${esc(r.id)}">Detail</button>` },
+    ], page, { empty: 'Belum ada dokumen final sesuai filter.', rowCls: () => 'nv46-hrow', rowAttr: (r) => `data-ref="${esc(r.id)}"` });
+    const filt = `<div class="card nv40-filter"><div class="nv40-fgrid">${scopeSel(ctx)}${perSel('nv46-h-per', 'h_per', L.h_per)}${sel('nv46-h-doc', 'h_doc', 'Document Type', 'Semua dokumen', [['SO', 'Stock Opname'], ['ADJ', 'Stock Adjustment']], L.h_doc)}${sel('nv46-h-fin', 'h_fin', 'Final Status', 'Semua status final', Object.entries(FIN), L.h_fin)}</div>${searchBar(L.h_q)}${chips(L)}</div>`;
+    return `${filt}<div class="card nv46-tablecard"><p class="tiny muted">Read-only. Riwayat dokumen inventory (bukan Activity History pribadi NV-03).</p>${t}${pg.html(page.length)}${exportBar(rows.length)}</div>`;
+  }
+
+  function soHistModal(ctx, id) {
+    const { s } = ctx;
+    const o = opOf(s, id);
+    if (!o) return;
+    const L2 = { cnt: {} };
+    const html = soDetail({ ...ctx, L: L2, can: () => false }, o).replace(/<button class="link small" data-a="soBack"[^<]*<\/button>/, '');
+    ui.openModal('Stock Opname · ' + o.id + ' (read-only)', html, '<button class="btn ghost" data-close-modal>Tutup</button>');
+  }
+
+  function createModal(ctx) {
+    const { s, L, user } = ctx;
+    const f = (L.cf = L.cf || { type: 'MONTHLY', date: s.meta.demoDate, pic: user.role === 'ASSET' ? user.id : '' });
+    const whs = s.warehouses.filter((w) => S.userCovers(s, user, w.org) && (user.role !== 'SUPERVISOR' || (S.org(s, w.org) || {}).type === 'BRANCH'));
+    const bus = U.uniq(whs.map((w) => S.buOf(s, w.org)));
+    if (!bus.includes(f.bu)) f.bu = bus[0];
+    const whIn = whs.filter((w) => S.buOf(s, w.org) === f.bu);
+    if (!whIn.some((w) => w.id === f.wh)) f.wh = (whIn[0] || {}).id;
+    const items = s.stock.filter((x) => x.wh === f.wh).map((x) => S.item(s, x.item)).filter(Boolean);
+    const cats = U.uniq(items.map((i) => i.cat));
+    const pics = s.users.filter((u) => ['ASSET', 'WAREHOUSE'].includes(u.role));
+    const body = `<div id="nv46-create" class="nv46-form">
+      <div class="field"><label>Stock Opname Number</label><input class="inp" value="Otomatis (OP-${esc(String(f.wh || '').slice(3))}-…)" disabled></div>
+      ${sel('nv46-c-bu', 'cBu', 'Business Unit', null, bus.map((b) => [b, S.orgName(s, b)]), f.bu)}
+      ${sel('nv46-c-wh', 'cWh', 'Outlet / Gudang', null, whIn.map((w) => [w.id, w.name]), f.wh)}
+      ${sel('nv46-c-type', 'cType', 'Stock Opname Type', null, typeOpts, f.type)}
+      <div class="field"><label for="nv46-c-date">Stock Opname Date</label><input class="inp" type="date" id="nv46-c-date" value="${esc(f.date)}" data-ch="cDate"></div>
+      <div class="field"><label>Stock Cut-off</label><input class="inp" value="Otomatis = waktu snapshot saat Start Counting" disabled><span class="hint">Cut-off mundur belum didukung (saldo historis belum terverifikasi).</span></div>
+      ${f.type === 'PARTIAL' ? sel('nv46-c-cat', 'cCat', 'Item Category', 'Pilih kategori', cats.map((c) => [c, c]), f.cat) : ''}
+      ${f.type === 'SPECIAL' ? `<div class="field"><label>Item (Special)</label><div class="nv46-items">${items.map((i) => `<label class="small"><input type="checkbox" class="nv46-c-item" value="${esc(i.id)}" ${(f.items || []).includes(i.id) ? 'checked' : ''} data-ch="cItem"> ${esc(i.name)}</label>`).join('')}</div></div>` : ''}
+      ${sel('nv46-c-pic', 'cPic', 'PIC', 'Pilih PIC', pics.map((u) => [u.id, `${u.name} — ${HAWK.ROLE_LABEL[u.role]}`]), f.pic)}
+      <div class="field"><label for="nv46-c-note">Notes</label><input class="inp" id="nv46-c-note" value="${esc(f.note || '')}" data-ch="cNote"></div>
+      <div class="field"><label>Status</label><span class="badge">Not Started (otomatis)</span></div></div>`;
+    ui.openModal('+ Stock Opname', body, `<button class="btn ghost" data-close-modal>Batal</button><button class="btn" data-a="cSave" id="nv46-c-save">Simpan</button>`);
+  }
+
+  /* ---------- export ---------- */
+  function exportXlsx(ctx) {
+    const { s, L } = ctx;
+    let head, data, name;
+    if (L.tab === 'SO') { head = ['No. Stock Opname', 'Business Unit', 'Outlet', 'Stock Opname Date', 'Stock Cut-off', 'PIC', 'Total Item', 'Counted Item', 'Discrepancy Item', 'Progress %', 'Status']; data = soRows(ctx).map((o) => [o.id, buName(s, whOf(s, o).org), whOf(s, o).name, o.date, o.cutoff || '', S.userName(s, o.pic), o.lines.length, counted(o), discN(o) === null ? '' : discN(o), prog(o), OPST[o.status][0]]); name = 'StockOpname'; }
+    else if (L.tab === 'DISC') { head = ['Ref. Stock Opname', 'Outlet', 'Item', 'Kode', 'Unit', 'System Stock', 'Physical Stock', 'Variance Qty', 'Variance Value', 'Reason', 'Action Taken', 'Status']; data = dRows(ctx).map((r) => [r.o.id, r.outlet, r.it.name, r.l.item, r.it.unit, r.l.system, r.l.counted, r.v, r.val === null ? '' : r.val, r.resp ? IAC.REASONS[r.resp.reason] : '', r.note ? ACT[r.note.action] : '', DST[r.st][0]]); name = 'StockDiscrepancy'; }
+    else if (L.tab === 'ADJ') { head = ['No. Adjustment', 'Adjustment Date', 'Ref. Stock Opname', 'Outlet', 'Item', 'Unit', 'Adjustment Qty', 'Adjustment Value', 'Reason', 'Created By', 'Approved By', 'Approval Status', 'Posting Status']; data = aRows(ctx).map((a) => [a.id, a.date, a.opname, S.whName(s, a.wh), S.itemName(s, a.item), (S.item(s, a.item) || {}).unit || '', a.qty, a.value === null ? '' : a.value, IAC.REASONS[a.reason], S.userName(s, a.createdBy), a.approvedBy ? S.userName(s, a.approvedBy) : '', AST[a.status][0], PST[a.posting][0]]); name = 'StockAdjustment'; }
+    else if (L.tab === 'HIST') { head = ['Reference', 'Document Type', 'Business Unit', 'Outlet', 'Document Date', 'Completed Date', 'Total Item', 'Discrepancy Item', 'Adjustment Value', 'Completed By', 'Final Status']; data = hRows(ctx).map((r) => [r.id, r.type, buName(s, r.org), r.outlet, r.date, r.done || '', r.total === null ? '' : r.total, r.disc === null ? '' : r.disc, r.value === null || r.value === undefined ? '' : r.value, r.by ? S.userName(s, r.by) : '', FIN[r.fin] || r.fin]); name = 'OpnameAdjustmentHistory'; }
+    else return;
+    const file = `HAWK_NV46_${name}_${s.meta.demoDate}.xlsx`;
+    const bytes = HAWK.P7.xlsx([{ name: name.slice(0, 28), rows: [head, ...data] }]);
+    HAWK.lastExport = { name: file, rows: data.length, head, data };
+    const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = file;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    ui.toast(`Export ${data.length} baris`, 'ok', file);
+  }
+
+  /* ---------- render ASSET ---------- */
+  function render(ctx) {
+    const { s, L } = ctx;
+    if (ctx.q.r && ctx.q.r !== L._r) {
+      Object.keys(L).forEach((k) => !['ps', 'cnt'].includes(k) && delete L[k]);
+      L._r = ctx.q.r;
+    }
+    if (ctx.q.status === 'open' && L._open !== (ctx.q.r || 'open')) { L._open = ctx.q.r || 'open'; L.tab = 'SO'; delete L.so_st; delete L.so_id; }
+    if (ctx.q.tab && TABS[ctx.q.tab] && L._qt !== ctx.q.tab + (ctx.q.r || '') + (ctx.q.id || '')) {
+      L._qt = ctx.q.tab + (ctx.q.r || '') + (ctx.q.id || '');
+      L.tab = ctx.q.tab;
+      if (ctx.q.id && ctx.q.tab === 'SO') L.so_id = ctx.q.id;
+      if (ctx.q.id && ctx.q.tab === 'DISC') L.di_ref = ctx.q.id;
+      if (ctx.q.id && ctx.q.tab === 'ADJ') L.a_q = ctx.q.id;
+      if (ctx.q.id && ctx.q.tab === 'HIST') L.h_q = ctx.q.id;
+    }
+    if (!TABS[L.tab]) L.tab = 'DASH';
+    const tabs = `<div class="tabs nv40-tabs nv46-tabs" role="tablist">${Object.entries(TABS).map(([k, l]) => `<button class="tab ${k === L.tab ? 'on' : ''}" role="tab" aria-selected="${k === L.tab}" data-a="tab" data-v="${k}">${esc(l)}</button>`).join('')}</div>`;
+    let body;
+    try {
+      body = { DASH: dashTab, SO: soTab, DISC: discTab, ADJ: adjTab, HIST: histTab }[L.tab](ctx);
+    } catch (e) {
+      body = `<div class="card"><div class="alert bad" id="nv46-error">${ui.icon('alert', 16)}<span>Data Inventory Accuracy Center gagal dimuat: ${esc(e.message || String(e))}. Tidak ada data yang ditampilkan sebagai nol.</span></div></div>`;
+    }
+    return `<div class="stack nv46"><div class="nv40-head"><span class="badge gold">Inventory &amp; Asset PIC</span> <span class="tiny muted">${TABS[L.tab] && ['DASH', 'HIST'].includes(L.tab) ? 'Monitoring' : 'Working page'}</span></div>${tabs}${body}</div>`;
+  }
+
+  /* ---------- Outlet (SUPERVISOR) panel — D9 ---------- */
+  function renderOutlet(ctx) {
+    const { s, user } = ctx;
+    const ops = (s.opnames || []).filter((o) => o.v2 && S.userCovers(s, user, whOf(s, o).org));
+    const req = [];
+    ops.forEach((o) => o.lines.forEach((l, li) => l.disc && req.push({ o, l, li, key: o.id + '#' + li })));
+    const waiting = req.filter((r) => r.l.disc.status === 'WAITING_OUTLET');
+    const openDisc = req.filter((r) => !IAC.RESOLVED.includes(r.l.disc.status) && !S.iacActiveAdj(s, r.o.id, r.li));
+    const t1 = ui.table([
+      { h: 'Stock Opname', f: (r) => `<span class="mono small">${esc(r.o.id)}</span>` }, { h: 'Item', f: (r) => esc(S.itemName(s, r.l.item)) }, { h: 'Sistem', num: true, f: (r) => n(r.l.system) }, { h: 'Fisik', num: true, f: (r) => n(r.l.counted) }, { h: 'Selisih', num: true, f: (r) => sgn(S.iacVar(r.l)) },
+      { h: 'Permintaan Inventory', f: (r) => esc((r.l.disc.requests[r.l.disc.requests.length - 1] || {}).note || '') }, { h: 'Aksi', f: (r) => `<button class="btn sm" data-a="oResp" data-p="${esc(r.key)}">Isi Reason &amp; Evidence</button>` },
+    ], waiting, { empty: 'Tidak ada permintaan Reason & Evidence untuk cabang Anda.', rowCls: () => 'nv46-orow' });
+    const t2 = ui.table([
+      { h: 'Stock Opname', f: (r) => `<span class="mono small">${esc(r.o.id)}</span>` }, { h: 'Item', f: (r) => esc(S.itemName(s, r.l.item)) }, { h: 'Selisih', num: true, f: (r) => sgn(S.iacVar(r.l)) }, { h: 'Status', f: (r) => bdg(DST, r.l.disc.status, 'nv46-dst') },
+      { h: 'Request Recount', f: (r) => (r.l.disc.status === 'RECOUNT_REQUIRED' ? '<span class="badge warn">Sudah diminta</span>' : `<span class="row" style="gap:6px"><input class="inp sm" id="nv46-orc-${esc(r.key.replace('#', '-'))}" placeholder="Alasan"><button class="btn sm ghost" data-a="oRecount" data-p="${esc(r.key)}">Request Recount</button></span>`) },
+    ], openDisc, { empty: 'Tidak ada selisih terbuka di cabang Anda.', rowCls: () => 'nv46-orc' });
+    const t3 = ui.table([{ h: 'Stock Opname', f: (o) => `<span class="mono small">${esc(o.id)}</span>` }, { h: 'Gudang', f: (o) => esc(whOf(s, o).name) }, { h: 'Jenis', f: (o) => esc(IAC.TYPES[o.type]) }, { h: 'Tanggal', f: (o) => dd(o.date) }, { h: 'Item', num: true, f: (o) => o.lines.length }, { h: 'Status', f: (o) => bdg(OPST, o.status, 'nv46-ost') }], ops, { empty: 'Belum ada stock opname di cabang Anda.' });
+    return `<div class="stack nv46 nv46-outlet"><div class="nv40-head"><span class="badge gold">Outlet · ${esc(S.orgName(s, (user.scope || [])[0]))}</span> <span class="tiny muted">Buat stock opname, isi Reason &amp; Evidence, minta recount. Input fisik, approval &amp; posting bukan wewenang Outlet.</span></div>
+      <div class="row nv46-acts">${ctx.can('iac.create') ? '<button class="btn" data-a="cNew" id="nv46-new-so">+ Stock Opname</button>' : ''}</div>
+      <div class="card"><h3>Permintaan Reason &amp; Evidence</h3>${t1}<p class="tiny muted">Lampiran bukti belum tersedia (penyimpanan file belum ada) — isi penjelasan tertulis.</p></div>
+      <div class="card"><h3>Selisih terbuka · Request Recount</h3>${t2}</div>
+      <div class="card"><h3>Stock Opname cabang</h3>${t3}</div></div>`;
+  }
+  function outletRespModal(ctx, key) {
+    const { s } = ctx;
+    const [id, li] = key.split('#');
+    const o = opOf(s, id);
+    const l = o && o.lines[+li];
+    if (!l) return;
+    const body = `<div id="nv46-oresp"><p class="small">${esc(o.id)} · ${esc(S.itemName(s, l.item))} · selisih ${sgn(S.iacVar(l))}</p>
+      <div class="field"><label for="nv46-or-rs">Reason</label><select class="inp" id="nv46-or-rs"><option value="">Pilih alasan</option>${Object.entries(IAC.REASONS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></div>
+      <div class="field"><label for="nv46-or-ex">Explanation</label><textarea class="inp" id="nv46-or-ex" rows="3" placeholder="Wajib; min. 10 karakter bila Other"></textarea></div>
+      <div class="field"><label>Evidence</label><span class="badge">Lampiran belum tersedia (BLOCKED — storage)</span></div>
+      <label class="small"><input type="checkbox" id="nv46-or-rc"> Minta recount</label></div>`;
+    ui.openModal('Reason & Evidence', body, `<button class="btn ghost" data-close-modal>Batal</button><button class="btn" data-a="oSend" data-p="${esc(key)}" id="nv46-or-send">Kirim</button>`);
+  }
+
+  /* ---------- Finance approval card (Asri / Meli) — ditambahkan di NV-46 lama ---------- */
+  function financeCard(ctx) {
+    const { s, user } = ctx;
+    const list = allAdj(ctx).filter((a) => a.status === 'PENDING_APPROVAL');
+    const mine = IAC.ADJ_APPROVERS.includes(user.id);
+    const t = ui.table([
+      { h: 'No. Adjustment', f: (a) => `<span class="mono small">${esc(a.id)}</span>` }, { h: 'Ref. Opname', f: (a) => `<span class="mono small">${esc(a.opname)}</span>` }, { h: 'Outlet', f: (a) => esc(S.whName(s, a.wh)) }, { h: 'Item', f: (a) => esc(S.itemName(s, a.item)) },
+      { h: 'Qty', num: true, f: (a) => sgn(a.qty) }, { h: 'Nilai', num: true, f: (a) => rp(a.value) }, { h: 'Reason', f: (a) => esc(IAC.REASONS[a.reason]) }, { h: 'Catatan', f: (a) => esc(a.notes) }, { h: 'Dibuat', f: (a) => who(s, a.createdBy) },
+      { h: 'Aksi', f: (a) => (mine && a.createdBy !== user.id ? `<span class="row" style="gap:6px;flex-wrap:wrap"><input class="inp sm" id="nv46-fn-${esc(a.id)}" placeholder="Catatan (wajib utk return/reject)"><button class="btn sm ok" data-a="fDecide" data-v="APPROVE" data-p="${esc(a.id)}">Approve</button><button class="btn sm ghost" data-a="fDecide" data-v="RETURN" data-p="${esc(a.id)}">Return</button><button class="btn sm bad" data-a="fDecide" data-v="REJECT" data-p="${esc(a.id)}">Reject</button></span>` : '<span class="badge">Hanya Asri / Meli</span>') },
+    ], list, { empty: 'Tidak ada stock adjustment yang menunggu approval.', rowCls: () => 'nv46-frow' });
+    return `<div class="card" id="nv46-fin"><div class="card-head"><h3>Stock Adjustment — menunggu approval (Inventory Accuracy Center)</h3><span class="r badge gold">${list.length}</span></div>${t}<p class="tiny muted">Approval tidak memposting stok. Setelah Approved, Inventory PIC memposting; jurnal selisih masuk NV-51 (PENDING_REVIEW).</p></div>`;
+  }
+
+  /* ---------- wiring ---------- */
+  const V46 = HAWK.views[46];
+  const prevRender = V46.render;
+  V46.render = (ctx) => {
+    if (ctx.role === 'ASSET') return render(ctx);
+    if (ctx.role === 'SUPERVISOR') return renderOutlet(ctx);
+    const html = prevRender(ctx);
+    return ctx.role === 'FINANCE' ? html.replace('<div class="stack">', '<div class="stack">' + financeCard(ctx)) : html;
+  };
+  const prevActs = V46.actions || {};
+  const NEW = new Set(['ASSET', 'SUPERVISOR', 'FINANCE']);
+  const only = (name, fn) => (el, ctx, e) => (NEW.has(ctx.role) ? fn(el, ctx, e) : prevActs[name] && prevActs[name](el, ctx, e));
+  const keyOf = (k) => { const [id, li] = String(k).split('#'); return { id, li: +li }; };
+  const reInv = (ctx, key) => (d) => setTimeout(() => invModal(HAWK.views[46] && ctx, key), 0);
+  const FKEYS = { DASH: ['d_per', 'd_type', 'd_st'], SO: ['so_per', 'so_type', 'so_st', 'so_cat', 'so_q', 'so_id', 'chipType'], DISC: ['di_per', 'di_cat', 'di_type', 'di_st', 'di_rs', 'di_q', 'di_ref'], ADJ: ['a_per', 'a_rs', 'a_ap', 'a_ps', 'a_q', 'a_unf', 'chipType'], HIST: ['h_per', 'h_doc', 'h_fin', 'h_q', 'chipType'] };
+  const setF = (k) => only(k, (el, ctx) => { ctx.L[k] = el.value; ctx.L['pg_' + ctx.L.tab] = 1; ctx.rerender(); });
+  const val = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const fresh = (ctx) => Object.assign({}, ctx, { s: HAWK.store.state });
+  V46.actions = Object.assign({}, prevActs, {
+    tab: only('tab', (el, ctx) => { ctx.L.tab = el.dataset.v; ctx.rerender(); }),
+    d_per: setF('d_per'), d_type: setF('d_type'), d_st: setF('d_st'),
+    so_per: setF('so_per'), so_type: setF('so_type'), so_st: setF('so_st'), so_cat: setF('so_cat'),
+    di_per: setF('di_per'), di_cat: setF('di_cat'), di_type: setF('di_type'), di_st: setF('di_st'), di_rs: setF('di_rs'),
+    a_per: setF('a_per'), a_rs: setF('a_rs'), a_ap: setF('a_ap'), a_ps: setF('a_ps'),
+    h_per: setF('h_per'), h_doc: setF('h_doc'), h_fin: setF('h_fin'),
+    q: only('q', (el, ctx) => { const k = { SO: 'so_q', DISC: 'di_q', ADJ: 'a_q', HIST: 'h_q' }[ctx.L.tab]; if (k) ctx.L[k] = el.value; ctx.L['pg_' + ctx.L.tab] = 1; ctx.rerender(); }),
+    ps: only('ps', (el, ctx) => { ctx.L.ps = el.value; ctx.L['pg_' + ctx.L.tab] = 1; ctx.rerender(); }),
+    pg: only('pg', (el, ctx) => { ctx.L['pg_' + ctx.L.tab] = +el.dataset.v || 1; ctx.rerender(); }),
+    reset: only('reset', (el, ctx) => { (FKEYS[ctx.L.tab] || []).filter((k) => k !== 'so_id').forEach((k) => delete ctx.L[k]); ctx.L['pg_' + ctx.L.tab] = 1; HAWK.setScope('ALL', 'ALL'); }), // draft hitung (L.cnt) tidak dihapus
+    bu: only('bu', (el) => HAWK.setScope(el.value, 'ALL')),
+    br: only('br', (el, ctx) => HAWK.setScope(el.value === 'ALL' ? ctx.scope.bu : S.buOf(ctx.s, el.value) || ctx.scope.bu, el.value)),
+    clearChip: only('clearChip', (el, ctx) => { delete ctx.L.chipType; ctx.rerender(); }),
+    clearUnf: only('clearUnf', (el, ctx) => { delete ctx.L.a_unf; ctx.rerender(); }),
+    clearRef: only('clearRef', (el, ctx) => { delete ctx.L.di_ref; ctx.rerender(); }),
+    dcard: only('dcard', (el, ctx) => {
+      const L = ctx.L;
+      const k = el.dataset.v;
+      const per = L.d_per || '';
+      const type = L.d_type || '';
+      if (k === 'NO_ADJUSTMENT') { FKEYS.HIST.forEach((x) => delete L[x]); L.tab = 'HIST'; L.h_doc = 'SO'; L.h_fin = 'NO_ADJUSTMENT'; L.h_per = per; if (type) L.chipType = type; }
+      else if (k === 'PADJ') { FKEYS.ADJ.forEach((x) => delete L[x]); L.tab = 'ADJ'; L.a_unf = '1'; if (type) L.chipType = type; if (per) L.a_per = per; }
+      else { FKEYS.SO.forEach((x) => delete L[x]); L.tab = 'SO'; L.so_st = k === 'TOTAL' ? 'ALL' : k; L.so_per = per; L.so_type = type; }
+      if (L.d_st && k !== 'TOTAL') { /* filter status dashboard sudah terwakili oleh kartu */ }
+      ctx.rerender();
+    }),
+    openSo: only('openSo', (el, ctx) => { ctx.L.tab = 'SO'; ctx.L.so_id = el.dataset.p; ctx.rerender(); }),
+    soBack: only('soBack', (el, ctx) => { delete ctx.L.so_id; ctx.rerender(); }),
+    cnt: only('cnt', (el, ctx) => { const L = ctx.L; L.cnt = L.cnt || {}; L.cnt[el.dataset.op] = L.cnt[el.dataset.op] || {}; L.cnt[el.dataset.op][el.dataset.k] = el.value; }),
+    soStart: only('soStart', (el, ctx) => ctx.act('iac.start', { id: el.dataset.p }, (o) => `${o.id}: snapshot diambil — mulai hitung`)),
+    soSave: only('soSave', (el, ctx) => { const o = opOf(ctx.s, el.dataset.p); const counts = o.lines.map((l, i) => val('nv46-c-' + i)); ctx.act('iac.saveCount', { id: o.id, counts }, 'Draft hitung tersimpan', () => { delete (ctx.L.cnt || {})[o.id]; }); }),
+    soSubmit: only('soSubmit', (el, ctx) => { const o = opOf(ctx.s, el.dataset.p); const counts = o.lines.map((l, i) => val('nv46-c-' + i)); ctx.act('iac.submit', { id: o.id, counts }, (x) => `${x.id} diajukan untuk review`, () => { delete (ctx.L.cnt || {})[o.id]; }); }),
+    soCancel: only('soCancel', (el, ctx) => ctx.act('iac.cancel', { id: el.dataset.p, reason: val('nv46-cancel-r') }, 'Stock opname dibatalkan')),
+    soReview: only('soReview', (el, ctx) => ctx.act('iac.review', { id: el.dataset.p }, (o) => (o.status === 'NO_ADJUSTMENT' ? 'Semua cocok — No Need Adjustment' : 'Selisih masuk Stock Discrepancy'))),
+    soFinal: only('soFinal', (el, ctx) => ctx.act('iac.finalize', { id: el.dataset.p }, (o) => `${o.id} difinalisasi (${OPST[o.status][0]})`, () => { delete ctx.L.so_id; })),
+    toDisc: only('toDisc', (el, ctx) => { FKEYS.DISC.forEach((x) => delete ctx.L[x]); ctx.L.tab = 'DISC'; ctx.L.di_ref = el.dataset.p; ctx.rerender(); }),
+    histSo: only('histSo', (el, ctx) => soHistModal(ctx, el.dataset.p)),
+    inv: only('inv', (el, ctx) => invModal(ctx, el.dataset.p)),
+    rqReason: only('rqReason', (el, ctx) => { const { id, li } = keyOf(el.dataset.p); ctx.act('iac.requestReason', { id, lines: [li], note: val('nv46-rq-note') }, 'Permintaan Reason & Evidence dikirim ke Outlet', () => setTimeout(() => invModal(fresh(ctx), el.dataset.p), 0)); }),
+    rqRecount: only('rqRecount', (el, ctx) => { const { id, li } = keyOf(el.dataset.p); ctx.act('iac.requestRecount', { id, li, reason: val('nv46-rc-note') }, 'Recount diminta', () => setTimeout(() => invModal(fresh(ctx), el.dataset.p), 0)); }),
+    recount: only('recount', (el, ctx) => { const { id, li } = keyOf(el.dataset.p); ctx.act('iac.recount', { id, li, counted: val('nv46-rc-qty'), reason: val('nv46-rc-why') }, 'Recount dicatat — hasil asli tetap tersimpan', () => setTimeout(() => invModal(fresh(ctx), el.dataset.p), 0)); }),
+    resolve: only('resolve', (el, ctx) => { const { id, li } = keyOf(el.dataset.p); ctx.act('iac.resolve', { id, li, action: val('nv46-res-a'), note: val('nv46-res-note'), ref: val('nv46-res-ref') || undefined }, 'Keputusan investigasi tersimpan', () => setTimeout(() => invModal(fresh(ctx), el.dataset.p), 0)); }),
+    srcTx: only('srcTx', (el) => { ui.closeModal(); HAWK.go(40, { tab: 'LED', r: String(Date.now()) }); }),
+    adjFrom: only('adjFrom', (el, ctx) => adjNewModal(ctx, el.dataset.p)),
+    adjNew: only('adjNew', (el, ctx) => adjNewModal(ctx)),
+    adjCreate: only('adjCreate', (el, ctx) => { const { id, li } = keyOf(val('nv46-an-line')); ctx.act('adj.create', { opname: id, li, reason: val('nv46-an-rs'), notes: val('nv46-an-notes') }, (a) => `${a.id} dibuat (Draft)`, (a) => { ui.closeModal(); FKEYS.ADJ.forEach((x) => delete ctx.L[x]); ctx.L.tab = 'ADJ'; setTimeout(() => adjModal(fresh(ctx), a.id), 0); }); }),
+    adjDet: only('adjDet', (el, ctx) => adjModal(ctx, el.dataset.p)),
+    adjSave: only('adjSave', (el, ctx) => ctx.act('adj.update', { id: el.dataset.p, reason: val('nv46-ae-rs'), notes: val('nv46-ae-notes') }, 'Draft adjustment tersimpan', () => setTimeout(() => adjModal(fresh(ctx), el.dataset.p), 0))),
+    adjSubmit: only('adjSubmit', (el, ctx) => { const id = el.dataset.p; const r = ctx.act('adj.update', { id, reason: val('nv46-ae-rs'), notes: val('nv46-ae-notes') }); if (r.ok) ctx.act('adj.submit', { id }, 'Diajukan ke Finance (Asri / Meli)', () => setTimeout(() => adjModal(fresh(ctx), id), 0)); }),
+    adjCancel: only('adjCancel', (el, ctx) => ctx.act('adj.cancel', { id: el.dataset.p, reason: val('nv46-ae-cr') }, 'Adjustment dibatalkan', () => setTimeout(() => adjModal(fresh(ctx), el.dataset.p), 0))),
+    adjPost: only('adjPost', (el, ctx) => { el.disabled = true; const r = ctx.act('adj.post', { id: el.dataset.p }, (a) => `${a.id} diposting — ledger ${a.ledgerRef}`, () => setTimeout(() => adjModal(fresh(ctx), el.dataset.p), 0)); if (!r.ok) { el.disabled = false; const d = document.getElementById('nv46-adjd'); if (d && !document.getElementById('nv46-postfail')) d.insertAdjacentHTML('afterbegin', `<div class="alert bad" id="nv46-postfail">${ui.icon('alert', 16)}<span>Posting gagal: ${esc(r.error.message)}. Status tetap Approved / Not Posted.</span></div>`); } }),
+    export: only('export', (el, ctx) => exportXlsx(ctx)),
+    /* create form (modal) */
+    cNew: only('cNew', (el, ctx) => { delete ctx.L.cf; createModal(ctx); }),
+    cBu: only('cBu', (el, ctx) => { ctx.L.cf.bu = el.value; ctx.L.cf.wh = null; createModal(ctx); }),
+    cWh: only('cWh', (el, ctx) => { ctx.L.cf.wh = el.value; ctx.L.cf.items = []; createModal(ctx); }),
+    cType: only('cType', (el, ctx) => { ctx.L.cf.type = el.value; createModal(ctx); }),
+    cDate: only('cDate', (el, ctx) => { ctx.L.cf.date = el.value; }),
+    cCat: only('cCat', (el, ctx) => { ctx.L.cf.cat = el.value; }),
+    cPic: only('cPic', (el, ctx) => { ctx.L.cf.pic = el.value; }),
+    cNote: only('cNote', (el, ctx) => { ctx.L.cf.note = el.value; }),
+    cItem: only('cItem', (el, ctx) => { ctx.L.cf.items = [...document.querySelectorAll('.nv46-c-item:checked')].map((x) => x.value); }),
+    cSave: only('cSave', (el, ctx) => { const f = ctx.L.cf || {}; f.note = val('nv46-c-note'); f.date = val('nv46-c-date') || f.date; ctx.act('iac.create', { wh: f.wh, type: f.type, date: f.date, cat: f.cat, items: f.items, pic: f.pic, note: f.note }, (o) => `${o.id} dibuat — Not Started`, (o) => { ui.closeModal(); delete ctx.L.cf; if (ctx.role === 'ASSET') { ctx.L.tab = 'SO'; ctx.L.so_id = o.id; } }); }),
+    /* outlet */
+    oResp: only('oResp', (el, ctx) => outletRespModal(ctx, el.dataset.p)),
+    oSend: only('oSend', (el, ctx) => { const { id, li } = keyOf(el.dataset.p); ctx.act('iac.outletResponse', { id, li, reason: val('nv46-or-rs'), expl: val('nv46-or-ex'), recount: !!(document.getElementById('nv46-or-rc') || {}).checked }, 'Reason & Evidence terkirim ke Inventory', () => ui.closeModal()); }),
+    oRecount: only('oRecount', (el, ctx) => { const { id, li } = keyOf(el.dataset.p); ctx.act('iac.requestRecount', { id, li, reason: val('nv46-orc-' + id + '-' + li) }, 'Recount diminta ke Inventory'); }),
+    /* finance */
+    fDecide: only('fDecide', (el, ctx) => ctx.act('adj.decide', { id: el.dataset.p, decision: el.dataset.v, note: val('nv46-fn-' + el.dataset.p) }, (a) => `${a.id}: ${AST[a.status][0]}`)),
+  });
+  HAWK.nv46Asset = { render, discRows, histRows, OPST, DST, AST, PST };
 })();
