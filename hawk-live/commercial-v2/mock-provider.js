@@ -20,7 +20,9 @@
    - Blocked storage (read/write throws) → status 'unavailable' (STORAGE_UNAVAILABLE); state is not changed.
    - The mock clock lives inside the state: it only advances inside a committed transaction, is saved with
      the data and continues after a reload (monotonic). A rejected/failed operation does not move it.
-   - reset() reports failure (throws STORAGE_UNAVAILABLE) instead of ignoring a failed removeItem. */
+   - reset() reports failure (throws STORAGE_UNAVAILABLE) instead of ignoring a failed removeItem.
+   - Final fix F3.1: every dynamic key (idempotency key, entity, ID, counter prefix) is stored as an own property,
+     so special names such as "__proto__" are ordinary entries and never change an object's prototype. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.HCV2_PROVIDER = factory();
@@ -35,6 +37,9 @@
   const pad = (n, w) => String(n).padStart(w, '0');
   const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  /* Own-property write for any key, including JavaScript special names such as "__proto__", "constructor"
+     or "toString" (a plain assignment of "__proto__" would change the prototype instead of storing an entry). */
+  const put = (o, k, v) => { Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true }); return v; };
   const coded = (code, message, extra) => Object.assign(new Error(message), { code }, extra || {});
 
   /* Prints an epoch-ms value as WITA ISO text (+08:00), independent of the device time zone. */
@@ -117,7 +122,7 @@
     const syncQuiet = () => { try { sync(); } catch (e) { /* status already records the problem */ } };
     syncQuiet(); // initial load: problems are reported through status(), never ignored
 
-    const table = (s, entity) => (own(s.tables, entity) ? s.tables[entity] : (s.tables[entity] = {}));
+    const table = (s, entity) => (own(s.tables, entity) ? s.tables[entity] : put(s.tables, entity, {}));
     const read = (fn) => { sync(); return fn(); };
 
     /* Run fn against a draft copy; commit only if fn succeeds and (when persistent) the write succeeds. */
@@ -125,24 +130,24 @@
       sync();
       const draft = clone(state);
       const tx = {
-        nextId(prefix) { const n = (own(draft.seq, prefix) ? draft.seq[prefix] : 0) + 1; draft.seq[prefix] = n; return `${prefix}-${pad(n, 6)}`; },
+        nextId(prefix) { const n = (own(draft.seq, prefix) ? draft.seq[prefix] : 0) + 1; put(draft.seq, prefix, n); return `${prefix}-${pad(n, 6)}`; },
         now() { const v = fmtWita(draft.clock); draft.clock += clockStep; return v; },
         get(entity, id) { const t = table(draft, entity); return own(t, id) ? clone(t[id]) : undefined; },
         all(entity) { return Object.values(table(draft, entity)).map(clone); },
         insert(entity, id, row) {
           const t = table(draft, entity);
           if (own(t, id)) throw coded('PROVIDER_ERROR', 'ID sudah dipakai.');
-          t[id] = clone(row);
+          put(t, id, clone(row));
         },
         replace(entity, id, row, expectedVersion) {
           const t = table(draft, entity), cur = own(t, id) ? t[id] : undefined;
           if (!cur) throw coded('NOT_FOUND', 'Record tidak ditemukan.');
           if (cur.record_version !== expectedVersion) throw coded('VERSION_CONFLICT', 'Versi record berubah.', { currentVersion: cur.record_version });
-          t[id] = clone(row);
+          put(t, id, clone(row));
         },
         appendActivity(evt) { draft.activity.push(clone(evt)); },
         getIdem(k) { return own(draft.idem, k) ? clone(draft.idem[k]) : undefined; },
-        putIdem(k, v) { draft.idem[k] = clone(v); }
+        putIdem(k, v) { put(draft.idem, k, clone(v)); }
       };
       const out = fn(tx);
       if (out && out.ok === false) return out; // rejected operation: nothing is committed (data, counters, clock, log)
