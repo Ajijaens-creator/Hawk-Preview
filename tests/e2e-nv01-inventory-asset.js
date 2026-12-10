@@ -85,7 +85,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
 
   /* ---------- clickable detail + reconciliation ---------- */
   await clickThen('.nv1-card.c-task');
-  ok('Klik Tugas Saya → NV-02 filter tugas, baris = kartu', (await S(() => location.hash)).startsWith('#/nv/2') && (await p.$('.nv2-kind')) && (await rows()) === exp.task);
+  ok('Klik Tugas Saya → NV-02 filter tugas, baris = kartu', (await S(() => location.hash)).startsWith('#/nv/2') && (await p.$('#nv2-list .tab.on[data-v="TASK"]')) && (await rows()) === exp.task); // NV02-001: filter kind = tab Tugas Saya
   await back();
   await clickThen('.nv1-card.c-appr');
   ok('Klik Menunggu Persetujuan → NV-02 filter approval, baris = kartu', /kind=approval/.test(await S(() => location.hash)) && (await rows()) === exp.appr);

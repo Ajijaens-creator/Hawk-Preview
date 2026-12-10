@@ -125,6 +125,7 @@
   /* ---------- NV-02 My Tasks & Approval Inbox ---------- */
   V[2] = {
     render(ctx) {
+      if (ctx.role === 'ASSET' && HAWK.nv02Asset) return HAWK.nv02Asset.render(ctx); // NP-HAWK-FINANCE-NV02-001: inbox khusus Inventory & Asset PIC
       const { s, user, L } = ctx;
       if (ctx.q.r && ctx.q.r !== L._r) { L._r = ctx.q.r; L.t = 'ALL'; }
       const kind = ['approval', 'task'].includes(ctx.q.kind) ? ctx.q.kind : ''; // dari kartu NV-01: Tugas Saya / Menunggu Persetujuan
@@ -263,7 +264,7 @@
     const ops = (s.opnames || []).filter((o) => ctx.inScope((S.wh(s, o.wh) || {}).org));
     const assets = assetsFor(ctx);
     const ids = assets.map((a) => a.id);
-    const mts = s.maintenance.filter((m) => ids.includes(m.asset));
+    const mts = s.maintenance.filter((m) => (m.asset ? ids.includes(m.asset) : ctx.inScope(m.branch))); // = NV-55 (NV02-001 D8: laporan area fasilitas ikut)
     const stock = stockFor(ctx);
     const stCount = Object.fromEntries(Object.keys(S.STOCK_STATUS).map((k) => [k, 0]));
     stock.forEach((x) => (stCount[S.stockStatus(x)] += 1));
@@ -392,6 +393,210 @@
       ctx.L.from = '';
       ctx.L.to = '';
       HAWK.setScope('ALL', 'ALL');
+    },
+  });
+})();
+
+/* ======================================================================
+   NP-HAWK-FINANCE-NV02-001 — NV-02 My Tasks & Approval Inbox untuk Inventory & Asset PIC (role ASSET).
+   Hanya membaca tugas yang sudah ada (HAWK.tasks via vh.tasksScoped = basis kartu NV-01) — tanpa workflow,
+   status, deadline atau prioritas baru. Role lain tetap memakai V[2] lama (kolom Nilai, ✓/✕ MRF/PO).
+   ====================================================================== */
+(function () {
+  'use strict';
+  const HAWK = window.HAWK;
+  const U = HAWK.U;
+  const S = HAWK.selectors;
+  const ui = HAWK.ui;
+  const esc = U.esc;
+
+  const TABS = { ALL: 'Semua', TASK: 'Tugas Saya', APPR: 'Approval' };
+  const CAT = { ASET: 'Aset', PRODUK: 'Produk' };
+  /* D2: Jenis Pekerjaan = jenis tugas yang benar-benar dihasilkan sistem untuk role ini */
+  const JOB = {
+    MT_APPROVAL: { cat: 'ASET', label: 'Approval Maintenance' },
+    WO_CREATE: { cat: 'ASET', label: 'Buat Work Order' },
+    WO_COMPLETE: { cat: 'ASET', label: 'Selesaikan Work Order' },
+    MRF_REVISION: { cat: 'PRODUK', label: 'Revisi MRF' },
+  };
+  /* D1: status per tab = status existing (label dari ui.status) */
+  const ST = { APPR: ['SUBMITTED'], TASK: ['APPROVED', 'OPEN', 'WAITING_PARTS', 'REVISION'] };
+  ST.ALL = [...ST.APPR, ...ST.TASK];
+  /* D3: HIGH → High, MEDIUM/LOW → Normal; Urgent tidak punya sumber; tanpa prioritas = null (bukan Normal) */
+  const PRIO = { URGENT: 'Urgent', HIGH: 'High', NORMAL: 'Normal' };
+  const mapPrio = (p) => (p === 'HIGH' ? 'HIGH' : p === 'MEDIUM' || p === 'LOW' ? 'NORMAL' : null);
+  /* D4: tidak ada due date di sumber manapun → semua "No Due Date"; opsi lain disiapkan untuk backend */
+  const DUE = { ONTRACK: 'On Track', TODAY: 'Due Today', OVERDUE: 'Overdue', NONE: 'No Due Date' };
+  const dueStatus = (due, today) => (!due ? 'NONE' : due < today ? 'OVERDUE' : due === today ? 'TODAY' : 'ONTRACK');
+  /* D6: Urgent > Overdue > Due Today > High > Normal > tanpa prioritas; dalam level sama Request Date terlama dulu */
+  const rank = (r) => (r.prio === 'URGENT' ? 0 : r.dueSt === 'OVERDUE' ? 1 : r.dueSt === 'TODAY' ? 2 : r.prio === 'HIGH' ? 3 : r.prio === 'NORMAL' ? 4 : 5);
+  const PAGE_SIZES = [10, 25, 50];
+
+  function rows(ctx) {
+    const { s } = ctx;
+    const today = s.meta.demoDate;
+    return HAWK.vh.tasksScoped(ctx).map((t) => {
+      let job = null, date = null, by = null, prio = null, title = t.title, sub = t.unit, q = { id: t.ref };
+      if (t.type === 'MAINTENANCE') {
+        const m = s.maintenance.find((x) => x.id === t.ref) || {};
+        job = t.kind === 'approval' ? 'MT_APPROVAL' : 'WO_CREATE';
+        date = m.date; by = m.reporter; prio = mapPrio(m.priority);
+        title = t.kind === 'approval' ? m.issue || t.title : `Buat work order — ${m.issue || ''}`;
+        sub = (S.asset(s, m.asset) || {}).name || m.area || t.unit;
+      } else if (t.type === 'WO') {
+        const w = s.workOrders.find((x) => x.id === t.ref) || {};
+        const m = s.maintenance.find((x) => x.id === w.mt) || {};
+        const created = (w.history || []).find((h) => h.action === 'CREATE');
+        job = 'WO_COMPLETE';
+        date = (created && created.ts) || m.date; by = m.reporter; prio = mapPrio(m.priority); // D5
+        title = `Selesaikan work order — ${m.issue || w.notes || ''}`;
+        sub = t.unit;
+        q = { id: t.ref };
+      } else if (t.type === 'MRF' && t.kind === 'revision') {
+        const m = s.mrfs.find((x) => x.id === t.ref) || {};
+        job = 'MRF_REVISION';
+        date = m.date; by = m.requester;
+        title = t.title;
+        sub = m.memo || t.unit;
+      }
+      const org = t.org || (t.type === 'MRF' ? (s.mrfs.find((x) => x.id === t.ref) || {}).branch : null);
+      const o = S.org(s, org) || {};
+      const bu = org ? S.buOf(s, org) : null;
+      const due = null;
+      return {
+        t, ref: t.ref, nv: t.nv, q, kind: t.kind, appr: t.kind === 'approval',
+        job: job || 'OTHER:' + t.type, jobLabel: job ? JOB[job].label : t.type, cat: job ? JOB[job].cat : 'LAIN',
+        date, day: date ? String(date).slice(0, 10) : '', by, prio, due, dueSt: dueStatus(due, today),
+        bu, buName: bu ? S.orgName(s, bu) : '—', outlet: o.type === 'BRANCH' ? o.id : null, outletName: o.type === 'BRANCH' ? o.name : '—',
+        title, sub, status: t.status,
+      };
+    });
+  }
+
+  function render(ctx) {
+    const { s, user, L } = ctx;
+    /* dari kartu NV-01 (nonce r baru): buang filter lama, buka tab sesuai kartu (D12) */
+    if (ctx.q.r && ctx.q.r !== L._r) {
+      Object.keys(L).forEach((k) => delete L[k]);
+      L._r = ctx.q.r;
+      L.tab = ctx.q.kind === 'approval' ? 'APPR' : ctx.q.kind === 'task' ? 'TASK' : 'ALL';
+    }
+    if (!TABS[L.tab]) L.tab = ctx.q.kind === 'approval' ? 'APPR' : ctx.q.kind === 'task' ? 'TASK' : 'ALL';
+    let all;
+    try {
+      all = rows(ctx);
+    } catch (e) {
+      return `<div class="card nv2-state" id="nv2-error">${ui.icon('alert', 18)} <b>Daftar tugas gagal dimuat.</b><p class="small muted">${esc(e.message)} — coba muat ulang.</p></div>`;
+    }
+    const tabRows = { ALL: all, APPR: all.filter((r) => r.appr), TASK: all.filter((r) => !r.appr) };
+    const tab = L.tab;
+    if (L._tab !== tab) { L._tab = tab; L.pg = 1; }
+    const stOpts = ST[tab];
+    if (L.st && !stOpts.includes(L.st)) L.st = '';
+    if (L.job && (!L.cat || !(JOB[L.job] && JOB[L.job].cat === L.cat))) L.job = '';
+    /* BU / Outlet: pilihan hanya di dalam scope user & topbar (D13) */
+    const myBus = S.bus(s).filter((b) => (user.scope || []).includes(b.id) && ctx.inScope(b.id));
+    if (L.bu && !myBus.some((b) => b.id === L.bu)) L.bu = '';
+    const outlets = s.org.filter((o) => o.type === 'BRANCH' && o.status === 'ACTIVE' && ctx.inScope(o.id) && myBus.some((b) => b.id === S.buOf(s, o.id)) && (!L.bu || S.buOf(s, o.id) === L.bu));
+    if (L.br && !outlets.some((o) => o.id === L.br)) L.br = '';
+    const dateErr = L.from && L.to && L.from > L.to ? 'Start Date tidak boleh setelah End Date.' : '';
+    const qs = String(L.q || '').trim().toLowerCase();
+    const list = tabRows[tab]
+      .filter((r) => !L.bu || r.bu === L.bu)
+      .filter((r) => !L.br || r.outlet === L.br)
+      .filter((r) => !L.cat || r.cat === L.cat)
+      .filter((r) => !L.job || r.job === L.job)
+      .filter((r) => !L.st || r.status === L.st)
+      .filter((r) => !L.pr || r.prio === L.pr)
+      .filter((r) => dateErr || ((!L.from || (r.day && r.day >= L.from)) && (!L.to || (r.day && r.day <= L.to))))
+      .filter((r) => !L.due || r.dueSt === L.due)
+      .filter((r) => !qs || [r.ref, r.title, r.sub, r.jobLabel, S.userName(s, r.by), r.outletName, r.buName].join(' ').toLowerCase().includes(qs))
+      .sort((a, b) => rank(a) - rank(b) || String(a.date || '9').localeCompare(String(b.date || '9')) || a.ref.localeCompare(b.ref));
+    const ps = PAGE_SIZES.includes(+L.ps) ? +L.ps : 10;
+    const pages = Math.max(1, Math.ceil(list.length / ps));
+    const pg = Math.min(Math.max(1, +L.pg || 1), pages);
+    L.pg = pg;
+    const page = list.slice((pg - 1) * ps, pg * ps);
+    const active = ['bu', 'br', 'cat', 'job', 'st', 'pr', 'from', 'to', 'due', 'q'].some((k) => L[k]);
+    const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === (cur || '') ? 'selected' : ''}>${esc(l)}</option>`;
+    const sel = (id, ch, label, all, items, cur) => `<div class="field"><label for="${id}">${label}</label><select class="inp" id="${id}" data-ch="${ch}">${opt('', all, cur)}${items.map(([v, l]) => opt(v, l, cur)).join('')}</select></div>`;
+    const jobs = Object.entries(JOB).filter(([, j]) => !L.cat || j.cat === L.cat).map(([k, j]) => [k, j.label]);
+    const filter = `<div class="card nv2-filter" id="nv2-filter"><div class="nv2-search"><input class="inp" id="nv2-q" type="search" value="${esc(L.q || '')}" placeholder="Cari referensi, permintaan, aset, peminta…" aria-label="Cari tugas" data-ch="q"><button class="btn sm ghost" data-a="reset" id="nv2-reset">↺ Reset Filter</button></div>
+      <div class="nv2-fgrid">
+      ${sel('nv2-bu', 'bu', 'Business Unit', 'All Business Units', myBus.map((b) => [b.id, b.name]), L.bu)}
+      ${sel('nv2-br', 'br', 'Outlet', 'All Outlets', outlets.map((o) => [o.id, o.name]), L.br)}
+      ${sel('nv2-cat', 'cat', 'Kategori Produk / Aset', 'Semua Kategori', Object.entries(CAT), L.cat)}
+      ${sel('nv2-job', 'job', 'Jenis Pekerjaan', 'Semua Jenis', jobs, L.job)}
+      ${sel('nv2-st', 'st', 'Status', 'Semua Status', stOpts.map((k) => [k, ui.statusLabel(k)]), L.st)}
+      ${sel('nv2-pr', 'pr', 'Priority', 'Semua Priority', Object.entries(PRIO), L.pr)}
+      <div class="field"><label for="nv2-from">Start Date</label><input class="inp" type="date" id="nv2-from" value="${esc(L.from || '')}" data-ch="from" aria-describedby="nv2-date-hint"></div>
+      <div class="field"><label for="nv2-to">End Date</label><input class="inp" type="date" id="nv2-to" value="${esc(L.to || '')}" data-ch="to"></div>
+      ${sel('nv2-due', 'due', 'Due Date Status', 'Semua Due Date', Object.entries(DUE), L.due)}
+      </div><p class="tiny muted" id="nv2-date-hint" style="margin:6px 0 0">Tanggal = Request Date${L.from || L.to ? '' : ' · All Dates'}. Due date & SLA belum tersedia di sumber data — semua tugas berstatus No Due Date.</p>
+      ${dateErr ? `<p class="tiny bad-t" id="nv2-date-err" role="alert" style="margin:4px 0 0">${dateErr}</p>` : ''}</div>`;
+    const prioB = (p) => (p ? `<span class="badge ${p === 'URGENT' ? 'bad' : p === 'HIGH' ? 'warn' : ''} nv2-prio" data-p="${p}">${PRIO[p]}</span>` : '<span class="muted nv2-prio" data-p="">—</span>');
+    const dueB = (r) => (r.due ? `${U.date(r.due)}<div class="tiny"><span class="badge ${r.dueSt === 'OVERDUE' ? 'bad' : r.dueSt === 'TODAY' ? 'warn' : 'ok'}">${DUE[r.dueSt]}</span></div>` : `<span class="tiny muted nv2-due" data-d="${r.dueSt}">${DUE.NONE}</span>`);
+    const table = ui.table(
+      [
+        { h: 'No', f: (r, i) => (pg - 1) * ps + i + 1 },
+        { h: 'Request Date', f: (r) => (r.date ? `<span class="nowrap">${U.date(r.date)}</span><div class="tiny muted">${String(r.date).slice(11, 16)}</div>` : '—') },
+        { h: 'Kategori', f: (r) => `<span class="badge ${r.cat === 'ASET' ? 'gold' : 'info'}">${esc(CAT[r.cat] || 'Lainnya')}</span>` },
+        { h: 'Jenis Pekerjaan', f: (r) => esc(r.jobLabel) },
+        { h: 'Referensi', f: (r) => ui.id(r.ref) },
+        { h: 'BU', f: (r) => esc(r.buName) },
+        { h: 'Outlet', f: (r) => esc(r.outletName) },
+        { h: 'Permintaan / Tugas', f: (r) => `<div class="nv2-title" title="${esc(r.title)}"><b class="small">${esc(r.title)}</b>${r.sub ? `<div class="tiny muted">${esc(r.sub)}</div>` : ''}</div>` },
+        { h: 'Requested By', f: (r) => esc(r.by ? S.userName(s, r.by) : '—') },
+        { h: 'Due Date', f: (r) => dueB(r) },
+        { h: 'Priority', f: (r) => prioB(r.prio) },
+        { h: 'Status', f: (r) => ui.status(r.status) },
+        { h: 'Aksi', f: (r) => `<button class="btn sm ${r.appr ? '' : 'ghost'} nv2-open" data-nav="${r.nv}" data-q='${esc(JSON.stringify({ ...r.q, from: 2 }))}'>${r.appr ? 'Review' : 'Buka'}</button>` },
+      ],
+      page,
+      {
+        rowCls: (r) => 'nv2-row' + (r.prio === 'HIGH' || r.prio === 'URGENT' ? ' nv2-hi' : ''),
+        rowAttr: (r) => `data-ref="${esc(r.ref)}" data-date="${esc(r.date || '')}"`,
+        empty: tabRows[tab].length ? 'Tidak ada tugas yang cocok dengan filter. <button class="link" data-a="reset">Reset filter</button>' : tab === 'APPR' ? 'Tidak ada dokumen yang menunggu persetujuan Anda.' : tab === 'TASK' ? 'Tidak ada tugas aktif untuk Anda.' : 'Inbox kosong — tidak ada tugas atau approval aktif.',
+      }
+    );
+    const pager = `<div class="row nv2-pager" id="nv2-pager"><span class="tiny muted" id="nv2-count">${list.length ? `Menampilkan ${(pg - 1) * ps + 1}–${(pg - 1) * ps + page.length} dari ${list.length}` : '0 tugas'}${active ? ` · difilter dari ${tabRows[tab].length}` : ''}</span>
+      <span class="row" style="gap:6px;margin-left:auto"><label class="tiny muted" for="nv2-ps">Baris</label><select class="inp sm" id="nv2-ps" data-ch="ps" style="width:auto">${PAGE_SIZES.map((n) => `<option value="${n}" ${n === ps ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <button class="btn sm ghost" data-a="pg" data-v="${pg - 1}" ${pg <= 1 ? 'disabled' : ''} aria-label="Halaman sebelumnya">‹</button><span class="tiny" id="nv2-page">${pg} / ${pages}</span><button class="btn sm ghost" data-a="pg" data-v="${pg + 1}" ${pg >= pages ? 'disabled' : ''} aria-label="Halaman berikutnya">›</button></span></div>`;
+    return `<div class="stack nv2">${filter}<div class="card" id="nv2-list">${ui.tabs('tab', Object.entries(TABS).map(([k, l]) => [k, l, tabRows[k].length]), tab)}
+      <div style="margin-top:10px">${table}</div>${pager}
+      <p class="tiny muted" style="margin:10px 0 0">Hanya tugas aktif. Keputusan approval dilakukan di dokumen sumber (Review). Urutan: Urgent › Overdue › Due Today › High › Normal, lalu Request Date terlama. Riwayat tugas yang sudah selesai ada di <button class="link tiny" data-nav="3" id="nv2-history">Aktivitas Saya (NV-03)</button>.</p></div></div>`;
+  }
+
+  HAWK.nv02Asset = { render, rows };
+  const V2 = HAWK.views[2];
+  const set = (k) => (el, ctx) => {
+    ctx.L[k] = el.value;
+    ctx.L.pg = 1;
+    ctx.rerender();
+  };
+  V2.actions = Object.assign(V2.actions || {}, {
+    bu(el, ctx) {
+      ctx.L.bu = el.value;
+      ctx.L.br = '';
+      ctx.L.pg = 1;
+      ctx.rerender();
+    },
+    br: set('br'),
+    cat(el, ctx) {
+      ctx.L.cat = el.value;
+      ctx.L.job = '';
+      ctx.L.pg = 1;
+      ctx.rerender();
+    },
+    job: set('job'), st: set('st'), pr: set('pr'), from: set('from'), to: set('to'), due: set('due'), q: set('q'), ps: set('ps'),
+    pg(el, ctx) {
+      ctx.L.pg = +el.dataset.v || 1;
+      ctx.rerender();
+    },
+    reset(el, ctx) {
+      ['bu', 'br', 'cat', 'job', 'st', 'pr', 'from', 'to', 'due', 'q'].forEach((k) => delete ctx.L[k]);
+      ctx.L.pg = 1;
+      ctx.rerender();
     },
   });
 })();

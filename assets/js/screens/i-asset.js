@@ -93,15 +93,22 @@
       const ids = assets.map((a) => a.id);
       if (ctx.q.r && ctx.q.r !== L._r) { L._r = ctx.q.r; L.t = 'REQ'; delete L.open; } // datang dari klik NV-01
       const open = L.open !== undefined ? L.open : ctx.q.status === 'open'; // ?status=open: request belum selesai (NP-HAWK-FINANCE-NV01-001 D5)
-      const mtsAll = s.maintenance.filter((m) => ids.includes(m.asset));
+      const inAreaScope = (m) => !m.asset && ctx.inScope(m.branch); // NV02-001 D8: laporan area fasilitas (tanpa aset) ikut tampil
+      const mtsAll = s.maintenance.filter((m) => ids.includes(m.asset) || inAreaScope(m));
       const mts = open ? mtsAll.filter((m) => ['SUBMITTED', 'APPROVED', 'IN_PROGRESS'].includes(m.status)) : mtsAll;
-      const wos = s.workOrders.filter((w) => ids.includes(w.asset));
+      const wos = s.workOrders.filter((w) => ids.includes(w.asset) || (!w.asset && inAreaScope(s.maintenance.find((m) => m.id === w.mt) || { asset: 1 })));
+      /* NV02-001 D7: ?id=MT…/WO… membuka tab yang benar & menyorot record */
+      const hl = ctx.q.id && /^(MT|WO)/.test(ctx.q.id) ? ctx.q.id : '';
+      if (hl && hl !== L._id) { L._id = hl; delete L.open; L.t = /^WO/.test(hl) ? 'WO' : 'REQ'; }
+      const hlFound = !hl || (/^WO/.test(hl) ? wos.some((w) => w.id === hl) : mtsAll.some((m) => m.id === hl));
+      const back = ctx.q.from === '2' ? `<div class="row nv55-back"><button class="btn sm ghost" data-nav="2" id="nv55-back">← Kembali ke Tugas &amp; Approval</button>${hl ? `<span class="tiny muted">Dibuka dari inbox: <b class="mono">${esc(hl)}</b></span>` : ''}</div>` : '';
+      const hlMiss = hlFound ? '' : `<div class="card nv55-miss" id="nv55-miss">${ui.icon('alert', 16)} Dokumen <b class="mono">${esc(hl)}</b> tidak ditemukan atau di luar scope BU/outlet yang dipilih di topbar.</div>`;
       const cur = L.t || (ctx.q.tab === 'WO' ? 'WO' : 'REQ');
       const parts = s.items.filter((i) => i.cat === 'Suku Cadang');
       const reqT = ui.table(
         [
           { h: 'Request', f: (m) => ui.id(m.id) + `<div class="tiny muted">${U.datetime(m.date)}</div>` },
-          { h: 'Aset', f: (m) => `<button class="link" data-nav="54" data-q='${q({ id: m.asset })}'>${esc((S.asset(s, m.asset) || {}).name)}</button>` },
+          { h: 'Aset', f: (m) => (m.asset ? `<button class="link" data-nav="54" data-q='${q({ id: m.asset })}'>${esc((S.asset(s, m.asset) || {}).name)}</button>` : `${esc(m.area || '—')}<div class="tiny muted">Area fasilitas · ${esc(S.orgName(s, m.branch))}</div>`) },
           { h: 'Masalah', f: (m) => esc(m.issue) },
           { h: 'Prioritas', f: (m) => `<span class="badge ${m.priority === 'HIGH' ? 'bad' : m.priority === 'MEDIUM' ? 'warn' : ''}">${m.priority}</span>` },
           { h: 'Pelapor', f: (m) => esc(S.userName(s, m.reporter)) },
@@ -109,16 +116,20 @@
           { h: '', f: (m) => (m.status === 'SUBMITTED' && ctx.can('mt.review') ? `<button class="btn sm bad" data-a="mtNo" data-p="${m.id}">Tolak</button> <button class="btn sm ok" data-a="mtOk" data-p="${m.id}">Setujui</button>` : m.status === 'APPROVED' && ctx.can('wo.create') ? `<button class="btn sm" data-a="wo" data-p="${m.id}">Buat WO</button>` : m.wo ? ui.id(m.wo) : '') },
         ],
         mts,
-        { empty: 'Tidak ada permintaan.' }
+        { empty: 'Tidak ada permintaan.', rowCls: (m) => (m.id === hl ? 'nv55-hl' : ''), rowAttr: (m) => `data-mt="${m.id}"` }
       );
       const woT = wos.length
-        ? wos.map((w) => `<div class="card"><div class="card-head"><h3>${ui.id(w.id)} · ${esc((S.asset(s, w.asset) || {}).name)}</h3><span class="r">${ui.status(w.status)}</span></div><dl class="kv"><dt>Request</dt><dd>${ui.id(w.mt)}</dd><dt>Pelaksana</dt><dd>${esc(w.assignee)}</dd><dt>Biaya</dt><dd>${U.rp(w.cost || 0)}</dd><dt>Suku cadang</dt><dd>${w.parts.map((p) => `${esc(S.itemName(s, p.item))} × ${p.qty} → ${ui.id(p.mrf)} ${ui.status((s.mrfs.find((m) => m.id === p.mrf) || {}).status)}`).join('<br>') || '—'}</dd>${w.notes ? `<dt>Catatan</dt><dd>${esc(w.notes)}</dd>` : ''}</dl>
+        ? wos.map((w) => `<div class="card ${w.id === hl ? 'nv55-hl' : ''}" data-wo="${w.id}"><div class="card-head"><h3>${ui.id(w.id)} · ${esc((S.asset(s, w.asset) || {}).name || (s.maintenance.find((m) => m.id === w.mt) || {}).area || '')}</h3><span class="r">${ui.status(w.status)}</span></div><dl class="kv"><dt>Request</dt><dd>${ui.id(w.mt)}</dd><dt>Pelaksana</dt><dd>${esc(w.assignee)}</dd><dt>Biaya</dt><dd>${U.rp(w.cost || 0)}</dd><dt>Suku cadang</dt><dd>${w.parts.map((p) => `${esc(S.itemName(s, p.item))} × ${p.qty} → ${ui.id(p.mrf)} ${ui.status((s.mrfs.find((m) => m.id === p.mrf) || {}).status)}`).join('<br>') || '—'}</dd>${w.notes ? `<dt>Catatan</dt><dd>${esc(w.notes)}</dd>` : ''}</dl>
           ${['OPEN', 'WAITING_PARTS'].includes(w.status) && ctx.can('wo.requestPart') ? `<div class="hr"></div><div class="row"><select class="inp" style="max-width:240px" id="wp-item-${w.id}">${parts.map((i) => `<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select><input class="qty" type="number" id="wp-qty-${w.id}" value="1" min="1" aria-label="Qty"><button class="btn sm ghost" data-a="part" data-p="${w.id}">Minta suku cadang (buat MRF)</button></div>
           <div class="row" style="margin-top:8px"><input class="inp" id="wc-notes-${w.id}" placeholder="Catatan penyelesaian *" style="max-width:320px"><input class="inp" type="number" id="wc-cost-${w.id}" placeholder="Biaya tambahan (Rp)" style="max-width:180px"><button class="btn sm ok" data-a="done" data-p="${w.id}">Selesaikan WO</button></div>` : ''}</div>`).join('')
         : `<div class="card">${ui.empty('Belum ada work order.')}</div>`;
-      return `<div class="stack"><div class="grid g4 keep2">${ui.kpi('Permintaan baru', mts.filter((m) => m.status === 'SUBMITTED').length, 'menunggu tinjauan', 'g-gold', 'wrench')}${ui.kpi('WO berjalan', wos.filter((w) => ['OPEN', 'WAITING_PARTS'].includes(w.status)).length, wos.filter((w) => w.status === 'WAITING_PARTS').length + ' menunggu suku cadang', '', 'check')}${ui.kpi('WO selesai', wos.filter((w) => w.status === 'COMPLETED').length, 'riwayat aset diperbarui', '', 'asset')}${ui.kpi('Biaya pemeliharaan', short(U.sum(wos, (w) => w.cost || 0)), 'beban Facility (7P)', 'g-blue', 'finance')}</div>
+      return `<div class="stack">${back}${hlMiss}<div class="grid g4 keep2">${ui.kpi('Permintaan baru', mts.filter((m) => m.status === 'SUBMITTED').length, 'menunggu tinjauan', 'g-gold', 'wrench')}${ui.kpi('WO berjalan', wos.filter((w) => ['OPEN', 'WAITING_PARTS'].includes(w.status)).length, wos.filter((w) => w.status === 'WAITING_PARTS').length + ' menunggu suku cadang', '', 'check')}${ui.kpi('WO selesai', wos.filter((w) => w.status === 'COMPLETED').length, 'riwayat aset diperbarui', '', 'asset')}${ui.kpi('Biaya pemeliharaan', short(U.sum(wos, (w) => w.cost || 0)), 'beban Facility (7P)', 'g-blue', 'finance')}</div>
         <div class="grid g-2-1"><div>${ui.tabs('t', [['REQ', 'Permintaan', mts.length], ['WO', 'Work order', wos.length]], cur)}<div style="margin-top:10px">${cur === 'REQ' ? `<div class="card">${open ? `<div class="row nv55-open" style="margin-bottom:8px"><span class="badge gold">Filter: Belum selesai (diajukan / disetujui / WO berjalan) · ${mts.length}</span><button class="link small" data-a="allReq">Tampilkan semua</button></div>` : ''}${reqT}</div>` : `<div class="stack">${woT}</div>`}</div></div>
         <div class="card" style="align-self:start"><h3>${ui.icon('wrench', 16)} Lapor kerusakan</h3>${ctx.can('mt.create') ? reportForm(ctx, assets) : '<p class="small muted">Role ini tidak dapat melapor.</p>'}<p class="tiny muted">Alur: Staff lapor → Supervisor tinjau → Asset PIC buat WO → suku cadang via MRF (rantai approval normal) → selesai → biaya ke beban Facility & riwayat aset. Pembelian darurat lewat NV-37.</p></div></div></div>`;
+    },
+    mount(ctx) {
+      const el = document.querySelector('#view .nv55-hl');
+      if (el && ctx.L._scrolled !== ctx.L._id) { ctx.L._scrolled = ctx.L._id; el.scrollIntoView({ block: 'center' }); }
     },
     actions: {
       report,

@@ -131,7 +131,7 @@
         const f = S.mrfFulfillment(s, m);
         if (f.ready > f.issued) add({ type: 'MRF', ref: m.id, unit: S.orgName(s, m.branch), title: `Serahkan ${f.ready - f.issued} unit ke pemohon`, value: null, status: 'READY', nv: 45, kind: 'issue' });
       }
-      if (m.status === 'REVISION' && m.requester === u.id) add({ type: 'MRF', ref: m.id, unit: S.orgName(s, m.branch), title: 'Perbaiki & kirim ulang', status: m.status, nv: 27, kind: 'revision' });
+      if (m.status === 'REVISION' && m.requester === u.id) add({ type: 'MRF', ref: m.id, unit: S.orgName(s, m.branch), org: m.branch, title: 'Perbaiki & kirim ulang', status: m.status, nv: 27, kind: 'revision' });
     });
     // Order Sederhana: only two human tasks exist — "Barang diterima" (requester/unit) and "Sudah dibayar" (Finance)
     s.mrfs.filter((m) => m.simple && m.status === 'IN_FULFILLMENT' && (m.requester === u.id || (role === 'STAFF' && u.scope.includes(m.branch))) && S.simpleStage(s, m).key === 'ARRIVE').forEach((m) => add({ type: 'PESANAN', ref: m.id, unit: S.orgName(s, m.branch), title: 'Konfirmasi barang sudah diterima', value: S.mrfValue(s, m), status: 'ARRIVE', nv: 24, kind: 'receive' }));
