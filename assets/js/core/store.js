@@ -316,6 +316,18 @@
     return 'GOOD';
   };
 
+  /* NP-HAWK-FINANCE-NV03-001 D7: jadwal servis preventif = servis terakhir + interval (aturan yang sudah dipakai AI & NV-53).
+     OVERDUE = jatuh tempo sebelum tanggal sistem; UPCOMING = jatuh tempo dari tanggal sistem s/d akhir bulan berjalan. */
+  S.nextService = (a) => (a && a.lastService && a.serviceIntervalDays ? new Date(Date.parse(a.lastService) + a.serviceIntervalDays * 864e5).toISOString().slice(0, 10) : null);
+  S.monthEnd = (iso) => { const [y, m] = iso.slice(0, 7).split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
+  S.serviceState = (s, a) => {
+    if (!a || a.status !== 'ACTIVE') return null;
+    const due = S.nextService(a);
+    if (!due) return null;
+    const today = s.meta.demoDate;
+    return due < today ? 'OVERDUE' : due <= S.monthEnd(today) ? 'UPCOMING' : null;
+  };
+
   /* Find any record by ID (drill-down engine) */
   S.findRecord = (s, id) => {
     if (!id) return null;

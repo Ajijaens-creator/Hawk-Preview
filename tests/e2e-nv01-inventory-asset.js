@@ -79,7 +79,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
 
   /* ---------- IMP-06 AI ---------- */
   const insN = (await p.$$('#nv1-ai .nv1-ins')).length;
-  ok('IMP-06: maks 2 insight prioritas, berlabel kategori + urgensi', insN === 2 && (await S(() => [...document.querySelectorAll('#nv1-ai .nv1-ins')].every((e) => /Inventory|Asset/.test(e.innerText) && /Urgensi/.test(e.innerText)))));
+  ok('IMP-06: maks 2 insight prioritas, berlabel kategori + urgensi', insN === 2 && (await S(() => [...document.querySelectorAll('#nv1-ai .nv1-ins')].every((e) => /Inventory|Asset/.test(e.innerText) && /Priority/.test(e.innerText)))));
   ok('IMP-06: tanpa tab All/Inventory/Asset & tanpa tombol aksi insight', !(await p.$('#nv1-ai .tabs')) && !(await p.$('#nv1-ai [data-a]')));
   await shot('06-ai-insight', { clip: await (await p.$('#nv1-ai')).boundingBox() }).catch(() => {});
 
@@ -133,12 +133,12 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Net Book Value → NV-53 semua aset tanpa disposed (7), nilai buku sama', (await p.$eval('#ar-cond', (e) => e.value)) === 'CURRENT' && (await rows()) === 7 && /Rp 104,8 jt/.test(await txt('#ar-count')), await txt('#ar-count'));
   await back();
   await clickThen('#nv1-ai-all');
-  ok('Lihat seluruh insight → NV-58 (daftar lengkap, D10)', (await S(() => location.hash)).startsWith('#/nv/58') && /di bawah minimum/.test(await txt('#view')) && /Servis preventif/.test(await txt('#view')));
-  await shot('15-nv58-insight');
+  ok('Lihat seluruh insight → NV-03 tab AI Insight (NV03-001 D11, menggantikan NV-58)', (await S(() => location.hash)).startsWith('#/nv/3') && !!(await p.$('.nv3-tabs .tab.on[data-v="INS"]')) && /Low Stock/.test(await txt('#view')) && /Overdue Maintenance/.test(await txt('#view')));
+  await shot('15-nv03-insight');
   await back();
   await p.click('#nv1-ai .nv1-ins');
   await wait(300);
-  ok('Klik item insight membuka detail insight (drawer existing)', await S(() => !!document.querySelector('.drawer.open, .drawer[aria-hidden="false"], #drawer.open')) || /Fakta|FACT|Rekomendasi/.test(await S(() => document.body.innerText)));
+  ok('Klik item insight membuka detail kondisi di modul tujuan (NV03-001 D11)', /#\/nv\/(40|53|46)\?/.test(await S(() => location.hash)) && (await rows()) > 0);
   await S(() => HAWK.ui.closeDrawer && HAWK.ui.closeDrawer());
   await go(1);
 

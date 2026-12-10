@@ -138,7 +138,7 @@
     s.assets.forEach((a) => {
       if (a.status !== 'ACTIVE') return;
       const due = new Date(Date.parse(a.lastService) + a.serviceIntervalDays * 864e5).toISOString().slice(0, 10);
-      if (due > '2026-11-30') return;
+      if (due > S.monthEnd(asOf)) return; // NV03-001 D7: akhir bulan berjalan dari tanggal sistem (sebelumnya hardcode 2026-11-30)
       add({
         id: `AI-AST-${a.id}`, area: 'Asset', p: 'FACILITY', severity: due < asOf ? 'MEDIUM' : 'LOW', module: 'I', title: `Servis preventif ${a.name} ${due < asOf ? 'terlambat' : 'jatuh tempo'} (${U.date(due)})`,
         finding: `Servis terakhir ${U.date(a.lastService)}, interval ${a.serviceIntervalDays} hari. Kondisi: ${a.condition}.`,

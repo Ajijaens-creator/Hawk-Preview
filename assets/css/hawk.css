@@ -1281,3 +1281,31 @@ select.ss-inp { appearance: auto; }
 .nv2 .tbl th:last-child{background:var(--black)}
 .nv2 .tbl{font-size:12.5px}
 .nv2 .tbl th{font-size:11px}
+/* NP-HAWK-FINANCE-NV03-001 — NV-03 Notifications & Activity Center (Inventory & Asset PIC) */
+.nv1-ins{width:100%;font:inherit;color:inherit}
+.nv3-tabs .tab{display:inline-flex;align-items:center;gap:6px;min-width:150px;justify-content:center}
+.nv3-tabs .tab .c{margin-left:2px;min-width:20px;padding:0 6px;border-radius:10px;background:rgba(0,0,0,.08);font-weight:700}
+.nv3-fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nv3-bulk{justify-content:space-between;align-items:center;margin-bottom:6px}
+.nv3-n{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-bottom:1px solid var(--line-2,#eee)}
+.nv3-n.is-unread{background:#fffaf0}
+.nv3-n.is-read .nv3-nb b{font-weight:600;color:#4b463c}
+.nv3-nb{flex:1;min-width:0}
+.nv3-nb .tiny{overflow-wrap:anywhere}
+.nv3-ic{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#f4efe3;color:#8a6a1c}
+.nv3-ic.ic-prd{background:#e9f0fb;color:#2c5aa0}
+.nv3-dot{width:9px;height:9px;border-radius:50%;background:var(--bad,#c0392b);display:inline-block}
+.nv3-na-col{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.nv3-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.nv3-ic-card{border-left:4px solid #d8d2c4}
+.nv3-ic-card.p-URGENT{border-left-color:var(--bad,#c0392b)}
+.nv3-ic-card.p-HIGH{border-left-color:#e08a1e}
+.nv3-cnt .nv3-num{font-size:26px}
+.nv3-hrow td{vertical-align:top}
+@media (max-width:1024px){.nv3-fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.nv3-cards{grid-template-columns:1fr}.nv3-tabs .tab{min-width:0;flex:1}.nv3-n{flex-wrap:wrap}.nv3-na-col{flex-direction:row;width:100%;justify-content:flex-end}}
+.nv3-hist .tbl{font-size:12px}
+.nv3-hist .tbl th,.nv3-hist .tbl td{padding-left:6px;padding-right:6px}
+.nv3-hist .tbl th{font-size:10.5px;white-space:normal}
+.nv3-hist .nv2-title{min-width:120px;max-width:170px}
