@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="hawk-standalone" content="2026-12-09T06:01:17.685Z">
+<meta name="hawk-standalone" content="2026-12-10T07:32:32.630Z">
 <meta name="robots" content="noindex, nofollow">
 <title>HAWK ERP · Operational</title>
 <style>
@@ -1221,6 +1221,186 @@ select.ss-inp { appearance: auto; }
   .ms-shutter:active { transform: none; }
 }
 
+/* NV-10 Annual Target Planning — compact unified template (NP-HAWK-FINANCE-ANNUAL-TARGET-010) */
+.tg-tbl { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+.tg-tbl th, .tg-tbl td { padding: 6px 8px; border-top: 1px solid var(--line-2); text-align: left; vertical-align: middle; }
+.tg-tbl thead th { border-top: 0; color: var(--muted); font-size: 11.5px; font-weight: 650; }
+.tg-tbl thead th:first-child { width: 36%; }
+.tg-tbl tbody th { color: var(--muted); font-weight: 500; }
+.tg-tbl td { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tg-tbl .tg-big { font-size: 20px; font-weight: 800; }
+.tg-tbl .tg-main .inp { width: 100%; }
+.bar.neutral { background: repeating-linear-gradient(45deg, #efece4 0 6px, #f8f6f1 6px 12px); border: 1px dashed #d8d3c7; }
+.tg-margin { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; font-size: 13px; margin-top: 10px; padding: 8px 10px; background: var(--canvas, #f7f7f5); border-radius: 8px; }
+.tg-sum { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: baseline; margin-top: 6px; font-size: 13px; }
+.tg-sum b { font-size: 15px; }
+@media (max-width: 520px) { .tg-tbl { font-size: 12px; } .tg-tbl .inp { padding: 6px; font-size: 12.5px; } .tg-tbl th, .tg-tbl td { padding: 6px 4px; } .tg-tbl .tg-big { font-size: 16px; } }
+
+/* ---------- NV-01 Inventory & Asset PIC dashboard (NP-HAWK-FINANCE-NV01-001) ---------- */
+.nv1-hero .nv1-role{margin:4px 0 0;color:#e5c66a;font-weight:700}
+.nv1-fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.nv1-frow{justify-content:space-between;margin-top:8px}
+.nv1-sec{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 2px 8px}
+.nv1-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.nv1-card{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--card,#fff);border:1px solid var(--line,#e7e2d8);border-radius:14px;padding:14px;cursor:pointer;font:inherit;color:inherit;min-width:0}
+.nv1-card:hover,.nv1-card:focus-visible,.nv1-stat:hover,.nv1-stat:focus-visible,.nv1-leg:hover,.nv1-leg:focus-visible,.nv1-ins:hover,.nv1-ins:focus-visible{border-color:#c99a2e;box-shadow:0 0 0 3px rgba(201,154,46,.18);outline:none}
+.nv1-card-top,.nv1-card-foot{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.nv1-card-top span{font-size:13px;color:#6b6455}
+.nv1-num{font-size:28px;line-height:1.1}
+.nv1-chev{color:#9a8f7a;font-size:18px;line-height:1}
+.nv1-ovgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.nv1-ov h3{margin-bottom:2px}
+.nv1-asof{margin:0 0 8px}
+.nv1-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.nv1-stat{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:6px;text-align:left;background:transparent;border:1px solid var(--line,#e7e2d8);border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit;color:inherit;min-width:0}
+.nv1-stat b{font-size:18px;grid-column:1;overflow-wrap:anywhere}
+.nv1-stat .nv1-chev{grid-column:2;grid-row:1 / span 2;align-self:center}
+.nv1-donut{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.nv1-donut svg{width:170px;height:170px;flex:none}
+.nv1-seg{cursor:pointer}
+.nv1-seg:hover{stroke-width:28}
+.nv1-legend{display:flex;flex-direction:column;gap:2px;flex:1;min-width:180px}
+.nv1-leg{display:flex;align-items:center;gap:8px;background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 8px;cursor:pointer;font:inherit;color:inherit;text-align:left}
+.nv1-leg-l{flex:1;font-size:13px}
+.nv1-ins{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line,#e7e2d8);border-radius:10px;margin-bottom:8px;cursor:pointer;background:#fff}
+.nv1-ins .sev{margin-top:5px;flex:none}
+.nv1-state{color:#6b6455}
+@media (max-width:1100px){.nv1-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){.nv1-ovgrid{grid-template-columns:1fr}}
+@media (max-width:420px){.nv1-num{font-size:24px}.nv1-donut{justify-content:center}.nv1-legend{min-width:0;width:100%}}
+.nv1-donut svg text{pointer-events:none}
+/* NP-HAWK-FINANCE-NV02-001 — NV-02 inbox Inventory & Asset PIC */
+.nv2-search{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.nv2-search .inp{flex:1;min-width:0}
+.nv2-fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.nv2-pager{margin-top:10px;align-items:center;flex-wrap:wrap;gap:8px}
+.nv2 .tbl td{vertical-align:top}
+.nv2 .nowrap{white-space:nowrap}
+.nv2-row.nv2-hi td:first-child{box-shadow:inset 3px 0 0 #d9822b}
+.nv55-hl,.tbl tr.nv55-hl td{background:#fff6df!important}
+.card.nv55-hl{outline:2px solid #e5c66a}
+.nv55-back{gap:10px;align-items:center}
+@media (max-width:640px){.nv2-fgrid{grid-template-columns:1fr 1fr}.nv2-search{flex-wrap:wrap}}
+.nv2 .tbl{font-size:13px}
+.nv2 .tbl th,.nv2 .tbl td{padding-left:8px;padding-right:8px}
+.nv2-title{min-width:150px;max-width:210px}
+.nv2-title b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nv2 .tbl td:nth-last-child(2) .badge{white-space:normal;max-width:none;overflow:visible;text-overflow:clip;line-height:1.25}
+.nv2 .tbl th:last-child,.nv2 .tbl td:last-child{position:sticky;right:0;background:#fff;box-shadow:-6px 0 8px -6px rgba(0,0,0,.18)}
+.nv2 .tbl th:last-child{background:var(--black)}
+.nv2 .tbl{font-size:12.5px}
+.nv2 .tbl th{font-size:11px}
+/* NP-HAWK-FINANCE-NV03-001 — NV-03 Notifications & Activity Center (Inventory & Asset PIC) */
+.nv1-ins{width:100%;font:inherit;color:inherit}
+.nv3-tabs .tab{display:inline-flex;align-items:center;gap:6px;min-width:150px;justify-content:center}
+.nv3-tabs .tab .c{margin-left:2px;min-width:20px;padding:0 6px;border-radius:10px;background:rgba(0,0,0,.08);font-weight:700}
+.nv3-fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nv3-bulk{justify-content:space-between;align-items:center;margin-bottom:6px}
+.nv3-n{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-bottom:1px solid var(--line-2,#eee)}
+.nv3-n.is-unread{background:#fffaf0}
+.nv3-n.is-read .nv3-nb b{font-weight:600;color:#4b463c}
+.nv3-nb{flex:1;min-width:0}
+.nv3-nb .tiny{overflow-wrap:anywhere}
+.nv3-ic{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#f4efe3;color:#8a6a1c}
+.nv3-ic.ic-prd{background:#e9f0fb;color:#2c5aa0}
+.nv3-dot{width:9px;height:9px;border-radius:50%;background:var(--bad,#c0392b);display:inline-block}
+.nv3-na-col{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.nv3-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.nv3-ic-card{border-left:4px solid #d8d2c4}
+.nv3-ic-card.p-URGENT{border-left-color:var(--bad,#c0392b)}
+.nv3-ic-card.p-HIGH{border-left-color:#e08a1e}
+.nv3-cnt .nv3-num{font-size:26px}
+.nv3-hrow td{vertical-align:top}
+@media (max-width:1024px){.nv3-fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.nv3-cards{grid-template-columns:1fr}.nv3-tabs .tab{min-width:0;flex:1}.nv3-n{flex-wrap:wrap}.nv3-na-col{flex-direction:row;width:100%;justify-content:flex-end}}
+.nv3-hist .tbl{font-size:12px}
+.nv3-hist .tbl th,.nv3-hist .tbl td{padding-left:6px;padding-right:6px}
+.nv3-hist .tbl th{font-size:10.5px;white-space:normal}
+.nv3-hist .nv2-title{min-width:120px;max-width:170px}
+/* NV-04 Global Search & Quick Actions — Inventory & Asset PIC (NP-HAWK-FINANCE-NV04-001) */
+.nv4-sbar{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:6px 8px 6px 12px;background:#fff}
+.nv4-sbar>.ic{color:var(--ink-3,#8a8577);flex:none}
+.nv4-sbar .inp{flex:1;min-width:0;border:0;box-shadow:none;padding-left:4px}
+.nv4-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.nv4-tabs .tab{display:inline-flex;align-items:center;gap:6px}
+.nv4-tabs .tab .c{min-width:20px;padding:0 6px;border-radius:10px;background:rgba(0,0,0,.08);font-weight:700;text-align:center}
+.nv4-fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.nv4-fgrid.has-dt{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nv4-state{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 4px;color:var(--ink-2)}
+.nv4-rhead{justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.nv4-recent{border-top:1px solid var(--line-2,#eee);padding-top:10px;margin-top:4px}
+.nv4-rk{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line-2,#eee)}
+.nv4-rkw{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:0;padding:9px 4px;cursor:pointer;text-align:left;font:inherit;color:var(--ink)}
+.nv4-rkw span{overflow-wrap:anywhere}
+.nv4-rkw:hover{color:#8a6a1c}
+.nv4-hit{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-bottom:1px solid var(--line-2,#eee)}
+.nv4-hb{flex:1;min-width:0}
+.nv4-ht{overflow-wrap:anywhere}
+.nv4-meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;color:var(--ink-2)}
+.nv4-f{overflow-wrap:anywhere}
+.nv4-ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#f4efe3;color:#8a6a1c}
+.nv4-ic.ic-PRD{background:#e9f0fb;color:#2c5aa0}
+.nv4-ic.ic-DINV{background:#eaf5ee;color:#2f7a4b}
+.nv4-ic.ic-DAST{background:#fbeee9;color:#a5502c}
+.nv4-open{flex:none}
+.nv4-qas{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.nv4-qgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nv4-qa{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:96px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;text-align:left;font:inherit;color:var(--ink)}
+button.nv4-qa:hover,button.nv4-qa:focus-visible{border-color:#d9b75a;box-shadow:0 2px 10px rgba(166,124,31,.15)}
+.nv4-qic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#f7f0dc;color:#8a6a1c}
+.nv4-ql{font-weight:700;font-size:13px;padding-right:16px}
+.nv4-chev{position:absolute;top:12px;right:10px;color:#b69a52}
+.nv4-qa.is-off{cursor:not-allowed;background:#faf9f6;color:var(--ink-3,#8a8577)}
+.nv4-qa.is-off .nv4-qic{background:#efede8;color:#a29d90}
+.nv4-qn{line-height:1.3}
+.card.nv56-hl{outline:2px solid #e5c66a}
+@media (max-width:1100px){.nv4-qas{grid-template-columns:1fr}}
+@media (max-width:760px){.nv4-hb{flex-basis:calc(100% - 46px)}.nv4-fgrid,.nv4-fgrid.has-dt{grid-template-columns:1fr}.nv4-qgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.nv4-sbar{flex-wrap:wrap}.nv4-sbar .inp{flex-basis:70%}.nv4-hit{flex-wrap:wrap}.nv4-open{margin-left:46px}}
+/* NV-40 Inventory Control Center — Inventory & Asset PIC (NP-HAWK-FINANCE-NV40-001) */
+.nv40-tabs{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px;scrollbar-width:thin}
+.nv40-tabs .tab{white-space:nowrap;flex:none}
+.nv40-lock{color:#b0a68e}
+.nv40-fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nv40-search{margin-top:10px}
+.nv40-exp{justify-content:flex-end;gap:10px;margin-top:10px;align-items:center}
+.nv40-ostbtn{background:none;border:0;padding:0;cursor:pointer;display:inline-flex;gap:4px;align-items:center}
+.nv40-ostbtn:hover .nv40-ost{outline:2px solid #e5c66a}
+.nv40-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.nv40-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;cursor:pointer;text-align:left;font:inherit;border:1px solid var(--line);padding:12px}
+.nv40-card.on{outline:2px solid #d9b75a;background:#fffaf0}
+.nv40-cnum{font-size:24px;line-height:1.2}
+.nv40-state,.nv40-blocked{color:var(--ink-2)}
+.nv40-blocked ul{margin:6px 0 6px 18px}
+.nv40-open{padding:8px 10px;margin-bottom:8px;background:#faf7ef;border-radius:8px}
+.nv40-chip{margin-top:8px;gap:8px;align-items:center}
+.nv40-trkd h4{margin:14px 0 6px}
+.nv40-ev{list-style:none;margin:4px 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px}
+.nv40-ev li{font-size:12.5px;color:var(--ink-3,#8a8577)}
+.nv40-ev li.done{color:var(--ink)}
+@media (max-width:1100px){.nv40-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.nv40-fgrid{grid-template-columns:1fr}.nv40-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* NV-46 Inventory Accuracy Center (ASSET / Supervisor Outlet / Finance) */
+.nv46-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.nv46-cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nv46-vcard{padding:12px;display:flex;flex-direction:column;gap:2px}
+.nv46-vcard b{font-size:22px;line-height:1.25}
+.nv46-tablecard td:last-child,.nv46-tablecard th:last-child{position:sticky;right:0;z-index:1}
+.nv46-tablecard td:last-child{background:var(--card,#fff);box-shadow:-6px 0 6px -6px rgba(0,0,0,.18)}
+.nv46-rev{padding:10px 12px;margin:8px 0;background:#faf7ef;border-radius:8px}
+.nv46-acts{flex-wrap:wrap;gap:8px;margin-top:10px}
+.nv46-actrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.nv46-items{max-height:360px;overflow:auto}
+.nv46-kv{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nv46-resp{padding:8px 10px;border-left:3px solid #d9b75a;background:#fffaf0;margin:6px 0;border-radius:4px}
+.nv46-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nv46-in{width:90px}
+.nv46-in.dirty{outline:2px solid #e5c66a}
+.nv46-invd h4,.nv46-hist h4{margin:14px 0 6px}
+.nv46-tablecard{overflow-x:auto}
+@media (max-width:760px){.nv46-cards3,.nv46-form,.nv46-kv{grid-template-columns:1fr}.nv46-in{width:72px}}
+
+
 </style>
 <style>
 /* HAWK ERP · four-portal preview — EXTRAS ONLY.
@@ -2190,6 +2370,20 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .nv05-drawer .workflow-form > label { max-width: 320px; }
 .nv05-drawer .workflow-form > [data-nv05-addrow] { align-self: flex-start; }
 .nv05-drawer .workflow-form .actions { justify-content: flex-end; }
+/* F4-NV08 Manajemen Interview (NP-HAWK-HRD-F4-NV08-001) — reuse kelas nv04 dan nv05; tambahan: 3 summary ikon gold, header tabel hitam, chip status */
+.nv08-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.nv08-sum { background: #fff; min-width: 0; }
+.nv08-sum .nv04-ico { background: #fff4d6; color: var(--gold, #c9a24a); }
+.nv08-tbl thead th { background: var(--charcoal, #1b1b1b); color: #fff; }
+.nv08-tbl td:nth-child(n+5), .nv08-tbl th:nth-child(n+5) { text-align: left; }
+.nv08-tbl td:nth-child(7), .nv08-tbl th:nth-child(7) { text-align: center; }
+.status-chip.nv08-wait { background: #fff4d6; color: #8a6414; }
+.nv08-drawer .workflow-form { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.nv08-drawer .workflow-form > label { max-width: 320px; }
+.nv08-drawer .workflow-form .actions { justify-content: flex-end; }
+@media (max-width: 720px) { .nv08-summary { grid-template-columns: 1fr; } }
+.nv08-drawer .workflow-form > label.check { max-width: none; display: flex; flex-direction: row; align-items: center; gap: 8px; }
+.nv08-drawer td { white-space: normal; }
 
 </style>
 <link rel="stylesheet" href="ops/ops.css">
@@ -4537,7 +4731,7 @@ const HR4 = (() => {
       { id: 'REQ-HR-2611-003', outlet: 'LOC-HQ', position: 'POS-CRT', count: 1, shift: 'Kantor', skills: 'Video, editing', pic: 'EMP-0145', status: 'Disetujui', source: 'Rencana konten 2027', task: null, approvals: [{ stage: 'Manager divisi', by: 'Gede Arsana C (Marketing Manager)', at: '2026-11-10 09:00' }, { stage: 'Manager HRD', by: 'Made Gunarsa (Manager HRD)', at: '2026-11-10 15:00' }], vacancy: 'VAC-2611-003', criteriaVersion: 1, demo: true }
     ];
     const C = (id, name, email, phone) => ({ id, name, email, phone, demo: true });
-    const candidates = [C('CAN-0001', 'Ni Kadek Sekar Arum', 'sekar.arum@example.invalid', '0812-1000-0001'), C('CAN-0002', 'I Made Bayu Pramana', 'bayu.p@example.invalid', '0812-1000-0002'), C('CAN-0003', 'Ni Putu Ayu Kirana', 'ayu.kirana@example.invalid', '0812-1000-0003'), C('CAN-0004', 'Ni Wayan Melati Sari', 'melati@example.invalid', '0812-1000-0004'), C('CAN-0005', 'I Komang Dharma Yasa', 'dharma@example.invalid', '0812-1000-0005'), C('CAN-0006', 'Ni Luh Gita Pertiwi', 'gita@example.invalid', '0812-1000-0006')];
+    const candidates = [C('CAN-0001', 'Ni Kadek Sekar Arum', 'sekar.arum@example.invalid', '0812-1000-0001'), C('CAN-0002', 'I Made Bayu Pramana', 'bayu.p@example.invalid', '0812-1000-0002'), C('CAN-0003', 'Ni Putu Ayu Kirana', 'ayu.kirana@example.invalid', '0812-1000-0003'), C('CAN-0004', 'Ni Wayan Melati Sari', 'melati@example.invalid', '0812-1000-0004'), C('CAN-0005', 'I Komang Dharma Yasa', 'dharma@example.invalid', '0812-1000-0005'), C('CAN-0006', 'Ni Luh Gita Pertiwi', 'gita@example.invalid', '0812-1000-0006'), C('CAN-0007', 'Ni Nyoman Aprilioni', 'aprilioni@example.invalid', '0812-1000-0007')];
     const A = (id, cand, vac, stage, answers, extra = {}) => ({ id, cand, vac, channel: extra.channel || 'WEB', sourceAnswer: extra.sourceAnswer || 'Instagram JAENS', answers, docs: extra.docs || [{ id: `DOC-${id}-CV`, kind: 'CV', name: 'cv.pdf (sintetis)' }], submittedAt: extra.at || '2026-11-10 09:00', stage, history: [{ at: extra.at || '2026-11-10 09:00', by: 'Kandidat', from: null, to: 'Lamaran Masuk', reason: 'Dikirim dari formulir publik' }], screening: null, interview: null, rubric: null, decision: null, offer: null, contract: null, emp: null, onboarding: null, placement: null, clarify: [], submitKey: id, demo: true, ...(extra.more || {}) });
     const thrOk = { techniques: 'Balinese massage, hot stone, reflexology', years: '3', cert: 'LSP Spa Therapist 2023', sessions: '5', lang: 'Indonesia, Inggris', outletPref: 'Spa Ubud', shiftReady: 'Pagi/Sore', situational: 'Saya tanya kenyamanan tamu, kurangi tekanan dan sesuaikan teknik.', salary: '3000000', startReady: '2026-12-01', ivPref: '2026-11-17 10:00' };
     const apps = [
@@ -4548,6 +4742,9 @@ const HR4 = (() => {
       A('APP-2611-0005', 'CAN-0003', 'VAC-2611-002', 'Lamaran Masuk', { frontdesk: '', volume: '', pos: '', lang: 'Indonesia, Inggris', shiftReady: 'Pagi/Sore', situational: 'Cek jadwal lalu tawarkan alternatif.', startReady: '2026-12-01' }, { channel: 'WEB', at: '2026-11-11 08:00' }),
       A('APP-2611-0006', 'CAN-0005', 'VAC-2611-001', 'Ditolak', { ...thrOk, years: '0', cert: '', sessions: '2' }, { channel: 'WA' })
     ];
+    /* F4-NV08 (NP-HAWK-HRD-F4-NV08-001, usulan C07): contoh kandidat input manual yang sudah diundang interview */
+    apps.push(A('APP-2611-0007', 'CAN-0007', 'VAC-2611-002', 'Interview', {}, { channel: 'JS', sourceAnswer: 'Input manual Recruitment', docs: [], at: '2026-11-12 11:00', more: { manual: true } }));
+    apps[6].history = [{ at: '2026-11-12 11:00', by: 'Harja (Koordinator Rekrutmen)', from: null, to: 'Shortlist', reason: 'Input manual: kandidat eksternal sudah diundang interview' }, { at: '2026-11-12 11:00', by: 'Harja (Koordinator Rekrutmen)', from: 'Shortlist', to: 'Interview', reason: 'IV-2611-0002 · 2026-11-20 10:00' }];
     apps[5].history.push({ at: '2026-11-11 10:00', by: 'Harja (Koordinator Rekrutmen)', from: 'Screening', to: 'Ditolak', reason: 'Belum memenuhi pengalaman minimum' });
     /* F4-NV05 rekap lamaran eksternal (DATA DEMO): satu baris per periode × lowongan × sumber */
     const RK = (id, period, vac, channel, count) => ({ id, period, vac, channel, count, by: 'Harja (Koordinator Rekrutmen)', at: '2026-11-12 16:00', revisions: [], demo: true });
@@ -4558,15 +4755,24 @@ const HR4 = (() => {
     if (hr.f2 && hr.f2.f4) { hr.f4 = hr.f2.f4; delete hr.f2.f4; }
     if (!hr.f4 || !hr.f4.seeded) {
       const keep = hr.f4; hr.f4 = seed(hr);
-      hr.f4.apps.forEach(a => { if (['Shortlist', 'Interview', 'Screening'].includes(a.stage) || a.stage === 'Ditolak') runScreen(hr, a, 'Seed fixture'); });
+      hr.f4.apps.forEach(a => { if (!a.manual && ['Shortlist', 'Interview', 'Screening'].includes(a.stage) || a.stage === 'Ditolak') runScreen(hr, a, 'Seed fixture'); });
       const a3 = hr.f4.apps.find(a => a.id === 'APP-2611-0003'); if (a3) a3.interview = { id: 'IV-2611-0001', eventId: 'GCAL-EVT-0001', slot: '2026-11-16 10:00', interviewers: ['EMP-0145', 'EMP-0153'], status: 'Dikonfirmasi', sync: 'OK', meet: 'https://meet.example.invalid/abc-defg-hij', history: [{ at: '2026-11-12 09:00', by: 'Harja (Koordinator Rekrutmen)', slot: '2026-11-16 10:00', note: 'Dijadwalkan' }] };
+      seedNv08(hr.f4);
       hr.f4.apps.forEach(a => { if (!a.screening) a.screening = { status: 'Menunggu', version: 1, runs: 0 }; });
       if (keep) for (const k of ['reqs', 'candidates', 'apps', 'intakes']) hr.f4[k].push(...(keep[k] || []));
     }
     if (!hr.f4.intakes) hr.f4.intakes = [];
+    /* migrasi data demo lama (localStorage sebelum NV08): tambahkan contoh APP-2611-0007 sekali saja, hanya bila dataset demo masih ada */
+    if (!hr.f4.nv08 && hr.f4.apps.some(a => a.demo && a.id === 'APP-2611-0003') && !hr.f4.apps.some(a => a.id === 'APP-2611-0007')) {
+      const s = seed(hr); const c = s.candidates.find(x => x.id === 'CAN-0007'), a = s.apps.find(x => x.id === 'APP-2611-0007');
+      if (!hr.f4.candidates.some(x => x.id === c.id)) hr.f4.candidates.push(c);
+      a.screening = { status: 'Menunggu', version: 1, runs: 0 }; hr.f4.apps.push(a); seedNv08(hr.f4);
+    }
+    hr.f4.nv08 = true;
     if (!hr.f4.seq.rkp) hr.f4.seq.rkp = 100;
     return hr.f4;
   }
+  function seedNv08(f4) { const a = f4.apps.find(x => x.id === 'APP-2611-0007'); if (a && !a.interview) a.interview = { id: 'IV-2611-0002', eventId: 'GCAL-EVT-0002', slot: '2026-11-20 10:00', interviewers: ['EMP-0143'], status: 'Menunggu konfirmasi', sync: 'OK', meet: 'https://meet.example.invalid/klm-nopq-rst', invites: 1, history: [{ at: '2026-11-12 11:00', by: 'Harja (Koordinator Rekrutmen)', slot: '2026-11-20 10:00', note: 'Dijadwalkan' }] }; }
   const vacOf = (hr, id) => hr.vacancies.find(v => v.id === id);
   const reqOf = (hr, id) => ensure(hr).reqs.find(r => r.id === id);
   const appOf = (hr, id) => ensure(hr).apps.find(a => a.id === id);
@@ -4589,7 +4795,7 @@ const HR4 = (() => {
      Tahap kumulatif dibaca dari BUKTI pada lamaran (bukan status terakhir, bukan histori seed yang tidak lengkap):
      Diundang = punya jadwal interview · Diinterview = rubric terisi · Diterima = pernah diputuskan Diterima · Bergabung = Penempatan Aktif. */
   const everAccepted = (a) => a.decision?.value === 'Diterima' || (a.decision?.history || []).some(x => x.value === 'Diterima');
-  const reached = (a) => ({ invited: !!a.interview, interviewed: !!a.rubric, accepted: everAccepted(a), joined: a.stage === 'Penempatan Aktif' || a.placement?.status === 'Aktif' });
+  const reached = (a) => ({ invited: !!a.interview, interviewed: !!a.rubric || !!a.interview?.attended, accepted: everAccepted(a), joined: a.stage === 'Penempatan Aktif' || a.placement?.status === 'Aktif' });
   /* status tampilan (K02). null = belum diundang (tidak tampil di tabel utama, tetap tersimpan) */
   const CAND_STATUS = ['Diundang', 'Tidak Hadir', 'Diinterview', 'Ditolak', 'Diterima', 'Menunggu Bergabung', 'Mengundurkan Diri', 'Bergabung'];
   function candStatus(a) {
@@ -4599,11 +4805,25 @@ const HR4 = (() => {
     if (a.stage === 'Penempatan Aktif' || a.placement?.status === 'Aktif') return 'Bergabung';
     if (a.offer?.status === 'Diterima kandidat') return 'Menunggu Bergabung';
     if (a.decision?.value === 'Diterima') return 'Diterima';
-    if (a.rubric) return 'Diinterview';
+    if (a.rubric || a.interview.attended) return 'Diinterview';
     if (a.interview.noShow) return 'Tidak Hadir';
     return 'Diundang';
   }
   const appPeriod = (a) => String(a.submittedAt || '').slice(0, 7);
+  /* ---------- F4-NV08 Manajemen Interview (NP-HAWK-HRD-F4-NV08-001, usulan C01–C08) ----------
+     Status interview per Application ID (satu objek interview per lamaran, jadwal ulang tidak menggandakan):
+     Diinterview = klik Diinterview (interview.attended) ATAU rubric terisi (C08, termasuk yang sudah lanjut ke Keputusan) ·
+     Tidak Hadir = interview.noShow aktif · Menunggu Interview = sisanya. Rubric tetap syarat masuk Keputusan (C01, tanpa bypass). */
+  const IV_STATUS = ['Menunggu Interview', 'Diinterview', 'Tidak Hadir'];
+  function ivStatus(a) { if (!a.interview) return null; if (a.rubric || a.interview.attended) return 'Diinterview'; if (a.interview.noShow) return 'Tidak Hadir'; return 'Menunggu Interview'; }
+  /* C03: Periode = bulan jadwal interview terakhir */
+  const ivPeriod = (a) => String(a.interview?.slot || '').slice(0, 7);
+  /* Summary mengikuti Periode, Lowongan, Outlet/Lokasi (bukan search, status, halaman) */
+  function ivSummary(hr, role, f = {}) {
+    const list = scopeApps(hr, role).filter(a => a.interview && (!f.vac || a.vac === f.vac) && (!f.outlet || vacOf(hr, a.vac)?.location === f.outlet) && (!f.period || ivPeriod(a) === f.period));
+    const n = (s) => list.filter(a => ivStatus(a) === s).length;
+    return { menunggu: n('Menunggu Interview'), diinterview: n('Diinterview'), tidakHadir: n('Tidak Hadir'), total: list.length };
+  }
   /* cakupan rekap mengikuti cakupan lowongan per role (sama seperti scopeApps) */
   const scopeIntakes = (hr, role) => { const f4 = ensure(hr); if (['owner', 'hrd', 'hrd-ops', 'hg-lead'].includes(role)) return f4.intakes; if (role === 'outlet-spv') return f4.intakes.filter(r => vacOf(hr, r.vac)?.location === 'OUT-UBD'); if (role === 'ops-manager') return f4.intakes.filter(r => /^OUT-/.test(vacOf(hr, r.vac)?.location || '')); return []; };
   /* Lamaran Masuk = rekap manual + lamaran sistem (formulir karier). Kandidat input manual tidak dihitung lagi karena sudah termasuk rekap (K07). */
@@ -4781,11 +5001,25 @@ const HR4 = (() => {
         staff(); const a = getApp(input.id); open(a);
         if (!a.interview) throw new Error('Belum ada jadwal interview.');
         if (a.rubric) throw new Error('Kandidat sudah dinilai, tidak bisa ditandai Tidak Hadir.');
+        if (a.interview.attended) throw new Error(`${a.id} sudah berstatus Diinterview.`);
         if (a.interview.noShow) throw new Error(`${a.id} sudah ditandai Tidak Hadir.`);
         a.interview.noShow = { at: now(), by, reason: String(input.reason || '').trim() || 'Tidak hadir pada jadwal interview' };
         a.interview.history.push({ at: now(), by, slot: a.interview.slot, note: 'Kandidat tidak hadir' });
         a.history.push({ at: now(), by, from: a.stage, to: a.stage, reason: `Tidak hadir interview ${a.interview.slot}` });
         audit(hr, by, 'Kandidat tidak hadir', `${a.id} · ${a.interview.id} · ${a.interview.slot}`, { object: 'Rekrutmen', ref: a.id, after: 'Tidak Hadir' });
+        return a.id;
+      }
+      /* F4-NV08 T07 Diinterview (C01/C04/C05): kandidat hadir & sudah diinterview. Flag pada interview, bukan tahap baru;
+         tahap tetap Interview sampai rubric diisi (syarat Keputusan existing tidak di-bypass). */
+      case 'iv-attend': {
+        staff(); const a = getApp(input.id); open(a);
+        if (!a.interview) throw new Error('Belum ada jadwal interview.');
+        if (a.rubric || a.interview.attended) throw new Error(`${a.id} sudah berstatus Diinterview.`);
+        if (a.interview.noShow) throw new Error(`${a.id} berstatus Tidak Hadir. Ubah jadwal interview terlebih dahulu.`);
+        a.interview.attended = { at: now(), by, slot: a.interview.slot };
+        a.interview.history.push({ at: now(), by, slot: a.interview.slot, note: 'Kandidat diinterview' });
+        a.history.push({ at: now(), by, from: a.stage, to: a.stage, reason: `Diinterview ${a.interview.slot} · lanjut penilaian rubric sebelum Keputusan` });
+        audit(hr, by, 'Kandidat diinterview', `${a.id} · ${a.interview.id} · ${a.interview.slot}`, { object: 'Rekrutmen', ref: a.id, before: 'Menunggu Interview', after: 'Diinterview' });
         return a.id;
       }
       case 'app-submit': {
@@ -4838,6 +5072,7 @@ const HR4 = (() => {
         if (!['owner', 'hrd', 'hrd-ops'].includes(role)) throw new Error('Akses ditolak: jadwal interview oleh HRD.');
         const a = getApp(input.id); open(a);
         if (!['Shortlist', 'Interview', 'Uji Praktik'].includes(a.stage)) throw new Error('Interview hanya untuk kandidat shortlist.');
+        if (a.interview?.attended || (a.interview && a.rubric)) throw new Error(`${a.id} sudah diinterview, jadwal tidak bisa diubah.`);
         const slot = String(input.slot || ''); if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(slot)) throw new Error('Slot WITA format YYYY-MM-DD HH:MM.');
         if (slot.slice(0, 10) <= TODAY) throw new Error('Slot minimal besok.');
         const ivs = [input.iv1 || 'EMP-0145', input.iv2].filter(Boolean);
@@ -4927,7 +5162,7 @@ const HR4 = (() => {
   H.EXT.purge = (hr) => { prev.purge?.(hr); purge(hr); };
   H.EXT.keep = (hr) => { const k = prev.keep?.(hr) || {}; const k4 = keep(hr); if (k4) k.f4 = k4; return k; };
   H.EXT.ensure = (hr) => { if (hr.f2 && hr.f2.f4) { hr.f4 = hr.f2.f4; delete hr.f2.f4; } prev.ensure?.(hr); ensure(hr); };
-  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock, SOURCES, AUTO_ONLY, CAND_STATUS, reached, candStatus, appPeriod, scopeIntakes, summary };
+  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock, SOURCES, AUTO_ONLY, CAND_STATUS, reached, candStatus, appPeriod, scopeIntakes, summary, IV_STATUS, ivStatus, ivPeriod, ivSummary };
 })();
 if (typeof module !== 'undefined') module.exports = HR4;
 
@@ -9832,9 +10067,82 @@ function schedule(params) {
   return top + (iv ? card(`${iv.id} · Event ${iv.eventId}`, table(['Field', 'Nilai'], [['Slot', iv.slot + ' WITA'], ['Pewawancara', iv.interviewers.map(empName).map(esc).join(', ')], ['Konfirmasi kandidat', esc(iv.status)], ['Google Calendar', iv.sync === 'OK' ? chip('Tersinkron', 'ready') : chip('Gagal sinkron (simulasi)', 'bad')], ['Undangan terkirim', String(iv.invites ?? 1)], ['Meet', `<code>${esc(iv.meet)}</code>`]]) + (iv.sync !== 'OK' && staff() ? `<button type="button" class="btn" data-action="hr:iv-sync-retry" data-id="${a.id}">Coba sinkron lagi</button>` : '') + (iv.status !== 'Dikonfirmasi' ? ` <button type="button" class="btn ghost" data-action="hr:iv-confirm" data-id="${a.id}">Kandidat konfirmasi (simulasi)</button>` : '') + '<h3>Riwayat jadwal</h3>' + table(['Waktu', 'Oleh', 'Slot', 'Catatan'], iv.history.slice().reverse().map(x => [x.at, esc(x.by), x.slot, esc(x.note)]))) : '') +
     (staff() && ['Shortlist', 'Interview'].includes(a.stage) ? card(iv ? 'Jadwalkan ulang' : 'Jadwalkan interview', `<form class="workflow-form" data-submit="hr:iv-schedule"><input type="hidden" name="id" value="${a.id}"><label>Slot WITA<input name="slot" value="${esc(iv?.slot || a.answers.ivPref || '2026-11-17 10:00')}" required></label><label>Pewawancara 1<select name="iv1">${empOpt(['EMP-0145', 'EMP-0143', 'EMP-0142'], iv?.interviewers[0])}</select></label><label>Pewawancara 2<select name="iv2"><option value="">—</option>${empOpt(['EMP-0153', 'EMP-0154', 'EMP-0155', 'EMP-0156', 'EMP-0144'], iv?.interviewers[1])}</select></label><label class="check"><input type="checkbox" name="fail" value="1"> Simulasikan gagal sinkron</label><button class="btn">${iv ? 'Simpan jadwal ulang' : 'Jadwalkan'}</button></form><p class="muted small">Penjadwalan ulang memakai Event ID yang sama. Google Calendar/Meet: NEW INTEGRATION REQUIRED (simulasi).</p>`) : '');
 }
-/* NV08 Interview & Uji Praktik */
+/* ---------- NV08 Manajemen Interview (NP-HAWK-HRD-F4-NV08-001, Demo Mode, usulan C01–C08) ----------
+   T01 judul · T02 3 summary (HR4.ivSummary: Periode/Lowongan/Outlet, bukan search/status/halaman) · T03 search + filter + Reset ·
+   T04 penjadwalan F4-NV07 lewat panel Ubah Jadwal (aksi iv-schedule existing, Event ID sama; Jadwal Interview tetap hidden) ·
+   T05 Daftar Interview (kolom Rubric disembunyikan, Lowongan & Outlet dipisah, WITA) · T06/T07 menu ⋯ + pop-up konfirmasi ·
+   T09 pagination. Form rubric (detail ?id=) tidak berubah dan tetap syarat masuk Keputusan (C01). */
+const NV08_ROUTE = 'hrd-rec-interview';
+const NV08_TONE = { 'Menunggu Interview': 'nv08-wait', Diinterview: 'ready', 'Tidak Hadir': 'bad' };
+const NV08_SUM = [['menunggu', 'Menunggu Interview', '⏳', 'Kandidat yang sudah diundang dan belum mengikuti interview.'], ['diinterview', 'Diinterview', '✓', 'Kandidat yang sudah mengikuti interview, termasuk yang sudah lanjut ke Keputusan & Penawaran.'], ['tidakHadir', 'Tidak Hadir', '✕', 'Kandidat yang tidak hadir pada jadwal interview terakhir dan belum dijadwalkan ulang.']];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const fmtSlot = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(s || ''); return m ? `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}, ${m[4]}.${m[5]}` : (s || '—'); };
+const nv08Href = (params, extra) => `#${NV08_ROUTE}${qs({ ...params, ...extra })}`;
+const nv08Open = (a) => !HR4.ENDS.includes(a.stage) && ['Shortlist', 'Interview', 'Uji Praktik'].includes(a.stage);
+function nv08Menu(a, params) {
+  const st = HR4.ivStatus(a), c = cand(a.cand), can = staff() && nv08Open(a), items = [];
+  items.push(`<a role="menuitem" href="#hrd-rec-candidates${qs({ id: a.id })}" data-nv08-act="detail">Lihat Detail Kandidat</a>`);
+  if (can && st !== 'Diinterview') items.push(`<a role="menuitem" href="${nv08Href(params, { app: a.id, view: 'jadwal' })}" data-nv08-act="jadwal">Ubah Jadwal Interview</a>`);
+  if (can && st === 'Menunggu Interview') {
+    items.push(pkConfirm('Diinterview', 'hr:iv-attend', { id: a.id }, null, `${c.name} (${a.id}) sudah mengikuti interview ${fmtSlot(a.interview.slot)} WITA? Status Interview menjadi Diinterview. Penilaian rubric tetap diisi sebelum masuk Keputusan & Penawaran.`).replace('role="menuitem"', 'role="menuitem" data-nv08-act="attend"'));
+    items.push(pkConfirm('Tidak Hadir', 'hr:iv-noshow', { id: a.id }, null, `${c.name} (${a.id}) tidak hadir pada jadwal ${fmtSlot(a.interview.slot)} WITA? Status Interview menjadi Tidak Hadir. Kandidat tidak diteruskan ke Keputusan sebelum mengikuti interview dan dapat dijadwalkan ulang.`).replace('role="menuitem"', 'role="menuitem" data-nv08-act="noshow"'));
+  }
+  items.push(`<a role="menuitem" href="${nv08Href(params, { app: a.id, view: 'hist' })}" data-nv08-act="hist">Riwayat Interview</a>`);
+  return `<details class="pk-menu nv04-menu"><summary aria-label="Aksi ${esc(a.id)}" title="Aksi">⋯</summary><div class="pk-menu-list" role="menu">${items.join('')}</div></details>`;
+}
+function nv08Panel(a, params) {
+  const close = nv08Href(params, { app: '', view: '' }), c = cand(a.cand), v = vac(a.vac), iv = a.interview, st = HR4.ivStatus(a);
+  const headP = (t) => `<div class="nv04-dhead"><h2>${t}</h2><a class="btn ghost sm" href="${close}" aria-label="Tutup">✕</a></div><p class="small muted">${esc(a.id)} · ${esc(c.name)} · ${esc(v.title)} · ${esc(HR.locName(v.location))} · ${chip(st, NV08_TONE[st])}</p>`;
+  let body;
+  if (params.view === 'jadwal' && staff() && nv08Open(a) && st !== 'Diinterview') body = headP('Ubah Jadwal Interview') +
+    `<p class="small">Jadwal saat ini: <b>${fmtSlot(iv.slot)} WITA</b> · pewawancara ${iv.interviewers.map(empName).map(esc).join(', ')}</p>${st === 'Tidak Hadir' ? '<p class="active-filters" data-nv08-noshow-note>Kandidat berstatus Tidak Hadir. Setelah dijadwalkan ulang, status kembali menjadi Menunggu Interview. Catatan ketidakhadiran tetap tersimpan di Riwayat Interview.</p>' : ''}
+    <form class="workflow-form" data-submit="hr:iv-schedule" data-after="${NV08_ROUTE}${qs({ ...params, app: '', view: '' })}"><input type="hidden" name="id" value="${a.id}"><label>Jadwal baru (WITA)<input name="slot" value="${esc(HR4.addDays(HR.TODAY, 1))} 10:00" required placeholder="YYYY-MM-DD HH:MM" pattern="\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"></label><label>Pewawancara 1<select name="iv1">${empOpt(['EMP-0145', 'EMP-0143', 'EMP-0142'], iv.interviewers[0])}</select></label><label>Pewawancara 2<select name="iv2"><option value="">—</option>${empOpt(['EMP-0153', 'EMP-0154', 'EMP-0155', 'EMP-0156', 'EMP-0144'], iv.interviewers[1])}</select></label><label class="check"><input type="checkbox" name="fail" value="1"> Simulasikan gagal sinkron kalender</label><div class="actions"><a class="btn ghost" href="${close}">Batal</a><button class="btn">Simpan Jadwal</button></div></form>
+    <p class="muted small">Memakai fungsi penjadwalan Jadwal Interview (F4-NV07): minimal besok, cek bentrok pewawancara, Event ID kalender tetap sama, histori jadwal disimpan. Google Calendar/Meet: simulasi.</p>`;
+  else if (params.view === 'hist') body = headP('Riwayat Interview') +
+    table(['Field', 'Nilai'], [['Interview ID', esc(iv.id)], ['Jadwal terakhir', fmtSlot(iv.slot) + ' WITA'], ['Pewawancara', iv.interviewers.map(empName).map(esc).join(', ')], ['Event ID kalender', `<code>${esc(iv.eventId)}</code>`], ['Sinkron kalender', iv.sync === 'OK' ? chip('Tersinkron', 'ready') : chip('Gagal sinkron (simulasi)', 'bad')], ['Konfirmasi kandidat', esc(iv.status)], ['Penilaian rubric', a.rubric ? `rata-rata ${a.rubric.avg} · ${link('hrd-rec-interview' + qs({ id: a.id }), 'lihat')}` : 'Belum dinilai']]) +
+    (iv.sync !== 'OK' && staff() ? `<button type="button" class="btn sm" data-action="hr:iv-sync-retry" data-id="${a.id}">Coba sinkron lagi</button>` : '') +
+    '<h3>Histori jadwal & status</h3>' + table(['Waktu (WITA)', 'Oleh', 'Jadwal', 'Catatan'], iv.history.slice().reverse().map(x => [esc(x.at), esc(x.by), fmtSlot(x.slot), esc(x.note)]), 'nv08-hist') +
+    ((iv.noShows || []).length || iv.noShow ? '<h3>Catatan ketidakhadiran</h3>' + table(['Dicatat', 'Oleh', 'Keterangan', 'Status'], [...(iv.noShows || []).map(n => [esc(n.at), esc(n.by), esc(n.reason), 'Dijadwalkan ulang']), ...(iv.noShow ? [[esc(iv.noShow.at), esc(iv.noShow.by), esc(iv.noShow.reason), chip('Tidak Hadir', 'bad')]] : [])]) : '');
+  else return '';
+  return `<div class="nv05-scrim" aria-hidden="true"></div><aside class="card nv05-drawer nv08-drawer" role="dialog" aria-label="${esc(a.id)}" data-nv08-panel="${esc(params.view)}">${body}</aside>`;
+}
+function interviewList(params) {
+  const h = hr(), all = apps().filter(a => a.interview);
+  const per = [10, 25, 50].includes(+params.per) ? +params.per : 10;
+  const period = params.period || '', q = (params.q || '').trim().toLowerCase(), status = HR4.IV_STATUS.includes(params.status) ? params.status : '';
+  const locs = [...new Set(all.map(a => vac(a.vac)?.location).filter(Boolean))];
+  const outlet = locs.includes(params.outlet) ? params.outlet : '';
+  const vacIds = [...new Set(all.map(a => a.vac))];
+  const vf = vacIds.includes(params.vac) ? params.vac : '';
+  const inF = all.filter(a => (!vf || a.vac === vf) && (!outlet || vac(a.vac)?.location === outlet) && (!period || HR4.ivPeriod(a) === period));
+  const list = inF.filter(a => (!status || HR4.ivStatus(a) === status) && (!q || a.id.toLowerCase().includes(q) || cand(a.cand).name.toLowerCase().includes(q) || (vac(a.vac)?.title || '').toLowerCase().includes(q) || (HR.pos(vac(a.vac)?.position)?.name || '').toLowerCase().includes(q)))
+    .sort((x, y) => (x.interview.slot || '').localeCompare(y.interview.slot || '') || x.id.localeCompare(y.id));
+  const s = HR4.ivSummary(h, role(), { period, vac: vf, outlet });
+  const sum = `<section class="grid pk-summary nv04-summary nv08-summary" aria-label="Summary interview">${NV08_SUM.map(([k, l, ico, tip]) => `<div class="card pk-sum nv04-sum nv08-sum" data-nv08-sum="${k}"><span class="nv04-ico" aria-hidden="true">${ico}</span><div><div class="val">${s[k].toLocaleString('id-ID')}</div><div class="lbl">${l} <span class="nv05-tip" tabindex="0" role="img" aria-label="Info ${l}: ${esc(tip)}" title="${esc(tip)}" data-tip="${esc(tip)}">ⓘ</span></div></div></div>`).join('')}</section>
+    <p class="muted small nv04-note">DATA DEMO / SIMULASI · Dihitung per Application ID dari kandidat yang sudah diundang interview, mengikuti filter Periode, Lowongan dan Outlet/Lokasi (bukan pencarian, Status Interview, atau halaman). Periode = bulan jadwal interview terakhir.</p>`;
+  const periods = [...new Set(all.map(HR4.ivPeriod))].filter(Boolean).sort().reverse();
+  const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
+  const search = `<form class="nv04-search" data-search="1" role="search"><label class="sr-only" for="nv08-q">Cari</label><input id="nv08-q" name="q" value="${esc(params.q || '')}" placeholder="Cari nama kandidat, Application ID atau posisi..."><button class="btn ghost">Cari</button></form>`;
+  const filters = `<form id="filters" class="filters nv04-filters" aria-label="Filter interview">${params.q ? `<input type="hidden" name="q" value="${esc(params.q)}">` : ''}<input type="hidden" name="per" value="${per}">
+    <label>Periode<select name="period">${opt('', 'Semua Periode', period)}${periods.map(p => opt(p, monthName(p), period)).join('')}</select></label>
+    <label>Lowongan<select name="vac">${opt('', 'Semua', vf)}${vacIds.map(v => opt(v, `${v} · ${vac(v)?.title || ''}`, vf)).join('')}</select></label>
+    <label>Outlet/Lokasi<select name="outlet">${opt('', 'Semua', outlet)}${locs.map(o => opt(o, HR.locName(o), outlet)).join('')}</select></label>
+    <label>Status Interview<select name="status">${opt('', 'Semua', status)}${HR4.IV_STATUS.map(x => opt(x, x, status)).join('')}</select></label>
+    <button type="button" class="btn ghost" data-action="filter-reset">↻ Reset</button></form>`;
+  const pages = Math.max(1, Math.ceil(list.length / per)), pg = Math.min(Math.max(1, +params.page || 1), pages);
+  const rows = list.slice((pg - 1) * per, pg * per);
+  const tbl = rows.length ? table(['Application ID', 'Nama Kandidat', 'Lowongan', 'Outlet/Lokasi', 'Jadwal Interview (WITA)', 'Status Interview', 'Aksi'], rows.map(a => { const v = vac(a.vac), st = HR4.ivStatus(a); return [`<a href="#hrd-rec-candidates${qs({ id: a.id })}" data-nv08-id="${a.id}">${a.id}</a>`, esc(cand(a.cand).name) + (HR4.ENDS.includes(a.stage) ? ` <small class="muted">lamaran ${esc(a.stage)}</small>` : ''), esc(v?.title || '—'), esc(HR.locName(v?.location)), fmtSlot(a.interview.slot), chip(st, NV08_TONE[st]), nv08Menu(a, params)]; }), 'nv04-tbl nv08-tbl')
+    : `<div class="hr-empty nv04-empty" role="status"><h3>${q ? 'Tidak ada data yang sesuai' : 'Belum ada interview'}</h3><p class="muted">${q ? `Tidak ada nama kandidat, Application ID, atau posisi yang cocok dengan "${esc(params.q)}".` : 'Ubah filter. Kandidat yang diundang dari submenu Kandidat otomatis tampil di sini.'}</p><button type="button" class="btn ghost" data-action="filter-reset">Reset filter</button></div>`;
+  const go = (n) => nv08Href(params, { page: n });
+  const pager = `<nav class="nv04-pager" aria-label="Halaman tabel"><span>Menampilkan ${list.length ? (pg - 1) * per + 1 : 0}–${(pg - 1) * per + rows.length} dari ${list.length} data</span><label>Baris per halaman <select data-nv08-per>${[10, 25, 50].map(n => `<option ${n === per ? 'selected' : ''}>${n}</option>`).join('')}</select></label><span class="nv04-pages">${pg > 1 ? `<a class="btn ghost sm" href="${go(pg - 1)}" aria-label="Halaman sebelumnya">‹</a>` : '<span class="btn ghost sm" aria-disabled="true">‹</span>'}<span class="btn sm" aria-current="page">${pg}</span>${pg < pages ? `<a class="btn ghost sm" href="${go(pg + 1)}" aria-label="Halaman berikutnya">›</a>` : '<span class="btn ghost sm" aria-disabled="true">›</span>'}</span></nav>`;
+  const sel = params.app && all.find(a => a.id === params.app);
+  const dlg = `<dialog class="pk-dialog" data-pk-dialog aria-labelledby="pk-dlg-t"><h2 id="pk-dlg-t"></h2><p data-pk-dlg-body></p><div class="actions"><button type="button" class="btn ghost" data-pk-dlg-cancel>Batal</button><button type="button" class="btn" data-pk-dlg-ok>Konfirmasi</button></div></dialog>`;
+  return sum + `<div class="nv04-bar">${search}${filters}</div>` + `<section class="card nv04-list nv08-list"><h2>Daftar Interview</h2>${tbl}${pager}<p class="muted small">Penilaian rubric & uji praktik tetap diisi lewat Lihat Detail Kandidat › tab Interview, dan menjadi syarat masuk Keputusan & Penawaran.</p></section>` + (sel ? nv08Panel(sel, params) : '') + dlg;
+}
+document.addEventListener('change', (e) => { const t = e.target.closest('[data-nv08-per]'); if (t) { const { params } = H.parseHash(); H.go(NV08_ROUTE, { ...params, per: t.value, page: '' }); } });
+/* NV08 Manajemen Interview (daftar) · detail ?id= = Rubric Interview & Uji Praktik (existing, tidak berubah) */
 function interview(params) {
-  if (!params.id) return stageList('hrd-rec-interview', 'Interview & praktik', a => a.interview, [['Rubric', a => a.rubric ? `rata-rata ${a.rubric.avg}` : chip('Belum dinilai', 'sandbox')], ['Tahap', a => chip(a.stage, STAGE_TONE(a.stage))]], 'Belum ada interview terjadwal.')(params);
+  if (!params.id) return interviewList(params);
   const [a, top] = pick(params, 'hrd-rec-interview'); if (!a) return top;
   const rb = HR4.formOf(vac(a.vac).position).rubric, isT = vac(a.vac).position === 'POS-THR';
   const canScore = ['owner', 'hrd', 'hrd-ops', 'hg-lead', 'outlet-spv'].includes(role());
@@ -9905,20 +10213,20 @@ Object.assign(H.PURPOSE, {
   'hrd-recruit': 'Kelola rekap lamaran dan data kandidat mulai dari diundang interview hingga bergabung.',
   'hrd-rec-candidates': 'Kelola rekap lamaran dan data kandidat mulai dari diundang interview hingga bergabung.',
   'hrd-rec-schedule': 'Slot WITA, pewawancara, konfirmasi, Event ID kalender dan riwayat jadwal.',
-  'hrd-rec-interview': 'Rubric interview & uji praktik per posisi dengan bukti dan catatan.',
+  'hrd-rec-interview': 'Kelola jadwal dan kehadiran interview kandidat.',
   'hrd-rec-offer': 'Keputusan berbukti, penawaran, respons kandidat dan tanggal mulai.',
   'hrd-rec-contract': 'Versi kontrak, verifikasi KTP/foto, tanda tangan dan konversi ke Employee ID.',
   'hrd-rec-onboard': 'Paket onboarding HRD & HG sebagai kartu Planner F3.',
   'hrd-rec-place': 'Outlet, posisi, shift, atasan, tanggal efektif dan akun yang disetujui.'
 });
-H.SCREENS.push(...[['F4-NV01', 'Landing Karier', 'hrd-rec-profile'], ['F4-NV02', 'Detail Lowongan', 'hrd-career-job?id=VAC-2611-001'], ['F4-NV03', 'Formulir Lamaran', 'hrd-career-apply?id=VAC-2611-001'], ['F4-NV04', 'Permintaan Tenaga & Lowongan', 'hrd-rec-manage'], ['F4-NV05', 'Manajemen Kandidat', 'hrd-rec-candidates'], ['F4-NV06', 'Detail Kandidat & AI Screening', 'hrd-rec-candidates?id=APP-2611-0001'], ['F4-NV07', 'Jadwal Interview', 'hrd-rec-schedule'], ['F4-NV08', 'Interview & Uji Praktik', 'hrd-rec-interview'], ['F4-NV09', 'Keputusan & Penawaran', 'hrd-rec-offer'], ['F4-NV10', 'Kontrak & Dokumen', 'hrd-rec-contract'], ['F4-NV11', 'Onboarding', 'hrd-rec-onboard'], ['F4-NV12', 'Penempatan & Akun', 'hrd-rec-place']].map(([c, t, r]) => [c, 'HRD · ' + t, 'HRD 4', r, 'ready', 'HRD, Recruiter, Supervisor, kandidat (publik)']));
+H.SCREENS.push(...[['F4-NV01', 'Landing Karier', 'hrd-rec-profile'], ['F4-NV02', 'Detail Lowongan', 'hrd-career-job?id=VAC-2611-001'], ['F4-NV03', 'Formulir Lamaran', 'hrd-career-apply?id=VAC-2611-001'], ['F4-NV04', 'Permintaan Tenaga & Lowongan', 'hrd-rec-manage'], ['F4-NV05', 'Manajemen Kandidat', 'hrd-rec-candidates'], ['F4-NV06', 'Detail Kandidat & AI Screening', 'hrd-rec-candidates?id=APP-2611-0001'], ['F4-NV07', 'Jadwal Interview', 'hrd-rec-schedule'], ['F4-NV08', 'Manajemen Interview', 'hrd-rec-interview'], ['F4-NV09', 'Keputusan & Penawaran', 'hrd-rec-offer'], ['F4-NV10', 'Kontrak & Dokumen', 'hrd-rec-contract'], ['F4-NV11', 'Onboarding', 'hrd-rec-onboard'], ['F4-NV12', 'Penempatan & Akun', 'hrd-rec-place']].map(([c, t, r]) => [c, 'HRD · ' + t, 'HRD 4', r, 'ready', 'HRD, Recruiter, Supervisor, kandidat (publik)']));
 const pipe = guard(pipeline);
 register('hrd-recruit', pipe, () => 'Manajemen Kandidat');
 register('hrd-rec-candidates', pipe, (p) => p.id ? 'Detail Kandidat & AI Screening' : 'Manajemen Kandidat'); H.REGISTRY['hrd-rec-candidates'].code = (p) => p.id ? 'F4-NV06' : 'F4-NV05';
 register('hrd-rec-manage', guard(manage), () => 'Permintaan Tenaga & Kelola Lowongan');
 register('hrd-rec-jobs', guard((p) => manage({ ...p, tab: 'vac' })), () => 'Lowongan Pekerjaan');
 register('hrd-rec-schedule', guard(schedule), () => 'Jadwal Interview');
-register('hrd-rec-interview', guard(interview), () => 'Interview & Uji Praktik');
+register('hrd-rec-interview', guard(interview), (p) => p.id ? 'Interview & Uji Praktik' : 'Manajemen Interview');
 register('hrd-rec-offer', guard(offer), () => 'Keputusan & Penawaran');
 register('hrd-rec-contract', guard(contract), () => 'Kontrak & Verifikasi Dokumen');
 register('hrd-rec-onboard', guard(onboard), () => 'Onboarding HRD & Human Growth');
@@ -14667,6 +14975,11 @@ window.OPX.serCatalog = {"source": "https://docs.google.com/spreadsheets/d/1TqR4
   const select = (key,label,options,extra={})=>({key,label,type:'select',required:true,options,...extra});
   const when = (key,label,extra={})=>({key,label,type:'datetime-local',required:true,...extra});
   const teamRoles=['manager','assistant','supervisor','head'];
+  /* NP-HAWK-OP-BISNIS-PROSES-001: Pemilik Proses (multi) untuk dokumen Divisi Operasional. Bukan role akun dan tidak memberi akses.
+     PROCESS_OWNER_HEAD hanya dipakai agar Head tetap melihat/meninjau dokumen bagiannya sendiri (D5, disetujui Aji 9 Des 2026). */
+  const PROCESS_OWNERS=[{value:'receptionist',label:'Receptionist'},{value:'reservasi',label:'Reservasi'},{value:'spa-therapist',label:'Spa Therapist'},{value:'spa-attendant',label:'Spa Attendant'},{value:'spv',label:'SPV'}];
+  const PROCESS_OWNER_HEAD={receptionist:'reception','spa-therapist':'therapist','spa-attendant':'attendant'};
+  A.PROCESS_OWNERS=PROCESS_OWNERS;A.PROCESS_OWNER_HEAD=PROCESS_OWNER_HEAD;
   A.schemas = {
     revenue:{label:'Transaksi service & retail',owner:'POS existing',mode:'integrated',roles:[],departments:[],fields:[text('invoiceRef','Invoice ID'),select('category','Jenis penjualan',['Service','Retail']),number('amount','Revenue net demo',{unit:'currency'}),text('roomType','Kategori ruang')]},
     finance:{label:'Rekap pembukuan outlet',owner:'Finance / Accounting',mode:'integrated',roles:[],departments:[],fields:[text('ledgerRef','Referensi ledger'),number('revenue','Revenue',{unit:'currency'}),number('expense','Total expense',{unit:'currency'}),number('profitTarget','Target profit demo',{unit:'currency'}),number('advertising','Advertising & promotion',{unit:'currency'}),number('cleaning','Kebersihan',{unit:'currency'}),number('electricity','Listrik',{unit:'currency'}),number('maintenance','Repair & maintenance',{unit:'currency'}),number('peopleUsagePercent','People budget usage (persen saja)',{unit:'percent'})]},
@@ -14680,7 +14993,7 @@ window.OPX.serCatalog = {"source": "https://docs.google.com/spreadsheets/d/1TqR4
     grading:{label:'Tahapan program grading FO',owner:'Hospitality / HRD',mode:'manual',roles:[...teamRoles,'hospitality','reception'],departments:['reception'],fields:[text('programRef','Program ID'),text('milestone','Tahapan kerja'),select('grade','Grade fokus',['Grade A','Grade B','Grade C']),select('phase','Tahap',['Penyusunan materi','Pelatihan','Evaluasi','Validasi']),number('weight','Bobot relatif',{min:0.01,max:100}),number('progress','Progress',{unit:'percent',max:100}),text('pic','PIC (nama demo)')]},
     competency:{label:'Assessment kompetensi',owner:'Assessor HRD / Head / Hospitality',mode:'manual',roles:[...teamRoles,'hospitality'],departments:['reception','therapist','attendant'],fields:[text('employeeRef','Employee ID (demo)'),select('department','Departemen',['reception','therapist','attendant']),text('instrument','Instrumen / versi'),number('achieved','Poin diperoleh'),number('possible','Poin maksimum',{min:1}),text('note','Catatan assessor',{type:'textarea',required:false})]},
     grooming:{label:'Pemeriksaan grooming',owner:'Head departemen / Supervisor',mode:'manual',roles:[...teamRoles,'hospitality','reception','therapist','attendant','security'],departments:['reception','therapist','attendant','security'],fields:[text('employeeRef','Employee ID (demo)'),select('department','Departemen',['reception','therapist','attendant','security']),select('checkStatus','Hasil pemeriksaan',['Sesuai','Perlu perbaikan','Belum diperiksa']),text('checklistVersion','Versi checklist',{default:'GROOM-DEMO-01'}),text('note','Catatan perbaikan',{type:'textarea',required:false})]},
-    process:{label:'Dokumen bisnis proses',owner:'Process owner → Supervisor / Manager',mode:'manual',roles:[...teamRoles,'hospitality'],departments:['reception','therapist','attendant','security'],fields:[text('documentRef','Document ID'),text('title','Judul bisnis proses'),number('year','Tahun berlaku',{min:2000,max:2100,step:1,default:2026}),text('version','Versi'),select('department','Pemilik proses',['reception','therapist','attendant','security','management']),select('state','Status dokumen',['Processed','Approved']),text('note','Ringkasan perubahan',{type:'textarea',required:false})]}
+    process:{label:'Dokumen bisnis proses',owner:'Process owner → Supervisor / Manager',mode:'manual',roles:[...teamRoles,'hospitality'],departments:['reception','therapist','attendant','security'],division:{key:'operasional',label:'Operasional',display:'Operasional (divisi)'},dateLabel:'Tanggal Pengesahan',dateHelp:'Tanggal dokumen disahkan. Untuk status Processed isi tanggal pengajuan, lalu perbarui saat Approved.',fields:[text('documentRef','Document ID'),text('title','Judul bisnis proses'),number('createdYear','Tahun Pembuatan',{min:2000,max:2100,step:1,format:'year',default:()=>new Date().getFullYear(),help:'Tahun dokumen dibuat (YYYY); boleh berbeda dengan tahun pengesahan.'}),text('version','Versi'),{key:'processOwners',label:'Pemilik Proses',type:'multiselect',required:true,placeholder:'Pilih Pemilik Proses',unitLabel:'bagian',options:PROCESS_OWNERS},select('state','Status dokumen',['Processed','Approved']),text('note','Ringkasan perubahan',{type:'textarea',required:false})],legacyFields:[number('year','Tahun berlaku (data lama)',{required:false,format:'year'}),select('department','Pemilik proses (data lama)',['reception','therapist','attendant','security','management'],{required:false})]}
   };
   A.format=(value,unit='number')=>{
     if(value===null||value===undefined||!Number.isFinite(Number(value)))return '—';
@@ -14790,12 +15103,18 @@ window.OPX.serCatalog = {"source": "https://docs.google.com/spreadsheets/d/1TqR4
   A.NAV_HIDDEN=['tripadvisor','maintenance','satisfaction']; /* NP-HAWK-OP-CUSTOMER-SATISFACTION-001: menu Customer Satisfaction disembunyikan, halaman & rute tetap */
   A.isNavHidden=id=>A.NAV_HIDDEN.includes(id);
   A.navDefinitions=()=>A.visibleDefinitions().filter(d=>!A.isNavHidden(d.id));
+  /* NP-HAWK-OP-BISNIS-PROSES-001 (D1): dokumen tingkat Divisi Operasional tidak terikat outlet, berlaku untuk semua outlet.
+     Catatan per outlet tetap memakai H.scope seperti sebelumnya. */
+  const isDivisionDoc=r=>{const d=r&&A.schemas[r.group]?.division;return !!(d&&!r.outlet&&r.values?.division===d.key);};
+  const inScope=rows=>(rows||[]).filter(r=>isDivisionDoc(r)||H.scope([r]).length);
+  const headMatch=(r,u)=>r.group==='process'&&Array.isArray(r.values?.processOwners)?r.values.processOwners.some(o=>PROCESS_OWNER_HEAD[o]===u.dept):(!r.values.department||r.values.department===u.dept);
+  A.isDivisionDoc=isDivisionDoc;A.inScope=inScope;
   A.records=(group,approvedOnly=true,range=null)=>{
     const state=A.ensure(),from=range?.from||H.ui.analyticsFrom||'2026-10-01',to=range?.to||H.ui.analyticsTo||'2026-10-31',u=H.user();
     if(!A.schemas[group]||(!management.includes(u.role)&&!A.definitions.some(d=>d.group===group&&A.canViewDashboard(d.id))))return [];
-    return H.scope(state.records).filter(r=>r.group===group&&r.date>=from&&r.date<=to&&(!approvedOnly||r.status==='verified')).filter(r=>{
+    return inScope(state.records).filter(r=>r.group===group&&r.date>=from&&r.date<=to&&(!approvedOnly||r.status==='verified')).filter(r=>{
       if(management.includes(u.role))return true;
-      if(u.role==='head')return A.schemas[group]?.departments.includes(u.dept) && (!r.values.department||r.values.department===u.dept);
+      if(u.role==='head')return A.schemas[group]?.departments.includes(u.dept) && headMatch(r,u);
       return r.authorId===u.id || r.values.employeeRef===u.id;
     });
   };
@@ -14805,14 +15124,14 @@ window.OPX.serCatalog = {"source": "https://docs.google.com/spreadsheets/d/1TqR4
   };
   const visibleRecord=id=>{
     const r=A.ensure().records.find(x=>x.id===id);
-    return r&&H.scope([r]).length?r:null;
+    return r&&inScope([r]).length?r:null;
   };
   A.canReview=r=>{
-    if(!r||r.status!=='submitted'||r.authorId===H.user().id||!H.scope([r]).length||A.schemas[r.group]?.mode==='integrated')return false;
+    if(!r||r.status!=='submitted'||r.authorId===H.user().id||!inScope([r]).length||A.schemas[r.group]?.mode==='integrated')return false;
     const u=H.user();
     if(['manager','assistant','supervisor'].includes(u.role))return true;
     if(u.role==='hospitality')return qualityGroups.includes(r.group)&&r.headReviewedBy!==u.id;
-    if(u.role==='head')return A.schemas[r.group]?.departments.includes(u.dept)&&(!r.values.department||r.values.department===u.dept)&&r.headReviewedBy!==u.id;
+    if(u.role==='head')return A.schemas[r.group]?.departments.includes(u.dept)&&headMatch(r,u)&&r.headReviewedBy!==u.id;
     return false;
   };
   function normalize(group,values,strict){
@@ -14820,9 +15139,15 @@ window.OPX.serCatalog = {"source": "https://docs.google.com/spreadsheets/d/1TqR4
     if(!schema)throw Error('Jenis sumber tidak ditemukan.');
     schema.fields.forEach(f=>{
       let value=values?.[f.key];
+      if(f.type==='multiselect'){
+        const allowed=f.options.map(o=>o.value),list=[...new Set((Array.isArray(value)?value:String(value??'').split(',')).map(v=>String(v).trim()).filter(Boolean))];
+        if(list.some(v=>!allowed.includes(v)))throw Error('Pilih nilai '+f.label+' yang tersedia.');
+        if(strict&&f.required&&!list.length)throw Error('Lengkapi '+f.label+' (minimal 1).');
+        out[f.key]=allowed.filter(v=>list.includes(v));return;
+      }
       if(value===undefined||value===null||value===''){
         if(strict&&f.required)throw Error('Lengkapi '+f.label+'.');
-        if(f.default!==undefined)value=f.default;else{out[f.key]='';return;}
+        if(f.default!==undefined)value=typeof f.default==='function'?f.default():f.default;else{out[f.key]='';return;}
       }
       if(f.type==='number'){
         value=Number(value);if(!Number.isFinite(value))throw Error(f.label+' harus berupa angka.');
@@ -14836,6 +15161,7 @@ window.OPX.serCatalog = {"source": "https://docs.google.com/spreadsheets/d/1TqR4
       }
       out[f.key]=value;
     });
+    (schema.legacyFields||[]).forEach(f=>{const v=values?.[f.key];if(v!==undefined&&v!==null&&v!=='')out[f.key]=v;});/* NP-BISNIS-PROSES-001: nilai lama tidak dibuang */
     if(strict&&group==='competency'&&n(out.achieved)>n(out.possible))throw Error('Poin diperoleh tidak boleh melebihi poin maksimum.');
     if(strict&&['complaints','maintenance'].includes(group)){
       if(['Resolved','Done'].includes(out.state)&&!out.resolvedAt)throw Error('Waktu selesai diperlukan untuk status selesai.');
@@ -14845,11 +15171,15 @@ window.OPX.serCatalog = {"source": "https://docs.google.com/spreadsheets/d/1TqR4
   }
   function validateInput(input,strict){
     if(!A.canEnter(input.group))throw Error('Sumber ini mengikuti kewenangan portal pemiliknya; tidak dapat diedit oleh akun ini.');
-    if(!H.outlets.some(o=>o.id===input.outlet)||!H.scope([{outlet:input.outlet}]).length)throw Error('Outlet berada di luar lingkup akun.');
-    if(!safeDate(input.date))throw Error('Tanggal pencatatan tidak valid.');
+    const division=A.schemas[input.group]?.division&&!input.outlet?A.schemas[input.group].division:null;
+    if(division){if((input.division||input.values?.division)!==division.key)throw Error('Divisi tidak valid. Pilih '+division.label+'.');}
+    else if(!H.outlets.some(o=>o.id===input.outlet)||!H.scope([{outlet:input.outlet}]).length)throw Error('Outlet berada di luar lingkup akun.');
+    if(!safeDate(input.date))throw Error((A.schemas[input.group]?.dateLabel||'Tanggal pencatatan')+' tidak valid.');
     const evidence=String(input.evidence||'').trim().slice(0,3000);
     if(strict&&!evidence)throw Error('Catatan bukti / referensi sumber wajib diisi sebelum dikirim.');
     const values=normalize(input.group,input.values,strict);
+    if(division)values.division=division.key;
+    if(values.createdYear!==undefined&&values.createdYear!==''&&Number(values.createdYear)>Number(String(input.date).slice(0,4)))throw Error('Tahun Pembuatan tidak boleh setelah tahun Tanggal Pengesahan.');
     if(input.group==='grooming'&&!management.includes(H.user().role)&&H.user().role!=='head'){
       if(values.employeeRef&&values.employeeRef!==H.user().id)throw Error('Staff hanya dapat mencatat pemeriksaan dirinya sendiri.');
       if(values.department&&values.department!==H.user().dept)throw Error('Departemen tidak sesuai penugasan akun.');
@@ -14914,6 +15244,17 @@ window.OPX.serCatalog = {"source": "https://docs.google.com/spreadsheets/d/1TqR4
     const ids=[];
     byRef.forEach((list,ref)=>{const first=list.find(x=>x.values.state==='Approved');if(!first||first.date<from||first.date>to)return;const upto=list.filter(x=>x.date<=to);if(upto[upto.length-1].values.state!=='Approved')return;ids.push(ref);});
     return {count:ids.length,ids};
+  };
+  /* NP-HAWK-OP-BISNIS-PROSES-001 (D3/D7): tampilan saja; data lama tidak diberi makna baru. */
+  A.processOwnerText=v=>Array.isArray(v?.processOwners)?v.processOwners.map(o=>PROCESS_OWNERS.find(x=>x.value===o)?.label||o).join(', '):v?.department;
+  A.processYearText=v=>v?.createdYear!==undefined&&v.createdYear!==''?v.createdYear:(v?.year!==undefined&&v.year!==''?v.year+' (berlaku)':'');
+  /* NP-HAWK-OP-BISNIS-PROSES-002 (D2/D3): kontribusi per Pemilik Proses dari dokumen yang sama dengan Approved rate/Processed.
+     Satu dokumen = satu kontribusi per Pemilik Proses unik. Pemilik proses lama (department) TIDAK dipetakan. */
+  A.processOwnerContributions=docs=>{
+    const keys=PROCESS_OWNERS.map(o=>o.value),approved=keys.map(()=>0),processed=keys.map(()=>0);let unassigned=0;
+    (docs||[]).forEach(x=>{const list=[...new Set(Array.isArray(x.values?.processOwners)?x.values.processOwners:[])].filter(o=>keys.includes(o));if(!list.length){unassigned++;return;}const bucket=x.values.state==='Approved'?approved:x.values.state==='Processed'?processed:null;if(bucket)list.forEach(o=>bucket[keys.indexOf(o)]++);});
+    const sumA=approved.reduce((a,b)=>a+b,0),sumP=processed.reduce((a,b)=>a+b,0);
+    return {categories:PROCESS_OWNERS.map(o=>o.label),approved,processed,approvedTotal:sumA,processedTotal:sumP,total:sumA+sumP,documents:(docs||[]).length,unassigned};
   };
   A.GOVERNANCE_SIMULATION=[{id:'TK-SIM-01',name:'Tata Kelola Pelayanan Tamu (simulasi)',state:'Approved',approvedAt:'2026-10-24'}];
   A.governanceApprovedCount=(list,from,to)=>new Set(list.filter(g=>g.state==='Approved'&&g.approvedAt&&g.approvedAt>=from&&g.approvedAt<=to).map(g=>g.id)).size;
@@ -15126,13 +15467,13 @@ window.OPX.serCatalog = {"source": "https://docs.google.com/spreadsheets/d/1TqR4
       const pFrom=H.ui.analyticsFrom||'2026-10-01',pTo=H.ui.analyticsTo||'2026-10-31';
       const bp=A.processApprovals(A.records('process',true,{from:'0000-01-01',to:pTo}),pFrom,pTo);
       m.cards=[card('bp-total','Total Bisnis Proses',bp.count,'number','neutral','Jumlah bisnis proses Approved dalam periode terpilih.'),
-        Object.assign(card('governance-total','Total Tata Kelola',A.governanceApprovedCount(A.GOVERNANCE_SIMULATION,pFrom,pTo),'number','neutral','SIMULASI · Jumlah tata kelola Approved secara keseluruhan dalam periode terpilih. Sumber data tata kelola belum terhubung.'),{simulated:true}),
+        /* NP-HAWK-OP-BISNIS-PROSES-002 (D1): kartu Total Tata Kelola disembunyikan dari dashboard ini; A.GOVERNANCE_SIMULATION & A.governanceApprovedCount tetap ada. */
         {...card('approved','Approved rate',pct(approved.length,latest.length),'percent','higher',approved.length+' dokumen approved dari '+latest.length+' dokumen terverifikasi.'),iconWarm:true},{...card('processed','Processed',latest.length?latest.length-approved.length:null,'number','lower'),iconWarm:false}];
-      const docs=grouped(latest,x=>x.values.title,rr=>rr.length),deps=['reception','therapist','attendant','security','management'];
-      m.charts=[chart('document-contribution','Document contribution','donut','number',docs.keys,[{name:'Dokumen',values:docs.values}]),chart('process-role','Business process completion by role','bar','number',deps.map(d=>({reception:'Front Office',therapist:'Therapist',attendant:'Attendant',security:'Security',management:'Management'}[d])),['Approved','Processed'].map(state=>({name:state,values:deps.map(dep=>latest.filter(x=>x.values.department===dep&&x.values.state===state).length)})))];
-      m.table=table([col('document','Document ID'),col('title','Bisnis proses'),col('outlet','Outlet'),col('state','Status'),col('year','Tahun'),col('version','Versi'),col('department','Pemilik')],latest.map(x=>({document:x.values.documentRef,title:x.values.title,outlet:short(x.outlet),state:x.values.state,year:x.values.year,version:x.values.version,department:x.values.department})));
+      const docs=grouped(latest,x=>x.values.title,rr=>rr.length),own=A.processOwnerContributions(latest);
+      m.charts=[chart('document-contribution','Document contribution','donut','number',docs.keys,[{name:'Dokumen',values:docs.values}]),chart('process-role','Business Process Completion by Process Owner','bar','number',own.categories,[{name:'Approved',values:own.approved},{name:'Processed',values:own.processed}],{keepCategories:true,info:'Jumlah bisnis proses pada masing-masing Pemilik Proses. Satu dokumen dapat memberikan kontribusi kepada beberapa bagian.',sourceLabel:'Sumber: Input Data Tim',contribution:own,insight:{focus:'Setiap dokumen terverifikasi dihitung sekali untuk setiap Pemilik Proses yang dicantumkan; total kontribusi ('+own.total+') dapat lebih besar dari jumlah dokumen unik ('+own.documents+').'+(own.unassigned?' '+own.unassigned+' dokumen belum memiliki Pemilik Proses sehingga belum masuk diagram ini.':''),cause:'Jumlah dokumen per bagian menunjukkan cakupan bisnis proses, bukan kinerja. Bagian dengan dokumen terbanyak tidak otomatis memiliki kinerja terbaik; periksa dokumen yang masih Processed dan versi yang belum disahkan.',action:'Gunakan Detail untuk melihat Approved dan Processed per Pemilik Proses, lalu lengkapi Pemilik Proses pada dokumen yang belum terklasifikasi melalui Input Data Tim.'}})];
+      m.table=table([col('document','Document ID'),col('title','Bisnis proses'),col('outlet','Outlet'),col('state','Status'),col('year','Tahun'),col('version','Versi'),col('department','Pemilik')],latest.map(x=>({document:x.values.documentRef,title:x.values.title,outlet:isDivisionDoc(x)?A.schemas.process.division.display:short(x.outlet),state:x.values.state,year:A.processYearText(x.values),version:x.values.version,department:A.processOwnerText(x.values)})));
     }
-    if(!r.length){m.cards=m.cards.map(c=>({...c,value:null}));m.charts=m.charts.map(c=>c.ytd?c:({...c,categories:[],series:c.series.map(s=>({...s,values:[]}))}));/* NP-009: Diagram 03 YTD memakai periode lokalnya sendiri */m.table.rows=[];if(m.tables)m.tables.forEach(t=>t.rows=[]);if(m.outletCards)m.outletCards=[];}
+    if(!r.length){m.cards=m.cards.map(c=>({...c,value:null}));m.charts=m.charts.map(c=>c.ytd||c.keepCategories?c:({...c,categories:[],series:c.series.map(s=>({...s,values:[]}))}));/* NP-009: Diagram 03 YTD memakai periode lokalnya sendiri */m.table.rows=[];if(m.tables)m.tables.forEach(t=>t.rows=[]);if(m.outletCards)m.outletCards=[];}
     return m;
   };
   A.ensure();
@@ -15249,8 +15590,15 @@ window.OPX.serCatalog = {"source": "https://docs.google.com/spreadsheets/d/1TqR4
   };
 
   const unitLabel=unit=>({currency:'Rp',percent:'%',hours:'jam',number:'angka',rating:'skala 1–5'}[unit]||unit||'');
+  /* NP-HAWK-OP-BISNIS-PROSES-001: dokumen Divisi Operasional tidak punya outlet; tanggal dokumen ditampilkan DD/MM/YYYY. */
+  const recWhere=r=>A.isDivisionDoc&&A.isDivisionDoc(r)?A.schemas[r.group].division.display:H.outletName(r.outlet);
+  const dmy=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||''))?String(d).split('-').reverse().join('/'):String(d||'');
+  const recDate=r=>r.group==='process'?dmy(r.date):r.date;
+  const legacyRows=(schema,r)=>(schema.legacyFields||[]).filter(f=>r.values[f.key]!==undefined&&r.values[f.key]!==null&&r.values[f.key]!=='').map(f=>`<div><dt>${e(f.label)}</dt><dd>${e(rawValue(r.values[f.key],f))}</dd></div>`).join('');
   function rawValue(value,field){
+    if(Array.isArray(value))return value.length?value.map(v=>(field?.options||[]).find(o=>typeof o==='object'&&o.value===v)?.label||v).join(', '):'—';
     if(value===null||value===undefined||value==='')return '—';
+    if(field?.format==='year')return String(value);
     if(field?.type==='number'&&Number.isFinite(Number(value)))return Number(value).toLocaleString('id-ID',{maximumFractionDigits:2})+(field.unit?' '+unitLabel(field.unit):'');
     return String(value);
   }
@@ -15268,28 +15616,58 @@ window.OPX.serCatalog = {"source": "https://docs.google.com/spreadsheets/d/1TqR4
   }
   A.entryPanel=dashboardId=>{
     const def=definition(dashboardId),schema=A.schemas[def.group],records=A.records(def.group,false),pending=records.filter(r=>r.status!=='verified');
-    return `<section class="card ai-entry-panel"><div class="card-head"><div><h2 class="card-title">Sumber data & verifikasi</h2><p class="small muted">${e(schema.label)} · ${e(schema.owner)} · ${e(period())}</p></div><div class="row wrap"><button class="btn btn-sm" data-act="analytics-source" data-id="${e(dashboardId)}">${H.icon('file',14)} Lihat sumber</button><button class="btn btn-sm btn-primary" data-act="analytics-entry" data-id="${e(dashboardId)}">${H.icon(A.canEnter(def.group)?'plus':'link',14)} ${A.canEnter(def.group)?'Input data operasional':'Buka alur sumber'}</button></div></div><div class="ai-flow"><span>1. Catat sumber</span><span>2. Head / Supervisor review</span><span>3. Dashboard terbarui</span><span>4. Tindak lanjut RACE</span></div><p class="small muted ai-gap">Satu catatan terverifikasi dipakai oleh seluruh dashboard terkait. Draft dan data yang belum terverifikasi belum masuk hasil laporan. Simulasi ini disimpan lokal.</p><div class="table-wrap"><table><thead><tr><th>Catatan</th><th>Outlet / tanggal</th><th>Status</th><th>Pencatat</th><th>Tindakan</th></tr></thead><tbody>${pending.slice(-12).reverse().map(r=>`<tr><td><strong>${e(r.id)}</strong><small>${e(r.evidence||'Bukti belum dicatat')}</small></td><td>${e(H.outletName(r.outlet))}<small>${e(r.date)}</small></td><td>${H.badge(statuses[r.status]||r.status,tones[r.status])}${r.headReviewedAt?'<small>Head selesai · final assurance</small>':''}</td><td>${e(H.accountName(r.authorId))}</td><td><div class="row wrap">${entryActions(r,dashboardId)}</div></td></tr>`).join('')||`<tr><td colspan="5"><div class="empty">Tidak ada catatan menunggu verifikasi pada filter ini. ${schema.mode==='integrated'?'Data sumber berasal dari engine '+e(schema.owner)+'.':'Gunakan Input data operasional untuk mencoba alurnya.'}</div></td></tr>`}</tbody></table></div>${pending.length>12?`<p class="small muted ai-gap">12 dari ${pending.length} catatan menunggu review ditampilkan. Lihat sumber untuk daftar lengkap.</p>`:''}</section>`;
+    return `<section class="card ai-entry-panel"><div class="card-head"><div><h2 class="card-title">Sumber data & verifikasi</h2><p class="small muted">${e(schema.label)} · ${e(schema.owner)} · ${e(period())}</p></div><div class="row wrap"><button class="btn btn-sm" data-act="analytics-source" data-id="${e(dashboardId)}">${H.icon('file',14)} Lihat sumber</button><button class="btn btn-sm btn-primary" data-act="analytics-entry" data-id="${e(dashboardId)}">${H.icon(A.canEnter(def.group)?'plus':'link',14)} ${A.canEnter(def.group)?'Input data operasional':'Buka alur sumber'}</button></div></div><div class="ai-flow"><span>1. Catat sumber</span><span>2. Head / Supervisor review</span><span>3. Dashboard terbarui</span><span>4. Tindak lanjut RACE</span></div><p class="small muted ai-gap">Satu catatan terverifikasi dipakai oleh seluruh dashboard terkait. Draft dan data yang belum terverifikasi belum masuk hasil laporan. Simulasi ini disimpan lokal.</p><div class="table-wrap"><table><thead><tr><th>Catatan</th><th>Outlet / tanggal</th><th>Status</th><th>Pencatat</th><th>Tindakan</th></tr></thead><tbody>${pending.slice(-12).reverse().map(r=>`<tr><td><strong>${e(r.id)}</strong><small>${e(r.evidence||'Bukti belum dicatat')}</small></td><td>${e(recWhere(r))}<small>${e(recDate(r))}</small></td><td>${H.badge(statuses[r.status]||r.status,tones[r.status])}${r.headReviewedAt?'<small>Head selesai · final assurance</small>':''}</td><td>${e(H.accountName(r.authorId))}</td><td><div class="row wrap">${entryActions(r,dashboardId)}</div></td></tr>`).join('')||`<tr><td colspan="5"><div class="empty">Tidak ada catatan menunggu verifikasi pada filter ini. ${schema.mode==='integrated'?'Data sumber berasal dari engine '+e(schema.owner)+'.':'Gunakan Input data operasional untuk mencoba alurnya.'}</div></td></tr>`}</tbody></table></div>${pending.length>12?`<p class="small muted ai-gap">12 dari ${pending.length} catatan menunggu review ditampilkan. Lihat sumber untuk daftar lengkap.</p>`:''}</section>`;
   };
 
   function openSource(dashboardId){
     requireAccess();const def=definition(dashboardId);if(!def)return;
     const schema=A.schemas[def.group],records=A.records(def.group,false);
-    H.modal('Sumber data · '+def.navLabel,`<div class="stack"><div class="row wrap">${H.badge(schema.owner,'blue')}${H.badge('Data sintetis · lokal','gold')}${H.badge(records.length+' catatan','gray')}</div><p class="small">${e(def.description||'Sumber bersama untuk dashboard Operational.')} Filter: ${e(period())}, ${e(H.outletName(H.state.outletId))}.</p><div class="notice">${schema.mode==='integrated'?`Sumber resmi berada pada ${e(schema.owner)}. Dashboard membaca hasil yang sama; tidak ada pengisian ulang total dari sini.`:'Tim mencatat kejadian operasional dan bukti sekali. Hasil baru masuk laporan setelah verifikasi sesuai kewenangan.'}</div><div class="table-wrap ai-source-table"><table><thead><tr><th>ID / tanggal</th><th>Outlet</th><th>Status</th><th>Ringkasan sumber</th><th></th></tr></thead><tbody>${records.slice(-80).reverse().map(r=>`<tr><td>${e(r.id)}<small>${e(r.date)}</small></td><td>${e(H.outletName(r.outlet))}</td><td>${H.badge(statuses[r.status]||r.status,tones[r.status])}</td><td>${schema.fields.slice(0,3).map(f=>`${e(f.label)}: ${e(rawValue(r.values[f.key],f))}`).join('<br>')}</td><td><button class="btn btn-sm" data-act="analytics-record" data-record="${e(r.id)}" data-id="${e(dashboardId)}">Detail</button></td></tr>`).join('')||'<tr><td colspan="5">Belum ada data pada filter ini.</td></tr>'}</tbody></table></div>${records.length>80?`<p class="muted small">80 catatan terbaru dari ${records.length} ditampilkan.</p>`:''}<p class="small muted">Bukti dan identitas sumber tetap melekat pada catatan. Akses produksi nantinya diverifikasi di backend; penggantian akun di sini hanya simulasi.</p></div>`,`${A.canEnter(def.group)?`<button class="btn btn-primary" data-act="analytics-entry" data-id="${e(dashboardId)}">Input data baru</button>`:''}<button class="btn" data-act="close-modal">Tutup</button>`);
+    H.modal('Sumber data · '+def.navLabel,`<div class="stack"><div class="row wrap">${H.badge(schema.owner,'blue')}${H.badge('Data sintetis · lokal','gold')}${H.badge(records.length+' catatan','gray')}</div><p class="small">${e(def.description||'Sumber bersama untuk dashboard Operational.')} Filter: ${e(period())}, ${e(H.outletName(H.state.outletId))}.</p><div class="notice">${schema.mode==='integrated'?`Sumber resmi berada pada ${e(schema.owner)}. Dashboard membaca hasil yang sama; tidak ada pengisian ulang total dari sini.`:'Tim mencatat kejadian operasional dan bukti sekali. Hasil baru masuk laporan setelah verifikasi sesuai kewenangan.'}</div><div class="table-wrap ai-source-table"><table><thead><tr><th>ID / tanggal</th><th>Outlet</th><th>Status</th><th>Ringkasan sumber</th><th></th></tr></thead><tbody>${records.slice(-80).reverse().map(r=>`<tr><td>${e(r.id)}<small>${e(recDate(r))}</small></td><td>${e(recWhere(r))}</td><td>${H.badge(statuses[r.status]||r.status,tones[r.status])}</td><td>${schema.fields.slice(0,3).map(f=>`${e(f.label)}: ${e(rawValue(r.values[f.key],f))}`).join('<br>')}</td><td><button class="btn btn-sm" data-act="analytics-record" data-record="${e(r.id)}" data-id="${e(dashboardId)}">Detail</button></td></tr>`).join('')||'<tr><td colspan="5">Belum ada data pada filter ini.</td></tr>'}</tbody></table></div>${records.length>80?`<p class="muted small">80 catatan terbaru dari ${records.length} ditampilkan.</p>`:''}<p class="small muted">Bukti dan identitas sumber tetap melekat pada catatan. Akses produksi nantinya diverifikasi di backend; penggantian akun di sini hanya simulasi.</p></div>`,`${A.canEnter(def.group)?`<button class="btn btn-primary" data-act="analytics-entry" data-id="${e(dashboardId)}">Input data baru</button>`:''}<button class="btn" data-act="close-modal">Tutup</button>`);
   }
   H.actions['analytics-source']=el=>{try{openSource(el.dataset.id);}catch(error){err(error);}};
   H.actions['analytics-record']=el=>{
     try{requireAccess();const r=recordById(el.dataset.record);if(!r)throw new Error('Catatan tidak tersedia dalam lingkup akun dan periode ini.');const schema=A.schemas[r.group];
-      H.modal('Detail catatan sumber',`<div class="stack"><div class="row wrap">${H.badge(statuses[r.status]||r.status,tones[r.status])}${H.badge('Simulasi','gold')}</div><div class="grid-2"><div class="ai-fact"><small>ID</small><strong>${e(r.id)}</strong></div><div class="ai-fact"><small>Outlet / tanggal</small><strong>${e(H.outletName(r.outlet))} · ${e(r.date)}</strong></div></div><dl class="ai-record-fields">${schema.fields.map(f=>`<div><dt>${e(f.label)}</dt><dd>${e(rawValue(r.values[f.key],f))}</dd></div>`).join('')}</dl><div class="notice"><div><strong>Bukti / referensi</strong><p>${e(r.evidence||'Belum tersedia')}</p></div></div><div class="small muted">Pencatat: ${e(H.accountName(r.authorId))}<br>Verifier: ${e(H.accountName(r.verifiedBy))}<br>${r.headReviewedBy?'Head review: '+e(H.accountName(r.headReviewedBy))+'<br>':''}Sumber: ${e(schema.owner)}</div>${r.rejectionReason?`<p class="notice">Catatan perbaikan: ${e(r.rejectionReason)}</p>`:''}</div>`,entryActions(r,el.dataset.id||H.ui.analyticsId));
+      H.modal('Detail catatan sumber',`<div class="stack"><div class="row wrap">${H.badge(statuses[r.status]||r.status,tones[r.status])}${H.badge('Simulasi','gold')}</div><div class="grid-2"><div class="ai-fact"><small>ID</small><strong>${e(r.id)}</strong></div><div class="ai-fact"><small>${A.isDivisionDoc(r)?'Divisi / '+e(schema.dateLabel||'tanggal'):r.group==='process'?'Outlet / '+e(schema.dateLabel||'tanggal'):'Outlet / tanggal'}</small><strong>${e(recWhere(r))} · ${e(recDate(r))}</strong></div></div><dl class="ai-record-fields">${schema.fields.map(f=>`<div><dt>${e(f.label)}</dt><dd>${e(rawValue(r.values[f.key],f))}</dd></div>`).join('')}${legacyRows(schema,r)}</dl><div class="notice"><div><strong>Bukti / referensi</strong><p>${e(r.evidence||'Belum tersedia')}</p></div></div><div class="small muted">Pencatat: ${e(H.accountName(r.authorId))}<br>Verifier: ${e(H.accountName(r.verifiedBy))}<br>${r.headReviewedBy?'Head review: '+e(H.accountName(r.headReviewedBy))+'<br>':''}Sumber: ${e(schema.owner)}</div>${r.rejectionReason?`<p class="notice">Catatan perbaikan: ${e(r.rejectionReason)}</p>`:''}</div>`,entryActions(r,el.dataset.id||H.ui.analyticsId));
     }catch(error){err(error);}
   };
   function fieldHTML(field,value,locked=false){
-    const required=field.required?'required':'',name=`v_${field.key}`;let v=value??field.default??'';if(field.type==='datetime-local'&&v)v=String(v).slice(0,16);
+    if(field.type==='multiselect')return multiSelectHTML(field,value);
+    const required=field.required?'required':'',name=`v_${field.key}`;let v=value??(typeof field.default==='function'?field.default():field.default)??'';if(field.type==='datetime-local'&&v)v=String(v).slice(0,16);
     const attrs=`name="${e(name)}" ${required} ${field.min!==undefined?`min="${e(field.min)}"`:''} ${field.max!==undefined?`max="${e(field.max)}"`:''}`;
     let input;
     if(field.type==='select')input=`<select ${attrs} ${locked?'disabled':''}>${!required?'<option value="">Pilih</option>':''}${(field.options||[]).map(o=>{const val=typeof o==='object'?o.value:o,label=typeof o==='object'?o.label:o;return `<option value="${e(val)}" ${String(v)===String(val)?'selected':''}>${e(label)}</option>`;}).join('')}</select>${locked?`<input type="hidden" name="${e(name)}" value="${e(v)}">`:''}`;
     else if(field.type==='textarea')input=`<textarea ${attrs} maxlength="1500">${e(v)}</textarea>`;
     else input=`<input type="${['number','datetime-local','date','time'].includes(field.type)?field.type:'text'}" ${attrs} ${field.type==='number'?`step="${e(field.step??'any')}"`:''} value="${e(v)}" ${locked?'readonly':''} ${field.type==='text'?'maxlength="180"':''}>`;
     return `<label class="field">${e(field.label)}${field.unit?` <span class="muted">(${e(unitLabel(field.unit))})</span>`:''}${input}${field.help?`<small class="muted">${e(field.help)}</small>`:''}</label>`;
+  }
+  /* NP-HAWK-OP-BISNIS-PROSES-001 (D4): multi-select opt-in (type 'multiselect'). Nilai = array kode unik dalam SATU catatan. */
+  const msChip=(name,o)=>`<span class="ms-chip" data-value="${e(o.value)}">${e(o.label)}<button type="button" class="ms-chip-x" data-act="ms-remove" data-value="${e(o.value)}" aria-label="Hapus ${e(o.label)}">×</button></span>`;
+  function msRender(root,values){
+    const opts=[...root.querySelectorAll('[data-ms-opt]')].map(i=>({value:i.value,label:i.dataset.label})),name=root.dataset.msName,total=opts.length,sel=opts.filter(o=>values.includes(o.value)),unit=root.dataset.msUnit||'pilihan';
+    root.querySelector('[data-ms-chips]').innerHTML=sel.map(o=>msChip(name,o)).join('');
+    root.querySelector('[data-ms-values]').innerHTML=sel.map(o=>`<input type="hidden" name="${e(name)}" value="${e(o.value)}">`).join('');
+    root.querySelector('[data-ms-counter]').textContent=`${sel.length} dari ${total} ${unit} dipilih`;
+    root.dataset.msCount=sel.length;
+  }
+  const msApplied=root=>[...root.querySelectorAll('[data-ms-values] input')].map(i=>i.value);
+  function msPending(root){
+    const boxes=[...root.querySelectorAll('[data-ms-opt]')],n=boxes.filter(b=>b.checked).length,all=root.querySelector('[data-ms-all]');
+    all.checked=n===boxes.length;all.indeterminate=n>0&&n<boxes.length;
+    root.querySelector('[data-ms-pending]').textContent=`${n} dari ${boxes.length} ${root.dataset.msUnit||'pilihan'} dipilih`;
+    root.querySelector('[data-act="ms-apply"]').textContent=`Terapkan (${n})`;
+  }
+  function msClose(root){const panel=root.querySelector('.ms-panel');if(!panel||panel.hidden)return;panel.hidden=true;root.querySelector('.ms-trigger').setAttribute('aria-expanded','false');root.classList.remove('is-open');}
+  function multiSelectHTML(field,value){
+    const name=`v_${field.key}`,vals=Array.isArray(value)?value:[],opts=field.options||[],unit=field.unitLabel||'pilihan',sel=opts.filter(o=>vals.includes(o.value));
+    return `<div class="field ms-field" data-ms data-ms-name="${e(name)}" data-ms-unit="${e(unit)}" data-ms-count="${sel.length}"><span class="ms-label">${e(field.label)}</span><button type="button" class="ms-trigger" data-act="ms-toggle" aria-haspopup="listbox" aria-expanded="false"><span>${e(field.placeholder||'Pilih')}</span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ms-panel" role="listbox" aria-multiselectable="true" aria-label="${e(field.label)}" hidden><label class="ms-opt ms-all"><input type="checkbox" data-ms-all> <span>Pilih Semua</span></label>${opts.map(o=>`<label class="ms-opt"><input type="checkbox" data-ms-opt value="${e(o.value)}" data-label="${e(o.label)}" ${vals.includes(o.value)?'checked':''}> <span>${e(o.label)}</span></label>`).join('')}<div class="ms-foot"><small class="muted" data-ms-pending>${sel.length} dari ${opts.length} ${e(unit)} dipilih</small><button type="button" class="btn btn-sm btn-primary" data-act="ms-apply">Terapkan (${sel.length})</button></div></div><div class="ms-chips" data-ms-chips>${sel.map(o=>msChip(name,o)).join('')}</div><small class="muted ms-counter" data-ms-counter>${sel.length} dari ${opts.length} ${e(unit)} dipilih</small><div data-ms-values hidden>${sel.map(o=>`<input type="hidden" name="${e(name)}" value="${e(o.value)}">`).join('')}</div></div>`;
+  }
+  H.actions['ms-toggle']=el=>{const root=el.closest('[data-ms]'),panel=root.querySelector('.ms-panel');if(!panel.hidden)return msClose(root);const applied=msApplied(root);root.querySelectorAll('[data-ms-opt]').forEach(b=>b.checked=applied.includes(b.value));msPending(root);panel.hidden=false;el.setAttribute('aria-expanded','true');root.classList.add('is-open');};
+  H.actions['ms-apply']=el=>{const root=el.closest('[data-ms]');msRender(root,[...root.querySelectorAll('[data-ms-opt]')].filter(b=>b.checked).map(b=>b.value));msClose(root);};
+  H.actions['ms-remove']=el=>{const root=el.closest('[data-ms]');msRender(root,msApplied(root).filter(v=>v!==el.dataset.value));root.querySelectorAll('[data-ms-opt]').forEach(b=>{if(b.value===el.dataset.value)b.checked=false;});if(!root.querySelector('.ms-panel').hidden)msPending(root);};
+  if(!H._msBound){H._msBound=true;
+    document.addEventListener('change',ev=>{const t=ev.target,root=t.closest&&t.closest('[data-ms]');if(!root)return;if(t.matches('[data-ms-all]'))root.querySelectorAll('[data-ms-opt]').forEach(b=>b.checked=t.checked);msPending(root);});
+    document.addEventListener('click',ev=>{document.querySelectorAll('[data-ms].is-open').forEach(root=>{if(!root.contains(ev.target))msClose(root);});},true);
+    document.addEventListener('keydown',ev=>{if(ev.key==='Escape')document.querySelectorAll('[data-ms].is-open').forEach(root=>{msClose(root);ev.stopPropagation();});},true);
   }
   function openEntry(dashboardId,group,recordId){
     requireAccess();const def=definition(dashboardId);group=group||def?.group;if(def&&group!==def.group)throw new Error('Sumber tidak sesuai dashboard ini.');const schema=A.schemas[group];if(!schema)throw new Error('Jenis sumber tidak ditemukan.');
@@ -15299,19 +15677,19 @@ window.OPX.serCatalog = {"source": "https://docs.google.com/spreadsheets/d/1TqR4
     }
     const r=recordId?recordById(recordId):null;
     if(recordId&&(!r||!['draft','rejected'].includes(r.status)||r.authorId!==H.user().id))throw new Error('Hanya draft atau catatan perbaikan milik sendiri yang dapat diedit.');
-    const outlets=scopeOutlets(),selected=r?.outlet||(outlets.length===1?outlets[0].id:'');
-    H.modal((r?'Perbaiki sumber · ':'Input sumber · ')+schema.label,`<form data-form="analyticsEntry" class="stack"><input type="hidden" name="dashboardId" value="${e(def?.id||dashboardId)}"><input type="hidden" name="group" value="${e(group)}"><input type="hidden" name="recordId" value="${e(r?.id||'')}"><input type="hidden" name="intent" value="submitted"><div class="notice"><div><strong>${e(schema.owner)}</strong><p>Catat kejadian / hasil pemeriksaan. Dashboard memakai data yang terverifikasi, tanpa mengubah total KPI secara manual.</p></div></div><div class="grid-2"><label class="field">Outlet<select name="outlet" required ${r?'disabled':''}>${!selected?'<option value="">Pilih outlet</option>':''}${outlets.map(o=>`<option value="${o.id}" ${selected===o.id?'selected':''}>${e(o.name)}</option>`).join('')}</select>${r?`<input type="hidden" name="outlet" value="${e(r.outlet)}">`:''}</label><label class="field">Tanggal kejadian<input type="date" name="date" required value="${e(r?.date||H.ui.analyticsTo||'2026-10-31')}"></label></div><div class="grid-2 ai-field-grid">${schema.fields.map(f=>{const ownGrooming=group==='grooming'&&!['manager','assistant','hospitality','supervisor','head'].includes(H.user().role)&&['employeeRef','department'].includes(f.key);return fieldHTML(f,ownGrooming?(f.key==='employeeRef'?H.user().id:H.user().dept):r?.values[f.key],ownGrooming);}).join('')}</div><label class="field">Bukti / referensi pemeriksaan<textarea name="evidence" minlength="8" maxlength="1500" placeholder="Tuliskan ID dokumen, hasil pemeriksaan atau catatan bukti demo…">${e(r?.evidence||'')}</textarea><small class="muted">Minimal 8 karakter saat dikirim. Gunakan data contoh; tidak ada unggahan file atau pengiriman eksternal.</small></label><div class="row wrap"><button class="btn" type="button" data-act="analytics-save-draft">Simpan draft</button><button class="btn btn-primary" type="button" data-act="analytics-submit-form">Kirim untuk verifikasi</button></div><p class="small muted">Bukti disimpan pada ID yang sama. Pengirim tidak dapat memverifikasi catatannya sendiri.</p></form>`);
+    const outlets=scopeOutlets(),selected=r?.outlet||(outlets.length===1?outlets[0].id:''),divisionForm=!!schema.division&&!(r&&r.outlet);
+    H.modal((r?'Perbaiki sumber · ':'Input sumber · ')+schema.label,`<form data-form="analyticsEntry" class="stack"><input type="hidden" name="dashboardId" value="${e(def?.id||dashboardId)}"><input type="hidden" name="group" value="${e(group)}"><input type="hidden" name="recordId" value="${e(r?.id||'')}"><input type="hidden" name="intent" value="submitted"><div class="notice"><div><strong>${e(schema.owner)}</strong><p>Catat kejadian / hasil pemeriksaan. Dashboard memakai data yang terverifikasi, tanpa mengubah total KPI secara manual.</p></div></div><div class="grid-2">${divisionForm?`<label class="field">Divisi<select name="division" required data-division>${[schema.division].map(d=>`<option value="${e(d.key)}" selected>${e(d.label)}</option>`).join('')}</select><input type="hidden" name="outlet" value=""></label>`:`<label class="field">Outlet<select name="outlet" required ${r?'disabled':''}>${!selected?'<option value="">Pilih outlet</option>':''}${outlets.map(o=>`<option value="${o.id}" ${selected===o.id?'selected':''}>${e(o.name)}</option>`).join('')}</select>${r?`<input type="hidden" name="outlet" value="${e(r.outlet)}">`:''}</label>`}<label class="field">${e(schema.dateLabel||'Tanggal kejadian')}<input type="date" name="date" required value="${e(r?.date||H.ui.analyticsTo||'2026-10-31')}">${schema.dateHelp?`<small class="muted">${e(schema.dateHelp)}</small>`:''}</label></div><div class="grid-2 ai-field-grid">${schema.fields.map(f=>{const ownGrooming=group==='grooming'&&!['manager','assistant','hospitality','supervisor','head'].includes(H.user().role)&&['employeeRef','department'].includes(f.key);return fieldHTML(f,ownGrooming?(f.key==='employeeRef'?H.user().id:H.user().dept):r?.values[f.key],ownGrooming);}).join('')}</div><label class="field">Bukti / referensi pemeriksaan<textarea name="evidence" minlength="8" maxlength="1500" placeholder="Tuliskan ID dokumen, hasil pemeriksaan atau catatan bukti demo…">${e(r?.evidence||'')}</textarea><small class="muted">Minimal 8 karakter saat dikirim. Gunakan data contoh; tidak ada unggahan file atau pengiriman eksternal.</small></label><div class="row wrap"><button class="btn" type="button" data-act="analytics-save-draft">Simpan draft</button><button class="btn btn-primary" type="button" data-act="analytics-submit-form">Kirim untuk verifikasi</button></div><p class="small muted">Bukti disimpan pada ID yang sama. Pengirim tidak dapat memverifikasi catatannya sendiri.</p></form>`);
   }
   H.actions['analytics-entry']=el=>{try{openEntry(el.dataset.id,el.dataset.group,el.dataset.record);}catch(error){err(error);}};
   H.actions['analytics-save-draft']=el=>{const f=el.closest('form');f.elements.intent.value='draft';H.forms.analyticsEntry(new FormData(f));};
   H.actions['analytics-submit-form']=el=>{const f=el.closest('form');f.elements.intent.value='submitted';f.requestSubmit();};
   H.forms.analyticsEntry=fd=>{
-    try{requireAccess();const group=String(fd.get('group')),schema=A.schemas[group],def=definition(String(fd.get('dashboardId')));if(!def||def.group!==group||!schema||!A.canEnter(group))throw new Error('Anda tidak memiliki izin mencatat sumber ini.');const values={};schema.fields.forEach(f=>{const raw=fd.get('v_'+f.key);values[f.key]=f.type==='number'?(raw===null||raw===''?null:Number(raw)):String(raw??'').trim();});const input={group,outlet:String(fd.get('outlet')),date:String(fd.get('date')),values,evidence:String(fd.get('evidence')||'').trim(),status:fd.get('intent')==='draft'?'draft':'submitted'};if(input.status==='submitted'&&input.evidence.length<8)throw new Error('Lengkapi bukti / referensi minimal 8 karakter.');const id=String(fd.get('recordId')||'');let r;if(id){if(!A.updateRecord)throw new Error('Pembaruan draft belum tersedia pada build ini.');r=A.updateRecord(id,input);}else r=A.addRecord(input);H.closeModal();H.ui.analyticsTab='entry';H.ui.analyticsId=def.id;H.render();const outside=r.date<(H.ui.analyticsFrom||'2026-10-01')||r.date>(H.ui.analyticsTo||'2026-10-31');if(outside)H.modal('Catatan tersimpan di luar periode aktif',`<div class="stack"><p><strong>${e(r.id)}</strong> tersimpan untuk ${e(r.date)}.</p><p class="notice">Filter dashboard masih ${e(period())}. Ubah fokus tanggal untuk melihat catatan ini dalam antrean verifikasi.</p></div>`,`<button class="btn btn-primary" data-act="analytics-locate-record" data-id="${e(def.id)}" data-record="${e(r.id)}">Lihat catatan pada tanggalnya</button>`);else H.toast(`${r.id}: ${input.status==='draft'?'draft tersimpan':'dikirim untuk verifikasi'}.`);}catch(error){err(error);}
+    try{requireAccess();const group=String(fd.get('group')),schema=A.schemas[group],def=definition(String(fd.get('dashboardId')));if(!def||def.group!==group||!schema||!A.canEnter(group))throw new Error('Anda tidak memiliki izin mencatat sumber ini.');const values={};schema.fields.forEach(f=>{if(f.type==='multiselect'){values[f.key]=fd.getAll('v_'+f.key).map(String);return;}const raw=fd.get('v_'+f.key);values[f.key]=f.type==='number'?(raw===null||raw===''?null:Number(raw)):String(raw??'').trim();});const input={group,outlet:String(fd.get('outlet')??''),division:String(fd.get('division')||''),date:String(fd.get('date')),values,evidence:String(fd.get('evidence')||'').trim(),status:fd.get('intent')==='draft'?'draft':'submitted'};if(input.status==='submitted'&&input.evidence.length<8)throw new Error('Lengkapi bukti / referensi minimal 8 karakter.');const id=String(fd.get('recordId')||'');let r;if(id){if(!A.updateRecord)throw new Error('Pembaruan draft belum tersedia pada build ini.');r=A.updateRecord(id,input);}else r=A.addRecord(input);H.closeModal();H.ui.analyticsTab='entry';H.ui.analyticsId=def.id;H.render();const outside=r.date<(H.ui.analyticsFrom||'2026-10-01')||r.date>(H.ui.analyticsTo||'2026-10-31');if(outside)H.modal('Catatan tersimpan di luar periode aktif',`<div class="stack"><p><strong>${e(r.id)}</strong> tersimpan untuk ${e(r.date)}.</p><p class="notice">Filter dashboard masih ${e(period())}. Ubah fokus tanggal untuk melihat catatan ini dalam antrean verifikasi.</p></div>`,`<button class="btn btn-primary" data-act="analytics-locate-record" data-id="${e(def.id)}" data-record="${e(r.id)}">Lihat catatan pada tanggalnya</button>`);else H.toast(`${r.id}: ${input.status==='draft'?'draft tersimpan':'dikirim untuk verifikasi'}.`);}catch(error){err(error);}
   };
   H.actions['analytics-locate-record']=el=>{try{requireAccess();const def=definition(el.dataset.id),r=A.ensure().records.find(r=>r.id===el.dataset.record&&r.group===def.group&&r.authorId===H.user().id&&H.scope([r]).length);if(!r)throw new Error('Catatan tidak berada dalam lingkup Anda.');H.ui.analyticsId=def.id;H.ui.analyticsFrom=r.date;H.ui.analyticsTo=r.date;H.ui.analyticsTab='entry';H.closeModal();H.render();H.toast('Filter difokuskan ke tanggal catatan.');}catch(error){err(error);}};
   H.actions['analytics-review']=el=>{
     try{requireAccess();const r=recordById(el.dataset.record);if(!r||!A.canReview(r))throw new Error('Catatan atau tahap review berada di luar kewenangan Anda.');const schema=A.schemas[r.group];
-      H.modal('Verifikasi sumber operasional',`<form data-form="analyticsReview" class="stack"><input type="hidden" name="recordId" value="${e(r.id)}"><p><strong>${e(r.id)}</strong> · ${e(H.outletName(r.outlet))} · ${e(r.date)}</p><dl class="ai-record-fields">${schema.fields.map(f=>`<div><dt>${e(f.label)}</dt><dd>${e(rawValue(r.values[f.key],f))}</dd></div>`).join('')}</dl><div class="notice"><div><strong>Bukti sumber</strong><p>${e(r.evidence||'Belum tersedia')}</p></div></div><label class="field">Keputusan<select name="decision"><option value="verified">Terima sesuai tahap kewenangan</option><option value="rejected">Kembalikan untuk perbaikan</option></select></label><label class="field">Catatan reviewer<textarea name="note" maxlength="700" placeholder="Wajib bila dikembalikan. Jelaskan hasil pemeriksaan…"></textarea></label><label class="ai-check"><input type="checkbox" required name="checked"> Saya sudah memeriksa sumber dan buktinya.</label><p class="small muted">Review Head pada data kritis diteruskan ke Supervisor final assurance. Dashboard diperbarui setelah verifikasi akhir.</p><button class="btn btn-primary" type="submit">Simpan keputusan demo</button></form>`);
+      H.modal('Verifikasi sumber operasional',`<form data-form="analyticsReview" class="stack"><input type="hidden" name="recordId" value="${e(r.id)}"><p><strong>${e(r.id)}</strong> · ${e(recWhere(r))} · ${e(recDate(r))}</p><dl class="ai-record-fields">${schema.fields.map(f=>`<div><dt>${e(f.label)}</dt><dd>${e(rawValue(r.values[f.key],f))}</dd></div>`).join('')}${legacyRows(schema,r)}</dl><div class="notice"><div><strong>Bukti sumber</strong><p>${e(r.evidence||'Belum tersedia')}</p></div></div><label class="field">Keputusan<select name="decision"><option value="verified">Terima sesuai tahap kewenangan</option><option value="rejected">Kembalikan untuk perbaikan</option></select></label><label class="field">Catatan reviewer<textarea name="note" maxlength="700" placeholder="Wajib bila dikembalikan. Jelaskan hasil pemeriksaan…"></textarea></label><label class="ai-check"><input type="checkbox" required name="checked"> Saya sudah memeriksa sumber dan buktinya.</label><p class="small muted">Review Head pada data kritis diteruskan ke Supervisor final assurance. Dashboard diperbarui setelah verifikasi akhir.</p><button class="btn btn-primary" type="submit">Simpan keputusan demo</button></form>`);
     }catch(error){err(error);}
   };
   H.forms.analyticsReview=fd=>{
@@ -15333,7 +15711,7 @@ window.OPX.serCatalog = {"source": "https://docs.google.com/spreadsheets/d/1TqR4
       let data='';
       if(widget.ytd)data=ytdDetailTable(widget);
       else if(widget.margin)data=marginDetailTable(widget);
-      else if(widget.series){data=`<div class="table-wrap"><table><thead><tr><th>Kategori</th>${widget.series.map(s=>`<th>${e(s.name)}</th>`).join('')}</tr></thead><tbody>${(widget.categories||[]).map((c,i)=>`<tr><td>${e(c)}</td>${widget.series.map(s=>`<td>${e(A.format(s.values[i],widget.unit))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;if(widget.breakdown)data+=`<div class="table-wrap"><table><thead><tr><th>Kategori</th><th>Sumber asli</th><th>Cases</th></tr></thead><tbody>${Object.entries(widget.breakdown).flatMap(([cat,pl])=>Object.entries(pl).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,n])=>`<tr><td>${e(cat)}</td><td>${e(k)}</td><td>${e(A.format(n,widget.unit))}</td></tr>`)).join('')}</tbody></table></div><p class="small muted">Rincian sumber asli kasus. Offline = komplain langsung di outlet atau di lapangan.</p>`;}
+      else if(widget.series){data=`<div class="table-wrap"><table><thead><tr><th>Kategori</th>${widget.series.map(s=>`<th>${e(s.name)}</th>`).join('')}</tr></thead><tbody>${(widget.categories||[]).map((c,i)=>`<tr><td>${e(c)}</td>${widget.series.map(s=>`<td>${e(A.format(s.values[i],widget.unit))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;if(widget.breakdown)data+=`<div class="table-wrap"><table><thead><tr><th>Kategori</th><th>Sumber asli</th><th>Cases</th></tr></thead><tbody>${Object.entries(widget.breakdown).flatMap(([cat,pl])=>Object.entries(pl).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,n])=>`<tr><td>${e(cat)}</td><td>${e(k)}</td><td>${e(A.format(n,widget.unit))}</td></tr>`)).join('')}</tbody></table></div><p class="small muted">Rincian sumber asli kasus. Offline = komplain langsung di outlet atau di lapangan.</p>`;if(widget.contribution){const k=widget.contribution;data=data.replace('</tbody></table></div>',`</tbody><tfoot><tr><th>Total kontribusi</th><th>${e(k.approvedTotal)}</th><th>${e(k.processedTotal)}</th></tr></tfoot></table></div>`)+`<div class="notice" data-contribution-note><div><strong>${e(widget.sourceLabel||'Sumber: Input Data Tim')}</strong><p>Total kontribusi ${e(k.total)} (Approved ${e(k.approvedTotal)} · Processed ${e(k.processedTotal)}) dari ${e(k.documents)} dokumen unik terverifikasi. Satu dokumen dapat dihitung di beberapa Pemilik Proses, sehingga total kontribusi bukan jumlah dokumen.${k.unassigned?` ${e(k.unassigned)} dokumen belum memiliki Pemilik Proses dan belum masuk diagram ini.`:''}</p></div></div>`;}}
       else data=`<div class="ai-detail-value"><small>${e(widget.label)}</small><strong>${e(A.format(value,widget.unit))}</strong><p>${e(widget.note||'Nilai dihitung dari catatan terverifikasi pada filter yang aktif.')}</p></div>`;
       H.modal(widget.title||widget.label,`<div class="stack"><div class="row wrap">${H.badge('Detail diagram','blue')}${H.badge(status.label,status.tone)}</div><p class="small muted">${e(def.title)} · ${e(widget.ytd?widget.ytd.periodLabel:H.outletName(H.state.outletId)+' · '+period())}</p>${data}<div class="grid-2"><div class="ai-fact"><small>Sumber</small><strong>${e(def.sourceOwner)}</strong></div><div class="ai-fact"><small>Data terverifikasi</small><strong>${e(rows.length)} catatan</strong></div></div><p class="notice">${e(status.meaning)}</p><div class="row wrap"><button class="btn" data-act="analytics-source" data-id="${e(id)}">Telusuri data sumber</button><button class="btn" data-act="analytics-entry" data-id="${e(id)}">${A.canEnter(def.group)?'Input data':'Alur pencatatan sumber'}</button></div></div>`,`<button class="btn" data-act="analytics-standard" data-id="${e(id)}" data-widget="${e(key)}">Standar penilaian</button><button class="btn btn-primary" data-act="analytics-insight" data-id="${e(id)}" data-widget="${e(key)}">✦ Baca insight simulasi</button>`);
     }catch(error){err(error);}
@@ -15599,7 +15977,7 @@ window.OPX.serCatalog = {"source": "https://docs.google.com/spreadsheets/d/1TqR4
     const has=chartHasValues(c);
     const visual=!has?emptyChart():c.type==='line'&&c.ytd?ytdLine(c,id)+ytdSections(c,id):c.type==='donut'?donut(c,id):c.type==='line'?line(c,id):c.orientation==='horizontal'?horizontalBars(c,id):verticalBars(c,id);
     const full=c.width==='full'||c.type==='line';
-    return `<section class="an-chart-card ${full?'an-wide':''}" data-chart-id="${E(c.id)}"><div class="an-chart-head"><div><span class="an-widget-index">DIAGRAM ${String(index+1).padStart(2,'0')}</span><h3>${E(c.title)}</h3></div>${outlineAction('analytics-detail','Detail',id,c.id)}</div>${c.ytd?ytdPeriod(c):''}${legend(c,id)}${visual}<div class="an-insight-slot">${A.insightSummary?A.insightSummary(c,id):`<span>${H.icon('star',14)} Insight AI · simulasi</span>${outlineAction('analytics-insight','Baca insight',id,c.id,'star')}`}</div><div class="an-chart-meta"><span>${c.direction==='neutral'?'Komposisi · tanpa penilaian baik/buruk':E(c.direction==='lower'?'Arah nilai: lebih kecil lebih baik':c.direction==='range'?'Arah nilai: rentang sehat':'Arah nilai: lebih tinggi lebih baik')}</span>${outlineAction('analytics-standard','Lihat standar',id,c.id,'target')}</div></section>`;
+    return `<section class="an-chart-card ${full?'an-wide':''}" data-chart-id="${E(c.id)}"><div class="an-chart-head"><div><span class="an-widget-index">DIAGRAM ${String(index+1).padStart(2,'0')}</span><h3>${E(c.title)}</h3>${c.info?`<p class="an-chart-info">${E(c.info)}</p>`:''}${c.sourceLabel?`<span class="an-chart-source">${E(c.sourceLabel)}</span>`:''}</div>${outlineAction('analytics-detail','Detail',id,c.id)}</div>${c.ytd?ytdPeriod(c):''}${legend(c,id)}${visual}<div class="an-insight-slot">${A.insightSummary?A.insightSummary(c,id):`<span>${H.icon('star',14)} Insight AI · simulasi</span>${outlineAction('analytics-insight','Baca insight',id,c.id,'star')}`}</div><div class="an-chart-meta"><span>${c.direction==='neutral'?'Komposisi · tanpa penilaian baik/buruk':E(c.direction==='lower'?'Arah nilai: lebih kecil lebih baik':c.direction==='range'?'Arah nilai: rentang sehat':'Arah nilai: lebih tinggi lebih baik')}</span>${outlineAction('analytics-standard','Lihat standar',id,c.id,'target')}</div></section>`;
   }
   function outletCardsHTML(items,id){
     if(!items?.length)return '';

@@ -14,7 +14,7 @@ const S = (f) => HR4.summary(hr(), 'hrd', f);
 
 const s0 = S();
 ok('Seed: 4 baris rekap demo, Lamaran Masuk = rekap + lamaran sistem', hr().f4.intakes.length === 4 && s0.rekap === 74 && s0.sys === 6 && s0.masuk === 80, JSON.stringify(s0));
-ok('Summary kumulatif dari bukti: Diundang 1 (APP-0003), lainnya 0', s0.diundang === 1 && s0.diinterview === 0 && s0.diterima === 0 && s0.bergabung === 0);
+ok('Summary kumulatif dari bukti: Diundang 2 (APP-0003, APP-0007 seed NV08), lainnya 0', s0.diundang === 2 && s0.diinterview === 0 && s0.diterima === 0 && s0.bergabung === 0);
 ok('Status tampilan APP-0003 = Diundang; belum diundang = null', HR4.candStatus(HR4.appOf(hr(), 'APP-2611-0003')) === 'Diundang' && HR4.candStatus(HR4.appOf(hr(), 'APP-2611-0002')) === null);
 ok('Ditolak sebelum diundang tidak masuk tabel utama', HR4.candStatus(HR4.appOf(hr(), 'APP-2611-0006')) === null);
 
@@ -39,18 +39,18 @@ ok('Cakupan Supervisor Ubud hanya rekap Spa Ubud', HR4.scopeIntakes(hr(), 'outle
 const base = { vac: 'VAC-2611-002', ch: 'JS', name: 'Kadek Wira Adnyana', email: 'wira@example.invalid', phone: '0812-2000-0001', slot: '2026-11-20 10:00' };
 ok('Tambah kandidat: hanya HRD', throws(() => U('ops-manager', 'cand-add', base), /Akses ditolak/));
 ok('Tambah kandidat: jadwal interview divalidasi existing', throws(() => U('hrd', 'cand-add', { ...base, slot: '2026-11-10 10:00' }), /minimal besok/));
-ok('Gagal jadwal tidak meninggalkan data', !hr().f4.apps.some(a => a.manual) && !hr().f4.candidates.some(c => c.email === base.email));
+ok('Gagal jadwal tidak meninggalkan data', hr().f4.apps.filter(a => a.manual).length === 1 && !hr().f4.candidates.some(c => c.email === base.email));
 const m0 = S().masuk;
 const app = U('hrd', 'cand-add', base);
 const a = HR4.appOf(hr(), app);
 ok('Tambah kandidat: lamaran manual langsung Diundang via iv-schedule (Event ID)', a.manual && a.stage === 'Interview' && /^GCAL-EVT-/.test(a.interview.eventId) && HR4.candStatus(a) === 'Diundang');
-ok('Kandidat manual tidak dihitung ulang di Lamaran Masuk, tetapi masuk Diundang', S().masuk === m0 && S().diundang === 2);
+ok('Kandidat manual tidak dihitung ulang di Lamaran Masuk, tetapi masuk Diundang', S().masuk === m0 && S().diundang === 3);
 ok('Duplikat kandidat × lowongan ditolak', throws(() => U('hrd', 'cand-add', { ...base, slot: '2026-11-21 10:00' }), /sudah tercatat/));
 ok('Email/HP wajib salah satu', throws(() => U('hrd', 'cand-add', { ...base, email: '', phone: '', name: 'Tanpa Kontak' }), /email atau nomor HP/));
 
 /* Tidak Hadir */
 U('hrd', 'iv-noshow', { id: app });
-ok('Tidak Hadir: status tampilan, lamaran tetap tersimpan, tetap terhitung Diundang', HR4.candStatus(HR4.appOf(hr(), app)) === 'Tidak Hadir' && S().diundang === 2);
+ok('Tidak Hadir: status tampilan, lamaran tetap tersimpan, tetap terhitung Diundang', HR4.candStatus(HR4.appOf(hr(), app)) === 'Tidak Hadir' && S().diundang === 3);
 ok('Tidak Hadir dua kali ditolak', throws(() => U('hrd', 'iv-noshow', { id: app }), /sudah ditandai/));
 U('hrd', 'iv-schedule', { id: app, slot: '2026-11-25 10:00' });
 ok('Jadwal ulang menghapus Tidak Hadir, riwayat tetap', HR4.candStatus(HR4.appOf(hr(), app)) === 'Diundang' && HR4.appOf(hr(), app).interview.noShows.length === 1);
@@ -70,7 +70,7 @@ U('hrd', 'offer-send', { id: x, start: '2026-11-13' }); U('hrd', 'offer-respond'
 ok('Penawaran diterima → Menunggu Bergabung', HR4.candStatus(HR4.appOf(hr(), x)) === 'Menunggu Bergabung');
 U('hrd', 'doc-verify', { id: x, kind: 'KTP' }); U('hrd', 'doc-verify', { id: x, kind: 'Foto' }); U('hrd', 'contract-sign', { id: x }); U('hrd', 'onboard-create', { id: x }); U('hrd', 'place-approve', { id: x });
 const sF = S();
-ok('Penempatan Aktif → Bergabung, tetap terhitung di semua tahap sebelumnya', HR4.candStatus(HR4.appOf(hr(), x)) === 'Bergabung' && sF.bergabung === 1 && sF.diterima === 1 && sF.diinterview === 1 && sF.diundang === 2, JSON.stringify(sF));
+ok('Penempatan Aktif → Bergabung, tetap terhitung di semua tahap sebelumnya', HR4.candStatus(HR4.appOf(hr(), x)) === 'Bergabung' && sF.bergabung === 1 && sF.diterima === 1 && sF.diinterview === 1 && sF.diundang === 3, JSON.stringify(sF));
 ok('Data lamaran & AI Screening lama tetap ada', hr().f4.apps.filter(a => !a.manual).length === 6 && HR4.appOf(hr(), 'APP-2611-0001').screening.status === 'Selesai');
 
 console.log(`\n${pass} lulus, ${fail} gagal`);

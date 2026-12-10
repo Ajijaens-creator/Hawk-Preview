@@ -32,7 +32,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('T02 Tooltip info di setiap summary', (await p.locator('.nv05-sum .nv05-tip[title]').count()) === 5);
   const m0 = await sum('masuk'), s0 = await S();
   ok('T02 Lamaran Masuk = rekap + lamaran sistem', m0 === s0.f4.intakes.reduce((t, r) => t + r.count, 0) + s0.f4.apps.filter(a => !a.manual).length, String(m0));
-  ok('AC10 Tabel utama hanya kandidat yang sudah diundang', (await rowsN()) === 1 && /APP-2611-0003/.test(await p.locator('.nv05-tbl').innerText()));
+  ok('AC10 Tabel utama hanya kandidat yang sudah diundang (APP-0003 + contoh NV08 APP-0007)', (await rowsN()) === 2 && /APP-2611-0003/.test(await p.locator('.nv05-tbl').innerText()));
   const heads = await p.locator('.nv05-tbl thead th').allInnerTexts();
   ok('T06 Judul Daftar Kandidat + 9 kolom, tanpa kolom Screening', /Daftar Kandidat/.test(t0) && heads.join('|') === 'No.|Application ID|Nama Kandidat|Lowongan|Outlet/Lokasi|Sumber Lamaran|Status Kandidat|Tanggal Interview|Aksi', heads.join('|'));
   ok('AC11 Pelamar belum diundang tetap tersimpan & bisa dibuka', /5 pelamar belum diundang/.test(t0));
@@ -78,15 +78,15 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await c.locator('[name=vac]').selectOption('VAC-2611-002'); await c.locator('[name=ch]').selectOption('JS'); await c.locator('[name=slot]').fill('2026-11-20 10:00');
   await shot('NV05-30-tambah-kandidat', false);
   await c.locator('button.btn:has-text("Simpan Kandidat")').click(); await p.waitForTimeout(250);
-  const s3 = await S(), man = s3.f4.apps.find(a => a.manual);
+  const s3 = await S(), man = s3.f4.apps.find(a => a.manual && a.id !== 'APP-2611-0007');
   ok('AC09 Tambah Kandidat → Diundang dengan jadwal interview existing (Event ID)', man && man.stage === 'Interview' && /^GCAL-EVT-/.test(man.interview.eventId));
-  ok('AC08 Kandidat manual tidak menambah Lamaran Masuk, menambah Diundang', (await sum('masuk')) === m0 + 700 && (await sum('diundang')) === 2);
+  ok('AC08 Kandidat manual tidak menambah Lamaran Masuk, menambah Diundang', (await sum('masuk')) === m0 + 700 && (await sum('diundang')) === 3);
   ok('T06 Baris baru: sumber JobStreet, status Diundang, tanggal interview', /Kadek Wira Adnyana[\s\S]*JobStreet[\s\S]*Diundang[\s\S]*2026-11-20 10:00/.test(await p.locator(`tr:has-text("${man.id}")`).innerText()));
   await go('hrd-rec-candidates?panel=cand');
   const c2 = p.locator('[data-nv05-drawer="cand"] form');
   await c2.locator('[name=name]').fill('Kadek Wira Adnyana'); await c2.locator('[name=email]').fill('wira@example.invalid'); await c2.locator('[name=vac]').selectOption('VAC-2611-002'); await c2.locator('[name=ch]').selectOption('JS'); await c2.locator('[name=slot]').fill('2026-11-21 10:00');
   await c2.locator('button.btn:has-text("Simpan Kandidat")').click(); await p.waitForTimeout(250);
-  ok('T04 Kandidat yang sudah tercatat tidak dibuat ulang', (await S()).f4.apps.filter(a => a.manual).length === 1 && /sudah tercatat/.test(await p.locator('#status, .status').first().innerText().catch(() => '')) );
+  ok('T04 Kandidat yang sudah tercatat tidak dibuat ulang', (await S()).f4.apps.filter(a => a.manual).length === 2 && /sudah tercatat/.test(await p.locator('#status, .status').first().innerText().catch(() => '')) );
 
   /* T07 menu aksi */
   await go('hrd-rec-candidates');
@@ -95,7 +95,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('T07 Menu ⋯ berisi 5 aksi + Tandai Tidak Hadir, tanpa hapus', ['Lihat Detail Kandidat', 'Edit Data Kandidat', 'Lihat CV', 'Lihat Jadwal Interview', 'Lihat Riwayat Rekrutmen', 'Tandai Tidak Hadir'].every(x => menu.includes(x)) && !/hapus/i.test(menu));
   await shot('NV05-40-menu-aksi', false);
   await p.click(`tr:has-text("${man.id}") [data-nv05-act="noshow"]`); await p.waitForTimeout(250);
-  ok('T06 Tidak Hadir: tetap di tabel sebagai histori', /Tidak Hadir/.test(await p.locator(`tr:has-text("${man.id}")`).innerText()) && (await sum('diundang')) === 2);
+  ok('T06 Tidak Hadir: tetap di tabel sebagai histori', /Tidak Hadir/.test(await p.locator(`tr:has-text("${man.id}")`).innerText()) && (await sum('diundang')) === 3);
   await p.click(`tr:has-text("${man.id}") .pk-menu summary`); await p.click(`tr:has-text("${man.id}") [data-nv05-act="edit"]`); await p.waitForTimeout(200);
   await p.locator('[data-nv05-panel="edit"] [name=name]').fill('Kadek Wira Adnyana Putra'); await p.locator('[data-nv05-panel="edit"] button.btn:has-text("Simpan")').click(); await p.waitForTimeout(250);
   ok('T07 Edit Data Kandidat tersimpan', /Kadek Wira Adnyana Putra/.test(await p.locator(`tr:has-text("${man.id}")`).innerText()));
@@ -108,15 +108,15 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await go('hrd-rec-candidates'); await p.fill('#nv05-q', 'kirana'); await p.click('.nv04-search button'); await p.waitForTimeout(200);
   ok('AC12 Search nama', (await rowsN()) === 1 && /APP-2611-0003/.test(await p.locator('.nv05-tbl').innerText()));
   const sSearch = await sum('diundang');
-  ok('T02 Summary tidak terpengaruh search', sSearch === 2);
-  await go('hrd-rec-candidates?q=receptionist'); ok('AC12 Search posisi', (await rowsN()) === 1);
+  ok('T02 Summary tidak terpengaruh search', sSearch === 3);
+  await go('hrd-rec-candidates?q=receptionist'); ok('AC12 Search posisi', (await rowsN()) === 2);
   await go(`hrd-rec-candidates?q=${man.id}`); ok('AC12 Search Application ID', (await rowsN()) === 1);
   await go('hrd-rec-candidates'); await p.selectOption('#filters [name=outlet]', 'OUT-BSM'); await p.waitForTimeout(200);
-  ok('AC12 Filter Outlet + summary ikut filter', (await rowsN()) === 1 && (await sum('diundang')) === 1);
+  ok('AC12 Filter Outlet + summary ikut filter', (await rowsN()) === 2 && (await sum('diundang')) === 2);
   await p.selectOption('#filters [name=status]', 'Diundang'); await p.waitForTimeout(200);
-  ok('AC12 Filter Status Kandidat', (await rowsN()) === 0 && (await p.locator('.nv04-empty').count()) === 1);
+  ok('AC12 Filter Status Kandidat', (await rowsN()) === 1 && /APP-2611-0007/.test(await p.locator('.nv05-tbl').innerText()));
   await p.click('#filters [data-action="filter-reset"]'); await p.waitForTimeout(200);
-  ok('AC12 Reset', (await rowsN()) === 2 && !(await p.evaluate(() => location.hash)).includes('outlet'));
+  ok('AC12 Reset', (await rowsN()) === 3 && !(await p.evaluate(() => location.hash)).includes('outlet'));
   await p.selectOption('#filters [name=period]', '2026-12'); await p.waitForTimeout(200);
   ok('T05 Filter Periode: summary Lamaran Masuk = rekap Desember', (await sum('masuk')) === 700);
   ok('T05 Filter tidak mengubah data sumber', (await S()).f4.apps.length === s3.f4.apps.length);

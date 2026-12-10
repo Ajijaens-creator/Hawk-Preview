@@ -47,7 +47,7 @@ const HR4 = (() => {
       { id: 'REQ-HR-2611-003', outlet: 'LOC-HQ', position: 'POS-CRT', count: 1, shift: 'Kantor', skills: 'Video, editing', pic: 'EMP-0145', status: 'Disetujui', source: 'Rencana konten 2027', task: null, approvals: [{ stage: 'Manager divisi', by: 'Gede Arsana C (Marketing Manager)', at: '2026-11-10 09:00' }, { stage: 'Manager HRD', by: 'Made Gunarsa (Manager HRD)', at: '2026-11-10 15:00' }], vacancy: 'VAC-2611-003', criteriaVersion: 1, demo: true }
     ];
     const C = (id, name, email, phone) => ({ id, name, email, phone, demo: true });
-    const candidates = [C('CAN-0001', 'Ni Kadek Sekar Arum', 'sekar.arum@example.invalid', '0812-1000-0001'), C('CAN-0002', 'I Made Bayu Pramana', 'bayu.p@example.invalid', '0812-1000-0002'), C('CAN-0003', 'Ni Putu Ayu Kirana', 'ayu.kirana@example.invalid', '0812-1000-0003'), C('CAN-0004', 'Ni Wayan Melati Sari', 'melati@example.invalid', '0812-1000-0004'), C('CAN-0005', 'I Komang Dharma Yasa', 'dharma@example.invalid', '0812-1000-0005'), C('CAN-0006', 'Ni Luh Gita Pertiwi', 'gita@example.invalid', '0812-1000-0006')];
+    const candidates = [C('CAN-0001', 'Ni Kadek Sekar Arum', 'sekar.arum@example.invalid', '0812-1000-0001'), C('CAN-0002', 'I Made Bayu Pramana', 'bayu.p@example.invalid', '0812-1000-0002'), C('CAN-0003', 'Ni Putu Ayu Kirana', 'ayu.kirana@example.invalid', '0812-1000-0003'), C('CAN-0004', 'Ni Wayan Melati Sari', 'melati@example.invalid', '0812-1000-0004'), C('CAN-0005', 'I Komang Dharma Yasa', 'dharma@example.invalid', '0812-1000-0005'), C('CAN-0006', 'Ni Luh Gita Pertiwi', 'gita@example.invalid', '0812-1000-0006'), C('CAN-0007', 'Ni Nyoman Aprilioni', 'aprilioni@example.invalid', '0812-1000-0007')];
     const A = (id, cand, vac, stage, answers, extra = {}) => ({ id, cand, vac, channel: extra.channel || 'WEB', sourceAnswer: extra.sourceAnswer || 'Instagram JAENS', answers, docs: extra.docs || [{ id: `DOC-${id}-CV`, kind: 'CV', name: 'cv.pdf (sintetis)' }], submittedAt: extra.at || '2026-11-10 09:00', stage, history: [{ at: extra.at || '2026-11-10 09:00', by: 'Kandidat', from: null, to: 'Lamaran Masuk', reason: 'Dikirim dari formulir publik' }], screening: null, interview: null, rubric: null, decision: null, offer: null, contract: null, emp: null, onboarding: null, placement: null, clarify: [], submitKey: id, demo: true, ...(extra.more || {}) });
     const thrOk = { techniques: 'Balinese massage, hot stone, reflexology', years: '3', cert: 'LSP Spa Therapist 2023', sessions: '5', lang: 'Indonesia, Inggris', outletPref: 'Spa Ubud', shiftReady: 'Pagi/Sore', situational: 'Saya tanya kenyamanan tamu, kurangi tekanan dan sesuaikan teknik.', salary: '3000000', startReady: '2026-12-01', ivPref: '2026-11-17 10:00' };
     const apps = [
@@ -58,6 +58,9 @@ const HR4 = (() => {
       A('APP-2611-0005', 'CAN-0003', 'VAC-2611-002', 'Lamaran Masuk', { frontdesk: '', volume: '', pos: '', lang: 'Indonesia, Inggris', shiftReady: 'Pagi/Sore', situational: 'Cek jadwal lalu tawarkan alternatif.', startReady: '2026-12-01' }, { channel: 'WEB', at: '2026-11-11 08:00' }),
       A('APP-2611-0006', 'CAN-0005', 'VAC-2611-001', 'Ditolak', { ...thrOk, years: '0', cert: '', sessions: '2' }, { channel: 'WA' })
     ];
+    /* F4-NV08 (NP-HAWK-HRD-F4-NV08-001, usulan C07): contoh kandidat input manual yang sudah diundang interview */
+    apps.push(A('APP-2611-0007', 'CAN-0007', 'VAC-2611-002', 'Interview', {}, { channel: 'JS', sourceAnswer: 'Input manual Recruitment', docs: [], at: '2026-11-12 11:00', more: { manual: true } }));
+    apps[6].history = [{ at: '2026-11-12 11:00', by: 'Harja (Koordinator Rekrutmen)', from: null, to: 'Shortlist', reason: 'Input manual: kandidat eksternal sudah diundang interview' }, { at: '2026-11-12 11:00', by: 'Harja (Koordinator Rekrutmen)', from: 'Shortlist', to: 'Interview', reason: 'IV-2611-0002 · 2026-11-20 10:00' }];
     apps[5].history.push({ at: '2026-11-11 10:00', by: 'Harja (Koordinator Rekrutmen)', from: 'Screening', to: 'Ditolak', reason: 'Belum memenuhi pengalaman minimum' });
     /* F4-NV05 rekap lamaran eksternal (DATA DEMO): satu baris per periode × lowongan × sumber */
     const RK = (id, period, vac, channel, count) => ({ id, period, vac, channel, count, by: 'Harja (Koordinator Rekrutmen)', at: '2026-11-12 16:00', revisions: [], demo: true });
@@ -68,15 +71,24 @@ const HR4 = (() => {
     if (hr.f2 && hr.f2.f4) { hr.f4 = hr.f2.f4; delete hr.f2.f4; }
     if (!hr.f4 || !hr.f4.seeded) {
       const keep = hr.f4; hr.f4 = seed(hr);
-      hr.f4.apps.forEach(a => { if (['Shortlist', 'Interview', 'Screening'].includes(a.stage) || a.stage === 'Ditolak') runScreen(hr, a, 'Seed fixture'); });
+      hr.f4.apps.forEach(a => { if (!a.manual && ['Shortlist', 'Interview', 'Screening'].includes(a.stage) || a.stage === 'Ditolak') runScreen(hr, a, 'Seed fixture'); });
       const a3 = hr.f4.apps.find(a => a.id === 'APP-2611-0003'); if (a3) a3.interview = { id: 'IV-2611-0001', eventId: 'GCAL-EVT-0001', slot: '2026-11-16 10:00', interviewers: ['EMP-0145', 'EMP-0153'], status: 'Dikonfirmasi', sync: 'OK', meet: 'https://meet.example.invalid/abc-defg-hij', history: [{ at: '2026-11-12 09:00', by: 'Harja (Koordinator Rekrutmen)', slot: '2026-11-16 10:00', note: 'Dijadwalkan' }] };
+      seedNv08(hr.f4);
       hr.f4.apps.forEach(a => { if (!a.screening) a.screening = { status: 'Menunggu', version: 1, runs: 0 }; });
       if (keep) for (const k of ['reqs', 'candidates', 'apps', 'intakes']) hr.f4[k].push(...(keep[k] || []));
     }
     if (!hr.f4.intakes) hr.f4.intakes = [];
+    /* migrasi data demo lama (localStorage sebelum NV08): tambahkan contoh APP-2611-0007 sekali saja, hanya bila dataset demo masih ada */
+    if (!hr.f4.nv08 && hr.f4.apps.some(a => a.demo && a.id === 'APP-2611-0003') && !hr.f4.apps.some(a => a.id === 'APP-2611-0007')) {
+      const s = seed(hr); const c = s.candidates.find(x => x.id === 'CAN-0007'), a = s.apps.find(x => x.id === 'APP-2611-0007');
+      if (!hr.f4.candidates.some(x => x.id === c.id)) hr.f4.candidates.push(c);
+      a.screening = { status: 'Menunggu', version: 1, runs: 0 }; hr.f4.apps.push(a); seedNv08(hr.f4);
+    }
+    hr.f4.nv08 = true;
     if (!hr.f4.seq.rkp) hr.f4.seq.rkp = 100;
     return hr.f4;
   }
+  function seedNv08(f4) { const a = f4.apps.find(x => x.id === 'APP-2611-0007'); if (a && !a.interview) a.interview = { id: 'IV-2611-0002', eventId: 'GCAL-EVT-0002', slot: '2026-11-20 10:00', interviewers: ['EMP-0143'], status: 'Menunggu konfirmasi', sync: 'OK', meet: 'https://meet.example.invalid/klm-nopq-rst', invites: 1, history: [{ at: '2026-11-12 11:00', by: 'Harja (Koordinator Rekrutmen)', slot: '2026-11-20 10:00', note: 'Dijadwalkan' }] }; }
   const vacOf = (hr, id) => hr.vacancies.find(v => v.id === id);
   const reqOf = (hr, id) => ensure(hr).reqs.find(r => r.id === id);
   const appOf = (hr, id) => ensure(hr).apps.find(a => a.id === id);
@@ -99,7 +111,7 @@ const HR4 = (() => {
      Tahap kumulatif dibaca dari BUKTI pada lamaran (bukan status terakhir, bukan histori seed yang tidak lengkap):
      Diundang = punya jadwal interview · Diinterview = rubric terisi · Diterima = pernah diputuskan Diterima · Bergabung = Penempatan Aktif. */
   const everAccepted = (a) => a.decision?.value === 'Diterima' || (a.decision?.history || []).some(x => x.value === 'Diterima');
-  const reached = (a) => ({ invited: !!a.interview, interviewed: !!a.rubric, accepted: everAccepted(a), joined: a.stage === 'Penempatan Aktif' || a.placement?.status === 'Aktif' });
+  const reached = (a) => ({ invited: !!a.interview, interviewed: !!a.rubric || !!a.interview?.attended, accepted: everAccepted(a), joined: a.stage === 'Penempatan Aktif' || a.placement?.status === 'Aktif' });
   /* status tampilan (K02). null = belum diundang (tidak tampil di tabel utama, tetap tersimpan) */
   const CAND_STATUS = ['Diundang', 'Tidak Hadir', 'Diinterview', 'Ditolak', 'Diterima', 'Menunggu Bergabung', 'Mengundurkan Diri', 'Bergabung'];
   function candStatus(a) {
@@ -109,11 +121,25 @@ const HR4 = (() => {
     if (a.stage === 'Penempatan Aktif' || a.placement?.status === 'Aktif') return 'Bergabung';
     if (a.offer?.status === 'Diterima kandidat') return 'Menunggu Bergabung';
     if (a.decision?.value === 'Diterima') return 'Diterima';
-    if (a.rubric) return 'Diinterview';
+    if (a.rubric || a.interview.attended) return 'Diinterview';
     if (a.interview.noShow) return 'Tidak Hadir';
     return 'Diundang';
   }
   const appPeriod = (a) => String(a.submittedAt || '').slice(0, 7);
+  /* ---------- F4-NV08 Manajemen Interview (NP-HAWK-HRD-F4-NV08-001, usulan C01–C08) ----------
+     Status interview per Application ID (satu objek interview per lamaran, jadwal ulang tidak menggandakan):
+     Diinterview = klik Diinterview (interview.attended) ATAU rubric terisi (C08, termasuk yang sudah lanjut ke Keputusan) ·
+     Tidak Hadir = interview.noShow aktif · Menunggu Interview = sisanya. Rubric tetap syarat masuk Keputusan (C01, tanpa bypass). */
+  const IV_STATUS = ['Menunggu Interview', 'Diinterview', 'Tidak Hadir'];
+  function ivStatus(a) { if (!a.interview) return null; if (a.rubric || a.interview.attended) return 'Diinterview'; if (a.interview.noShow) return 'Tidak Hadir'; return 'Menunggu Interview'; }
+  /* C03: Periode = bulan jadwal interview terakhir */
+  const ivPeriod = (a) => String(a.interview?.slot || '').slice(0, 7);
+  /* Summary mengikuti Periode, Lowongan, Outlet/Lokasi (bukan search, status, halaman) */
+  function ivSummary(hr, role, f = {}) {
+    const list = scopeApps(hr, role).filter(a => a.interview && (!f.vac || a.vac === f.vac) && (!f.outlet || vacOf(hr, a.vac)?.location === f.outlet) && (!f.period || ivPeriod(a) === f.period));
+    const n = (s) => list.filter(a => ivStatus(a) === s).length;
+    return { menunggu: n('Menunggu Interview'), diinterview: n('Diinterview'), tidakHadir: n('Tidak Hadir'), total: list.length };
+  }
   /* cakupan rekap mengikuti cakupan lowongan per role (sama seperti scopeApps) */
   const scopeIntakes = (hr, role) => { const f4 = ensure(hr); if (['owner', 'hrd', 'hrd-ops', 'hg-lead'].includes(role)) return f4.intakes; if (role === 'outlet-spv') return f4.intakes.filter(r => vacOf(hr, r.vac)?.location === 'OUT-UBD'); if (role === 'ops-manager') return f4.intakes.filter(r => /^OUT-/.test(vacOf(hr, r.vac)?.location || '')); return []; };
   /* Lamaran Masuk = rekap manual + lamaran sistem (formulir karier). Kandidat input manual tidak dihitung lagi karena sudah termasuk rekap (K07). */
@@ -291,11 +317,25 @@ const HR4 = (() => {
         staff(); const a = getApp(input.id); open(a);
         if (!a.interview) throw new Error('Belum ada jadwal interview.');
         if (a.rubric) throw new Error('Kandidat sudah dinilai, tidak bisa ditandai Tidak Hadir.');
+        if (a.interview.attended) throw new Error(`${a.id} sudah berstatus Diinterview.`);
         if (a.interview.noShow) throw new Error(`${a.id} sudah ditandai Tidak Hadir.`);
         a.interview.noShow = { at: now(), by, reason: String(input.reason || '').trim() || 'Tidak hadir pada jadwal interview' };
         a.interview.history.push({ at: now(), by, slot: a.interview.slot, note: 'Kandidat tidak hadir' });
         a.history.push({ at: now(), by, from: a.stage, to: a.stage, reason: `Tidak hadir interview ${a.interview.slot}` });
         audit(hr, by, 'Kandidat tidak hadir', `${a.id} · ${a.interview.id} · ${a.interview.slot}`, { object: 'Rekrutmen', ref: a.id, after: 'Tidak Hadir' });
+        return a.id;
+      }
+      /* F4-NV08 T07 Diinterview (C01/C04/C05): kandidat hadir & sudah diinterview. Flag pada interview, bukan tahap baru;
+         tahap tetap Interview sampai rubric diisi (syarat Keputusan existing tidak di-bypass). */
+      case 'iv-attend': {
+        staff(); const a = getApp(input.id); open(a);
+        if (!a.interview) throw new Error('Belum ada jadwal interview.');
+        if (a.rubric || a.interview.attended) throw new Error(`${a.id} sudah berstatus Diinterview.`);
+        if (a.interview.noShow) throw new Error(`${a.id} berstatus Tidak Hadir. Ubah jadwal interview terlebih dahulu.`);
+        a.interview.attended = { at: now(), by, slot: a.interview.slot };
+        a.interview.history.push({ at: now(), by, slot: a.interview.slot, note: 'Kandidat diinterview' });
+        a.history.push({ at: now(), by, from: a.stage, to: a.stage, reason: `Diinterview ${a.interview.slot} · lanjut penilaian rubric sebelum Keputusan` });
+        audit(hr, by, 'Kandidat diinterview', `${a.id} · ${a.interview.id} · ${a.interview.slot}`, { object: 'Rekrutmen', ref: a.id, before: 'Menunggu Interview', after: 'Diinterview' });
         return a.id;
       }
       case 'app-submit': {
@@ -348,6 +388,7 @@ const HR4 = (() => {
         if (!['owner', 'hrd', 'hrd-ops'].includes(role)) throw new Error('Akses ditolak: jadwal interview oleh HRD.');
         const a = getApp(input.id); open(a);
         if (!['Shortlist', 'Interview', 'Uji Praktik'].includes(a.stage)) throw new Error('Interview hanya untuk kandidat shortlist.');
+        if (a.interview?.attended || (a.interview && a.rubric)) throw new Error(`${a.id} sudah diinterview, jadwal tidak bisa diubah.`);
         const slot = String(input.slot || ''); if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(slot)) throw new Error('Slot WITA format YYYY-MM-DD HH:MM.');
         if (slot.slice(0, 10) <= TODAY) throw new Error('Slot minimal besok.');
         const ivs = [input.iv1 || 'EMP-0145', input.iv2].filter(Boolean);
@@ -437,6 +478,6 @@ const HR4 = (() => {
   H.EXT.purge = (hr) => { prev.purge?.(hr); purge(hr); };
   H.EXT.keep = (hr) => { const k = prev.keep?.(hr) || {}; const k4 = keep(hr); if (k4) k.f4 = k4; return k; };
   H.EXT.ensure = (hr) => { if (hr.f2 && hr.f2.f4) { hr.f4 = hr.f2.f4; delete hr.f2.f4; } prev.ensure?.(hr); ensure(hr); };
-  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock, SOURCES, AUTO_ONLY, CAND_STATUS, reached, candStatus, appPeriod, scopeIntakes, summary };
+  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock, SOURCES, AUTO_ONLY, CAND_STATUS, reached, candStatus, appPeriod, scopeIntakes, summary, IV_STATUS, ivStatus, ivPeriod, ivSummary };
 })();
 if (typeof module !== 'undefined') module.exports = HR4;

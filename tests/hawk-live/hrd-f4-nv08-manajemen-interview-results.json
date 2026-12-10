@@ -1,0 +1,261 @@
+{
+  "at": "2026-12-10T07:45:33.121Z",
+  "fail": 0,
+  "out": [
+    {
+      "name": "AC01 Judul Manajemen Interview + deskripsi baru",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC01 Route & kode F4-NV08 tetap",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC02 Tiga summary: Menunggu Interview, Diinterview, Tidak Hadir",
+      "ok": true,
+      "info": "menunggu,diinterview,tidakHadir"
+    },
+    {
+      "name": "AC03 Summary dari data Demo Mode (APP-0003 & APP-0007 menunggu)",
+      "ok": true,
+      "info": "2/0/0"
+    },
+    {
+      "name": "AC06 Judul tabel Daftar Interview + 7 kolom NV v1.1",
+      "ok": true,
+      "info": "Application ID|Nama Kandidat|Lowongan|Outlet/Lokasi|Jadwal Interview (WITA)|Status Interview|Aksi"
+    },
+    {
+      "name": "AC07 Kolom Rubric & Tahap tidak tampil di tabel utama",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T05 Lowongan dan Outlet dipisah, format WITA",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T05 Tidak ada tombol Tambah Kandidat / info teknis kalender di tabel",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T10 Header tabel hitam, chip Menunggu gold",
+      "ok": true,
+      "info": "rgb(26, 26, 26)"
+    },
+    {
+      "name": "AC17 Jadwal Interview tetap hidden di sidebar",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC08 Menu Menunggu Interview: 5 aksi berurutan",
+      "ok": true,
+      "info": "Lihat Detail Kandidat|Ubah Jadwal Interview|Diinterview|Tidak Hadir|Riwayat Interview"
+    },
+    {
+      "name": "AC09 Tanpa kata Tandai, tanpa Diterima/Ditolak/Bergabung",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC10 Pop-up konfirmasi Tidak Hadir",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS06 Batal pop-up: status tidak berubah",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS03/AC11 Tidak Hadir tersimpan, Summary diperbarui",
+      "ok": true,
+      "info": "1/0/1"
+    },
+    {
+      "name": "AC08 Menu Tidak Hadir: Detail, Ubah Jadwal, Riwayat",
+      "ok": true,
+      "info": "Lihat Detail Kandidat|Ubah Jadwal Interview|Riwayat Interview"
+    },
+    {
+      "name": "AC12 Kandidat tersinkron: Tidak Hadir",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC05 Panel Ubah Jadwal memakai form penjadwalan existing",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS04/AC13 Jadwal ulang Tidak Hadir → Menunggu Interview",
+      "ok": true,
+      "info": "2/0/0"
+    },
+    {
+      "name": "TS05/AC16 Tanpa duplikasi, Interview ID & Event ID tetap",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC12 Kandidat kembali Diundang setelah dijadwalkan ulang",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS10/AC14 Riwayat: jadwal awal, tidak hadir, jadwal ulang, catatan ketidakhadiran",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS13 Info kalender (Event ID, sinkron) tetap ada di Riwayat",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC10 Pop-up konfirmasi Diinterview",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS02/AC11 Diinterview tersimpan, Summary diperbarui",
+      "ok": true,
+      "info": "1/1/0"
+    },
+    {
+      "name": "AC08 Menu Diinterview: Detail & Riwayat saja",
+      "ok": true,
+      "info": "Lihat Detail Kandidat|Riwayat Interview"
+    },
+    {
+      "name": "AC12 Kandidat tersinkron: Diinterview",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC21 C01: tanpa rubric belum masuk Keputusan (tanpa bypass)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC20/TS15 Form rubric existing tetap tersedia",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS11/AC21 Setelah rubric, kandidat masuk Keputusan (persyaratan existing)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS14 Status Diterima tidak regresi karena sinkron interview",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T02 Kandidat yang lanjut ke Keputusan tetap tercatat Diinterview",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC04 Search nama",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC04 Search posisi",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC04 Search Application ID",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC04 Filter Outlet + summary ikut filter",
+      "ok": true,
+      "info": "1/0/0"
+    },
+    {
+      "name": "AC04 Filter Status Interview (summary tidak ikut)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC04 Filter Lowongan + summary ikut filter",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS08 Reset ke default",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "C03 Filter Periode = bulan jadwal interview",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC15 Pagination default 10 baris",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS09 Halaman 2",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS09 Baris per halaman 25",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T02 Summary tidak ikut pagination, dihitung per Application ID",
+      "ok": true,
+      "info": "12/1/0"
+    },
+    {
+      "name": "AC18/TS12 Kandidat: summary & kolom tidak berubah (5 summary, kolom sama)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC16/TS13 Route Jadwal Interview tetap aktif",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC19 Halaman Keputusan & Penawaran tetap",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Role Supervisor Outlet: hanya Lihat Detail & Riwayat",
+      "ok": true,
+      "info": "Lihat Detail Kandidat|Riwayat Interview"
+    },
+    {
+      "name": "Role di luar Rekrutmen tetap ditolak",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Mobile: summary & tabel tampil",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC22 Tidak ada error JavaScript",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}
