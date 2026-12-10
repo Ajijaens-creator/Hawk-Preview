@@ -22,9 +22,9 @@ const AFTER = ['Profil · Karier', 'Manajemen Rekrutmen', 'Kandidat', 'Manajemen
   ok('AC02 Interview & Praktik berganti nama Manajemen Interview', subs.includes('Manajemen Interview') && !subs.includes('Interview & Praktik'));
   ok('AC03/AC08 Urutan submenu sesuai NP, tidak ada submenu baru', JSON.stringify(subs) === JSON.stringify(AFTER));
   ok('AC04 Route #hrd-rec-interview tetap, posisi setelah Kandidat', (await grp.locator('a.cur[href="#hrd-rec-interview"]').count()) === 1 && subs.indexOf('Manajemen Interview') === subs.indexOf('Kandidat') + 1);
-  ok('AC05 Judul & isi halaman tidak berubah', (await p.locator('#view h1').innerText()).includes('Interview & Uji Praktik') && /Interview & praktik · \d+/.test(await p.locator('#view').innerText()) && (await p.locator('#view nav.tabs').count()) === 0);
+  ok('AC05 Judul halaman Manajemen Interview (NP-NV08-001), tanpa tab baru', (await p.locator('#view h1').innerText()).includes('Manajemen Interview') && /Daftar Interview/.test(await p.locator('#view').innerText()) && (await p.locator('#view nav.tabs').count()) === 0);
   await go('hrd-rec-schedule'); await shot('IV-11-after-route-lama-jadwal');
-  ok('AC04/AC06 Route #hrd-rec-schedule tetap aktif (hide, bukan delete)', /Jadwal Interview/.test(await p.locator('#view h1').innerText()) && (await p.locator('#view tbody tr').count()) === 2);
+  ok('AC04/AC06 Route #hrd-rec-schedule tetap aktif (hide, bukan delete)', /Jadwal Interview/.test(await p.locator('#view h1').innerText()) && (await p.locator('#view tbody tr').count()) === 3);
   await go('hrd-rec-candidates?status=belum');
   const und = await p.locator('#view a[role=menuitem]:has-text("Undang Interview")').evaluateAll(a => a.map(x => x.getAttribute('href')));
   ok('AC09 Kandidat ⋯ Undang Interview tetap menuju penjadwalan', und.includes('#hrd-rec-schedule?id=APP-2611-0001'), und.join(','));
@@ -34,11 +34,11 @@ const AFTER = ['Profil · Karier', 'Manajemen Rekrutmen', 'Kandidat', 'Manajemen
   ok('AC06/AC09 Form penjadwalan tetap bisa dipakai HRD', (await p.locator('form[data-submit="hr:iv-schedule"]').count()) === 1);
   await p.locator('form[data-submit="hr:iv-schedule"] button.btn').click(); await p.waitForTimeout(800);
   await go('hrd-rec-interview');
-  ok('AC09 Kandidat yang baru dijadwalkan muncul di Manajemen Interview', (await p.locator('#view a[href="#hrd-rec-interview?id=APP-2611-0001"]').count()) === 1);
+  ok('AC09 Kandidat yang baru dijadwalkan muncul di Manajemen Interview', (await p.locator('#view [data-nv08-id="APP-2611-0001"]').count()) === 1);
   // AC07 role access: role non-rekrutmen tetap ditolak, role rekrutmen non-staff tetap bisa melihat
   await p.selectOption('#role', 'outlet-spv'); await p.waitForTimeout(300); await go('hrd-rec-interview');
   const spvNav = await p.locator('#nav').innerText();
-  ok('AC07 Role Supervisor Outlet: akses tetap, label baru, tanpa Jadwal Interview', spvNav.includes('Manajemen Interview') && !/\bJadwal Interview\b/.test(spvNav) && (await p.locator('#view h1').innerText()).includes('Interview & Uji Praktik'));
+  ok('AC07 Role Supervisor Outlet: akses tetap, label baru, tanpa Jadwal Interview', spvNav.includes('Manajemen Interview') && !/\bJadwal Interview\b/.test(spvNav) && (await p.locator('#view h1').innerText()).includes('Manajemen Interview'));
   await go('hrd-rec-schedule'); await p.selectOption('#role', 'finance-manager'); await p.waitForTimeout(500);
   const fin = await p.locator('#role').inputValue();
   ok('AC07 Guard route tidak berubah (role di luar Rekrutmen ditolak)', fin === 'finance-manager' && /tidak punya akses Rekrutmen/.test(await p.locator('#view').innerText()), fin);
@@ -49,5 +49,6 @@ const AFTER = ['Profil · Karier', 'Manajemen Rekrutmen', 'Kandidat', 'Manajemen
   await p.setViewportSize({ width: 390, height: 844 }); await go('hrd-rec-interview'); await shot('IV-13-after-mobile');
   ok('Tidak ada error JavaScript', !errors.length, errors.join(' | '));
   fs.writeFileSync(path.join(__dirname, 'hrd-f4-manajemen-interview-results.json'), JSON.stringify({ at: new Date().toISOString(), fail, out }, null, 2));
+  console.log(`${out.length - fail} lulus, ${fail} gagal`);
   await browser.close(); process.exit(fail ? 1 : 0);
 })();

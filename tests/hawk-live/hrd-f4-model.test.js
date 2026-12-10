@@ -10,7 +10,7 @@ const throws = (fn, re) => { try { fn(); return false; } catch (e) { return re.t
 const st = {}; HR.ensure(st); HR.EXT.ensure(st.hr); const hr = () => st.hr;
 const U = (role, a, i) => HR.update(st, a, { by: role, role, ...i });
 const A = (id) => HR4.appOf(hr(), id);
-ok('Seed: 6 lamaran, 4 lowongan (2 publik)', hr().f4.apps.length === 6 && HR4.publicVacancies(hr()).length === 2);
+ok('Seed: 7 lamaran (termasuk contoh NV08 APP-2611-0007), 4 lowongan (2 publik)', hr().f4.apps.length === 7 && HR4.publicVacancies(hr()).length === 2);
 ok('Satu profil melamar dua posisi', hr().f4.apps.filter(a => a.cand === 'CAN-0003').length === 2);
 const req = U('outlet-spv', 'req-create', { position: 'POS-THR', outlet: 'OUT-UBD', count: '2' });
 ok('Supervisor Ubud tidak bisa minta untuk outlet lain', throws(() => U('outlet-spv', 'req-create', { position: 'POS-THR', outlet: 'OUT-SHT', count: '1' }), /Supervisor Ubud/));
@@ -23,7 +23,7 @@ U('hrd', 'vac-publish', { req });
 ok('Publikasi memakai formasi & outlet disetujui', HR4.vacOf(hr(), vac).count === 2 && HR4.vacOf(hr(), vac).location === 'OUT-UBD' && HR4.vacOf(hr(), vac).status === 'Dipublikasikan');
 const base = { vac, name: 'Ni Luh Uji Model', email: 'ujimodel@example.invalid', phone: '0812-7', consent: '1', docs: 'cv.pdf', techniques: 'Balinese', years: '2', cert: '', sessions: '5', lang: 'Inggris', shiftReady: 'Pagi', situational: 'tanya kenyamanan', submitKey: 'KEY-1' };
 const app = U('public', 'app-submit', base);
-ok('Retry submit (kunci sama) → lamaran sama', U('public', 'app-submit', base) === app && hr().f4.apps.length === 7);
+ok('Retry submit (kunci sama) → lamaran sama', U('public', 'app-submit', base) === app && hr().f4.apps.length === 8);
 ok('Lamaran ganda tanpa kunci ditolak', throws(() => U('public', 'app-submit', { ...base, submitKey: 'KEY-2' }), /sudah melamar/));
 ok('Lampiran non-PDF/JPG/PNG ditolak', throws(() => U('public', 'app-submit', { ...base, submitKey: 'K3', vac: 'VAC-2611-002', docs: 'cv.pdf, x.exe' }), /ditolak/));
 ok('Lowongan ditutup tidak menerima lamaran', throws(() => U('public', 'app-submit', { ...base, vac: 'VAC-2610-009', submitKey: 'K4' }), /tidak menerima/));
@@ -63,5 +63,5 @@ ok('Finance tidak melihat kandidat', HR4.scopeApps(hr(), 'finance-manager').leng
 U('hrd', 'dummy-delete', { confirm: 'HAPUS DUMMY' });
 ok('Hapus dummy: kandidat & lamaran demo terhapus', hr().f4.apps.length === 0 && hr().f4.candidates.length === 0);
 U('hrd', 'dummy-load', {});
-ok('Mulai kembali: 6 lamaran seed', hr().f4.apps.length === 6 && HR.people(hr(), 'hrd').length === 158);
+ok('Mulai kembali: 7 lamaran seed', hr().f4.apps.length === 7 && HR.people(hr(), 'hrd').length === 158);
 console.log(`\n${pass} lulus, ${fail} gagal`); process.exit(fail ? 1 : 0);

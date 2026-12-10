@@ -459,9 +459,82 @@ function schedule(params) {
   return top + (iv ? card(`${iv.id} · Event ${iv.eventId}`, table(['Field', 'Nilai'], [['Slot', iv.slot + ' WITA'], ['Pewawancara', iv.interviewers.map(empName).map(esc).join(', ')], ['Konfirmasi kandidat', esc(iv.status)], ['Google Calendar', iv.sync === 'OK' ? chip('Tersinkron', 'ready') : chip('Gagal sinkron (simulasi)', 'bad')], ['Undangan terkirim', String(iv.invites ?? 1)], ['Meet', `<code>${esc(iv.meet)}</code>`]]) + (iv.sync !== 'OK' && staff() ? `<button type="button" class="btn" data-action="hr:iv-sync-retry" data-id="${a.id}">Coba sinkron lagi</button>` : '') + (iv.status !== 'Dikonfirmasi' ? ` <button type="button" class="btn ghost" data-action="hr:iv-confirm" data-id="${a.id}">Kandidat konfirmasi (simulasi)</button>` : '') + '<h3>Riwayat jadwal</h3>' + table(['Waktu', 'Oleh', 'Slot', 'Catatan'], iv.history.slice().reverse().map(x => [x.at, esc(x.by), x.slot, esc(x.note)]))) : '') +
     (staff() && ['Shortlist', 'Interview'].includes(a.stage) ? card(iv ? 'Jadwalkan ulang' : 'Jadwalkan interview', `<form class="workflow-form" data-submit="hr:iv-schedule"><input type="hidden" name="id" value="${a.id}"><label>Slot WITA<input name="slot" value="${esc(iv?.slot || a.answers.ivPref || '2026-11-17 10:00')}" required></label><label>Pewawancara 1<select name="iv1">${empOpt(['EMP-0145', 'EMP-0143', 'EMP-0142'], iv?.interviewers[0])}</select></label><label>Pewawancara 2<select name="iv2"><option value="">—</option>${empOpt(['EMP-0153', 'EMP-0154', 'EMP-0155', 'EMP-0156', 'EMP-0144'], iv?.interviewers[1])}</select></label><label class="check"><input type="checkbox" name="fail" value="1"> Simulasikan gagal sinkron</label><button class="btn">${iv ? 'Simpan jadwal ulang' : 'Jadwalkan'}</button></form><p class="muted small">Penjadwalan ulang memakai Event ID yang sama. Google Calendar/Meet: NEW INTEGRATION REQUIRED (simulasi).</p>`) : '');
 }
-/* NV08 Interview & Uji Praktik */
+/* ---------- NV08 Manajemen Interview (NP-HAWK-HRD-F4-NV08-001, Demo Mode, usulan C01–C08) ----------
+   T01 judul · T02 3 summary (HR4.ivSummary: Periode/Lowongan/Outlet, bukan search/status/halaman) · T03 search + filter + Reset ·
+   T04 penjadwalan F4-NV07 lewat panel Ubah Jadwal (aksi iv-schedule existing, Event ID sama; Jadwal Interview tetap hidden) ·
+   T05 Daftar Interview (kolom Rubric disembunyikan, Lowongan & Outlet dipisah, WITA) · T06/T07 menu ⋯ + pop-up konfirmasi ·
+   T09 pagination. Form rubric (detail ?id=) tidak berubah dan tetap syarat masuk Keputusan (C01). */
+const NV08_ROUTE = 'hrd-rec-interview';
+const NV08_TONE = { 'Menunggu Interview': 'nv08-wait', Diinterview: 'ready', 'Tidak Hadir': 'bad' };
+const NV08_SUM = [['menunggu', 'Menunggu Interview', '⏳', 'Kandidat yang sudah diundang dan belum mengikuti interview.'], ['diinterview', 'Diinterview', '✓', 'Kandidat yang sudah mengikuti interview, termasuk yang sudah lanjut ke Keputusan & Penawaran.'], ['tidakHadir', 'Tidak Hadir', '✕', 'Kandidat yang tidak hadir pada jadwal interview terakhir dan belum dijadwalkan ulang.']];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const fmtSlot = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(s || ''); return m ? `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}, ${m[4]}.${m[5]}` : (s || '—'); };
+const nv08Href = (params, extra) => `#${NV08_ROUTE}${qs({ ...params, ...extra })}`;
+const nv08Open = (a) => !HR4.ENDS.includes(a.stage) && ['Shortlist', 'Interview', 'Uji Praktik'].includes(a.stage);
+function nv08Menu(a, params) {
+  const st = HR4.ivStatus(a), c = cand(a.cand), can = staff() && nv08Open(a), items = [];
+  items.push(`<a role="menuitem" href="#hrd-rec-candidates${qs({ id: a.id })}" data-nv08-act="detail">Lihat Detail Kandidat</a>`);
+  if (can && st !== 'Diinterview') items.push(`<a role="menuitem" href="${nv08Href(params, { app: a.id, view: 'jadwal' })}" data-nv08-act="jadwal">Ubah Jadwal Interview</a>`);
+  if (can && st === 'Menunggu Interview') {
+    items.push(pkConfirm('Diinterview', 'hr:iv-attend', { id: a.id }, null, `${c.name} (${a.id}) sudah mengikuti interview ${fmtSlot(a.interview.slot)} WITA? Status Interview menjadi Diinterview. Penilaian rubric tetap diisi sebelum masuk Keputusan & Penawaran.`).replace('role="menuitem"', 'role="menuitem" data-nv08-act="attend"'));
+    items.push(pkConfirm('Tidak Hadir', 'hr:iv-noshow', { id: a.id }, null, `${c.name} (${a.id}) tidak hadir pada jadwal ${fmtSlot(a.interview.slot)} WITA? Status Interview menjadi Tidak Hadir. Kandidat tidak diteruskan ke Keputusan sebelum mengikuti interview dan dapat dijadwalkan ulang.`).replace('role="menuitem"', 'role="menuitem" data-nv08-act="noshow"'));
+  }
+  items.push(`<a role="menuitem" href="${nv08Href(params, { app: a.id, view: 'hist' })}" data-nv08-act="hist">Riwayat Interview</a>`);
+  return `<details class="pk-menu nv04-menu"><summary aria-label="Aksi ${esc(a.id)}" title="Aksi">⋯</summary><div class="pk-menu-list" role="menu">${items.join('')}</div></details>`;
+}
+function nv08Panel(a, params) {
+  const close = nv08Href(params, { app: '', view: '' }), c = cand(a.cand), v = vac(a.vac), iv = a.interview, st = HR4.ivStatus(a);
+  const headP = (t) => `<div class="nv04-dhead"><h2>${t}</h2><a class="btn ghost sm" href="${close}" aria-label="Tutup">✕</a></div><p class="small muted">${esc(a.id)} · ${esc(c.name)} · ${esc(v.title)} · ${esc(HR.locName(v.location))} · ${chip(st, NV08_TONE[st])}</p>`;
+  let body;
+  if (params.view === 'jadwal' && staff() && nv08Open(a) && st !== 'Diinterview') body = headP('Ubah Jadwal Interview') +
+    `<p class="small">Jadwal saat ini: <b>${fmtSlot(iv.slot)} WITA</b> · pewawancara ${iv.interviewers.map(empName).map(esc).join(', ')}</p>${st === 'Tidak Hadir' ? '<p class="active-filters" data-nv08-noshow-note>Kandidat berstatus Tidak Hadir. Setelah dijadwalkan ulang, status kembali menjadi Menunggu Interview. Catatan ketidakhadiran tetap tersimpan di Riwayat Interview.</p>' : ''}
+    <form class="workflow-form" data-submit="hr:iv-schedule" data-after="${NV08_ROUTE}${qs({ ...params, app: '', view: '' })}"><input type="hidden" name="id" value="${a.id}"><label>Jadwal baru (WITA)<input name="slot" value="${esc(HR4.addDays(HR.TODAY, 1))} 10:00" required placeholder="YYYY-MM-DD HH:MM" pattern="\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"></label><label>Pewawancara 1<select name="iv1">${empOpt(['EMP-0145', 'EMP-0143', 'EMP-0142'], iv.interviewers[0])}</select></label><label>Pewawancara 2<select name="iv2"><option value="">—</option>${empOpt(['EMP-0153', 'EMP-0154', 'EMP-0155', 'EMP-0156', 'EMP-0144'], iv.interviewers[1])}</select></label><label class="check"><input type="checkbox" name="fail" value="1"> Simulasikan gagal sinkron kalender</label><div class="actions"><a class="btn ghost" href="${close}">Batal</a><button class="btn">Simpan Jadwal</button></div></form>
+    <p class="muted small">Memakai fungsi penjadwalan Jadwal Interview (F4-NV07): minimal besok, cek bentrok pewawancara, Event ID kalender tetap sama, histori jadwal disimpan. Google Calendar/Meet: simulasi.</p>`;
+  else if (params.view === 'hist') body = headP('Riwayat Interview') +
+    table(['Field', 'Nilai'], [['Interview ID', esc(iv.id)], ['Jadwal terakhir', fmtSlot(iv.slot) + ' WITA'], ['Pewawancara', iv.interviewers.map(empName).map(esc).join(', ')], ['Event ID kalender', `<code>${esc(iv.eventId)}</code>`], ['Sinkron kalender', iv.sync === 'OK' ? chip('Tersinkron', 'ready') : chip('Gagal sinkron (simulasi)', 'bad')], ['Konfirmasi kandidat', esc(iv.status)], ['Penilaian rubric', a.rubric ? `rata-rata ${a.rubric.avg} · ${link('hrd-rec-interview' + qs({ id: a.id }), 'lihat')}` : 'Belum dinilai']]) +
+    (iv.sync !== 'OK' && staff() ? `<button type="button" class="btn sm" data-action="hr:iv-sync-retry" data-id="${a.id}">Coba sinkron lagi</button>` : '') +
+    '<h3>Histori jadwal & status</h3>' + table(['Waktu (WITA)', 'Oleh', 'Jadwal', 'Catatan'], iv.history.slice().reverse().map(x => [esc(x.at), esc(x.by), fmtSlot(x.slot), esc(x.note)]), 'nv08-hist') +
+    ((iv.noShows || []).length || iv.noShow ? '<h3>Catatan ketidakhadiran</h3>' + table(['Dicatat', 'Oleh', 'Keterangan', 'Status'], [...(iv.noShows || []).map(n => [esc(n.at), esc(n.by), esc(n.reason), 'Dijadwalkan ulang']), ...(iv.noShow ? [[esc(iv.noShow.at), esc(iv.noShow.by), esc(iv.noShow.reason), chip('Tidak Hadir', 'bad')]] : [])]) : '');
+  else return '';
+  return `<div class="nv05-scrim" aria-hidden="true"></div><aside class="card nv05-drawer nv08-drawer" role="dialog" aria-label="${esc(a.id)}" data-nv08-panel="${esc(params.view)}">${body}</aside>`;
+}
+function interviewList(params) {
+  const h = hr(), all = apps().filter(a => a.interview);
+  const per = [10, 25, 50].includes(+params.per) ? +params.per : 10;
+  const period = params.period || '', q = (params.q || '').trim().toLowerCase(), status = HR4.IV_STATUS.includes(params.status) ? params.status : '';
+  const locs = [...new Set(all.map(a => vac(a.vac)?.location).filter(Boolean))];
+  const outlet = locs.includes(params.outlet) ? params.outlet : '';
+  const vacIds = [...new Set(all.map(a => a.vac))];
+  const vf = vacIds.includes(params.vac) ? params.vac : '';
+  const inF = all.filter(a => (!vf || a.vac === vf) && (!outlet || vac(a.vac)?.location === outlet) && (!period || HR4.ivPeriod(a) === period));
+  const list = inF.filter(a => (!status || HR4.ivStatus(a) === status) && (!q || a.id.toLowerCase().includes(q) || cand(a.cand).name.toLowerCase().includes(q) || (vac(a.vac)?.title || '').toLowerCase().includes(q) || (HR.pos(vac(a.vac)?.position)?.name || '').toLowerCase().includes(q)))
+    .sort((x, y) => (x.interview.slot || '').localeCompare(y.interview.slot || '') || x.id.localeCompare(y.id));
+  const s = HR4.ivSummary(h, role(), { period, vac: vf, outlet });
+  const sum = `<section class="grid pk-summary nv04-summary nv08-summary" aria-label="Summary interview">${NV08_SUM.map(([k, l, ico, tip]) => `<div class="card pk-sum nv04-sum nv08-sum" data-nv08-sum="${k}"><span class="nv04-ico" aria-hidden="true">${ico}</span><div><div class="val">${s[k].toLocaleString('id-ID')}</div><div class="lbl">${l} <span class="nv05-tip" tabindex="0" role="img" aria-label="Info ${l}: ${esc(tip)}" title="${esc(tip)}" data-tip="${esc(tip)}">ⓘ</span></div></div></div>`).join('')}</section>
+    <p class="muted small nv04-note">DATA DEMO / SIMULASI · Dihitung per Application ID dari kandidat yang sudah diundang interview, mengikuti filter Periode, Lowongan dan Outlet/Lokasi (bukan pencarian, Status Interview, atau halaman). Periode = bulan jadwal interview terakhir.</p>`;
+  const periods = [...new Set(all.map(HR4.ivPeriod))].filter(Boolean).sort().reverse();
+  const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
+  const search = `<form class="nv04-search" data-search="1" role="search"><label class="sr-only" for="nv08-q">Cari</label><input id="nv08-q" name="q" value="${esc(params.q || '')}" placeholder="Cari nama kandidat, Application ID atau posisi..."><button class="btn ghost">Cari</button></form>`;
+  const filters = `<form id="filters" class="filters nv04-filters" aria-label="Filter interview">${params.q ? `<input type="hidden" name="q" value="${esc(params.q)}">` : ''}<input type="hidden" name="per" value="${per}">
+    <label>Periode<select name="period">${opt('', 'Semua Periode', period)}${periods.map(p => opt(p, monthName(p), period)).join('')}</select></label>
+    <label>Lowongan<select name="vac">${opt('', 'Semua', vf)}${vacIds.map(v => opt(v, `${v} · ${vac(v)?.title || ''}`, vf)).join('')}</select></label>
+    <label>Outlet/Lokasi<select name="outlet">${opt('', 'Semua', outlet)}${locs.map(o => opt(o, HR.locName(o), outlet)).join('')}</select></label>
+    <label>Status Interview<select name="status">${opt('', 'Semua', status)}${HR4.IV_STATUS.map(x => opt(x, x, status)).join('')}</select></label>
+    <button type="button" class="btn ghost" data-action="filter-reset">↻ Reset</button></form>`;
+  const pages = Math.max(1, Math.ceil(list.length / per)), pg = Math.min(Math.max(1, +params.page || 1), pages);
+  const rows = list.slice((pg - 1) * per, pg * per);
+  const tbl = rows.length ? table(['Application ID', 'Nama Kandidat', 'Lowongan', 'Outlet/Lokasi', 'Jadwal Interview (WITA)', 'Status Interview', 'Aksi'], rows.map(a => { const v = vac(a.vac), st = HR4.ivStatus(a); return [`<a href="#hrd-rec-candidates${qs({ id: a.id })}" data-nv08-id="${a.id}">${a.id}</a>`, esc(cand(a.cand).name) + (HR4.ENDS.includes(a.stage) ? ` <small class="muted">lamaran ${esc(a.stage)}</small>` : ''), esc(v?.title || '—'), esc(HR.locName(v?.location)), fmtSlot(a.interview.slot), chip(st, NV08_TONE[st]), nv08Menu(a, params)]; }), 'nv04-tbl nv08-tbl')
+    : `<div class="hr-empty nv04-empty" role="status"><h3>${q ? 'Tidak ada data yang sesuai' : 'Belum ada interview'}</h3><p class="muted">${q ? `Tidak ada nama kandidat, Application ID, atau posisi yang cocok dengan "${esc(params.q)}".` : 'Ubah filter. Kandidat yang diundang dari submenu Kandidat otomatis tampil di sini.'}</p><button type="button" class="btn ghost" data-action="filter-reset">Reset filter</button></div>`;
+  const go = (n) => nv08Href(params, { page: n });
+  const pager = `<nav class="nv04-pager" aria-label="Halaman tabel"><span>Menampilkan ${list.length ? (pg - 1) * per + 1 : 0}–${(pg - 1) * per + rows.length} dari ${list.length} data</span><label>Baris per halaman <select data-nv08-per>${[10, 25, 50].map(n => `<option ${n === per ? 'selected' : ''}>${n}</option>`).join('')}</select></label><span class="nv04-pages">${pg > 1 ? `<a class="btn ghost sm" href="${go(pg - 1)}" aria-label="Halaman sebelumnya">‹</a>` : '<span class="btn ghost sm" aria-disabled="true">‹</span>'}<span class="btn sm" aria-current="page">${pg}</span>${pg < pages ? `<a class="btn ghost sm" href="${go(pg + 1)}" aria-label="Halaman berikutnya">›</a>` : '<span class="btn ghost sm" aria-disabled="true">›</span>'}</span></nav>`;
+  const sel = params.app && all.find(a => a.id === params.app);
+  const dlg = `<dialog class="pk-dialog" data-pk-dialog aria-labelledby="pk-dlg-t"><h2 id="pk-dlg-t"></h2><p data-pk-dlg-body></p><div class="actions"><button type="button" class="btn ghost" data-pk-dlg-cancel>Batal</button><button type="button" class="btn" data-pk-dlg-ok>Konfirmasi</button></div></dialog>`;
+  return sum + `<div class="nv04-bar">${search}${filters}</div>` + `<section class="card nv04-list nv08-list"><h2>Daftar Interview</h2>${tbl}${pager}<p class="muted small">Penilaian rubric & uji praktik tetap diisi lewat Lihat Detail Kandidat › tab Interview, dan menjadi syarat masuk Keputusan & Penawaran.</p></section>` + (sel ? nv08Panel(sel, params) : '') + dlg;
+}
+document.addEventListener('change', (e) => { const t = e.target.closest('[data-nv08-per]'); if (t) { const { params } = H.parseHash(); H.go(NV08_ROUTE, { ...params, per: t.value, page: '' }); } });
+/* NV08 Manajemen Interview (daftar) · detail ?id= = Rubric Interview & Uji Praktik (existing, tidak berubah) */
 function interview(params) {
-  if (!params.id) return stageList('hrd-rec-interview', 'Interview & praktik', a => a.interview, [['Rubric', a => a.rubric ? `rata-rata ${a.rubric.avg}` : chip('Belum dinilai', 'sandbox')], ['Tahap', a => chip(a.stage, STAGE_TONE(a.stage))]], 'Belum ada interview terjadwal.')(params);
+  if (!params.id) return interviewList(params);
   const [a, top] = pick(params, 'hrd-rec-interview'); if (!a) return top;
   const rb = HR4.formOf(vac(a.vac).position).rubric, isT = vac(a.vac).position === 'POS-THR';
   const canScore = ['owner', 'hrd', 'hrd-ops', 'hg-lead', 'outlet-spv'].includes(role());
@@ -532,20 +605,20 @@ Object.assign(H.PURPOSE, {
   'hrd-recruit': 'Kelola rekap lamaran dan data kandidat mulai dari diundang interview hingga bergabung.',
   'hrd-rec-candidates': 'Kelola rekap lamaran dan data kandidat mulai dari diundang interview hingga bergabung.',
   'hrd-rec-schedule': 'Slot WITA, pewawancara, konfirmasi, Event ID kalender dan riwayat jadwal.',
-  'hrd-rec-interview': 'Rubric interview & uji praktik per posisi dengan bukti dan catatan.',
+  'hrd-rec-interview': 'Kelola jadwal dan kehadiran interview kandidat.',
   'hrd-rec-offer': 'Keputusan berbukti, penawaran, respons kandidat dan tanggal mulai.',
   'hrd-rec-contract': 'Versi kontrak, verifikasi KTP/foto, tanda tangan dan konversi ke Employee ID.',
   'hrd-rec-onboard': 'Paket onboarding HRD & HG sebagai kartu Planner F3.',
   'hrd-rec-place': 'Outlet, posisi, shift, atasan, tanggal efektif dan akun yang disetujui.'
 });
-H.SCREENS.push(...[['F4-NV01', 'Landing Karier', 'hrd-rec-profile'], ['F4-NV02', 'Detail Lowongan', 'hrd-career-job?id=VAC-2611-001'], ['F4-NV03', 'Formulir Lamaran', 'hrd-career-apply?id=VAC-2611-001'], ['F4-NV04', 'Permintaan Tenaga & Lowongan', 'hrd-rec-manage'], ['F4-NV05', 'Manajemen Kandidat', 'hrd-rec-candidates'], ['F4-NV06', 'Detail Kandidat & AI Screening', 'hrd-rec-candidates?id=APP-2611-0001'], ['F4-NV07', 'Jadwal Interview', 'hrd-rec-schedule'], ['F4-NV08', 'Interview & Uji Praktik', 'hrd-rec-interview'], ['F4-NV09', 'Keputusan & Penawaran', 'hrd-rec-offer'], ['F4-NV10', 'Kontrak & Dokumen', 'hrd-rec-contract'], ['F4-NV11', 'Onboarding', 'hrd-rec-onboard'], ['F4-NV12', 'Penempatan & Akun', 'hrd-rec-place']].map(([c, t, r]) => [c, 'HRD · ' + t, 'HRD 4', r, 'ready', 'HRD, Recruiter, Supervisor, kandidat (publik)']));
+H.SCREENS.push(...[['F4-NV01', 'Landing Karier', 'hrd-rec-profile'], ['F4-NV02', 'Detail Lowongan', 'hrd-career-job?id=VAC-2611-001'], ['F4-NV03', 'Formulir Lamaran', 'hrd-career-apply?id=VAC-2611-001'], ['F4-NV04', 'Permintaan Tenaga & Lowongan', 'hrd-rec-manage'], ['F4-NV05', 'Manajemen Kandidat', 'hrd-rec-candidates'], ['F4-NV06', 'Detail Kandidat & AI Screening', 'hrd-rec-candidates?id=APP-2611-0001'], ['F4-NV07', 'Jadwal Interview', 'hrd-rec-schedule'], ['F4-NV08', 'Manajemen Interview', 'hrd-rec-interview'], ['F4-NV09', 'Keputusan & Penawaran', 'hrd-rec-offer'], ['F4-NV10', 'Kontrak & Dokumen', 'hrd-rec-contract'], ['F4-NV11', 'Onboarding', 'hrd-rec-onboard'], ['F4-NV12', 'Penempatan & Akun', 'hrd-rec-place']].map(([c, t, r]) => [c, 'HRD · ' + t, 'HRD 4', r, 'ready', 'HRD, Recruiter, Supervisor, kandidat (publik)']));
 const pipe = guard(pipeline);
 register('hrd-recruit', pipe, () => 'Manajemen Kandidat');
 register('hrd-rec-candidates', pipe, (p) => p.id ? 'Detail Kandidat & AI Screening' : 'Manajemen Kandidat'); H.REGISTRY['hrd-rec-candidates'].code = (p) => p.id ? 'F4-NV06' : 'F4-NV05';
 register('hrd-rec-manage', guard(manage), () => 'Permintaan Tenaga & Kelola Lowongan');
 register('hrd-rec-jobs', guard((p) => manage({ ...p, tab: 'vac' })), () => 'Lowongan Pekerjaan');
 register('hrd-rec-schedule', guard(schedule), () => 'Jadwal Interview');
-register('hrd-rec-interview', guard(interview), () => 'Interview & Uji Praktik');
+register('hrd-rec-interview', guard(interview), (p) => p.id ? 'Interview & Uji Praktik' : 'Manajemen Interview');
 register('hrd-rec-offer', guard(offer), () => 'Keputusan & Penawaran');
 register('hrd-rec-contract', guard(contract), () => 'Kontrak & Verifikasi Dokumen');
 register('hrd-rec-onboard', guard(onboard), () => 'Onboarding HRD & Human Growth');

@@ -965,3 +965,17 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .nv05-drawer .workflow-form > label { max-width: 320px; }
 .nv05-drawer .workflow-form > [data-nv05-addrow] { align-self: flex-start; }
 .nv05-drawer .workflow-form .actions { justify-content: flex-end; }
+/* F4-NV08 Manajemen Interview (NP-HAWK-HRD-F4-NV08-001) — reuse kelas nv04 dan nv05; tambahan: 3 summary ikon gold, header tabel hitam, chip status */
+.nv08-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.nv08-sum { background: #fff; min-width: 0; }
+.nv08-sum .nv04-ico { background: #fff4d6; color: var(--gold, #c9a24a); }
+.nv08-tbl thead th { background: var(--charcoal, #1b1b1b); color: #fff; }
+.nv08-tbl td:nth-child(n+5), .nv08-tbl th:nth-child(n+5) { text-align: left; }
+.nv08-tbl td:nth-child(7), .nv08-tbl th:nth-child(7) { text-align: center; }
+.status-chip.nv08-wait { background: #fff4d6; color: #8a6414; }
+.nv08-drawer .workflow-form { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.nv08-drawer .workflow-form > label { max-width: 320px; }
+.nv08-drawer .workflow-form .actions { justify-content: flex-end; }
+@media (max-width: 720px) { .nv08-summary { grid-template-columns: 1fr; } }
+.nv08-drawer .workflow-form > label.check { max-width: none; display: flex; flex-direction: row; align-items: center; gap: 8px; }
+.nv08-drawer td { white-space: normal; }

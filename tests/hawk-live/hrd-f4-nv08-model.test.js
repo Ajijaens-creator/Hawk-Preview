@@ -1,0 +1,38 @@
+/* NP-HAWK-HRD-F4-NV08-001 Manajemen Interview · model (iv-attend, ivStatus, ivSummary). node tests/hawk-live/hrd-f4-nv08-model.test.js */
+'use strict';
+global.HR = require('../../hawk-live/hrd-model.js');
+global.HR2 = require('../../hawk-live/hrd-f2-model.js');
+global.HR3 = require('../../hawk-live/hrd-f3-model.js');
+const HR4 = require('../../hawk-live/hrd-f4-model.js');
+let pass = 0, fail = 0;
+const ok = (n, c, i = '') => { c ? pass++ : fail++; console.log(`${c ? '✓' : '✗'} ${n}${i ? ' · ' + i : ''}`); };
+const throws = (fn, re) => { try { fn(); return false; } catch (e) { return re.test(e.message) || (console.log('   ↳', e.message), false); } };
+const st = {}; HR.ensure(st); HR.EXT.ensure(st.hr); const hr = () => st.hr;
+const U = (role, a, i) => HR.update(st, a, { by: role, role, ...i });
+const A = (id) => HR4.appOf(hr(), id);
+const S = (f) => HR4.ivSummary(hr(), 'hrd', f);
+const fmt = (s) => `${s.menunggu}/${s.diinterview}/${s.tidakHadir}`;
+
+ok('Seed: 2 interview menunggu (APP-0003 Ubud 16 Nov, APP-0007 Bisma 20 Nov)', fmt(S()) === '2/0/0' && A('APP-2611-0007').interview.slot === '2026-11-20 10:00' && A('APP-2611-0007').manual);
+ok('Seed APP-0007 tidak menambah Lamaran Masuk (input manual)', HR4.summary(hr(), 'hrd').sys === 6);
+ok('Summary ikut filter Outlet/Lowongan/Periode', fmt(S({ outlet: 'OUT-UBD' })) === '1/0/0' && fmt(S({ vac: 'VAC-2611-002' })) === '1/0/0' && fmt(S({ period: '2026-12' })) === '0/0/0');
+ok('iv-attend: hanya HRD', throws(() => U('outlet-spv', 'iv-attend', { id: 'APP-2611-0003' }), /Akses ditolak/));
+U('hrd', 'iv-noshow', { id: 'APP-2611-0003' });
+ok('Tidak Hadir → status & summary', HR4.ivStatus(A('APP-2611-0003')) === 'Tidak Hadir' && fmt(S()) === '1/0/1' && HR4.candStatus(A('APP-2611-0003')) === 'Tidak Hadir');
+ok('Tidak Hadir tidak bisa langsung Diinterview', throws(() => U('hrd', 'iv-attend', { id: 'APP-2611-0003' }), /Tidak Hadir/));
+const ev = A('APP-2611-0003').interview.eventId, n0 = hr().f4.apps.length;
+U('hrd', 'iv-schedule', { id: 'APP-2611-0003', slot: '2026-11-18 14:00', iv1: 'EMP-0145' });
+ok('Jadwal ulang: Menunggu, Event ID sama, tanpa duplikasi, histori tidak hadir tersimpan', HR4.ivStatus(A('APP-2611-0003')) === 'Menunggu Interview' && A('APP-2611-0003').interview.eventId === ev && hr().f4.apps.length === n0 && A('APP-2611-0003').interview.noShows.length === 1 && HR4.candStatus(A('APP-2611-0003')) === 'Diundang');
+ok('Periode = bulan jadwal terakhir', HR4.ivPeriod(A('APP-2611-0003')) === '2026-11');
+U('hrd', 'iv-attend', { id: 'APP-2611-0007' });
+const a7 = A('APP-2611-0007');
+ok('Diinterview: flag, histori interview & lamaran, tahap tetap Interview', HR4.ivStatus(a7) === 'Diinterview' && a7.interview.attended && /diinterview/.test(a7.interview.history.slice(-1)[0].note) && a7.stage === 'Interview');
+ok('Status Kandidat Diinterview, summary Kandidat ikut (C02)', HR4.candStatus(a7) === 'Diinterview' && HR4.summary(hr(), 'hrd').diinterview === 1);
+ok('Diinterview tidak bisa diulang / Tidak Hadir / jadwal ulang', throws(() => U('hrd', 'iv-attend', { id: a7.id }), /sudah/) && throws(() => U('hrd', 'iv-noshow', { id: a7.id }), /sudah/) && throws(() => U('hrd', 'iv-schedule', { id: a7.id, slot: '2026-11-25 10:00' }), /sudah diinterview/));
+ok('C01: keputusan tetap butuh rubric (tanpa bypass)', throws(() => U('hrd', 'rec-decide', { id: a7.id, value: 'Diterima', reason: 'Bagus sekali' }), /rubric/));
+U('hrd', 'iv-score', { id: a7.id, s0: 4, s1: 4, s2: 4, s3: 4, note: 'Simulasi rapi' });
+U('hrd', 'rec-decide', { id: a7.id, value: 'Diterima', reason: 'Rubric 4, siap' });
+ok('Setelah rubric & Diterima: status Kandidat tidak regresi, interview tetap Diinterview', HR4.candStatus(a7) === 'Diterima' && HR4.ivStatus(a7) === 'Diinterview' && fmt(S()) === '1/1/0');
+ok('C08: rubric terisi = Diinterview walau tanpa klik', (() => { const x = { interview: { slot: '2026-11-16 10:00' }, rubric: { avg: 4 } }; return HR4.ivStatus(x) === 'Diinterview'; })());
+ok('Audit tercatat', hr().audit.some(x => x.action === 'Kandidat diinterview' && x.ref === a7.id));
+console.log(`${pass} lulus, ${fail} gagal`); process.exit(fail ? 1 : 0);
