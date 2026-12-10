@@ -11,7 +11,7 @@ UI → application logic → `CommercialDAL` (`dal.js`) → provider. W1a ships 
 - success: `{ ok: true, data, recordVersion, replayed? }`
 - failure: `{ ok: false, code, message, fieldErrors, retryable, details? }`
 
-Error codes: `UNKNOWN_ENTITY`, `VALIDATION_FAILED`, `REFERENCE_NOT_FOUND`, `DUPLICATE`, `NOT_FOUND`, `VERSION_CONFLICT`, `IMMUTABLE_FIELD`, `IDEMPOTENCY_MISMATCH`, `STORAGE_UNAVAILABLE` (retryable), `PROVIDER_ERROR` (retryable).
+Error codes: `UNKNOWN_ENTITY`, `VALIDATION_FAILED`, `REFERENCE_NOT_FOUND`, `DUPLICATE`, `NOT_FOUND`, `VERSION_CONFLICT`, `IMMUTABLE_FIELD`, `IDEMPOTENCY_MISMATCH`, `STORAGE_UNAVAILABLE` (retryable), `STORAGE_CONFLICT` (retryable, added in behavior 0.1.1), `STORAGE_CORRUPT` (added in 0.1.1), `FIXTURE_INIT_FAILED` (added in 0.1.1), `PROVIDER_ERROR` (retryable).
 
 ## Operations
 
@@ -159,6 +159,19 @@ Unique: (metric_ref, period_start, period_end, grain, scope_ref, source_ref, rev
 - Request: accepted requires work_ref; declined requires decision_note.
 - Approval: revision_requested requires comment; one decision per asset version.
 - MetricObservation: period_start ≤ period_end; value null only with validation_state missing; corrections are new records with revision_ref.
+
+## Behavior 0.1.1 — W1a Technical Hardening
+
+The data contract stays **v0.1.0**: same nine entities, same fields, same IDs, records keep `contract_version: "0.1.0"`. Only behavior changed; `describe().behaviorVersion` reports `0.1.1`.
+
+| Area | Behavior 0.1.1 | Compatibility impact |
+|---|---|---|
+| Unknown fields (F1) | `create` and `update` reject any key that is not an own field of the entity contract (checked with own-property look-ups, so `constructor`, `toString`, `__proto__` are unknown). ID → rejected (`IMMUTABLE_FIELD` on update); system fields → rejected. Only contract + system fields are stored. Input must be a plain object. | Callers that sent extra keys on update now get `VALIDATION_FAILED` instead of a silent save. |
+| Missing values (F2) | Omitted on create = `null`; omitted on update = unchanged; `null` = missing; `0` and `false` are real values. `""`, whitespace-only strings and `undefined` are rejected for every type (send `null`). No type coercion. MetricObservation: missing = `null` + `validation_state: "missing"`; actual zero = `0`. | Forms must convert empty inputs to `null` before calling the DAL. |
+| Idempotency (F3) | A key belongs to one operation + entity + target (record ID for update) + payload. A retry returns a copy of the **original** response (`replayed: true`), even after later changes; a no-op update is replayed as the same no-op. Any other use of the key → `IDEMPOTENCY_MISMATCH`. Keys are 1–200 characters. Rejected operations do not bind the key. | Keys are no longer namespaced per operation; reuse across operations is rejected. |
+| Shared storage (F4) | Memory is the default. With `allowPersistence: true` the provider re-reads its single key before every read and transaction (fresh IDs from the shared counter, no stale overwrite) and checks the key again just before writing; a change in between → `STORAGE_CONFLICT`, nothing committed. Best-effort only: browser storage has no cross-tab lock; it is not a database and not multi-user persistence. | Persistent state schema is now 2; a schema-1 key is reported as `STORAGE_CORRUPT` until an explicit reset. |
+| Mock clock (F5) | The WITA clock is stored inside the mock state, advances only in a committed transaction and continues after reload. Reset/seed restart it at 2026-10-01 09:00 WITA (deterministic). A provider clock takes precedence over the `clock` option. | Timestamps after a reload continue forward instead of restarting. |
+| Errors & reset (F6) | Corrupt/foreign stored state → `STORAGE_CORRUPT` (reads and writes refused, key not overwritten). Blocked storage → `STORAGE_UNAVAILABLE`. Write/quota failure leaves memory and storage unchanged. `createCommercialMock()` exposes `init` and `status()`; fixtures are built in a separate memory provider and written in one step (`FIXTURE_INIT_FAILED` leaves nothing behind). `reset()` returns `{ ok }` and reports failure instead of ignoring it; `provider.reset()` throws `STORAGE_UNAVAILABLE` when its key cannot be removed. Reset touches only `hawk.commercial.v2.mock`. | `reset()` now resolves to `{ ok: true }` / `{ ok: false, code }` instead of the DAL object (use `mock.dal`). |
 
 ## Deferred to integrators
 

@@ -8,7 +8,9 @@
    - type: 'id' | 'text' | 'enum' | 'ref' | 'datetime' | 'date' | 'decimal' | 'boolean'
    - required: true | false | function(record) -> boolean (conditional)
    - ref: 'entity:<Name>' (record inside this contract) or 'catalog:<kind>' (reference catalog)
-   - nullable: value may be null (null = missing, never coerced to 0)
+   - nullable: value may be null (null = missing, never coerced to 0). Every optional field accepts null
+     as "missing"; an omitted field is stored as null on create and left unchanged on update.
+     Empty / whitespace-only strings and undefined values are rejected for every type (send null instead).
    - immutable: cannot change after create
    Entity rules
    - prefix: stable identifier prefix (C2x-000001); the provider never reuses an ID
@@ -21,6 +23,10 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const CONTRACT_VERSION = '0.1.0';
+  /* Behavior revision of the same data contract. 0.1.1 = W1a hardening: no change to entities or fields;
+     stricter validation (unknown fields, empty strings, undefined), idempotency replays the original
+     response and is scoped to one operation/target, storage/clock consistency. See contracts doc. */
+  const BEHAVIOR_VERSION = '0.1.1';
 
   const WORK_STATUS = ['Backlog', 'To Do', 'In Progress', 'In Review', 'Revision', 'Done'];
   const PRIORITY = ['Low', 'Normal', 'High', 'Urgent'];
@@ -185,8 +191,11 @@
     IMMUTABLE_FIELD: { retryable: false },
     IDEMPOTENCY_MISMATCH: { retryable: false },
     STORAGE_UNAVAILABLE: { retryable: true },
+    STORAGE_CONFLICT: { retryable: true },
+    STORAGE_CORRUPT: { retryable: false },
+    FIXTURE_INIT_FAILED: { retryable: false },
     PROVIDER_ERROR: { retryable: true }
   };
 
-  return Object.freeze({ CONTRACT_VERSION, ENTITIES, ACTIVITY, ERROR_CODES, ENUMS: { WORK_STATUS, PRIORITY, ARCHIVE_STATE, REQUEST_STATE, ASSET_TYPE, DECISION, GRAIN, UNIT, VALIDATION_STATE }, isBlank });
+  return Object.freeze({ CONTRACT_VERSION, BEHAVIOR_VERSION, ENTITIES, ACTIVITY, ERROR_CODES, ENUMS: { WORK_STATUS, PRIORITY, ARCHIVE_STATE, REQUEST_STATE, ASSET_TYPE, DECISION, GRAIN, UNIT, VALIDATION_STATE }, isBlank });
 });
