@@ -243,7 +243,7 @@
   const q = (o) => esc(JSON.stringify({ ...o, r: nonce }));
   const short = (v) => U.rp(v, { short: true });
   const PER = { DAILY: 'Daily', MTD: 'MTD', YTD: 'YTD', CUSTOM: 'Custom' };
-  const OPEN_OPNAME = ['COUNTING', 'SUBMITTED'];
+  const OPEN_OPNAME = ['PLANNED', 'COUNTING', 'SUBMITTED', 'INVESTIGATION', 'ADJUSTMENT']; // + status NV-46 Inventory Accuracy Center
   const OPEN_MT = ['SUBMITTED', 'APPROVED', 'IN_PROGRESS'];
   const SEV_LABEL = { HIGH: 'Tinggi', MEDIUM: 'Sedang', LOW: 'Rendah' };
   const PSEV = { URGENT: 'HIGH', HIGH: 'MEDIUM', NORMAL: 'LOW' }; // warna titik prioritas (merah / oranye / netral-hijau)
@@ -411,10 +411,14 @@
     WO_CREATE: { cat: 'ASET', label: 'Buat Work Order' },
     WO_COMPLETE: { cat: 'ASET', label: 'Selesaikan Work Order' },
     MRF_REVISION: { cat: 'PRODUK', label: 'Revisi MRF' },
+    OPNAME: { cat: 'PRODUK', label: 'Stock Opname' },
+    DISC: { cat: 'PRODUK', label: 'Investigasi Selisih' },
+    ADJ_POST: { cat: 'PRODUK', label: 'Posting Stock Adjustment' },
+    ADJ_REV: { cat: 'PRODUK', label: 'Revisi Stock Adjustment' },
   };
   /* D1: status per tab = status existing (label dari ui.status) */
-  const ST = { APPR: ['SUBMITTED'], TASK: ['APPROVED', 'OPEN', 'WAITING_PARTS', 'REVISION'] };
-  ST.ALL = [...ST.APPR, ...ST.TASK];
+  const ST = { APPR: ['SUBMITTED'], TASK: ['APPROVED', 'OPEN', 'WAITING_PARTS', 'REVISION', 'PLANNED', 'COUNTING', 'SUBMITTED', 'INVESTIGATION', 'ADJUSTMENT', 'RETURNED'] };
+  ST.ALL = U.uniq([...ST.APPR, ...ST.TASK]);
   /* D3: HIGH → High, MEDIUM/LOW → Normal; Urgent tidak punya sumber; tanpa prioritas = null (bukan Normal) */
   const PRIO = { URGENT: 'Urgent', HIGH: 'High', NORMAL: 'Normal' };
   const mapPrio = (p) => (p === 'HIGH' ? 'HIGH' : p === 'MEDIUM' || p === 'LOW' ? 'NORMAL' : null);
@@ -445,6 +449,16 @@
         title = `Selesaikan work order — ${m.issue || w.notes || ''}`;
         sub = t.unit;
         q = { id: t.ref };
+      } else if (t.type === 'OPNAME' && t.nv === 46) { // NV-46 Inventory Accuracy Center
+        const o = (s.opnames || []).find((x) => x.id === t.ref) || {};
+        job = t.kind === 'investigation' ? 'DISC' : 'OPNAME';
+        date = o.createdAt || o.date; by = o.createdBy;
+        q = t.kind === 'investigation' ? { tab: 'DISC', id: t.ref, r: String(Date.now()) } : { tab: 'SO', id: t.ref, r: String(Date.now()) };
+      } else if (t.type === 'ADJUSTMENT' && t.nv === 46) {
+        const a = (s.adjustments || []).find((x) => x.id === t.ref) || {};
+        job = t.kind === 'revision' ? 'ADJ_REV' : 'ADJ_POST';
+        date = a.createdAt; by = a.createdBy;
+        q = { tab: 'ADJ', id: t.ref, r: String(Date.now()) };
       } else if (t.type === 'MRF' && t.kind === 'revision') {
         const m = s.mrfs.find((x) => x.id === t.ref) || {};
         job = 'MRF_REVISION';
@@ -913,9 +927,9 @@
   const QA_INV = [
     { k: 'REG_PRD', l: 'Register Produk', ic: 'plus', blocked: 'Form registrasi produk belum ada di sistem' },
     { k: 'STOCK', l: 'Stock Balance', ic: 'box', nv: 40, q: {} },
-    { k: 'OPNAME', l: 'Stock Opname', ic: 'check', nv: 46, q: {} },
+    { k: 'OPNAME', l: 'Stock Opname', ic: 'check', nv: 46, q: { tab: 'SO' } },
     { k: 'TRANSFER', l: 'Stock Transfer', ic: 'truck', nv: 44, q: {} },
-    { k: 'ADJ', l: 'Stock Adjustment', ic: 'reset', nv: 46, q: {}, note: 'Di halaman Stock Opname' },
+    { k: 'ADJ', l: 'Stock Adjustment', ic: 'reset', nv: 46, q: { tab: 'ADJ' } },
     { k: 'MINMAX', l: 'Min & Max Setting', ic: 'filter', blocked: 'Halaman setting belum ada (Min/Max tampil read-only di Stock Balance)' },
   ];
   const QA_AST = [
@@ -965,7 +979,7 @@
       const names = lineNames(o.lines);
       if (!(has(o.id) || names.some(has)) || !whIn(o.wh)) return;
       const w = S.wh(s, o.wh);
-      add({ cat: 'DINV', dt: 'OPNAME', id: o.id, title: 'Stock Opname · ' + S.whName(s, o.wh), desc: names.length + ' item', r: rank(o.id), org: w.org, loc: S.whName(s, o.wh), date: o.date, status: o.status, nav: { nv: 46, q: {} } });
+      add({ cat: 'DINV', dt: 'OPNAME', id: o.id, title: 'Stock Opname · ' + S.whName(s, o.wh), desc: names.length + ' item', r: rank(o.id), org: w.org, loc: S.whName(s, o.wh), date: o.date, status: o.status, nav: { nv: 46, q: { tab: o.v2 && ['NO_ADJUSTMENT', 'COMPLETED', 'CANCELLED'].includes(o.status) ? 'HIST' : 'SO', id: o.id, r: String(Date.now()) } } });
     });
     s.transfers.forEach((t) => {
       const names = lineNames(t.lines);

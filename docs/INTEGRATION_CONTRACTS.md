@@ -7,8 +7,8 @@ _Dibuat otomatis oleh `node tools/gen-docs.js` dari `assets/js/core/contracts.js
 | Status | Jumlah | Arti |
 |---|---|---|
 | CONFIRMED EXISTING | 0 | Hanya dengan dokumentasi/verifikasi engine — belum ada |
-| TO VERIFY | 52 | UI HAWK v2.11.6 menunjukkan kemampuan terkait (screenshot 7 Nov 2026), API belum terdokumentasi |
-| NEW INTEGRATION REQUIRED | 41 | Tidak ada bukti di engine; butuh pekerjaan backend/konfigurasi |
+| TO VERIFY | 56 | UI HAWK v2.11.6 menunjukkan kemampuan terkait (screenshot 7 Nov 2026), API belum terdokumentasi |
+| NEW INTEGRATION REQUIRED | 55 | Tidak ada bukti di engine; butuh pekerjaan backend/konfigurasi |
 | UI-ONLY SIMULATION | 9 | Hanya prototipe (AI/OCR/skenario); tidak boleh disajikan sebagai live |
 
 Setiap operasi yang diimplementasikan wajib punya: endpoint/method terverifikasi, skema request/response, permission di server, state workflow, audit event, **idempotency key** untuk operasi tulis, error terstruktur (`code`, `message`, `retryable`), dan bukti tes.
@@ -138,12 +138,30 @@ Setiap operasi yang diimplementasikan wajib punya: endpoint/method terverifikasi
 | `opname.start` | — | Inventory (stock take — belum terverifikasi) | **TO VERIFY** | Gudang / Receiving | `{ wh }` | Opname COUNTING (snapshot sistem) | — → COUNTING | Satu opname aktif per gudang | OPNAME_START |
 | `opname.submit` | `inventory.count` | Inventory stock take | **TO VERIFY** | Gudang / Receiving | `{ id, counts[], note }` | Opname SUBMITTED | COUNTING → SUBMITTED | Semua dihitung; selisih wajib dijelaskan | OPNAME_SUBMIT |
 | `opname.approve` | `inventory.count` | Inventory adjustment | **TO VERIFY** | Finance / Accounting, BU Manager | `{ id }` | Ledger ADJUST + Journal selisih | SUBMITTED → APPROVED | Stok tidak boleh < reservasi | STOCK_ADJUSTMENT |
+| `iac.create` | — | Inventory stock take (dokumen terencana) — belum terverifikasi | **TO VERIFY** | Asset / Facility PIC, Supervisor Outlet | `{ wh, type MONTHLY\|PARTIAL\|SPECIAL, date, cat?, items[]?, pic, note }` | Opname PLANNED | — → PLANNED (Not Started) | Gudang dalam scope; Outlet hanya gudang cabangnya; item sama tidak boleh dalam 2 opname terbuka | OPNAME_CREATE |
+| `iac.start` | — | Inventory stock take | **TO VERIFY** | Asset / Facility PIC | `{ id }` | Opname COUNTING + snapshot | PLANNED → COUNTING (cut-off = waktu snapshot) | Status PLANNED | OPNAME_START |
+| `iac.saveCount` | — | Inventory stock take | **TO VERIFY** | Asset / Facility PIC | `{ id, counts[] (null = belum dihitung) }` | Opname (draft hitung) | COUNTING (draft) | Bilangan bulat ≥ 0; kosong ≠ 0 | OPNAME_COUNT |
+| `iac.submit` | — | Inventory stock take | **TO VERIFY** | Asset / Facility PIC | `{ id, counts[]? }` | Opname SUBMITTED | COUNTING → SUBMITTED | Semua item dihitung | OPNAME_SUBMIT |
+| `iac.review` | — | Inventory stock take | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id }` | Opname INVESTIGATION \| NO_ADJUSTMENT | SUBMITTED → INVESTIGATION (ada selisih) \| NO_ADJUSTMENT | Status SUBMITTED | OPNAME_REVIEW |
+| `iac.cancel` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, reason }` | Opname CANCELLED | PLANNED/COUNTING → CANCELLED | Alasan wajib | OPNAME_CANCEL |
+| `iac.requestReason` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, lines[], note }` | Baris selisih WAITING_OUTLET | Selisih → Waiting Outlet Response | Baris selisih terbuka; catatan wajib | DISCREPANCY_REQUEST_REASON |
+| `iac.outletResponse` | — | — (Outlet Portal belum terhubung) | **NEW INTEGRATION REQUIRED** | Supervisor Outlet | `{ id, li, reason, expl, recount? }` | Respons Outlet (tidak dapat ditimpa) | WAITING_OUTLET → RESPONSE_RECEIVED \| RECOUNT_REQUIRED | Cabang sendiri; kategori alasan; Other wajib penjelasan; lampiran BLOCKED (belum ada storage) | DISCREPANCY_OUTLET_RESPONSE |
+| `iac.requestRecount` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC, Supervisor Outlet | `{ id, li, reason }` | Baris RECOUNT_REQUIRED | Selisih → Recount Required | Scope; alasan wajib; tanpa adjustment aktif | DISCREPANCY_RECOUNT_REQUEST |
+| `iac.recount` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, li, counted, reason }` | Baris (riwayat recount + snapshot baru) | RECOUNT_REQUIRED → UNDER_REVIEW | Bilangan bulat ≥ 0; hasil asli disimpan | DISCREPANCY_RECOUNT |
+| `iac.resolve` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, li, action NO_ADJUSTMENT\|CORRECTION\|CORRECTED\|ADJUST\|REVIEW, note, ref? }` | Baris selisih (keputusan investigasi) | → NO_ADJUSTMENT \| CORRECTION_REQUIRED \| CORRECTED \| ADJUSTMENT_REQUIRED | Catatan wajib; tidak ada adjustment aktif | DISCREPANCY_RESOLVE |
+| `iac.finalize` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id }` | Opname COMPLETED \| NO_ADJUSTMENT | INVESTIGATION/ADJUSTMENT → final | Semua selisih selesai (adjustment POSTED / tanpa adjustment / koreksi terkonfirmasi) | OPNAME_FINALIZE |
+| `adj.create` | — | Inventory adjustment (dokumen) — belum terverifikasi | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ opname, li, reason, notes }` | Adjustment DRAFT | — → DRAFT | Selisih ADJUSTMENT_REQUIRED; satu adjustment aktif per baris; qty = selisih terakhir | STOCK_ADJ_CREATE |
+| `adj.update` | — | Inventory adjustment | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, reason?, notes? }` | Adjustment | DRAFT/RETURNED | Qty tidak dapat diubah | STOCK_ADJ_EDIT |
+| `adj.submit` | — | Inventory adjustment | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id }` | Adjustment PENDING_APPROVAL | DRAFT/RETURNED → PENDING_APPROVAL | Qty = selisih terakhir | STOCK_ADJ_SUBMIT |
+| `adj.cancel` | — | Inventory adjustment | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, reason }` | Adjustment CANCELLED | DRAFT/RETURNED → CANCELLED | Alasan wajib | STOCK_ADJ_CANCEL |
 
 ## Modul G/H
 
 | Operasi | Hook paket Owner | Modul HAWK existing | Status | Role | Input | Output | Transisi | Validasi | Audit |
 |---|---|---|---|---|---|---|---|---|---|
 | `grn.post` | `inventory.receive` | Purchases › RECEIVED REJECTED tab; Inventory posting | **TO VERIFY** | Gudang / Receiving, Finance / Accounting | `{ id }` | GRN POSTED + ledger RECEIPT + Journal Dr Persediaan / Cr GRNI | RECEIVED → POSTED; PO → PARTIAL \| RECEIVED | Sekali posting | GOODS_RECEIPT_POSTED |
+| `adj.decide` | — | Inventory adjustment approval | **NEW INTEGRATION REQUIRED** | Finance / Accounting | `{ id, decision APPROVE\|RETURN\|REJECT, note }` | Adjustment APPROVED \| RETURNED \| REJECTED | PENDING_APPROVAL → … | Hanya Finance Manager (Asri) & GA Supervisor (Meli) — keputusan Owner; bukan pembuat/pengaju; catatan wajib untuk return/reject | STOCK_ADJ_APPROVAL |
+| `adj.post` | — | Inventory adjustment posting | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id }` | Ledger ADJUST + Journal STOCK_ADJUSTMENT (PENDING_REVIEW → NV-51) | APPROVED · NOT_POSTED → POSTED | Sudah approved; sekali posting; stok ≥ reservasi; qty = selisih terakhir | STOCK_ADJ_POSTED |
 | `spend.receive` | — | Inventory receiving (TO VERIFY) | **TO VERIFY** | Gudang / Receiving | `{ id, qty[] }` | SpendMoney GOODS_CONFIRMED + StockLedger RECEIPT | APPROVED → GOODS_CONFIRMED | Hanya jenis Persediaan; qty fisik = nota | GOODS_CONFIRMED |
 
 ## Modul I

@@ -93,7 +93,7 @@ Semua layar yang memiliki view juga lulus `browser-all.js` (12 pengguna × 62 NV
 | NV-43 | G | Put-Away / QR Storage Confirmation | Gudang / Receiving | `grn.putaway` | NEW INTEGRATION REQUIRED | E2E |
 | NV-44 | G | Inter-Branch Stock Transfer | Gudang / Receiving, Supervisor Outlet, Owner / Eksekutif | `transfer.create`, `transfer.dispatch`, `transfer.receive` | TO VERIFY | Engine |
 | NV-45 | G | Stock Issue, Usage & Return | Gudang / Receiving, Supervisor Outlet, Owner / Eksekutif | `mrf.issue`, `stock.issueDirect`, `stock.return` | TO VERIFY | E2E |
-| NV-46 | G | Stock Opname, Adjustment & Discrepancy | Gudang / Receiving, Finance / Accounting, BU Manager, Owner / Eksekutif, Asset / Facility PIC | `opname.start`, `opname.submit`, `opname.approve` | TO VERIFY | Engine |
+| NV-46 | G | Inventory Accuracy Center | Gudang / Receiving, Finance / Accounting, BU Manager, Owner / Eksekutif, Asset / Facility PIC, Supervisor Outlet | `iac.create`, `iac.start`, `iac.saveCount`, `iac.submit`, `iac.review`, `iac.cancel`, `iac.requestReason`, `iac.outletResponse`, `iac.requestRecount`, `iac.recount`, `iac.resolve`, `iac.finalize`, `adj.create`, `adj.update`, `adj.submit`, `adj.decide`, `adj.cancel`, `adj.post`, `opname.start`, `opname.submit`, `opname.approve` | NEW INTEGRATION REQUIRED | Engine |
 
 ## Modul H — Finance & Accounting
 

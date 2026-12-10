@@ -10,8 +10,8 @@ Semua aksi tulis melewati satu fungsi: `HAWK.api.call(op, payload, user)` di `as
 
 | Status | Jumlah |
 |---|---|
-| TO VERIFY | 52 |
-| NEW INTEGRATION REQUIRED | 41 |
+| TO VERIFY | 56 |
+| NEW INTEGRATION REQUIRED | 55 |
 | UI-ONLY SIMULATION | 9 |
 
 | Operasi | Jenis | Modul HAWK existing (perkiraan) | Hook paket Owner (placeholder) | Status | Diuji di engine |
@@ -74,6 +74,24 @@ Semua aksi tulis melewati satu fungsi: `HAWK.api.call(op, payload, user)` di `as
 | `opname.start` | tulis | Inventory (stock take — belum terverifikasi) | — | TO VERIFY | ya |
 | `opname.submit` | tulis | Inventory stock take | `inventory.count` | TO VERIFY | ya |
 | `opname.approve` | tulis | Inventory adjustment | `inventory.count` | TO VERIFY | ya |
+| `iac.create` | tulis | Inventory stock take (dokumen terencana) — belum terverifikasi | — | TO VERIFY | ya |
+| `iac.start` | tulis | Inventory stock take | — | TO VERIFY | ya |
+| `iac.saveCount` | tulis | Inventory stock take | — | TO VERIFY | ya |
+| `iac.submit` | tulis | Inventory stock take | — | TO VERIFY | ya |
+| `iac.review` | tulis | Inventory stock take | — | NEW INTEGRATION REQUIRED | ya |
+| `iac.cancel` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `iac.requestReason` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `iac.outletResponse` | tulis | — (Outlet Portal belum terhubung) | — | NEW INTEGRATION REQUIRED | ya |
+| `iac.requestRecount` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `iac.recount` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `iac.resolve` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `iac.finalize` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `adj.create` | tulis | Inventory adjustment (dokumen) — belum terverifikasi | — | NEW INTEGRATION REQUIRED | ya |
+| `adj.update` | tulis | Inventory adjustment | — | NEW INTEGRATION REQUIRED | ya |
+| `adj.submit` | tulis | Inventory adjustment | — | NEW INTEGRATION REQUIRED | ya |
+| `adj.decide` | tulis | Inventory adjustment approval | — | NEW INTEGRATION REQUIRED | ya |
+| `adj.cancel` | tulis | Inventory adjustment | — | NEW INTEGRATION REQUIRED | ya |
+| `adj.post` | tulis | Inventory adjustment posting | — | NEW INTEGRATION REQUIRED | ya |
 | `doc.capture` | tulis | — | `invoice.extractDraft` | UI-ONLY SIMULATION | ya |
 | `doc.match` | tulis | Purchases › BILLS ITEM (tagihan) — logika matching belum terlihat | `finance.matchThreeWay` | NEW INTEGRATION REQUIRED | ya |
 | `doc.verify` | tulis | Purchases › BILLS ITEM / BILLS SERVICE | `finance.verifyPayable` | TO VERIFY | ya |

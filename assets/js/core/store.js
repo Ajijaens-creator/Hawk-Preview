@@ -1263,6 +1263,7 @@
   };
   H['opname.submit'] = (s, p, ctx) => {
     const o = get(s.opnames || [], p.id, 'Opname');
+    need(!o.v2, 'STATE', 'Opname ini diproses lewat Inventory Accuracy Center');
     need(o.status === 'COUNTING', 'STATE', 'Opname tidak dalam penghitungan');
     o.lines.forEach((l, i) => {
       const c = p.counts[i];
@@ -1279,6 +1280,7 @@
   };
   H['opname.approve'] = (s, p, ctx) => {
     const o = get(s.opnames || [], p.id, 'Opname');
+    need(!o.v2, 'STATE', 'Opname ini diproses lewat Inventory Accuracy Center (Stock Adjustment terpisah) — cegah posting ganda');
     need(o.status === 'SUBMITTED', 'STATE', 'Opname belum diajukan');
     const jl = [];
     o.lines.forEach((l) => {
@@ -1297,6 +1299,334 @@
     hist(o, ctx, 'APPROVE');
     log(s, ctx, 'opname.approve', o.id, 'Penyesuaian diposting');
     return o;
+  };
+
+  /* ---- NV-46 Inventory Accuracy Center (NP-HAWK-FINANCE-NV46-001, keputusan Aji 2026-12-10 12:41–12:42 WITA) ----
+     DEMO engine (TO VERIFY di HAWK). Opname v2: PLANNED → COUNTING → SUBMITTED → INVESTIGATION/ADJUSTMENT → NO_ADJUSTMENT/COMPLETED (CANCELLED).
+     Discrepancy per baris opname; Stock Adjustment = dokumen terpisah per baris (ADJ…), approval ≠ posting:
+       approve/return/reject hanya Finance Manager (Asri, U-FIN) & GA Supervisor (Meli, U-GAS), bukan pembuat;
+       posting oleh Inventory PIC (ASSET) setelah Approved → ledger ADJUST (delta) + jurnal STOCK_ADJUSTMENT (GL tetap via NV-51). */
+  S.IAC = {
+    TYPES: { MONTHLY: 'Monthly Stock Opname', PARTIAL: 'Partial Stock Opname', SPECIAL: 'Special Stock Opname' },
+    REASONS: { CONVERSION: 'Conversion Error', UNRECORDED: 'Unrecorded Transaction', TRANSFER: 'Transfer Discrepancy', COUNTING: 'Counting Error', USAGE: 'Usage Discrepancy', DAMAGED: 'Damaged Product', OTHER: 'Other' },
+    ADJ_APPROVERS: ['U-FIN', 'U-GAS'],
+    OPEN: ['PLANNED', 'COUNTING', 'SUBMITTED', 'INVESTIGATION', 'ADJUSTMENT'],
+    FINAL: ['NO_ADJUSTMENT', 'COMPLETED', 'CANCELLED', 'APPROVED'],
+    RESOLVED: ['NO_ADJUSTMENT', 'CORRECTED', 'ADJUSTED'],
+  };
+  S.userCovers = (s, user, org) => {
+    const sc = (user && user.scope) || [];
+    let o = S.org(s, org);
+    while (o) { if (sc.includes(o.id)) return true; o = S.org(s, o.parent); }
+    return false;
+  };
+  S.iacVar = (l) => (l.counted === null || l.counted === undefined || l.system === null || l.system === undefined ? null : l.counted - l.system);
+  S.iacValue = (s, item, qty) => { const p = S.avgCost(s, item); return qty === null || !p ? null : qty * p; };
+  S.iacActiveAdj = (s, opId, li) => (s.adjustments || []).find((a) => a.opname === opId && a.li === li && !['REJECTED', 'CANCELLED'].includes(a.status));
+  /* status opname turunan dari baris selisih (tidak pernah final otomatis — finalisasi lewat iac.finalize) */
+  const iacSync = (o) => {
+    if (!['INVESTIGATION', 'ADJUSTMENT'].includes(o.status)) return;
+    const open = o.lines.filter((l) => l.disc && !S.IAC.RESOLVED.includes(l.disc.status));
+    if (!open.length) return; // semua selisih selesai → menunggu finalisasi manual (iac.finalize)
+    o.status = open.length && open.every((l) => l.disc.status === 'ADJUSTMENT_REQUIRED') ? 'ADJUSTMENT' : 'INVESTIGATION';
+  };
+  const iacOp = (s, id) => { const o = get(s.opnames || [], id, 'Stock Opname'); need(o.v2, 'STATE', 'Dokumen ini memakai alur opname lama (NV-46 lama)'); return o; };
+  const iacLine = (o, li) => { const l = o.lines[+li]; need(l, 'NOT_FOUND', 'Baris opname tidak ditemukan'); return l; };
+  const whCovered = (s, ctx, wh) => need(S.userCovers(s, ctx.user, wh.org), 'FORBIDDEN', 'Gudang di luar scope akun Anda');
+  const intQty = (v) => /^\d+$/.test(String(v).trim());
+
+  H['iac.create'] = (s, p, ctx) => {
+    s.opnames = s.opnames || [];
+    const wh = S.wh(s, p.wh);
+    need(wh, 'VALIDATION', 'Outlet / gudang wajib');
+    whCovered(s, ctx, wh);
+    if (ctx.user.role === 'SUPERVISOR') need(wh.org && S.org(s, wh.org) && S.org(s, wh.org).type === 'BRANCH', 'FORBIDDEN', 'Outlet hanya membuat opname untuk gudang cabangnya');
+    need(S.IAC.TYPES[p.type], 'VALIDATION', 'Jenis stock opname wajib');
+    need(/^\d{4}-\d{2}-\d{2}$/.test(p.date || ''), 'VALIDATION', 'Tanggal stock opname wajib');
+    let rows = s.stock.filter((x) => x.wh === p.wh);
+    if (p.type === 'PARTIAL') { need(p.cat, 'VALIDATION', 'Kategori item wajib untuk Partial Stock Opname'); rows = rows.filter((x) => (S.item(s, x.item) || {}).cat === p.cat); }
+    if (p.type === 'SPECIAL') { need((p.items || []).length, 'VALIDATION', 'Pilih minimal satu item untuk Special Stock Opname'); rows = rows.filter((x) => p.items.includes(x.item)); }
+    need(rows.length, 'VALIDATION', 'Tidak ada item bersaldo di gudang ini untuk cakupan tersebut');
+    const items = rows.map((x) => x.item);
+    const clash = s.opnames.find((o) => o.wh === p.wh && ['PLANNED', 'COUNTING', 'SUBMITTED'].includes(o.status) && o.lines.some((l) => items.includes(l.item)));
+    need(!clash, 'STATE', `Item yang sama masih dalam opname terbuka ${clash && clash.id} (hindari hitung ganda)`);
+    const pic = S.user(s, p.pic || ctx.user.id);
+    need(pic && ['ASSET', 'WAREHOUSE'].includes(pic.role), 'VALIDATION', 'PIC harus Inventory PIC atau Gudang');
+    const id = `OP-${p.wh.slice(3)}-${String(s.opnames.length + 1).padStart(3, '0')}`;
+    const o = { id, v2: true, wh: p.wh, type: p.type, cat: p.type === 'PARTIAL' ? p.cat : null, date: p.date, cutoff: null, pic: pic.id, note: p.note || '', createdBy: ctx.user.id, createdAt: ctx.now, status: 'PLANNED', lines: items.map((item) => ({ item, system: null, counted: null, recounts: [] })), history: [] };
+    hist(o, ctx, 'CREATE', S.IAC.TYPES[p.type]);
+    s.opnames.unshift(o);
+    log(s, ctx, 'iac.create', id, `${wh.name} · ${items.length} item`);
+    return o;
+  };
+  H['iac.start'] = (s, p, ctx) => {
+    const o = iacOp(s, p.id);
+    need(o.status === 'PLANNED', 'STATE', 'Opname tidak berstatus Not Started');
+    whCovered(s, ctx, S.wh(s, o.wh));
+    o.cutoff = ctx.now; // D11: cut-off = waktu snapshot (sistem), read-only
+    o.lines.forEach((l) => { const r = S.stock(s, o.wh, l.item); l.system = r ? r.onHand : 0; l.counted = null; });
+    o.status = 'COUNTING';
+    hist(o, ctx, 'START', 'Snapshot ' + o.cutoff);
+    log(s, ctx, 'iac.start', o.id, 'snapshot ' + o.cutoff);
+    return o;
+  };
+  H['iac.saveCount'] = (s, p, ctx) => {
+    const o = iacOp(s, p.id);
+    need(o.status === 'COUNTING', 'STATE', 'Opname tidak dalam penghitungan');
+    const counts = p.counts || [];
+    need(counts.length === o.lines.length, 'VALIDATION', 'Jumlah baris hitung tidak sesuai');
+    counts.forEach((c) => need(c === null || c === '' || intQty(c), 'VALIDATION', 'Physical Stock harus bilangan bulat ≥ 0 (kosong = belum dihitung)'));
+    let changed = 0;
+    o.lines.forEach((l, i) => { const v = counts[i] === null || counts[i] === '' ? null : +counts[i]; if (v !== l.counted) { changed++; l.counted = v; } });
+    if (p.note !== undefined) o.note = p.note;
+    hist(o, ctx, 'SAVE_COUNT', `${changed} baris berubah`);
+    log(s, ctx, 'iac.saveCount', o.id, `${changed} baris berubah`);
+    return o;
+  };
+  H['iac.submit'] = (s, p, ctx) => {
+    const o = iacOp(s, p.id);
+    if (p.counts) H['iac.saveCount'](s, { id: o.id, counts: p.counts }, ctx);
+    need(o.status === 'COUNTING', 'STATE', 'Opname tidak dalam penghitungan');
+    const empty = o.lines.filter((l) => l.counted === null).length;
+    need(!empty, 'VALIDATION', `${empty} item belum dihitung — Physical Stock wajib diisi (0 bila memang kosong)`);
+    o.status = 'SUBMITTED';
+    o.submittedBy = ctx.user.id;
+    o.submittedAt = ctx.now;
+    const diff = o.lines.filter((l) => S.iacVar(l) !== 0).length;
+    hist(o, ctx, 'SUBMIT', `${diff} selisih`);
+    log(s, ctx, 'iac.submit', o.id, `${diff} selisih`);
+    return o;
+  };
+  H['iac.review'] = (s, p, ctx) => {
+    const o = iacOp(s, p.id);
+    need(o.status === 'SUBMITTED', 'STATE', 'Opname belum diajukan untuk review');
+    const diff = o.lines.filter((l) => S.iacVar(l) !== 0);
+    o.reviewedBy = ctx.user.id;
+    o.reviewedAt = ctx.now;
+    if (diff.length) {
+      diff.forEach((l) => (l.disc = { status: 'PENDING_INVESTIGATION', requests: [], responses: [], notes: [], log: [] }));
+      o.status = 'INVESTIGATION';
+    } else {
+      o.status = 'NO_ADJUSTMENT';
+      o.completedBy = ctx.user.id;
+      o.completedAt = ctx.now;
+    }
+    hist(o, ctx, 'REVIEW', diff.length ? `${diff.length} selisih → investigasi` : 'Semua cocok — No Need Adjustment');
+    log(s, ctx, 'iac.review', o.id, diff.length ? `${diff.length} selisih` : 'tanpa selisih');
+    return o;
+  };
+  H['iac.cancel'] = (s, p, ctx) => {
+    const o = iacOp(s, p.id);
+    need(['PLANNED', 'COUNTING'].includes(o.status), 'STATE', 'Hanya opname Not Started / In Progress yang dapat dibatalkan');
+    need(p.reason && p.reason.trim().length >= 5, 'VALIDATION', 'Alasan pembatalan wajib (min. 5 karakter)');
+    o.status = 'CANCELLED';
+    o.cancelReason = p.reason.trim();
+    o.completedBy = ctx.user.id;
+    o.completedAt = ctx.now;
+    hist(o, ctx, 'CANCEL', o.cancelReason);
+    log(s, ctx, 'iac.cancel', o.id, o.cancelReason);
+    return o;
+  };
+  const discOf = (o, li) => { const l = iacLine(o, li); need(l.disc, 'STATE', 'Baris ini bukan selisih yang sedang diinvestigasi'); return l; };
+  const openDisc = (l) => need(!S.IAC.RESOLVED.includes(l.disc.status), 'STATE', 'Selisih ini sudah diselesaikan');
+  H['iac.requestReason'] = (s, p, ctx) => {
+    const o = iacOp(s, p.id);
+    need(['INVESTIGATION', 'ADJUSTMENT'].includes(o.status), 'STATE', 'Opname tidak dalam investigasi');
+    const lis = (p.lines || []).map(Number);
+    need(lis.length, 'VALIDATION', 'Pilih minimal satu baris selisih');
+    need(p.note && p.note.trim().length >= 5, 'VALIDATION', 'Catatan permintaan wajib (min. 5 karakter)');
+    lis.forEach((li) => { const l = discOf(o, li); openDisc(l); need(!S.iacActiveAdj(s, o.id, li), 'STATE', 'Baris sudah punya adjustment aktif'); l.disc.requests.push({ ts: ctx.now, by: ctx.user.id, note: p.note.trim() }); l.disc.status = 'WAITING_OUTLET'; l.disc.log.push({ ts: ctx.now, by: ctx.user.id, a: 'REQUEST_REASON' }); });
+    iacSync(o);
+    hist(o, ctx, 'REQUEST_REASON', `${lis.length} baris`);
+    log(s, ctx, 'iac.requestReason', o.id, `${lis.length} baris`);
+    return o;
+  };
+  H['iac.outletResponse'] = (s, p, ctx) => {
+    const o = iacOp(s, p.id);
+    whCovered(s, ctx, S.wh(s, o.wh));
+    const l = discOf(o, p.li);
+    need(l.disc.status === 'WAITING_OUTLET', 'STATE', 'Tidak ada permintaan Reason & Evidence yang terbuka untuk baris ini');
+    need(S.IAC.REASONS[p.reason], 'VALIDATION', 'Kategori alasan wajib');
+    need(p.expl && p.expl.trim().length >= (p.reason === 'OTHER' ? 10 : 5), 'VALIDATION', p.reason === 'OTHER' ? 'Alasan "Other" wajib penjelasan (min. 10 karakter)' : 'Penjelasan wajib (min. 5 karakter)');
+    const resp = { ts: ctx.now, by: ctx.user.id, reason: p.reason, expl: p.expl.trim(), recount: !!p.recount, evidence: null };
+    l.disc.responses.push(Object.freeze(resp)); // respons Outlet tidak ditimpa — setiap respons disimpan
+    l.disc.status = p.recount ? 'RECOUNT_REQUIRED' : 'RESPONSE_RECEIVED';
+    l.disc.log.push({ ts: ctx.now, by: ctx.user.id, a: 'OUTLET_RESPONSE' });
+    hist(o, ctx, 'OUTLET_RESPONSE', `${l.item}: ${S.IAC.REASONS[p.reason]}`);
+    log(s, ctx, 'iac.outletResponse', o.id, `${l.item} · ${S.IAC.REASONS[p.reason]}`);
+    return o;
+  };
+  H['iac.requestRecount'] = (s, p, ctx) => {
+    const o = iacOp(s, p.id);
+    whCovered(s, ctx, S.wh(s, o.wh));
+    const l = discOf(o, p.li);
+    openDisc(l);
+    need(!S.iacActiveAdj(s, o.id, +p.li), 'STATE', 'Baris sudah punya adjustment aktif — batalkan dulu');
+    need(p.reason && p.reason.trim().length >= 5, 'VALIDATION', 'Alasan recount wajib (min. 5 karakter)');
+    l.disc.status = 'RECOUNT_REQUIRED';
+    l.disc.recountReq = { ts: ctx.now, by: ctx.user.id, reason: p.reason.trim() };
+    l.disc.log.push({ ts: ctx.now, by: ctx.user.id, a: 'REQUEST_RECOUNT', note: p.reason.trim() });
+    iacSync(o);
+    hist(o, ctx, 'REQUEST_RECOUNT', l.item);
+    log(s, ctx, 'iac.requestRecount', o.id, l.item);
+    return o;
+  };
+  H['iac.recount'] = (s, p, ctx) => {
+    const o = iacOp(s, p.id);
+    const l = discOf(o, p.li);
+    need(l.disc.status === 'RECOUNT_REQUIRED', 'STATE', 'Recount belum diminta untuk baris ini');
+    need(intQty(p.counted), 'VALIDATION', 'Hasil recount harus bilangan bulat ≥ 0');
+    need(p.reason && p.reason.trim().length >= 5, 'VALIDATION', 'Catatan recount wajib (min. 5 karakter)');
+    const r = S.stock(s, o.wh, l.item);
+    // D12: hasil asli dipertahankan; recount = snapshot baru saat recount (bukan snapshot cut-off lama)
+    l.recounts.push({ ts: ctx.now, by: ctx.user.id, reason: p.reason.trim(), prevSystem: l.system, prevCounted: l.counted, prevSnapshot: l.snapAt || o.cutoff, system: r ? r.onHand : 0, counted: +p.counted });
+    l.system = r ? r.onHand : 0;
+    l.counted = +p.counted;
+    l.snapAt = ctx.now;
+    l.disc.status = 'UNDER_REVIEW';
+    l.disc.log.push({ ts: ctx.now, by: ctx.user.id, a: 'RECOUNT', note: `${l.recounts[l.recounts.length - 1].prevCounted} → ${l.counted}` });
+    iacSync(o);
+    hist(o, ctx, 'RECOUNT', `${l.item}: ${l.counted} (sistem ${l.system})`);
+    log(s, ctx, 'iac.recount', o.id, `${l.item} → ${l.counted}`);
+    return o;
+  };
+  H['iac.resolve'] = (s, p, ctx) => {
+    const o = iacOp(s, p.id);
+    need(['INVESTIGATION', 'ADJUSTMENT'].includes(o.status), 'STATE', 'Opname tidak dalam investigasi');
+    const l = discOf(o, p.li);
+    openDisc(l);
+    const A = { NO_ADJUSTMENT: 'No Need Adjustment', CORRECTION: 'Correction Required', CORRECTED: 'Koreksi sumber terkonfirmasi', ADJUST: 'Adjustment Required', REVIEW: 'Under Review' };
+    need(A[p.action], 'VALIDATION', 'Tindakan tidak dikenal');
+    need(!S.iacActiveAdj(s, o.id, +p.li), 'STATE', 'Baris sudah punya adjustment aktif');
+    need(p.note && p.note.trim().length >= 5, 'VALIDATION', 'Catatan investigasi wajib (min. 5 karakter)');
+    if (p.action === 'CORRECTED') need(l.disc.status === 'CORRECTION_REQUIRED', 'STATE', 'Tandai Correction Required lebih dulu');
+    if (p.action === 'ADJUST') need(S.iacVar(l) !== 0, 'STATE', 'Tidak ada selisih tersisa untuk disesuaikan');
+    l.disc.notes.push({ ts: ctx.now, by: ctx.user.id, action: p.action, note: p.note.trim() }); // catatan investigasi terpisah dari respons Outlet
+    l.disc.status = { NO_ADJUSTMENT: 'NO_ADJUSTMENT', CORRECTION: 'CORRECTION_REQUIRED', CORRECTED: 'CORRECTED', ADJUST: 'ADJUSTMENT_REQUIRED', REVIEW: 'UNDER_REVIEW' }[p.action];
+    if (p.ref) l.disc.sourceRef = String(p.ref).trim();
+    l.disc.log.push({ ts: ctx.now, by: ctx.user.id, a: p.action });
+    iacSync(o);
+    hist(o, ctx, 'RESOLVE', `${l.item}: ${A[p.action]}`);
+    log(s, ctx, 'iac.resolve', o.id, `${l.item} · ${A[p.action]}`);
+    return o;
+  };
+  H['iac.finalize'] = (s, p, ctx) => {
+    const o = iacOp(s, p.id);
+    need(['INVESTIGATION', 'ADJUSTMENT'].includes(o.status), 'STATE', 'Opname tidak dalam tahap investigasi/adjustment');
+    const open = o.lines.filter((l) => l.disc && !S.IAC.RESOLVED.includes(l.disc.status));
+    need(!open.length, 'STATE', `${open.length} selisih belum selesai — opname belum dapat difinalisasi`);
+    const adjusted = o.lines.some((l) => l.disc && l.disc.status === 'ADJUSTED');
+    o.status = adjusted ? 'COMPLETED' : 'NO_ADJUSTMENT';
+    o.completedBy = ctx.user.id;
+    o.completedAt = ctx.now;
+    hist(o, ctx, 'FINALIZE', adjusted ? 'Completed' : 'No Need Adjustment');
+    log(s, ctx, 'iac.finalize', o.id, o.status);
+    return o;
+  };
+
+  /* Stock Adjustment (dokumen per baris selisih) */
+  const adjGet = (s, id) => get(s.adjustments || [], id, 'Stock Adjustment');
+  H['adj.create'] = (s, p, ctx) => {
+    s.adjustments = s.adjustments || [];
+    const o = iacOp(s, p.opname);
+    const l = discOf(o, p.li);
+    need(l.disc.status === 'ADJUSTMENT_REQUIRED', 'STATE', 'Selisih belum diputuskan "Adjustment Required" oleh investigasi');
+    need(!S.iacActiveAdj(s, o.id, +p.li), 'STATE', 'Baris ini sudah punya adjustment aktif (cegah duplikasi)');
+    need(S.IAC.REASONS[p.reason], 'VALIDATION', 'Alasan adjustment wajib');
+    need(p.notes && p.notes.trim().length >= 5, 'VALIDATION', 'Catatan investigasi wajib (min. 5 karakter)');
+    const qty = S.iacVar(l);
+    need(qty, 'STATE', 'Qty adjustment 0 — tidak perlu adjustment');
+    const id = U.nextId(s, 'ADJ');
+    const a = { id, date: s.meta.demoDate, wh: o.wh, opname: o.id, li: +p.li, item: l.item, qty, value: S.iacValue(s, l.item, qty), reason: p.reason, notes: p.notes.trim(), createdBy: ctx.user.id, createdAt: ctx.now, status: 'DRAFT', posting: 'NOT_POSTED', history: [] };
+    hist(a, ctx, 'CREATE', `${qty > 0 ? '+' : ''}${qty}`);
+    s.adjustments.unshift(a);
+    log(s, ctx, 'adj.create', id, `${o.id} · ${l.item} ${qty}`);
+    return a;
+  };
+  H['adj.update'] = (s, p, ctx) => {
+    const a = adjGet(s, p.id);
+    need(['DRAFT', 'RETURNED'].includes(a.status), 'STATE', 'Hanya draft / returned yang dapat diubah');
+    if (p.reason !== undefined) { need(S.IAC.REASONS[p.reason], 'VALIDATION', 'Alasan adjustment wajib'); a.reason = p.reason; }
+    if (p.notes !== undefined) { need(p.notes.trim().length >= 5, 'VALIDATION', 'Catatan investigasi wajib (min. 5 karakter)'); a.notes = p.notes.trim(); }
+    hist(a, ctx, 'EDIT');
+    log(s, ctx, 'adj.update', a.id, 'draft diubah');
+    return a;
+  };
+  H['adj.submit'] = (s, p, ctx) => {
+    const a = adjGet(s, p.id);
+    need(['DRAFT', 'RETURNED'].includes(a.status), 'STATE', 'Adjustment tidak berstatus Draft / Returned');
+    const o = iacOp(s, a.opname);
+    const l = iacLine(o, a.li);
+    need(S.iacVar(l) === a.qty, 'STATE', 'Qty adjustment tidak lagi sama dengan selisih terakhir (ada recount) — batalkan & buat ulang');
+    a.status = 'PENDING_APPROVAL';
+    a.submittedBy = ctx.user.id;
+    a.submittedAt = ctx.now;
+    hist(a, ctx, 'SUBMIT');
+    log(s, ctx, 'adj.submit', a.id, 'menunggu approval Finance');
+    return a;
+  };
+  H['adj.decide'] = (s, p, ctx) => {
+    const a = adjGet(s, p.id);
+    need(S.IAC.ADJ_APPROVERS.includes(ctx.user.id), 'FORBIDDEN', 'Approval Stock Adjustment hanya oleh Finance Manager (Asri) atau GA Supervisor (Meli)');
+    need(a.status === 'PENDING_APPROVAL', 'STATE', 'Adjustment tidak menunggu approval');
+    need(a.createdBy !== ctx.user.id && a.submittedBy !== ctx.user.id, 'SOD', 'Pembuat / pengaju tidak boleh menyetujui dokumennya sendiri');
+    need(['APPROVE', 'RETURN', 'REJECT'].includes(p.decision), 'VALIDATION', 'Keputusan tidak dikenal');
+    if (p.decision !== 'APPROVE') need(p.note && p.note.trim().length >= 5, 'VALIDATION', 'Catatan wajib untuk return / reject (min. 5 karakter)');
+    a.status = { APPROVE: 'APPROVED', RETURN: 'RETURNED', REJECT: 'REJECTED' }[p.decision];
+    a.decidedBy = ctx.user.id;
+    a.decidedAt = ctx.now;
+    a.decisionNote = (p.note || '').trim();
+    if (p.decision === 'APPROVE') { a.approvedBy = ctx.user.id; a.approvedAt = ctx.now; }
+    if (p.decision === 'REJECT') {
+      const o = iacOp(s, a.opname);
+      const l = iacLine(o, a.li);
+      l.disc.status = 'UNDER_REVIEW';
+      l.disc.log.push({ ts: ctx.now, by: ctx.user.id, a: 'ADJ_REJECTED', note: a.id });
+      iacSync(o);
+    }
+    hist(a, ctx, p.decision, a.decisionNote);
+    log(s, ctx, 'adj.decide', a.id, a.status);
+    return a;
+  };
+  H['adj.cancel'] = (s, p, ctx) => {
+    const a = adjGet(s, p.id);
+    need(['DRAFT', 'RETURNED'].includes(a.status), 'STATE', 'Hanya draft / returned yang dapat dibatalkan');
+    need(p.reason && p.reason.trim().length >= 5, 'VALIDATION', 'Alasan pembatalan wajib (min. 5 karakter)');
+    a.status = 'CANCELLED';
+    a.cancelReason = p.reason.trim();
+    const o = iacOp(s, a.opname);
+    const l = iacLine(o, a.li);
+    l.disc.status = 'UNDER_REVIEW';
+    l.disc.log.push({ ts: ctx.now, by: ctx.user.id, a: 'ADJ_CANCELLED', note: a.id });
+    iacSync(o);
+    hist(a, ctx, 'CANCEL', a.cancelReason);
+    log(s, ctx, 'adj.cancel', a.id, a.cancelReason);
+    return a;
+  };
+  H['adj.post'] = (s, p, ctx) => {
+    const a = adjGet(s, p.id);
+    need(a.status === 'APPROVED', 'STATE', 'Adjustment belum disetujui Finance');
+    need(a.posting !== 'POSTED', 'STATE', 'Adjustment sudah diposting (cegah posting ganda)');
+    const o = iacOp(s, a.opname);
+    const l = iacLine(o, a.li);
+    need(l.disc && l.disc.status === 'ADJUSTMENT_REQUIRED', 'STATE', 'Status selisih tidak lagi Adjustment Required');
+    need(S.iacVar(l) === a.qty, 'STATE', 'Qty adjustment tidak sama dengan selisih terakhir');
+    const r = stockRow(s, a.wh, a.item);
+    need(r.onHand + a.qty >= r.reserved, 'INVARIANT', `Posting membuat stok ${a.item} < reservasi (${r.reserved}) — tidak diposting`);
+    need(r.onHand + a.qty >= 0, 'INVARIANT', 'Posting membuat stok negatif — tidak diposting');
+    r.onHand += a.qty; // D-delta: selisih per cut-off diterapkan ke saldo kini — mutasi setelah cut-off tidak dihitung dua kali
+    a.ledgerRef = ledger(s, ctx, { type: 'ADJUST', wh: a.wh, item: a.item, qty: a.qty, ref: a.id, note: `Penyesuaian opname ${o.id}` });
+    const v = Math.abs(a.value || 0);
+    if (v) a.journalRef = journal(s, ctx, a.id, 'STOCK_ADJUSTMENT', a.qty > 0 ? [{ acc: '1140 Persediaan BHP', cc: 'CC-OFC-FIN', dr: v, cr: 0 }, { acc: '7110 Selisih Persediaan', cc: 'CC-OFC-FIN', dr: 0, cr: v }] : [{ acc: '7110 Selisih Persediaan', cc: 'CC-OFC-FIN', dr: v, cr: 0 }, { acc: '1140 Persediaan BHP', cc: 'CC-OFC-FIN', dr: 0, cr: v }], `Penyesuaian opname ${o.id}`);
+    a.posting = 'POSTED';
+    a.postedBy = ctx.user.id;
+    a.postedAt = ctx.now;
+    l.disc.status = 'ADJUSTED';
+    l.disc.log.push({ ts: ctx.now, by: ctx.user.id, a: 'ADJ_POSTED', note: a.id });
+    iacSync(o);
+    hist(a, ctx, 'POST', `${a.ledgerRef}${a.journalRef ? ' · ' + a.journalRef : ''}`);
+    log(s, ctx, 'adj.post', a.id, `${a.item} ${a.qty > 0 ? '+' : ''}${a.qty}`);
+    return a;
   };
   H['bin.add'] = (s, p, ctx) => {
     const wh = get(s.warehouses, p.wh, 'Gudang');
