@@ -49,7 +49,7 @@ Role: `OWNER` = Owner / Eksekutif · `BU_MANAGER` = BU Manager · `HEAD_DIV` = H
 | NV-37 | Emergency Purchase Workflow | ✓ | ✓ |  | ✓ |  | ✓ |  |  |  |  |
 | NV-38 | Inventory Control Dashboard | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ |  |  |
 | NV-39 | Warehouse, Storage, Rack & Bin Management | ✓ |  |  |  |  |  | ✓ |  |  | ✓ |
-| NV-40 | Stock Balance, Item Details & Ledger | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| NV-40 | Inventory Control Center | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | NV-41 | Incoming Deliveries / Receiving Queue | ✓ |  |  | ✓ |  | ✓ | ✓ |  |  |  |
 | NV-42 | PO Receiving, Item Checklist & Document Scan | ✓ |  |  |  |  |  | ✓ |  |  |  |
 | NV-43 | Put-Away / QR Storage Confirmation | ✓ |  |  |  |  |  | ✓ |  |  |  |

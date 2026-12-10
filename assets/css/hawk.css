@@ -1348,3 +1348,26 @@ button.nv4-qa:hover,button.nv4-qa:focus-visible{border-color:#d9b75a;box-shadow:
 .card.nv56-hl{outline:2px solid #e5c66a}
 @media (max-width:1100px){.nv4-qas{grid-template-columns:1fr}}
 @media (max-width:760px){.nv4-hb{flex-basis:calc(100% - 46px)}.nv4-fgrid,.nv4-fgrid.has-dt{grid-template-columns:1fr}.nv4-qgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.nv4-sbar{flex-wrap:wrap}.nv4-sbar .inp{flex-basis:70%}.nv4-hit{flex-wrap:wrap}.nv4-open{margin-left:46px}}
+/* NV-40 Inventory Control Center — Inventory & Asset PIC (NP-HAWK-FINANCE-NV40-001) */
+.nv40-tabs{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px;scrollbar-width:thin}
+.nv40-tabs .tab{white-space:nowrap;flex:none}
+.nv40-lock{color:#b0a68e}
+.nv40-fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nv40-search{margin-top:10px}
+.nv40-exp{justify-content:flex-end;gap:10px;margin-top:10px;align-items:center}
+.nv40-ostbtn{background:none;border:0;padding:0;cursor:pointer;display:inline-flex;gap:4px;align-items:center}
+.nv40-ostbtn:hover .nv40-ost{outline:2px solid #e5c66a}
+.nv40-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.nv40-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;cursor:pointer;text-align:left;font:inherit;border:1px solid var(--line);padding:12px}
+.nv40-card.on{outline:2px solid #d9b75a;background:#fffaf0}
+.nv40-cnum{font-size:24px;line-height:1.2}
+.nv40-state,.nv40-blocked{color:var(--ink-2)}
+.nv40-blocked ul{margin:6px 0 6px 18px}
+.nv40-open{padding:8px 10px;margin-bottom:8px;background:#faf7ef;border-radius:8px}
+.nv40-chip{margin-top:8px;gap:8px;align-items:center}
+.nv40-trkd h4{margin:14px 0 6px}
+.nv40-ev{list-style:none;margin:4px 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px}
+.nv40-ev li{font-size:12.5px;color:var(--ink-3,#8a8577)}
+.nv40-ev li.done{color:var(--ink)}
+@media (max-width:1100px){.nv40-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.nv40-fgrid{grid-template-columns:1fr}.nv40-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}

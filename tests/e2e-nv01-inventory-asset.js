@@ -34,7 +34,8 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   const num = async (sel) => +String(await txt(sel)).replace(/\D/g, '');
   const cardN = (cls) => num(`.nv1-card.${cls} .nv1-num`);
   const leg = (box, k) => p.$eval(`${box} .nv1-leg[data-k="${k}"] b`, (e) => +e.innerText.replace(/\D/g, ''));
-  const rows = (sel = '#view') => S((sel) => [...document.querySelectorAll(`${sel} table tbody tr`)].filter((tr) => !tr.querySelector('td.empty') && !tr.closest('.dv')).length, sel);
+  /* NV-40 untuk ASSET kini ber-pager (NP-HAWK-FINANCE-NV40-001): jumlah baris = total "dari N" di pager */
+  const rows = (sel = '#view') => S((sel) => { const c = document.getElementById('nv40-count'); if (c && sel === '#view') { const m = c.innerText.match(/dari (\d+)/); return m ? +m[1] : 0; } return [...document.querySelectorAll(`${sel} table tbody tr`)].filter((tr) => !tr.querySelector('td.empty') && !tr.closest('.dv')).length; }, sel);
   const clickThen = async (sel) => { await p.click(sel); await wait(350); };
   const back = async () => { await go(1); };
 
@@ -100,26 +101,26 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   await back();
   for (const k of ['NORMAL', 'LOW', 'OUT']) {
     await clickThen(`#nv1-inv .nv1-leg[data-k="${k}"]`);
-    ok(`Legend ${k} → NV-40 status terfilter, baris = ${st[k]}`, (await S(() => location.hash)).startsWith('#/nv/40') && (await p.$eval('#sb-status', (e) => e.value)) === k && (await rows()) === st[k], String(await rows()));
+    ok(`Legend ${k} → NV-40 status terfilter, baris = ${st[k]}`, (await S(() => location.hash)).startsWith('#/nv/40') && (await p.$eval('#nv40-m-st', (e) => e.value)) === k && (await rows()) === st[k], String(await rows()));
     if (k === 'LOW') await shot('09-nv40-low-stock');
     if (k === 'OUT') await shot('10-nv40-out-of-stock');
     await back();
   }
   await S(() => document.querySelector('#nv1-inv .nv1-seg[data-k="LOW"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))); // klik pada cincin donut
   await wait(350);
-  ok('Segmen donut Low → NV-40 Low (segmen bisa diklik)', (await p.$eval('#sb-status', (e) => e.value)) === 'LOW' && (await rows()) === st.LOW);
-  await S(() => { const e = document.querySelector('#sb-status'); e.value = 'OUT'; e.dispatchEvent(new Event('change', { bubbles: true })); });
+  ok('Segmen donut Low → NV-40 Low (segmen bisa diklik)', (await p.$eval('#nv40-m-st', (e) => e.value)) === 'LOW' && (await rows()) === st.LOW);
+  await S(() => { const e = document.querySelector('#nv40-m-st'); e.value = 'OUT'; e.dispatchEvent(new Event('change', { bubbles: true })); });
   await wait(250);
   await back();
   await clickThen('#nv1-inv .nv1-leg[data-k="LOW"]');
-  ok('Klik ulang dari NV-01 membuang filter lokal lama di NV-40', (await p.$eval('#sb-status', (e) => e.value)) === 'LOW' && (await rows()) === st.LOW);
+  ok('Klik ulang dari NV-01 membuang filter lokal lama di NV-40', (await p.$eval('#nv40-m-st', (e) => e.value)) === 'LOW' && (await rows()) === st.LOW);
   await back();
   await clickThen('#nv1-inv-items');
-  ok('Total Stock Items → NV-40 semua status, baris = 25', (await p.$eval('#sb-status', (e) => e.value)) === '' && (await rows()) === 25);
+  ok('Total Stock Items → NV-40 semua status, baris = 25', (await p.$eval('#nv40-m-st', (e) => e.value)) === '' && (await rows()) === 25);
   await back();
   for (const k of ['OVER', 'NEG']) {
     await clickThen(`#nv1-inv .nv1-leg[data-k="${k}"]`);
-    ok(`Legend ${k} → NV-40 ${k}, 0 baris (nol asli)`, (await p.$eval('#sb-status', (e) => e.value)) === k && (await rows()) === 0);
+    ok(`Legend ${k} → NV-40 ${k}, 0 baris (nol asli)`, (await p.$eval('#nv40-m-st', (e) => e.value)) === k && (await rows()) === 0);
     await shot(k === 'OVER' ? '11-nv40-overstock' : '12-nv40-negative');
     await back();
   }

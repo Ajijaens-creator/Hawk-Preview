@@ -38,7 +38,7 @@ F,NV-36,"PO Register, Detail & Approval",Static visual reference only,06_F_Purch
 F,NV-37,Emergency Purchase Workflow,Static visual reference only,06_F_Purchasing_Supplier
 G,NV-38,Inventory Control Dashboard,Static visual reference only,07_G_Warehouse_Inventory
 G,NV-39,"Warehouse, Storage, Rack & Bin Management",Static visual reference only,07_G_Warehouse_Inventory
-G,NV-40,"Stock Balance, Item Details & Ledger",Static visual reference only,07_G_Warehouse_Inventory
+G,NV-40,Inventory Control Center,Static visual reference only,07_G_Warehouse_Inventory
 G,NV-41,Incoming Deliveries / Receiving Queue,Static visual reference only,07_G_Warehouse_Inventory
 G,NV-42,"PO Receiving, Item Checklist & Document Scan",Static visual reference only,07_G_Warehouse_Inventory
 G,NV-43,Put-Away / QR Storage Confirmation,Static visual reference only,07_G_Warehouse_Inventory
