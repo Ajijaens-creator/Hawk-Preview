@@ -1335,3 +1335,77 @@ a.st-chip:hover { background: #f5e4b5; }
 /* NP-HAWK-OP-BISNIS-PROSES-002 · keterangan & sumber di kepala diagram (opt-in c.info / c.sourceLabel) */
 .opx .an-chart-info{margin:4px 0 0;font-size:9px;line-height:1.45;color:var(--ink-2);max-width:62ch}
 .opx .an-chart-source{display:inline-block;margin-top:4px;font-size:8px;font-weight:600;color:var(--gold-dark)}
+
+/* NP-HAWK-OP-BISNIS-PROSES-003 · Export Bisnis Proses: modal konfigurasi + laporan cetak (PDF via dialog cetak browser) */
+.opx .bpx-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fbf9f3}
+.opx .bpx-info dt{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8a7d63}
+.opx .bpx-info dd{margin:2px 0 0;font-size:12.5px;color:var(--ink-2);overflow-wrap:anywhere}
+.opx .bpx-group{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.opx .bpx-group legend{font-size:11px;font-weight:700;color:var(--ink-2);margin-bottom:6px;padding:0;width:100%}
+.opx .bpx-opt{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:12px;cursor:pointer;background:white}
+.opx .bpx-opt:has(input:checked){border-color:#b88a29;background:#fbf5e4;font-weight:600}
+.opx .bpx-opt input{accent-color:#075322;margin:0}
+.opx .bpx-file{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px}
+.opx .bpx-file span{font-weight:700;color:var(--ink-2)}
+.opx .bpx-file code{background:#f3f0e6;border-radius:6px;padding:4px 8px;font-size:12px;overflow-wrap:anywhere}
+.opx .bpx-status:empty{display:none}
+.opx .bpx-status{display:flex;flex-direction:column;gap:2px;border-radius:8px;padding:9px 12px;font-size:12px;border:1px solid var(--line)}
+.opx .bpx-status.is-loading{background:#f6f3ea}
+.opx .bpx-status.is-success{background:#eaf4ec;border-color:#9cc5a4;color:#0b4a23}
+.opx .bpx-status.is-empty{background:#fbf5e4;border-color:#e4c77d;color:#6b4d08}
+.opx .bpx-status.is-error{background:#fbeaea;border-color:#e0a3a2;color:#8a2423}
+.opx .modal-foot #bpx-run:disabled{opacity:.6;cursor:progress}
+@media (max-width:560px){.opx .bpx-info{grid-template-columns:1fr}.opx .bpx-opt{flex:1 1 100%}}
+#bp-print{display:none}
+.opx .bpx [hidden]{display:none!important}
+@media print{
+  @page bpreport{size:A4 portrait;margin:14mm 12mm 16mm;
+    @bottom-left{content:"HAWK ERP — Operational SPA";font:8pt system-ui,sans-serif;color:#555}
+    @bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font:8pt system-ui,sans-serif;color:#555}
+    @top-right{content:"DATA DEMO";font:bold 7.5pt system-ui,sans-serif;color:#8a2423}}
+  body.bp-printing>*:not(#bp-print){display:none!important}
+  body.bp-printing #bp-print{display:block!important;page:bpreport;color:#17231b;background:#fff;font:9.5pt/1.4 system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #bp-print .bpp-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #075322;padding-bottom:6px;margin-bottom:8px}
+  #bp-print .bpp-brand{display:flex;flex-direction:column;gap:1px}
+  #bp-print .bpp-brand strong{font-size:13pt;letter-spacing:.08em;color:#075322}
+  #bp-print .bpp-brand span{font-size:8.5pt;letter-spacing:.12em;color:#4b5a50}
+  #bp-print .bpp-brand h1{font-size:15pt;margin:3px 0 0;letter-spacing:.03em}
+  #bp-print .bpp-demo{border:1px solid #b84442;color:#8a2423;border-radius:4px;padding:2px 6px;font-size:8pt;font-weight:700}
+  #bp-print .bpp-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 14px;margin:0 0 4px}
+  #bp-print .bpp-meta dt{font-size:7.5pt;text-transform:uppercase;letter-spacing:.05em;color:#6b7a70}
+  #bp-print .bpp-meta dd{margin:0;font-weight:600}
+  #bp-print .bpp-demo-note{font-size:8pt;color:#8a2423;margin:0 0 8px}
+  #bp-print .bpp-sec h2{font-size:11pt;margin:6px 0;color:#075322;letter-spacing:.04em}
+  #bp-print .bpp-break{break-before:page}
+  #bp-print .bpp-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+  #bp-print .bpp-kpi{border:1px solid #cfd8d1;border-radius:6px;padding:6px 9px}
+  #bp-print .bpp-kpi span{display:block;font-size:8pt;color:#4b5a50}
+  #bp-print .bpp-kpi strong{font-size:16pt}
+  #bp-print .bpp-card{border:1px solid #cfd8d1;border-radius:6px;padding:8px 10px;margin-bottom:8px;break-inside:avoid}
+  #bp-print .bpp-card h3{font-size:10pt;margin:0 0 6px}
+  #bp-print .bpp-donut{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center}
+  #bp-print .bpp-tbl{width:100%;border-collapse:collapse;font-size:8.5pt}
+  #bp-print .bpp-tbl th,#bp-print .bpp-tbl td{border-bottom:1px solid #e3e8e4;padding:3px 5px;text-align:left}
+  #bp-print .bpp-tbl tfoot td{font-weight:700;border-top:1px solid #9aa79e}
+  #bp-print .bpp-tbl .n{text-align:right;white-space:nowrap}
+  #bp-print .bpp-tbl i,#bp-print .bpp-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+  #bp-print .bpp-card>svg{display:block;width:100%;max-height:50mm}
+  #bp-print .bpp-legend{display:flex;gap:14px;font-size:8.5pt;margin-bottom:2px}
+  #bp-print .bpp-note{font-size:8pt;color:#4b5a50;margin:5px 0 0}
+  #bp-print .bpp-docs{width:100%;border-collapse:collapse}
+  #bp-print .bpp-docs thead{display:table-header-group}
+  #bp-print .bpp-docs th{text-align:left;padding:0 0 5px;font-weight:400}
+  #bp-print .bpp-docs th h2{display:inline;margin:0 8px 0 0}
+  #bp-print .bpp-docs th span{font-size:8pt;color:#4b5a50}
+  #bp-print .bpp-docs tr{break-inside:avoid}
+  #bp-print .bpp-docs td{padding:0 0 5px}
+  #bp-print .bpp-doc{border:1px solid #cfd8d1;border-radius:5px;padding:5px 8px;break-inside:avoid}
+  #bp-print .bpp-doc header{display:flex;align-items:baseline;gap:8px;border-bottom:1px solid #e3e8e4;padding-bottom:3px;margin-bottom:3px}
+  #bp-print .bpp-no{font-weight:700;color:#075322;min-width:16px}
+  #bp-print .bpp-doc header strong{flex:1;overflow-wrap:anywhere}
+  #bp-print .bpp-doc header code{font-size:8pt;color:#4b5a50}
+  #bp-print .bpp-doc dl{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 10px;margin:0}
+  #bp-print .bpp-doc dt{font-size:7pt;text-transform:uppercase;letter-spacing:.04em;color:#6b7a70}
+  #bp-print .bpp-doc dd{margin:0;font-size:8.5pt;overflow-wrap:anywhere}
+  #bp-print .bpp-doc .bpp-wide{grid-column:span 4}
+}
