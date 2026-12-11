@@ -914,10 +914,11 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .nv03-dlg .tbl-wrap { max-width: 100%; overflow-x: auto; }
 /* NV03 Revisi 4: menu ⋮, petunjuk bulk, checkbox bulanan, Import/Export */
 /* Revisi 5 B02: petunjuk sebagai ikon informasi + tooltip (hover/fokus) */
-.nv03-info { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 6px; border-radius: 50%; border: 1px solid var(--gold); color: var(--ink); font: italic 700 11px/1 Georgia, serif; cursor: help; vertical-align: middle; background: var(--surface); }
+.nv03-info { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 6px; border-radius: 50%; border: 1px solid var(--gold); color: var(--ink); cursor: help; vertical-align: middle; background: var(--surface); }
+.nv03-info > span[aria-hidden] { font: italic 700 11px/1 Georgia, serif; }
 .nv03-info.nv03-guide-on { background: var(--gold); color: var(--charcoal, #1b1b1b); }
 .nv03-info:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.nv03-tip { display: none; position: absolute; z-index: 20; top: calc(100% + 8px); left: -10px; width: min(420px, 80vw); padding: 10px 12px; border-radius: 8px; background: var(--charcoal, #1b1b1b); color: #f4efe3; font-family: var(--font, inherit); font-size: 12.5px; line-height: 1.5; font-weight: 400; font-style: normal; box-shadow: 0 8px 24px rgba(0,0,0,.18); text-align: left; }
+.nv03-tip { display: none; position: absolute; z-index: 20; top: calc(100% + 8px); left: -10px; width: min(420px, 80vw); padding: 10px 12px; border-radius: 8px; background: var(--charcoal, #1b1b1b); color: #f4efe3; font-size: 12.5px; line-height: 1.5; font-weight: 400; font-style: normal; box-shadow: 0 8px 24px rgba(0,0,0,.18); text-align: left; }
 .nv03-tip b { color: var(--champagne, #f3db9d); }
 .nv03-info:hover .nv03-tip, .nv03-info:focus .nv03-tip, .nv03-info:focus-within .nv03-tip { display: block; }
 /* Revisi 5 B01: lima summary card, soft & clean (Black, Gold & White) */
