@@ -1,4 +1,4 @@
-/* NP-HAWK-HRD-F2-NV03-001 v1.1 + Revisi 4 · Jadwal Kerja Enhancement (Demo Mode, simulasi lapisan UI).
+/* NP-HAWK-HRD-F2-NV03-001 v1.1 + Revisi 4 + Revisi 5 · Jadwal Kerja Enhancement (Demo Mode, simulasi lapisan UI).
    Revisi 4: revisi UAT (+ Atur Jadwal Kerja, satu form, auto-close), Generate DO, Copy Schedule, Import/Export CSV, menu ⋮.
    python3 -m http.server 8811 (root repo) lalu node tests/hawk-live/hrd-f2-schedule.e2e.js
    SHOT=<folder> menyimpan screenshot bukti. Hari demo = 2026-11-13, jadi H+1 = 2026-11-14. */
@@ -49,7 +49,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await p.click('[data-nv03-kebab]');
   await p.click('[data-nv03-aturbtn]'); await p.waitForTimeout(80);
   ok('U01 Tombol "+ Atur Jadwal Kerja" dengan urutan Atur Jadwal Tetap, Atur Jadwal Shift, Penugasan Tambahan', (await p.locator('[data-nv03-aturbtn]').innerText()).startsWith('+ Atur Jadwal Kerja') && JSON.stringify((await p.locator('.nv03-selbar .nv03-menu > *').allInnerTexts()).map(t => t.split('\n')[0].trim())) === JSON.stringify(['Atur Jadwal Tetap', 'Atur Jadwal Shift', 'Penugasan Tambahan']));
-  ok('U05 Petunjuk Bulk Editing tampil; Atur Jadwal Shift nonaktif sampai karyawan dicentang', /Cara pakai Bulk Editing[\s\S]*Centang karyawan/.test(await p.locator('[data-nv03-guide]').innerText()) && await p.locator('[data-nv03-guide].nv03-guide-on').count() === 1 && await p.locator('[data-nv03-bulk]').isDisabled() && /Centang karyawan/.test(await p.locator('[data-nv03-bulk]').getAttribute('title')));
+  ok('U05 Petunjuk Bulk Editing tampil; Atur Jadwal Shift nonaktif sampai karyawan dicentang', /Cara pakai Bulk Editing[\s\S]*Centang karyawan/.test(await p.locator('[data-nv03-guide]').textContent()) && await p.locator('[data-nv03-guide].nv03-guide-on').count() === 1 && await p.locator('[data-nv03-bulk]').isDisabled() && /Centang karyawan/.test(await p.locator('[data-nv03-bulk]').getAttribute('title')));
   await shot('NV03-15-menu-atur');
   await p.click('[data-nv03-aturbtn]');
   ok('A03 Default tanggal = H+1 (2026-11-14)', (await p.locator('#filters [name=date]').inputValue()) === '2026-11-14');
@@ -446,6 +446,92 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('V05 Riwayat mencatat Generate DO, Copy Schedule dan Import Jadwal + Batch ID', /Generate DO/.test(hist2) && /Copy Schedule/.test(hist2) && /Import Jadwal · IMP-JDW-2611-001/.test(hist2) && /Kembali ke Jadwal Bulanan/.test(hist2));
 
   /* Mobile */
+
+  /* ---------- Revisi 5: Visual Enhancement & Leave Protection (AC-R01–R18) ---------- */
+  await go('hrd-schedule'); await p.evaluate(() => localStorage.removeItem(HL.NV03.KEY));
+  const r5 = await p.evaluate(() => {
+    const h = HL.state.hr, KEY = HL.NV03.KEY;
+    /* simulasi: DO EMP-0002 dipindah 24 → 25 Nov sebelum cuti diajukan (skenario audit) */
+    localStorage.setItem(KEY, JSON.stringify({ ov: { 'EMP-0002|2026-11-24': { v: 'Pagi', base: 'DO', reason: 'Tes R5', by: 'Tes', at: 'x', kind: 'cell' }, 'EMP-0002|2026-11-25': { v: 'DO', base: 'Pagi', reason: 'Tes R5', by: 'Tes', at: 'x', kind: 'cell' } }, log: [], seq: 1, imports: [] }));
+    const approve = (id) => { const q = h.queue.find(x => x.id === id); for (const rr of ['outlet-spv', 'ops-manager', 'hrd']) { HL.prefs.role = rr; try { let n = 0; while (q.status === 'Menunggu Persetujuan' && n++ < 5) HR.update(HL.state, 'decide', { id, decision: 'approve', role: rr, by: 'Tes' }); } catch (e) {} } HL.prefs.role = 'hrd'; return q; };
+    const lv = approve(HR.update(HL.state, 'leave-request', { emp: 'EMP-0002', cat: 'LV-ANN', from: '2026-11-23', to: '2026-11-26', reason: 'Tes R5', role: 'hrd', by: 'Tes' }));
+    const ex = HR.update(HL.state, 'shift-assign', { emp: 'EMP-0002', date: '2026-11-26', shift: 'Malam', outlet: 'OUT-UBD', role: 'hrd', by: 'Tes' }); /* data existing sebelum validasi R5 */
+    const pend = HR.update(HL.state, 'leave-request', { emp: 'EMP-0004', cat: 'LV-ANN', from: '2026-11-27', to: '2026-11-27', reason: 'Tes pending', role: 'hrd', by: 'Tes' });
+    localStorage.setItem('hawk.live.v1', JSON.stringify(HL.state));
+    const bal = HR2.balance(h, 'EMP-0002').find(b => b.id === 'LV-ANN');
+    return { lv: lv.id, st: lv.status, dates: lv.payload.dates, ex, pend, bal: JSON.stringify([bal.used, bal.left, bal.pending]), q: JSON.stringify(h.queue.map(x => [x.id, x.status])), extras: h.f2.schedules.filter(s => s.kind === 'tambahan').length };
+  });
+  ok('R00 Fixture: cuti EMP-0002 23–26 Nov disetujui; penugasan tambahan existing 26 Nov; cuti EMP-0004 masih pending', r5.st === 'Disetujui' && JSON.stringify(r5.dates) === JSON.stringify(['2026-11-23', '2026-11-25', '2026-11-26']), JSON.stringify(r5.dates));
+  const snap = () => p.evaluate(() => { const h = HL.state.hr, b = HR2.balance(h, 'EMP-0002').find(x => x.id === 'LV-ANN'); return { bal: JSON.stringify([b.used, b.left, b.pending]), q: JSON.stringify(h.queue.map(x => [x.id, x.status])), extras: h.f2.schedules.filter(s => s.kind === 'tambahan').length }; });
+
+  await go('hrd-schedule?tab=harian&date=2026-11-26');
+  const cards = await p.locator('.nv03-summary .nv03-sumcard > span').allInnerTexts();
+  ok('AC-R01 Lima summary card: Total Karyawan, Terjadwal Bekerja, Day Off, Cuti, Tanpa Jadwal', JSON.stringify(cards) === JSON.stringify(['Total Karyawan', 'Terjadwal Bekerja', 'Day Off', 'Cuti', 'Tanpa Jadwal']), JSON.stringify(cards));
+  ok('AC-R02 Label "Terjadwal Bekerja" (bukan "Bekerja")', cards.includes('Terjadwal Bekerja') && !cards.includes('Bekerja'));
+  const sv = async (k) => +(await p.locator(`[data-nv03-sum="${k}"]`).innerText());
+  const S = { total: await sv('total'), work: await sv('work'), do: await sv('do'), leave: await sv('leave'), none: await sv('none') };
+  ok('AC-R03 Cuti dan Tanpa Jadwal terpisah; tidak ada hitungan ganda (Bekerja + DO + Cuti + Tanpa Jadwal = Total)', S.leave >= 1 && S.work + S.do + S.leave + S.none === S.total, JSON.stringify(S));
+  await go('hrd-schedule?tab=harian&date=2026-11-26&q=EMP-0002');
+  ok('AC-R03b Summary mengikuti filter: EMP-0002 tercatat Cuti, bukan Terjadwal Bekerja', (await sv('total')) === 1 && (await sv('leave')) === 1 && (await sv('work')) === 0);
+  await go('hrd-schedule?tab=harian&date=2026-11-26');
+  ok('AC-R12a Temuan validasi: penugasan tambahan existing pada tanggal cuti dilaporkan, tidak dihapus', /Temuan validasi[\s\S]*EMP-0002/.test(await p.locator('[data-nv03-finding]').innerText()) && (await snap()).extras === r5.extras);
+  const tipHidden = await p.locator('[data-nv03-guide] .nv03-tip').isHidden();
+  await p.locator('[data-nv03-guide]').focus(); await p.waitForTimeout(80);
+  ok('AC-R04 Petunjuk Bulk Editing berupa ikon info + tooltip (muncul saat hover/fokus); jumlah terpilih tetap tampil', tipHidden && await p.locator('[data-nv03-guide] .nv03-tip').isVisible() && /Cara pakai Bulk Editing/.test(await p.locator('[data-nv03-guide] .nv03-tip').innerText()) && /\d+ karyawan dipilih dari/.test(await p.locator('[data-nv03-selbar]').innerText()));
+  await shot('NV03-R5-01-summary-tooltip');
+
+  await go('hrd-schedule?tab=bulanan&month=2026-11');
+  const geo = await p.evaluate(() => { const w = document.querySelector('.nv03-gridwrap'), t = w.querySelector('table'), card = w.closest('.card'); const cs = getComputedStyle(card); return { wrap: w.getBoundingClientRect().width, inner: card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), table: t.getBoundingClientRect().width, font: parseFloat(getComputedStyle(t).fontSize) }; });
+  ok('AC-R05 Tabel bulanan memakai lebar area halaman (wrap = lebar card), font ≥ 13px, scroll horizontal bila perlu', Math.abs(geo.wrap - geo.inner) <= 2 && geo.table >= geo.wrap - 2 && geo.font >= 13, JSON.stringify(geo));
+  const st = await p.evaluate(() => { const w = document.querySelector('.nv03-gridwrap'); w.scrollTop = 300; w.scrollLeft = 400; const wr = w.getBoundingClientRect(), th = w.querySelector('thead th:nth-child(5)').getBoundingClientRect(), nm = w.querySelector('tbody tr:nth-child(12) .nv03-stick').getBoundingClientRect(); return { dTop: Math.round(th.top - wr.top), dLeft: Math.round(nm.left - wr.left), sT: w.scrollTop, sL: w.scrollLeft }; });
+  ok('AC-R06 Sticky header tanggal tetap di atas saat tabel digulir', st.sT > 0 && st.dTop <= 2, JSON.stringify(st));
+  ok('AC-R07 Sticky column nama karyawan tetap di kiri saat digulir horizontal', st.sL > 0 && st.dLeft <= 2, JSON.stringify(st));
+  await shot('NV03-R5-02-bulanan-sticky');
+  ok('AC-R08 Label Total Manpower Harian diperjelas (terjadwal bekerja, tanpa DO & cuti)', /Total Manpower Harian\s*Terjadwal bekerja · tanpa DO & cuti/.test(await p.locator('.nv03-total th').innerText()));
+  const mp26 = await mp('2026-11-26');
+  await go('hrd-schedule?tab=harian&date=2026-11-26');
+  ok('AC-R12 Karyawan cuti tidak dihitung Daily Manpower walau ada penugasan tambahan existing (Manpower bulanan = Terjadwal Bekerja harian)', mp26 === (await sv('work')), `mp ${mp26} vs ${await sv('work')}`);
+  await go('hrd-schedule?tab=bulanan&month=2026-11&q=EMP-0002');
+  ok('AC-R12b Manpower EMP-0002: 26 Nov (cuti + tambahan) = 0, 24 Nov (simulasi kerja) = 1', (await mp('2026-11-26')) === 0 && (await mp('2026-11-24')) === 1);
+  ok('AC-R15 Cuti pending (EMP-0004 27 Nov) tidak diperlakukan sebagai cuti disetujui', await p.evaluate(() => { const h = HL.state.hr; return !h.queue.some(q => q.emp === 'EMP-0004' && q.payload?.cat && q.status === 'Disetujui' && q.payload.from <= '2026-11-27' && q.payload.to >= '2026-11-27'); }) && await (async () => { await go('hrd-schedule?tab=bulanan&month=2026-11&q=EMP-0004'); return !/C/.test(await cell('EMP-0004', '2026-11-27').innerText()); })());
+
+  /* C03 Generate DO + cuti */
+  const beforeG = await snap();
+  await go('hrd-schedule?tab=bulanan&month=2026-11&q=EMP-0002');
+  await p.check('[data-nv03-pick="EMP-0002"]'); await p.click('[data-nv03-gendo]'); await p.waitForTimeout(200);
+  await p.fill('[data-nv03-dlg] textarea[name=reason]', 'Tes cuti Generate DO'); await p.click('[data-nv03-planpreview]'); await p.waitForTimeout(250);
+  const gTxt = await p.locator('[data-nv03-planprev]').innerText();
+  ok('AC-R13a Generate DO: tanggal cuti (25 Nov) tampil sebagai Protected Record', +(await p.locator('[data-nv03-protected]').innerText()) >= 1 && /25 Nov 2026[\s\S]*Protected[\s\S]*Cuti disetujui/.test(gTxt), gTxt.slice(0, 200));
+  ok('AC-R13b Generate DO belum menyimpan apa pun sebelum konfirmasi', (await eff('EMP-0002', '2026-11-24')) === 'Pagi');
+  await shot('NV03-R5-03-generate-do-cuti');
+  await p.click('[data-nv03-plansave]'); await p.waitForTimeout(300);
+  ok('AC-R13 Simpan hanya Valid: 24 Nov kembali DO, 25 Nov (cuti) tidak ditimpa', (await eff('EMP-0002', '2026-11-24')) === 'DO' && (await eff('EMP-0002', '2026-11-25')) === 'DO');
+  const afterG = await snap();
+  ok('AC-R17a Generate DO tidak mengubah saldo maupun status cuti', afterG.bal === beforeG.bal && afterG.q === beforeG.q, `${beforeG.bal} → ${afterG.bal}`);
+
+  /* B04 */
+  await go('hrd-schedule?tab=bulanan&month=2026-12&q=EMP-0002');
+  await p.check('[data-nv03-pick="EMP-0002"]'); await p.click('[data-nv03-gendo]'); await p.waitForTimeout(200);
+  await p.fill('[data-nv03-dlg] textarea[name=reason]', 'Cek DO Desember'); await p.click('[data-nv03-planpreview]'); await p.waitForTimeout(250);
+  ok('AC-R09 Generate DO tanpa perubahan: pesan hijau "Jadwal Day Off sudah sesuai…", Simpan disabled', (await p.locator('[data-nv03-genok]').innerText()) === 'Jadwal Day Off sudah sesuai. Tidak perlu melakukan penyimpanan.' && await p.locator('[data-nv03-plansave]').isDisabled() && (await p.locator('[data-nv03-valid]').innerText()) === '0');
+  await shot('NV03-R5-04-generate-do-sesuai');
+  await p.keyboard.press('Escape');
+
+  /* C01 Penugasan Tambahan */
+  await go('hrd-schedule?atur=tambahan&emp=EMP-0002'); await p.waitForTimeout(200);
+  const tf = p.locator('[data-nv03-aturform=tambahan]');
+  await tf.locator('[name=date]').fill('2026-11-25'); await tf.locator('[name=shift]').selectOption('Malam');
+  const exBefore = (await snap()).extras;
+  await p.click('[data-nv03-atursave]'); await p.waitForTimeout(300);
+  ok('AC-R10 Penugasan Tambahan pada tanggal cuti disetujui ditolak (jam tidak bentrok) dengan pesan NP', (await p.locator('[data-nv03-dlg] [data-nv03-err]').innerText()) === 'Karyawan memiliki cuti yang telah disetujui pada tanggal tersebut. Penugasan tambahan tidak dapat dilakukan.' && (await snap()).extras === exBefore);
+  ok('AC-R11 Isian form tetap tersedia setelah validasi gagal', (await dlg().count()) === 1 && (await tf.locator('[name=date]').inputValue()) === '2026-11-25' && (await tf.locator('[name=shift]').inputValue()) === 'Malam' && (await tf.locator('[name=emp]').inputValue()) === 'EMP-0002');
+  await shot('NV03-R5-05-tambahan-cuti-ditolak');
+  await tf.locator('[name=date]').fill('2026-11-28'); await p.click('[data-nv03-atursave]'); await p.waitForTimeout(300);
+  ok('AC-R10b Penugasan Tambahan di luar tanggal cuti tetap bisa disimpan (fungsi existing)', (await dlg().count()) === 0 && (await snap()).extras === exBefore + 1);
+  const afterT = await snap();
+  ok('AC-R17 Tidak ada perubahan saldo maupun status cuti selama seluruh skenario R5', afterT.bal === r5.bal && afterT.q === r5.q, `${r5.bal} → ${afterT.bal}`);
+  ok('AC-R16 Day Off Monitoring & PH Monitoring tetap tampil', await (async () => { await go('hrd-schedule?tab=bulanan&month=2026-12'); return (await p.locator('[data-nv03-domon]').count()) === 1 && (await p.locator('[data-nv03-phmon]').count()) === 1 && /25 Des 2026/.test(await p.locator('[data-nv03-phmon]').innerText()); })());
+
   await p.setViewportSize({ width: 390, height: 844 });
   await go('hrd-schedule?tab=bulanan&month=2026-12&outlet=OUT-UBD');
   ok('M01 Mobile: grid bulanan scroll horizontal tanpa scroll halaman', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1 && document.querySelector('.nv03-gridwrap').scrollWidth > document.querySelector('.nv03-gridwrap').clientWidth));
