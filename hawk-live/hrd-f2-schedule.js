@@ -9,7 +9,7 @@
    - Master Shift: 4 shift existing (HR2.SHIFTS); Day Off adalah status, bukan shift (D2).
    - Business Unit: referensi NV01 (6 BU + Unassigned, sama dengan hrd-dashboard.js) (D10). PH per agama: Data Unavailable.
    - Direct save tanpa approval baru (D8). Reason wajib untuk pindah DO & bulk (D9). Bulk menyimpan Valid Records saja (D6).
-   Revisi 4 (UAT PIC + Q1–Q6, izin teknis Owner 4 Des 2026):
+   Revisi 4 · Revisi 5 (2026-12-11): 5 summary card, tooltip petunjuk, grid lebar penuh, pesan Generate DO sesuai, Penugasan Tambahan ditolak pada tanggal cuti (validasi UI), manpower tanpa cuti walau ada penugasan tambahan (temuan validasi). Integrasi Jadwal × Izin & Cuti: PENDING INTEGRATION. (UAT PIC + Q1–Q6, izin teknis Owner 4 Des 2026):
    - "+ Atur Jadwal Kerja": Atur Jadwal Tetap → Atur Jadwal Shift → Penugasan Tambahan, masing-masing dialog satu form;
      tertutup otomatis bila berhasil, tetap terbuka dengan isian utuh bila gagal/konflik.
    - Jadwal Bulanan: checkbox + Select All, Generate DO (pola Regular Day Off) dan Copy Schedule (bulan → bulan).
@@ -67,7 +67,14 @@ function info(h, emp, date, sim = load(), draft = true) {
   const saved = ov ? ov.v : b.val;
   return { emp, date, base: b, ov, saved, draft: dr, val: dr !== undefined ? dr : saved, leave: leaveOf(h, emp, date), ph: phOf(h, date), extras: HR2.extrasOn(h, emp, date), locked: date <= HR.TODAY };
 }
-const working = (i) => (i.val && i.val !== DO && !i.leave) || i.extras.length > 0;
+/* Revisi 5 C02: cuti disetujui tidak dihitung manpower, termasuk bila ada penugasan tambahan existing (tidak dihapus; dilaporkan sebagai temuan). */
+const working = (i) => !i.leave && ((i.val && i.val !== DO) || i.extras.length > 0);
+/* Revisi 5 B01: satu kategori per karyawan per tanggal (tidak dihitung ganda). DO pada tanggal cuti tetap DO. */
+const catOf = (i) => (!i.base.sch && !i.extras.length) ? 'none' : (i.val === DO && (!i.extras.length || i.leave)) ? 'do' : i.leave ? 'leave' : 'work';
+const finding = (i) => i.leave && i.extras.length > 0;
+const findingNote = (items) => items.length ? `<div class="nv03-finding" role="note" data-nv03-finding>${chip('Temuan validasi', 'bad')} <b>${items.length}</b> penugasan tambahan existing jatuh pada tanggal cuti disetujui. Tidak dihapus otomatis dan tidak dihitung sebagai manpower; mohon ditinjau. <span class="muted small">${items.slice(0, 6).map(o => `${esc(o.name)} (${o.emp}) ${fmtDate(o.date)} · ${esc(o.leave)}`).join(' · ')}${items.length > 6 ? ` · dan ${items.length - 6} lainnya` : ''}</span></div>` : '';
+const LEAVE_MSG = 'Karyawan memiliki cuti yang telah disetujui pada tanggal tersebut. Penugasan tambahan tidak dapat dilakukan.';
+const infoTip = (label, html, on) => `<span class="nv03-info${on ? ' nv03-guide-on' : ''}" data-nv03-guide tabindex="0" role="button" aria-label="${esc(label)}" aria-describedby="nv03-tip"><span aria-hidden="true">i</span><span class="nv03-tip" id="nv03-tip" role="tooltip">${html}</span></span>`;
 const overlap = (a, b) => { const m = (t) => { const [x, y] = t.split(':').map(Number); return x * 60 + y; }; const [a1, a2] = HR2.SHIFTS[a].map(m), [b1, b2] = HR2.SHIFTS[b].map(m); return a1 < b2 && b1 < a2; };
 
 /* Validasi satu perubahan. mode: 'single' (individual/cell), 'bulk' (Atur Jadwal Shift) atau
@@ -154,7 +161,9 @@ function harian(h, p) {
   const infos = list.map(x => ({ p: x, i: info(h, x.id, date, sim, false) }));
   const cnt = (f) => infos.filter(f).length;
   const ph = phOf(h, date);
-  const summary = H.metrics([['Karyawan (filter)', list.length, 'sesuai cakupan role'], ['Bekerja', `<span data-nv03-sum="work">${cnt(x => working(x.i))}</span>`, 'shift atau penugasan tambahan'], ['Day Off', `<span data-nv03-sum="do">${cnt(x => x.i.val === DO && !x.i.extras.length)}</span>`, 'status DO'], ['Cuti · tanpa jadwal', `${cnt(x => x.i.leave)} · ${cnt(x => !x.i.base.sch)}`, 'cuti disetujui (referensi)']]) + `
+  const card = (k, label, n, sub) => `<div class="nv03-sumcard nv03-sum-${k}"><span>${label}</span><b data-nv03-sum="${k}">${n}</b><small>${sub}</small></div>`;
+  const finds = infos.filter(x => finding(x.i)).map(x => ({ emp: x.p.id, name: x.p.name, date, leave: x.i.leave.id }));
+  const summary = `<section class="nv03-summary" aria-label="Ringkasan jadwal ${esc(longDate(date))}">${card('total', 'Total Karyawan', list.length, 'sesuai filter & cakupan role')}${card('work', 'Terjadwal Bekerja', cnt(x => catOf(x.i) === 'work'), 'shift atau penugasan tambahan')}${card('do', 'Day Off', cnt(x => catOf(x.i) === 'do'), 'status DO')}${card('leave', 'Cuti', cnt(x => catOf(x.i) === 'leave'), 'cuti disetujui (Izin &amp; Cuti)')}${card('none', 'Tanpa Jadwal', cnt(x => catOf(x.i) === 'none'), 'belum ada jadwal tetap')}</section>` + findingNote(finds) + `
     ${ph ? `<p class="nv03-phnote">${chip('Public Holiday', 'info')} ${esc(ph.name)} (${esc(ph.type)}). Pemetaan PH per agama karyawan: <b>Data Unavailable</b>. Karyawan yang dijadwalkan kerja tampil sebagai Shift + PH.</p>` : ''}`;
   const pages = Math.max(1, Math.ceil(list.length / PER_DAY)), pg = Math.min(Math.max(1, +p.page || 1), pages);
   const rows = infos.slice((pg - 1) * PER_DAY, pg * PER_DAY);
@@ -167,10 +176,10 @@ function harian(h, p) {
     return [...(ed ? [`<input type="checkbox" data-nv03-pick="${x.id}" aria-label="Pilih ${esc(x.name)}" ${SEL.has(x.id) ? 'checked' : ''}>`] : []), x.id,
       `<button type="button" class="nv03-name" data-nv03-detail="${x.id}" data-date="${date}" aria-haspopup="dialog">${esc(x.name)}</button>`,
       esc(HR.locName(x.placement.location)), v, i.base.sch ? i.base.sch.from : '—',
-      i.extras.map(e => `${e.shift} · ${esc(HR.locName(e.outlet))}`).join('<br>') || '—', next ? `${next.shift} mulai ${next.from}` : '—'];
+      (i.extras.map(e => `${e.shift} · ${esc(HR.locName(e.outlet))}`).join('<br>') || '—') + (finding(i) ? ' ' + chip('Temuan: tanggal cuti', 'bad') : ''), next ? `${next.shift} mulai ${next.from}` : '—'];
   });
-  const selBar = ed ? `<div class="nv03-selbar" data-nv03-selbar><span><b data-nv03-selcount>${SEL.size}</b> karyawan dipilih dari ${list.length} hasil filter · Select All memilih <b>seluruh hasil filter</b> (bukan hanya halaman ini) dalam cakupan role. Pilihan dikosongkan saat filter berubah.</span>
-    <span class="nv03-actions"><button type="button" class="btn ghost sm" data-nv03-clear ${SEL.size ? '' : 'disabled'}>Kosongkan</button>${aturMenu()}</span>${bulkGuide()}</div>` : `<p class="muted small nv03-ro">Role demo <b>${esc(HR.roleDef(role()).label)}</b> dapat melihat jadwal sesuai cakupan, tanpa akses edit.</p>`;
+  const selBar = ed ? `<div class="nv03-selbar" data-nv03-selbar><span><b data-nv03-selcount>${SEL.size}</b> karyawan dipilih dari ${list.length} hasil filter ${bulkGuide()}</span>
+    <span class="nv03-actions"><button type="button" class="btn ghost sm" data-nv03-clear ${SEL.size ? '' : 'disabled'}>Kosongkan</button>${aturMenu()}</span></div>` : `<p class="muted small nv03-ro">Role demo <b>${esc(HR.roleDef(role()).label)}</b> dapat melihat jadwal sesuai cakupan, tanpa akses edit.</p>`;
   const pager = list.length > PER_DAY ? `<div class="nv05-pager nv03-pager"><span>Menampilkan ${(pg - 1) * PER_DAY + 1}–${(pg - 1) * PER_DAY + rows.length} dari ${list.length} karyawan</span><span>Halaman ${pg} dari ${pages} ${pg > 1 ? `<a class="btn ghost sm" href="#${R}${qs({ ...keep, page: pg - 1 })}" aria-label="Halaman sebelumnya">‹</a>` : ''} ${pg < pages ? `<a class="btn ghost sm" href="#${R}${qs({ ...keep, page: pg + 1 })}" aria-label="Halaman berikutnya">›</a>` : ''}</span></div>` : '';
   return summary + selBar + `<section class="card nv03-day"><h2>Jadwal ${esc(longDate(date))} · ${list.length} orang${date <= HR.TODAY ? ' · <span class="muted">read-only (H+1)</span>' : ''}</h2>${list.length ? H.table(head, body) + pager : emptyMsg(p)}</section>`;
 }
@@ -179,7 +188,7 @@ const aturMenu = () => `<details class="nv03-atur"><summary class="btn sm" data-
   <button type="button" role="menuitem" data-nv03-atur="tetap">Atur Jadwal Tetap <small>perubahan permanen mulai tanggal efektif</small></button>
   <button type="button" role="menuitem" data-nv03-bulk ${SEL.size ? '' : 'disabled title="Centang karyawan terlebih dahulu"'}>Atur Jadwal Shift <small>${SEL.size ? `${SEL.size} karyawan terpilih` : 'centang karyawan terlebih dahulu'}</small></button>
   <button type="button" role="menuitem" data-nv03-atur="tambahan">Penugasan Tambahan <small>shift tambahan di outlet lain</small></button></div></details>`;
-const bulkGuide = () => `<p class="nv03-guide${SEL.size ? '' : ' nv03-guide-on'}" data-nv03-guide><b>Cara pakai Bulk Editing:</b> 1) Centang karyawan atau Select All (seluruh hasil filter) · 2) <b>+ Atur Jadwal Kerja → Atur Jadwal Shift</b> · 3) Isi rentang tanggal (mulai H+1), shift dan Reason → <b>Preview</b> · 4) Simpan: hanya Valid Records yang disimpan.</p>`;
+const bulkGuide = () => infoTip('Petunjuk Bulk Editing', '<b>Cara pakai Bulk Editing:</b> 1) Centang karyawan atau Select All (seluruh hasil filter) · 2) <b>+ Atur Jadwal Kerja → Atur Jadwal Shift</b> · 3) Isi rentang tanggal (mulai H+1), shift dan Reason → <b>Preview</b> · 4) Simpan: hanya Valid Records yang disimpan.', !SEL.size);
 
 /* ---------- Atur Jadwal Tetap & Penugasan Tambahan: satu dialog per pilihan (aksi model existing) ---------- */
 function aturDlg(kind, empPre) {
@@ -204,6 +213,7 @@ function aturSave(d) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dt || '')) return fail(d.dataset.kind === 'tetap' ? 'Isi tanggal efektif.' : 'Isi tanggal penugasan.');
   if (dt <= HR.TODAY) return fail(`Tanggal minimal H+1 (${fmtDate(MIN())}). Jadwal hari ini dan tanggal lampau read-only.`);
   if (!canEdit(hr(), data.emp)) return fail('Karyawan di luar kewenangan role / cakupan.');
+  if (d.dataset.kind !== 'tetap' && leaveOf(hr(), data.emp, dt)) return fail(LEAVE_MSG);
   H.apply(d.dataset.kind === 'tetap' ? 'hr:shift-change' : 'hr:shift-assign', data);
   const st = document.querySelector('#view .status');
   if (st && st.classList.contains('error')) { fail(st.textContent); return; }
@@ -245,14 +255,14 @@ function bulanan(h, p) {
       return `<td class="${i.locked ? 'nv03-past' : ''}">${can ? `<button type="button" class="nv03-cbtn" data-nv03-cell="${x.id}|${i.date}" aria-label="${esc(lbl)}">${cellHtml(i)}</button>` : `<span aria-label="${esc(lbl)}">${cellHtml(i)}</span>`}</td>`;
     }).join('')}<td>${mon.unavailable ? 'N/A' : `${mon.sched}/${mon.target}`}</td></tr>`;
   }).join('');
-  const foot = `<tr class="nv03-total"><th scope="row" class="nv03-stick">Total Manpower Harian</th><td class="nv03-stick2">${list.length} org</td>${manpower.map((n, k) => `<td data-nv03-mp="${days[k]}">${n}</td>`).join('')}<td></td></tr>`;
+  const foot = `<tr class="nv03-total"><th scope="row" class="nv03-stick">Total Manpower Harian<small>Terjadwal bekerja · tanpa DO &amp; cuti</small></th><td class="nv03-stick2">${list.length} org</td>${manpower.map((n, k) => `<td data-nv03-mp="${days[k]}">${n}</td>`).join('')}<td></td></tr>`;
   const grid = list.length ? `<div class="nv03-gridwrap" tabindex="0" role="region" aria-label="Kalender jadwal bulanan ${monthLabel(m)}, dapat digulir"><table class="nv03-grid"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>` : emptyMsg(p);
   const pager = list.length > PER_MONTH ? `<div class="nv05-pager nv03-pager"><span>Baris ${(pg - 1) * PER_MONTH + 1}–${(pg - 1) * PER_MONTH + rows.length} dari ${list.length} karyawan · Total Manpower & monitoring menghitung seluruh hasil filter</span><span>Halaman ${pg} dari ${pages} ${pg > 1 ? `<a class="btn ghost sm" href="#${R}${qs({ ...keep, page: pg - 1 })}" aria-label="Halaman sebelumnya">‹</a>` : ''} ${pg < pages ? `<a class="btn ghost sm" href="#${R}${qs({ ...keep, page: pg + 1 })}" aria-label="Halaman berikutnya">›</a>` : ''}</span></div>` : '';
   const bar = DRAFT.size ? `<div class="nv03-savebar" data-nv03-savebar role="status"><span><b data-nv03-draftcount>${DRAFT.size}</b> perubahan belum disimpan${draftHere.length !== DRAFT.size ? ` (${draftHere.length} di periode ini)` : ''} · pratinjau, belum tersimpan</span><span class="nv03-actions"><button type="button" class="btn ghost sm" data-nv03-cancel>Batal Perubahan</button><button type="button" class="btn sm" data-nv03-save>Simpan Jadwal</button></span></div>` : '';
-  const selBar = ed ? `<div class="nv03-selbar" data-nv03-selbar><span><b data-nv03-selcount>${SEL.size}</b> karyawan dipilih dari ${list.length} hasil filter · Select All memilih <b>seluruh hasil filter</b> (lintas halaman) dalam cakupan role.</span>
-    <span class="nv03-actions"><button type="button" class="btn ghost sm" data-nv03-clear ${SEL.size ? '' : 'disabled'}>Kosongkan</button><button type="button" class="btn ghost sm" data-nv03-gendo ${SEL.size ? '' : 'disabled'}>Generate DO</button><button type="button" class="btn sm" data-nv03-copy ${SEL.size ? '' : 'disabled'}>Copy Schedule</button></span>
-    <p class="nv03-guide${SEL.size ? '' : ' nv03-guide-on'}" data-nv03-guide><b>Generate DO</b> menempatkan DO sesuai Regular Day Off tiap karyawan pada bulan terpilih. <b>Copy Schedule</b> menyalin pola shift dari bulan sumber ke bulan tujuan (DO dihitung ulang). Centang karyawan terlebih dahulu; perubahan mulai H+1 dan tampil sebagai pratinjau sebelum disimpan.</p></div>` : '';
-  return bar + selBar + legend() + `<section class="card nv03-month"><h2>Jadwal Bulanan · ${monthLabel(m)} · ${list.length} orang${ed ? '' : ' · lihat saja'}</h2>${grid}${pager}</section>` + monitors(h, list, days, all, sim);
+  const selBar = ed ? `<div class="nv03-selbar" data-nv03-selbar><span><b data-nv03-selcount>${SEL.size}</b> karyawan dipilih dari ${list.length} hasil filter ${infoTip('Petunjuk Generate DO dan Copy Schedule', 'Select All memilih <b>seluruh hasil filter</b> (lintas halaman) dalam cakupan role. <b>Generate DO</b> menempatkan DO sesuai Regular Day Off tiap karyawan pada bulan terpilih. <b>Copy Schedule</b> menyalin pola shift dari bulan sumber ke bulan tujuan (DO dihitung ulang). Centang karyawan terlebih dahulu; perubahan mulai H+1 dan tampil sebagai pratinjau sebelum disimpan.', !SEL.size)}</span>
+    <span class="nv03-actions"><button type="button" class="btn ghost sm" data-nv03-clear ${SEL.size ? '' : 'disabled'}>Kosongkan</button><button type="button" class="btn ghost sm" data-nv03-gendo ${SEL.size ? '' : 'disabled'}>Generate DO</button><button type="button" class="btn sm" data-nv03-copy ${SEL.size ? '' : 'disabled'}>Copy Schedule</button></span></div>` : '';
+  const finds = []; list.forEach((x, n) => all[n].forEach(i => { if (finding(i)) finds.push({ emp: x.id, name: x.name, date: i.date, leave: i.leave.id }); }));
+  return bar + selBar + findingNote(finds) + legend() + `<section class="card nv03-month"><h2>Jadwal Bulanan · ${monthLabel(m)} · ${list.length} orang${ed ? '' : ' · lihat saja'}</h2>${grid}${pager}</section>` + monitors(h, list, days, all, sim);
 }
 function monitors(h, list, days, all, sim) {
   const mons = list.map(x => ({ x, m: doMon(h, x.id, days, sim) }));
@@ -497,7 +507,7 @@ function planPreview(d) {
   box.innerHTML = `<h3>Preview ${kind === 'gen' ? 'Generate DO' : 'Copy Schedule'} · ${monthLabel(m)}</h3><div class="nv03-monk nv03-bulksum"><span>Karyawan <b>${emps.length}</b></span><span>${chip('Valid Records', 'ready')} <b data-nv03-valid>${valid.length}</b></span><span>${chip('Conflict Records', 'bad')} <b data-nv03-conflict>${conf.length}</b></span><span>${chip('Protected Records', 'sandbox')} <b data-nv03-protected>${prot.length}</b></span><span>Tidak berubah <b data-nv03-same>${same.length}</b></span></div>
     ${locked ? `<p class="muted small">${locked} tanggal hari ini / lampau tidak diproses (batas H+1).</p>` : ''}
     <h3>Cakupan karyawan & Day Off</h3>${H.table(perHead, perRows.slice(0, 30))}${perRows.length > 30 ? `<p class="muted small">30 dari ${perRows.length} karyawan ditampilkan.</p>` : ''}
-    <h3>Rincian perubahan</h3>${sample.length ? H.table(['Karyawan', 'Tanggal', ...(kind === 'copy' ? ['Sumber'] : []), 'Jadwal sebelumnya', 'Jadwal baru', 'Status', 'Alasan'], sample.map(r => [`${esc(name(r.emp))}<br><small>${r.emp}</small>`, fmtDate(r.date), ...(kind === 'copy' ? [r.from ? fmtDate(r.from) : 'Regular DO'] : []), esc(valLabel(r.i.saved)), r.c.st === 'valid' ? esc(valLabel(r.v)) : '<span class="muted">tidak diubah</span>', r.c.st === 'valid' ? chip('Valid', 'ready') : r.c.st === 'conflict' ? chip('Conflict', 'bad') : chip('Protected', 'sandbox'), esc(r.c.why || r.c.warn || '—')])) : '<p class="muted">Tidak ada perubahan: jadwal sudah sesuai.</p>'}
+    <h3>Rincian perubahan</h3>${sample.length ? H.table(['Karyawan', 'Tanggal', ...(kind === 'copy' ? ['Sumber'] : []), 'Jadwal sebelumnya', 'Jadwal baru', 'Status', 'Alasan'], sample.map(r => [`${esc(name(r.emp))}<br><small>${r.emp}</small>`, fmtDate(r.date), ...(kind === 'copy' ? [r.from ? fmtDate(r.from) : 'Regular DO'] : []), esc(valLabel(r.i.saved)), r.c.st === 'valid' ? esc(valLabel(r.v)) : '<span class="muted">tidak diubah</span>', r.c.st === 'valid' ? chip('Valid', 'ready') : r.c.st === 'conflict' ? chip('Conflict', 'bad') : chip('Protected', 'sandbox'), esc(r.c.why || r.c.warn || '—')])) : (kind === 'gen' && !conf.length && !prot.length ? '<p class="nv03-okmsg" role="status" data-nv03-genok>Jadwal Day Off sudah sesuai. Tidak perlu melakukan penyimpanan.</p>' : '<p class="muted">Tidak ada perubahan: jadwal sudah sesuai.</p>')}
     ${recs.length - same.length > 40 ? `<p class="muted small">40 dari ${recs.length - same.length} record ditampilkan (Conflict & Protected lebih dulu).</p>` : ''}<p class="muted small">Hanya <b>${valid.length} Valid Records</b> yang akan disimpan. Cuti, PH, penugasan tambahan dan jadwal historis tidak ditimpa. DO yang jatuh pada PH tetap tercatat sebagai DO.</p>`;
   btn.disabled = !valid.length; btn.textContent = `Simpan ${valid.length} Valid Records`;
 }

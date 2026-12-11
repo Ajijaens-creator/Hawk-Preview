@@ -580,6 +580,126 @@
   "info": ""
  },
  {
+  "name": "R00 Fixture: cuti EMP-0002 23–26 Nov disetujui; penugasan tambahan existing 26 Nov; cuti EMP-0004 masih pending",
+  "ok": true,
+  "info": "[\"2026-11-23\",\"2026-11-25\",\"2026-11-26\"]"
+ },
+ {
+  "name": "AC-R01 Lima summary card: Total Karyawan, Terjadwal Bekerja, Day Off, Cuti, Tanpa Jadwal",
+  "ok": true,
+  "info": "[\"Total Karyawan\",\"Terjadwal Bekerja\",\"Day Off\",\"Cuti\",\"Tanpa Jadwal\"]"
+ },
+ {
+  "name": "AC-R02 Label \"Terjadwal Bekerja\" (bukan \"Bekerja\")",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC-R03 Cuti dan Tanpa Jadwal terpisah; tidak ada hitungan ganda (Bekerja + DO + Cuti + Tanpa Jadwal = Total)",
+  "ok": true,
+  "info": "{\"total\":158,\"work\":134,\"do\":23,\"leave\":1,\"none\":0}"
+ },
+ {
+  "name": "AC-R03b Summary mengikuti filter: EMP-0002 tercatat Cuti, bukan Terjadwal Bekerja",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC-R12a Temuan validasi: penugasan tambahan existing pada tanggal cuti dilaporkan, tidak dihapus",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC-R04 Petunjuk Bulk Editing berupa ikon info + tooltip (muncul saat hover/fokus); jumlah terpilih tetap tampil",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC-R05 Tabel bulanan memakai lebar area halaman (wrap = lebar card), font ≥ 13px, scroll horizontal bila perlu",
+  "ok": true,
+  "info": "{\"wrap\":1110,\"inner\":1110,\"table\":1665.328125,\"font\":13}"
+ },
+ {
+  "name": "AC-R06 Sticky header tanggal tetap di atas saat tabel digulir",
+  "ok": true,
+  "info": "{\"dTop\":1,\"dLeft\":1,\"sT\":55,\"sL\":400}"
+ },
+ {
+  "name": "AC-R07 Sticky column nama karyawan tetap di kiri saat digulir horizontal",
+  "ok": true,
+  "info": "{\"dTop\":1,\"dLeft\":1,\"sT\":55,\"sL\":400}"
+ },
+ {
+  "name": "AC-R08 Label Total Manpower Harian diperjelas (terjadwal bekerja, tanpa DO & cuti)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC-R12 Karyawan cuti tidak dihitung Daily Manpower walau ada penugasan tambahan existing (Manpower bulanan = Terjadwal Bekerja harian)",
+  "ok": true,
+  "info": "mp 134 vs 134"
+ },
+ {
+  "name": "AC-R12b Manpower EMP-0002: 26 Nov (cuti + tambahan) = 0, 24 Nov (simulasi kerja) = 1",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC-R15 Cuti pending (EMP-0004 27 Nov) tidak diperlakukan sebagai cuti disetujui",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC-R13a Generate DO: tanggal cuti (25 Nov) tampil sebagai Protected Record",
+  "ok": true,
+  "info": "Preview Generate DO · November 2026\nKaryawan 1\nValid Records 1\nConflict Records 0\nProtected Records 1\nTidak berubah 1\n\n13 tanggal hari ini / lampau tidak diproses (batas H+1).\n\nCakupan karyawan & Day "
+ },
+ {
+  "name": "AC-R13b Generate DO belum menyimpan apa pun sebelum konfirmasi",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC-R13 Simpan hanya Valid: 24 Nov kembali DO, 25 Nov (cuti) tidak ditimpa",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC-R17a Generate DO tidak mengubah saldo maupun status cuti",
+  "ok": true,
+  "info": "[3,9,0] → [3,9,0]"
+ },
+ {
+  "name": "AC-R09 Generate DO tanpa perubahan: pesan hijau \"Jadwal Day Off sudah sesuai…\", Simpan disabled",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC-R10 Penugasan Tambahan pada tanggal cuti disetujui ditolak (jam tidak bentrok) dengan pesan NP",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC-R11 Isian form tetap tersedia setelah validasi gagal",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC-R10b Penugasan Tambahan di luar tanggal cuti tetap bisa disimpan (fungsi existing)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC-R17 Tidak ada perubahan saldo maupun status cuti selama seluruh skenario R5",
+  "ok": true,
+  "info": "[3,9,0] → [3,9,0]"
+ },
+ {
+  "name": "AC-R16 Day Off Monitoring & PH Monitoring tetap tampil",
+  "ok": true,
+  "info": ""
+ },
+ {
   "name": "M01 Mobile: grid bulanan scroll horizontal tanpa scroll halaman",
   "ok": true,
   "info": ""
