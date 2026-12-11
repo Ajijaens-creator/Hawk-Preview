@@ -1,0 +1,371 @@
+{
+ "date": "2026-12-11T08:23:49.911Z",
+ "base": "http://localhost:8811/hawk-live/",
+ "results": [
+  {
+   "name": "UI-01 tombol Export tampil untuk Manager",
+   "ok": true,
+   "info": "Export | Standar | Input data tim"
+  },
+  {
+   "name": "UI-02 urutan [Export] [Standar] [+ Input data tim], satu baris",
+   "ok": true,
+   "info": "1128,1206,1290"
+  },
+  {
+   "name": "UI-02b tidak ada tombol Export di dashboard Operational lain",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "UI-03 modal \"Export Bisnis Proses\" terbuka",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "UI-03b info periode, lingkup, Divisi Operasional, hanya terverifikasi",
+   "ok": true,
+   "info": "PERIODE LAPORAN / Oktober 2026 (1 Oktober 2026 – 31 Oktober 2026) / LINGKUP DATA / Semua outlet · Eni Restini (Operational Manager) / DIVISI / Divisi Operasional / DATA / Hanya data terverifikasi"
+  },
+  {
+   "name": "UI-04 default Excel + Dashboard & Daftar Dokumen",
+   "ok": true,
+   "info": "xlsx/both/Export Excel"
+  },
+  {
+   "name": "UI-04b opsi: 2 format, 3 cakupan; tanpa CSV/JSON",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "UI-04c nama file otomatis bulan penuh",
+   "ok": true,
+   "info": "Bisnis_Proses_Oktober_2026.xlsx"
+  },
+  {
+   "name": "UI-05 pilih PDF → nama file & tombol berubah",
+   "ok": true,
+   "info": "{\"file\":\"Bisnis_Proses_Oktober_2026.pdf\",\"run\":\"Export PDF\",\"hint\":true}"
+  },
+  {
+   "name": "UI-06 cakupan dapat diganti (satu pilihan)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "UI-07 Batal menutup modal tanpa Export",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "UI-08 ikon tutup menutup modal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "DATA-10 semua dokumen eligible diekspor, bukan hanya halaman tabel (24 > 8)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "DATA-13 dokumen lama: Pemilik Proses \"(data lama)\" (D4), Divisi Operasional (D6)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "DATA-14 Processed: Tanggal Pengesahan \"—\" (D5); Approved: tanggal Excel",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "REG-00 dashboard tidak berubah oleh Export",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "SEC-01 Export = izin lihat dashboard (D1), tidak ada role baru",
+   "ok": true,
+   "info": "19 akun boleh Export"
+  },
+  {
+   "name": "SEC-02 akun tanpa izin: build() ditolak (bukan hanya tombol disembunyikan)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "SEC-03 staf tidak melihat tombol Export",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "SEC-04 aksi langsung bp-export-open ditolak untuk staf",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "FX-00 fixture: 4 terverifikasi (3 dokumen unik, 1 revisi), 2 menunggu verifikasi, 1 di luar periode",
+   "ok": true,
+   "info": "[[\"BP-OP-001\",\"verified\",\"2026-10-05\"],[\"BP-OP-001\",\"verified\",\"2026-10-12\"],[\"BP-OP-002\",\"verified\",\"2026-10-15\"],[\"BP-OP-003\",\"verified\",\"2026-10-18\"],[\"BP-UNV-001\",\"submitted\",\"2026-10-21\"],[\"BP-UNV-002\",\"submitted\",\"2026-10-22\"],[\"BP-OUT-001\",\"verified\",\"2026-09-20\"]]"
+  },
+  {
+   "name": "REC-01 dashboard: Total BP 2 · Approved 66,7% · Processed 1",
+   "ok": true,
+   "info": "{\"bp-total\":\"2\",\"approved\":\"66,7%\",\"processed\":\"1\"}"
+  },
+  {
+   "name": "REC-02 dataset export: 3 dokumen unik terverifikasi, kartu sama",
+   "ok": true,
+   "info": "[2,66.67,1]"
+  },
+  {
+   "name": "REC-03 kontribusi 4/2/6, Pemilik Proses 1/1/1/0/1 · 0/0/0/1/1",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "DATA-01..07 hanya terverifikasi, dalam periode",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "DATA-08/09 owner lengkap dalam satu sel, duplikat SPV tidak berulang",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "DATA-12 versi: v1.1 menggantikan v1.0 (aturan latest existing)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "EX-01 Excel dashboard: sheet Dashboard Summary, Document Contribution, Process Owner",
+   "ok": true,
+   "info": "Dashboard Summary,Document Contribution,Process Owner"
+  },
+  {
+   "name": "EX-02 Excel documents: sheet Daftar Dokumen",
+   "ok": true,
+   "info": "Daftar Dokumen"
+  },
+  {
+   "name": "EX-03 Excel both: sheet Dashboard Summary, Document Contribution, Process Owner, Daftar Dokumen",
+   "ok": true,
+   "info": "Dashboard Summary,Document Contribution,Process Owner,Daftar Dokumen"
+  },
+  {
+   "name": "XL-01 Summary: Total BP 2, Approved Rate 0,6667 (0.0%), Processed 1, Terverifikasi 3",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "XL-02 Summary: standar belum ditetapkan (tidak dikarang), metadata periode/lingkup/sumber",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "XL-03 tanpa Total Tata Kelola",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "XL-04 Document Contribution = Diagram 01 (kategori, jumlah, %)",
+   "ok": true,
+   "info": "[[\"=HYPERLINK(\\\"http://x\\\",\\\"Penanganan Tamu\\\")\",1,0.333],[\"Manajemen Reservasi\",1,0.333],[\"Persiapan Ruang Treatment dan Linen untuk Tamu VIP dengan Kebutuhan Khusus serta Pengecekan Akhir\",1,0.333]]"
+  },
+  {
+   "name": "XL-05 Process Owner tabel 5 bagian + total 4/2/6",
+   "ok": true,
+   "info": "[[\"Receptionist\",1,0,1],[\"Reservasi\",1,0,1],[\"Spa Therapist\",1,0,1],[\"Spa Attendant\",0,1,1],[\"SPV\",1,1,2]]"
+  },
+  {
+   "name": "XL-06 keterangan multi-select tercantum",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "XL-07 chart: donut (Sheet 02) + bar (Sheet 03), warna Approved hijau #065B2B / Processed oranye #DFA24D",
+   "ok": true,
+   "info": "[\"doughnut\",\"bar\"]"
+  },
+  {
+   "name": "XL-08 Daftar Dokumen: 10 kolom sesuai NP",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "XL-09 3 baris dokumen (tidak dipecah per Pemilik Proses)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "XL-10 BP-OP-001: Receptionist, Reservasi, SPV · Approved · Terverifikasi · v1.1 · 12/10/2026",
+   "ok": true,
+   "info": "[1,\"BP-OP-001\",\"Manajemen Reservasi\",\"Operasional\",\"2026-10-12\",2025,\"v1.1\",\"Receptionist, Reservasi, SPV\",\"Approved\",\"Terverifikasi\"]"
+  },
+  {
+   "name": "XL-11 formula injection: judul \"=HYPERLINK(…)\" tetap teks utuh (quotePrefix), bukan formula",
+   "ok": true,
+   "info": "{\"v\":\"=HYPERLINK(\\\"http://x\\\",\\\"Penanganan Tamu\\\")\",\"fmt\":\"General\",\"qp\":true,\"wrap\":true}"
+  },
+  {
+   "name": "XL-12 teks panjang wrap, autofilter header, freeze header, lebar kolom",
+   "ok": true,
+   "info": "A9:J12 A10"
+  },
+  {
+   "name": "XL-13 Processed BP-OP-003: Tanggal Pengesahan \"—\"",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "XL-14 workbook terbuka di LibreOffice (konversi sukses)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "PDF-00 tombol Export PDF membuka dialog cetak sekali, nama file disarankan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "PDF-01 Dashboard: header, KPI, Diagram 01 & 02, tanpa daftar dokumen",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "PDF-02 Daftar Dokumen saja: 3 blok dokumen, tanpa KPI",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "PDF-03 Dashboard lalu Daftar Dokumen",
+   "ok": true,
+   "info": "2 halaman"
+  },
+  {
+   "name": "PDF-04 footer HAWK ERP — Operational SPA + nomor halaman",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "PDF-05 tanpa Total Tata Kelola",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "PDF-06 nilai PDF = dashboard (2 · 66,7% · 1 · kontribusi 4/2/6)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "PDF-07 judul berisi teks \"=HYPERLINK\" ditampilkan sebagai teks (escape)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "PDF-08 43 dokumen → semua blok tercetak lintas halaman, judul bagian berulang",
+   "ok": true,
+   "info": "43 blok · 8 halaman"
+  },
+  {
+   "name": "PDF-09 tanpa batas jumlah dokumen: BP-PG-040 ada",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "FLT-01 quick period Jan–Okt: nama file rentang",
+   "ok": true,
+   "info": "Bisnis_Proses_2026-01-01_2026-10-31.xlsx"
+  },
+  {
+   "name": "FLT-02 Jan–Okt menyertakan dokumen September yang terverifikasi",
+   "ok": true,
+   "info": "4"
+  },
+  {
+   "name": "FLT-03 bulan penuh lain → Bisnis_Proses_September_2026",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "FLT-04 nilai input belum diterapkan tidak dipakai",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "FLT-05 batas tanggal: 13–16 Okt hanya BP-OP-002 (15 Okt)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "STATE-04 periode tanpa data → empty state, tanpa file",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "DATA-07 lingkup Head Therapist: hanya BP-OP-002",
+   "ok": true,
+   "info": "{\"docs\":[\"BP-OP-002\"],\"scope\":\"Outlet Ubud Center · Head Therapist Ubud (Head Spa Therapist) · dokumen bagian sendiri\"}"
+  },
+  {
+   "name": "FLT-06 lingkup outlet Seminyak: dokumen divisi tetap ikut (aturan existing)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "STATE-01 loading \"Sedang menyiapkan laporan...\" + tombol nonaktif",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "STATE-02 klik berulang → satu file saja",
+   "ok": true,
+   "info": "download 1x"
+  },
+  {
+   "name": "STATE-03 sukses \"Laporan berhasil dibuat.\" setelah file dibuat",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "STATE-05/06 gagal generate → pesan error, tanpa file/sukses palsu",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "STATE-07 coba lagi setelah gagal → berhasil",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "UI-09 responsive 1280/1024/768/390: tombol terlihat, tidak tumpang tindih, modal muat",
+   "ok": true,
+   "info": "{\"390\":{\"visible\":true,\"overlap\":false,\"scroll\":false,\"fits\":true},\"768\":{\"visible\":true,\"overlap\":false,\"scroll\":false,\"fits\":true},\"1024\":{\"visible\":true,\"overlap\":false,\"scroll\":false,\"fits\":true},\"1280\":{\"visible\":true,\"overlap\":false,\"scroll\":false,\"fits\":true}}"
+  },
+  {
+   "name": "REG-01 Standar & Input data tim tetap berfungsi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "REG-02 tab Data & verifikasi tetap ada",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "REG-03 CSV demo existing tetap ada",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "REG-04 tidak ada error JavaScript halaman",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "REG-05 Export tidak menulis catatan operasional",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}
