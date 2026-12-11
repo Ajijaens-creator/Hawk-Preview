@@ -47,8 +47,8 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await fa.locator('[name=date]').fill('2026-11-21'); await fa.locator('[name=shift]').selectOption('Pagi'); await p.click('[data-nv03-atursave]'); await p.waitForTimeout(200);
   ok('NV03 penugasan tumpang tindih ditolak dengan alasan', /konflik|tumpang|bentrok/i.test(await status()), await status());
   await go(`hrd-presence?date=2026-11-12&outlet=OUT-UBD`); await shot('F2-NV04-presensi');
-  const row = p.locator(`.tbl tr:has-text("ATT-20261112-${emp}")`);
-  ok('NV04 Harian punya Attendance ID dan aksi koreksi', (await row.count()) === 1);
+  const row = p.locator(`.tbl tr[data-att="ATT-20261112-${emp}"]`); /* NV04-001: Attendance ID di data baris + Detail; koreksi di menu Aksi */
+  ok('NV04 Harian punya Attendance ID dan aksi koreksi', (await row.count()) === 1 && (await row.locator(`a[href*="correct=ATT-20261112-${emp}"]`).count()) === 1);
   const sumBefore = await (async () => { await go(`hrd-presence?tab=summary&q=${emp}`); return p.locator('.tbl tbody tr').first().innerText(); })();
   await go(`hrd-presence?date=2026-11-12&outlet=OUT-UBD&correct=ATT-20261112-${emp}`);
   const cf = p.locator('form[data-submit="hr:att-correct"]');
@@ -56,7 +56,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('NV04 → NV05 koreksi masuk Approval Presensi', p.url().includes('hrd-att-approval?id=') && /Koreksi presensi/.test(await text()));
   const reqId = new URL(p.url()).hash.match(/id=([\w-]+)/)[1];
   await go(`hrd-presence?date=2026-11-12&outlet=OUT-UBD`);
-  ok('NV04 koreksi menunggu review tampil provisional', (await p.locator(`.tbl tr:has-text("ATT-20261112-${emp}")`).innerText()).includes('Koreksi menunggu review'));
+  ok('NV04 koreksi menunggu review tampil provisional', (await p.locator(`.tbl tr[data-att="ATT-20261112-${emp}"]`).innerText()).includes('Koreksi menunggu review'));
   await go('hrd-att-approval?id=' + reqId);
   ok('Manager HRD bukan PIC tahap Supervisor: tidak bisa memutuskan', (await p.locator('[data-action="hr:decide"]').count()) === 0);
   await setRole('outlet-spv'); await go('hrd-att-approval?id=' + reqId); await shot('F2-NV05-approval-presensi');

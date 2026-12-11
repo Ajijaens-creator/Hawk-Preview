@@ -30,7 +30,7 @@
   {
    "name": "NV03 jadwal sebelum tanggal efektif dipertahankan",
    "ok": true,
-   "info": "EMP-0001 Putu Ari Spa Ubud Sore 13:00–21:00 2026-01-01 — Pagi mulai 2026-11-20 | EMP-0001 Putu Ari Spa Ubud Pagi 09:00–17:00 2026-11-20 — —"
+   "info": " EMP-0001 Putu Ari Spa Ubud Sore 13:00–21:00 2026-01-01 — Pagi mulai 2026-11-20 |  EMP-0001 Putu Ari Spa Ubud Pagi 09:00–17:00 2026-11-20 — —"
   },
   {
    "name": "NV03 penugasan tumpang tindih ditolak dengan alasan",
@@ -65,7 +65,7 @@
   {
    "name": "Ringkasan memakai hasil persetujuan (Terkoreksi)",
    "ok": true,
-   "info": "EMP-0001 Putu Ari 6 0 0 0 0 1 0 37,6 120 1 disetujui"
+   "info": "EMP-0001 Putu Ari Jaens Spa Spa Ubud 100% N/A 0% 7 6 6 0 1 0 0 0 0 0 Data Unavailable 0 0 0 0 mnt 37 j 35 m 360 mnt 120 mnt simulasi NV05 1 disetujui"
   },
   {
    "name": "Keputusan tercatat sekali di audit (idempoten)",

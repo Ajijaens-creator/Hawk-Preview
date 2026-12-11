@@ -1,0 +1,401 @@
+{
+ "pass": 79,
+ "fail": 0,
+ "out": [
+  {
+   "name": "AT01 Tab Harian dan Ringkasan tersedia, judul Presensi, tombol Import & Export",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT07 Tabel Harian 16 kolom sesuai NV",
+   "ok": true,
+   "info": "16 kolom"
+  },
+  {
+   "name": "AT07b Employee ID di bawah nama; Attendance ID tidak jadi kolom",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT05 Delapan Summary Card",
+   "ok": true,
+   "info": "{\"total\":158,\"hadir\":114,\"late\":14,\"do\":23,\"ph\":0,\"cuti\":0,\"sakit\":7,\"belum\":0}"
+  },
+  {
+   "name": "AT06 Tidak ada penghitungan ganda: 7 kategori = Total Karyawan",
+   "ok": true,
+   "info": "158 vs 158"
+  },
+  {
+   "name": "AT05b Summary mengikuti tanggal",
+   "ok": true,
+   "info": "{\"total\":158,\"hadir\":116,\"late\":13,\"do\":22,\"ph\":0,\"cuti\":0,\"sakit\":7,\"belum\":0}"
+  },
+  {
+   "name": "AT05c Summary mengikuti filter Outlet",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT02a Filter Business Unit (referensi NV01) memfilter tabel & summary",
+   "ok": true,
+   "info": "38 orang Corporate"
+  },
+  {
+   "name": "AT02b BU tanpa data → empty state, bukan angka palsu",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT02c Filter Shift dari Master Shift (4 shift existing)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT02d Search nama / Employee ID",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT03 Reset Filter mengosongkan BU/Outlet/Shift/Search/Tanggal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT03b Reset di Ringkasan tetap di Ringkasan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT04 Navigasi tanggal horizontal: bulan-tahun, sebelumnya/berikutnya, pilih tanggal, Hari Ini, indikator gold",
+   "ok": true,
+   "info": "rgb(201, 154, 46)"
+  },
+  {
+   "name": "AT04b Calendar Picker (input tanggal) mengganti tanggal & summary",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT23a Tanggal di luar data → Data Unavailable (tanpa angka nol)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT23b Tanggal mendatang → jadwal saja, Belum Ada Status, tanpa edit",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C04 Hari Minggu tidak otomatis Day Off",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT08 Sticky Header",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT09 Sticky Column nama + Horizontal Scroll",
+   "ok": true,
+   "info": "sticky,sticky,auto,true"
+  },
+  {
+   "name": "C06 Pagination 25 baris",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C06b Halaman 2",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT10 Klik angka jam membuka Detail Presensi (modal tengah) dengan Employee ID & Attendance ID",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C09 Navigasi 8 aktivitas",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT21 Detail read-only (tanpa input/tombol simpan)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C09b Detail: waktu, status, perangkat, IP, selfie (berlabel simulasi), GPS, radius, catatan, sumber",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT23c Aktivitas tanpa data → Data Unavailable, tanpa bukti fiktif",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT22 Tracking: ikon lokasi membuka Detail + peta dari koordinat yang tersedia",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT11 Klik pensil membuka Time Picker popover (Jam, Menit, Batal, Simpan)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT14 Time Picker tanpa kolom Reason",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C08 Batal menutup tanpa perubahan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C08 Validasi urutan waktu: gagal → pesan + input dipertahankan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT18 Penyimpanan gagal → pesan, popover tetap, input dipertahankan, tidak ada sukses palsu",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT12/AT16/AT17 HRD mengubah jam, popover tertutup otomatis, tabel menampilkan jam terbaru",
+   "ok": true,
+   "info": "13:22 → 08:41✱"
+  },
+  {
+   "name": "AT15 Tanpa approval tambahan (tidak ada request APR-ATT baru)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT20 Bukti presensi asli dipertahankan & dibedakan dari waktu koreksi HRD",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT13 HRD mengisi jam kosong (Jam Keluar)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C07 Protected Record: Sakit/Cuti tidak dapat diedit (🔒, tanpa pensil)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT24 Catatan: indikator + simpan oleh HRD",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT24b Menu Aksi ⋮: Lihat Detail, Riwayat Perubahan, Ajukan koreksi; tanpa hapus",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT25 Riwayat Perubahan otomatis: data, sebelum, sesudah, pengguna, waktu, sumber (read-only)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT19 Hanya Manager HRD & Staf HRD bisa edit langsung; Supervisor/Ops/Owner tidak (tetap Ajukan koreksi)",
+   "ok": true,
+   "info": "Staf 92, Spv 0, Ops 0, Owner 0"
+  },
+  {
+   "name": "E Role Access: Supervisor hanya melihat cakupan outletnya",
+   "ok": true,
+   "info": "31 orang"
+  },
+  {
+   "name": "F Access Restricted untuk role tanpa izin",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C12 Ringkasan: kelompok Identitas / Persentase / Rekap Hari / Rekap Durasi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT27 Horizontal bar persentase (hijau/merah/amber)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT28 Rumus ditandai PENDING CONFIRMATION (bukan Data Rules final); Mangkir N/A",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT26 Ringkasan mengikuti periode & filter",
+   "ok": true,
+   "info": "7 → 3 hari · Ubud 30"
+  },
+  {
+   "name": "AT26b Periode tanpa data → Data Unavailable",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT35 Export: 4 jenis laporan (Presensi: Detail, Ringkasan · Lembur: Detail, Ringkasan)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT36/AT37 Pilih kolom + Excel .xlsx asli (ZIP), bukan CSV berekstensi .xlsx",
+   "ok": true,
+   "info": "presensi-detail-2026-11-12_2026-11-12.xlsx 50269 B"
+  },
+  {
+   "name": "AT38 Export mengikuti periode, Outlet & cakupan role",
+   "ok": true,
+   "info": "30 baris = 30"
+  },
+  {
+   "name": "AT37b CSV .csv dengan header sesuai kolom",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT39 Nilai Export konsisten dengan tabel (jam hasil edit HRD + sumber)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C19 Lembur Detail membedakan status (Disetujui/Menunggu/Ditolak, simulasi) dari potensi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C19b Lembur Ringkasan (.xlsx)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C18 Export Ringkasan: satu baris per karyawan = tabel Ringkasan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C06 Checkbox hanya untuk Export (bukan Bulk Editing)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C16 Export data terpilih = 2 baris",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT30 Import modal tiga tahap",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT29 File Template & File Contoh tersedia",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT31 Cek Data: Total/Valid/Duplicate/Invalid/Protected + preview + keterangan per record",
+   "ok": true,
+   "info": "Total Records 5 Valid Records 3 Duplicate Records 1 Invalid Records 1 Protected Records 0"
+  },
+  {
+   "name": "AT33a Batal / Kembali tidak menyimpan data",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT33/AT34 Hanya Valid Records disimpan setelah konfirmasi; Batch ID & hasil tersedia",
+   "ok": true,
+   "info": "Berhasil 3 Dilewati 1 Gagal 1 Batch ID IMP-PRS-2611-001"
+  },
+  {
+   "name": "AT32 Import tidak menimpa data existing (duplikat dilewati)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C15 Hasil Import tampil di tabel dengan sumber Manual Import",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "C15b File non-CSV ditolak dengan pesan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT40 Edit/Import Presensi tidak mengubah Jadwal Kerja (model & simulasi NV03)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT41 Saldo cuti tidak berubah (ledger)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT42 Approval Presensi & APR-ATT tetap: antrean/overrides model dan simulasi NV05 tidak diubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT43/AT44 OT/ST & Payroll tidak berubah (state F7)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT42b Halaman Approval Presensi tetap berjalan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "P02 Periode Payroll terkunci → Protected Record (tanpa pensil)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Reset simulasi mengembalikan presensi existing",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Mekanisme Ajukan koreksi (APR-ATT) tetap tersedia",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AT46 HAWK Black, Gold & White: header tabel hitam, tanggal aktif gold",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Responsif tablet 900px tanpa scroll horizontal halaman (tabel scroll di dalam)",
+   "ok": true,
+   "info": "900"
+  },
+  {
+   "name": "Responsif mobile 390px tanpa scroll horizontal halaman (tabel scroll di dalam)",
+   "ok": true,
+   "info": "390"
+  },
+  {
+   "name": "Tanpa error console",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}
