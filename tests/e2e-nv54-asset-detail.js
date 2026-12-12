@@ -6,7 +6,7 @@
    Diana Location Correction → Meli approve → Diana apply; Diana transfer → Asri approve → Mila keluar → Tina terima;
    Diana lapor kerusakan → Mila setujui → Diana buat WO (estimasi). Tanpa seed data baru.
    Cek: tidak ada form transaksi, baseline opname, Approved ≠ Applied, transfer vs koreksi lokasi, estimasi ≠ aktual,
-   jadwal vs eksekusi, reminder Not Configured, posting Scheduled, D19 (?id tidak valid), navigasi NV-53/55/56, role lain, responsive.
+   jadwal vs eksekusi, reminder Not Configured, posting NV-56 (opening/scheduled/posted), D19 (?id tidak valid), navigasi NV-53/55/56, role lain, responsive.
    Run: node tests/e2e-nv54-asset-detail.js [screenshotDir] */
 const { chromium } = require('playwright');
 const path = require('path');
@@ -72,8 +72,16 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   await as('U-AST'); await go(54, `?id=${NEW}&r=a1`);
   ok('Registered: nilai Not available (bukan 0), status Pending Acquisition', /Not available/.test(await txt('#nv54-h-cost')) && /Not available/.test(await txt('#nv54-h-nbv')) && /Pending Acquisition/.test(await txt('#nv54-head')));
   ok('Registered: lokasi rencana dibedakan dari penempatan fisik', /Planned/.test(await txt('#nv54-loc')));
-  r = await call('U-FIN', 'asset.capitalize', { id: NEW, cost: 4800000, life: 36 });
-  ok('Kapitalisasi (NV-56) kode sama', r.ok && r.data.id === NEW && r.data.status === 'ACTIVE');
+  /* NV-56 (NV56-001): Ready for Use → submit → verify → create → approve (Meli) → post (Idha) */
+  const today = await S(() => HAWK.store.state.meta.demoDate);
+  await call('U-AST', 'cap.ready', { asset: NEW, acquired: today, readyForUse: today });
+  r = await call('U-AST', 'cap.submit', { asset: NEW, acqType: 'DIRECT', acqRef: 'PO-NV54' });
+  const CS = r.data && r.data.id;
+  await call('U-TAX', 'cap.verify', { id: CS, decision: 'VERIFY', purchase: 4800000 });
+  await call('U-TAX', 'cap.create', { id: CS, life: 36 });
+  await call('U-GAS', 'cap.approve', { id: CS, decision: 'APPROVE' });
+  r = await call('U-TAX', 'cap.post', { id: CS });
+  ok('Kapitalisasi (NV-56) kode sama', r.ok && r.data.asset === NEW && r.data.status === 'CAPITALIZED' && (await S((id) => HAWK.store.state.assets.find((a) => a.id === id).status, NEW)) === 'ACTIVE', r.error);
 
   r = await call('U-SPV', 'aop.create', { org: 'BR-UBD', date: await S(() => HAWK.store.state.meta.demoDate), pic: 'U-AST', note: 'Opname NV-54' });
   const AOP = r.data && r.data.id;
@@ -231,11 +239,11 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   const hF = await heads('#nv54-dep-t');
   ok('Depreciation History 8 kolom', hF.length === 8 && hF[0] === 'Period' && hF[7] === 'Posting Status', hF);
   ok('Baru dikapitalisasi → belum ada periode', /Tidak ada periode|Belum/.test(await txt('#nv54-dep-t')));
-  ok('Residual Value Not available, Ready for Use Not available', /Residual Value\s*Not available/.test(await txt('#nv54-fin')) && /Ready for Use Date\s*Not available/.test(await txt('#nv54-fin')));
+  ok('NV-56: Residual Value Rp 0, Ready for Use Date & Capitalization Reference CAP tercatat', /Residual Value\s*Rp 0/.test(await txt('#nv54-fin')) && !/Ready for Use Date\s*Not available/.test(await txt('#nv54-fin')) && /Capitalization Reference\s*CAP/.test(await txt('#nv54-fin')));
   await pick('AST-TRK-0001'); await tab('FIN');
-  ok('Grafik diberi label proyeksi (belum diposting), seri aktual BLOCKED', /proyeksi NV-56, belum diposting/.test(await txt('#nv54-chart')) && /aktual diposting/.test(await txt('.nv54 .card:has(#nv54-chart)')));
-  ok('Semua periode Scheduled (not posted), tanpa jurnal', (await S(() => [...document.querySelectorAll('#nv54-dep-t tbody tr')].every((tr) => /Scheduled \(not posted\)/.test(tr.innerText)))));
-  ok('12 periode terakhir + tampilkan semua', (await S(() => document.querySelectorAll('#nv54-dep-t tbody tr').length)) === 12 && (await has('#nv54-f-all')));
+  ok('Grafik diberi label proyeksi dari saldo terposting (bukan transaksi)', /proyeksi/.test(await txt('#nv54-chart')) && /Proyeksi ≠ transaksi terposting/.test(await txt('.nv54 .card:has(#nv54-chart)')));
+  ok('D11: saldo awal migrasi (Opening) + periode berikutnya Scheduled, tanpa jurnal', (await S(() => [...document.querySelectorAll('#nv54-dep-t tbody tr')].map((tr) => /Opening balance/.test(tr.innerText) ? 'O' : /Scheduled \(not posted\)/.test(tr.innerText) ? 'S' : '?').join(''))) === 'SO');
+  ok('Akumulasi terposting = saldo awal migrasi 31 Okt 2026', /Rp 17\.982\.143/.test(await txt('#nv54-fcards')));
   await setSel('nv54-f-post', 'POSTED');
   ok('Filter Posted → kosong (tidak ada posting)', /Tidak ada periode/.test(await txt('#nv54-dep-t')));
   await shot('07-financial');
@@ -272,7 +280,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Export maintenance mengikuti filter aktif (reset per aset)', (await S(() => HAWK.lastExport.rows)) === 2);
   await tab('FIN');
   await p.click('#nv54-export'); await wait(300);
-  ok('Export depresiasi: Posting Status Scheduled', (await S(() => HAWK.lastExport.data.every((r) => r[7] === 'Scheduled (not posted)'))));
+  ok('Export depresiasi: Posting Status Opening / Scheduled / Posted', (await S(() => HAWK.lastExport.data.every((r) => ['Opening balance (migrasi)', 'Scheduled (not posted)', 'Posted'].includes(r[7])))));
 
   console.log('Other roles & regression');
   for (const u of ['U-FIN', 'U-OWN', 'U-BUM']) {

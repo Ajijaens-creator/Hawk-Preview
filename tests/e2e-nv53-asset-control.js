@@ -122,13 +122,17 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   await fill('nv53-e-brand', 'Oriental');
   await click('#nv53-e-save');
   ok('Edit master tersimpan & tercatat di riwayat aset', await S(() => { const a = HAWK.store.state.assets.find((x) => x.id === 'AST-UBD-0002'); return a.serial === 'MSG-22-0091' && /Edit master/.test(a.history[0].event); }));
-  /* NV-56 kapitalisasi kode yang sama */
+  /* NV-56 kapitalisasi kode yang sama (NV56-001: Ready for Use → submit → verify → create → approve → post) */
   await go(56, '?sec=cap&id=AST-UBD-0003');
-  ok('NV-56: aset Registered terpilih, form kapitalisasi pakai kode sama', await S(() => document.getElementById('ac-reg').value === 'AST-UBD-0003' && !!document.getElementById('nv56-reg-info')));
-  ok('NV-56: Registered tidak masuk jadwal penyusutan (tanpa NaN)', await S(() => !/NaN/.test(document.querySelector('#view').innerText) && !document.querySelector('#nv56-disp').innerText.includes('AST-UBD-0003')));
-  await fill('ac-cost', '9000000');
-  await fill('ac-life', '60');
-  await click('#nv56-cap button[data-a="cap"]');
+  ok('NV-56: aset Registered tampil di tab Capitalization (kode sama) + aksi Ready for Use', await S(() => !!document.querySelector('#nv56-cap tr[data-asset="AST-UBD-0003"]') && !!document.getElementById('nv56-ready-AST-UBD-0003')));
+  ok('NV-56: Registered tidak masuk depresiasi / disposal (tanpa NaN)', await S(() => !/NaN/.test(document.querySelector('#view').innerText)) && (await S(() => HAWK.selectors.afcBasis(HAWK.store.state, HAWK.store.state.assets.find((a) => a.id === 'AST-UBD-0003')))) === null);
+  const capCall = (uid, op, pl) => S(([u, o, x]) => HAWK.api.call(o, x, HAWK.store.state.users.find((y) => y.id === u)), [uid, op, pl]);
+  await capCall('U-AST', 'cap.ready', { asset: 'AST-UBD-0003', acquired: '2026-10-01', readyForUse: '2026-10-05' });
+  const csId = (await capCall('U-AST', 'cap.submit', { asset: 'AST-UBD-0003', acqType: 'DIRECT', acqRef: 'PO-X' })).data.id;
+  await capCall('U-TAX', 'cap.verify', { id: csId, decision: 'VERIFY', purchase: 9000000 });
+  await capCall('U-TAX', 'cap.create', { id: csId, life: 60 });
+  await capCall('U-GAS', 'cap.approve', { id: csId, decision: 'APPROVE' });
+  await capCall('U-TAX', 'cap.post', { id: csId });
   reg = await A('AST-UBD-0003');
   ok('Kapitalisasi → ACTIVE, kode tetap, 1 jurnal CAPITALIZATION, total aset tetap 8', reg.status === 'ACTIVE' && reg.cost === 9000000 && (await S(() => HAWK.store.state.journals.length)) === j0 + 1 && (await S(() => HAWK.store.state.journals[0].source)) === 'AST-UBD-0003' && (await S(() => HAWK.store.state.assets.length)) === 8, reg);
   await go(54, '?id=AST-UBD-0003&r=x1');

@@ -423,9 +423,14 @@
     AOP_REVIEW: { cat: 'ASET', label: 'Review Temuan Asset Opname' },
     AADJ_APPLY: { cat: 'ASET', label: 'Apply Asset Adjustment' },
     ASSET_REV: { cat: 'ASET', label: 'Revisi Asset Transfer / Adjustment' },
+    CAP_READY: { cat: 'ASET', label: 'Konfirmasi Ready for Use' },
+    CAP_SUBMIT: { cat: 'ASET', label: 'Ajukan Kapitalisasi' },
+    CAP_REV: { cat: 'ASET', label: 'Revisi Kapitalisasi' },
+    DSP_VERIFY: { cat: 'ASET', label: 'Verifikasi Fisik Disposal' },
+    DSP_CONFIRM: { cat: 'ASET', label: 'Konfirmasi Disposal Fisik' },
   };
   /* D1: status per tab = status existing (label dari ui.status) */
-  const ST = { APPR: ['SUBMITTED', 'ASSESSMENT'], TASK: ['APPROVED', 'NO_APPROVAL', 'ASSIGNED', 'IN_PROGRESS', 'PENDING_VERIFICATION', 'READY', 'COST_RETURNED', 'OPEN', 'WAITING_PARTS', 'REVISION', 'PLANNED', 'COUNTING', 'SUBMITTED', 'INVESTIGATION', 'ADJUSTMENT', 'RETURNED', 'RECEIVED'] };
+  const ST = { APPR: ['SUBMITTED', 'ASSESSMENT'], TASK: ['APPROVED', 'NO_APPROVAL', 'ASSIGNED', 'IN_PROGRESS', 'PENDING_VERIFICATION', 'READY', 'COST_RETURNED', 'OPEN', 'WAITING_PARTS', 'REVISION', 'PLANNED', 'COUNTING', 'SUBMITTED', 'INVESTIGATION', 'ADJUSTMENT', 'RETURNED', 'RECEIVED', 'REGISTERED'] };
   ST.ALL = U.uniq([...ST.APPR, ...ST.TASK]);
   /* D3: HIGH → High, MEDIUM/LOW → Normal; Urgent tidak punya sumber; tanpa prioritas = null (bukan Normal) */
   const PRIO = { URGENT: 'Urgent', HIGH: 'High', NORMAL: 'Normal' };
@@ -475,6 +480,11 @@
         job = t.kind === 'aopinv' ? 'AOP_REVIEW' : t.kind === 'aopname' ? 'AOPNAME' : t.kind === 'aapply' ? 'AADJ_APPLY' : 'ASSET_REV';
         date = d.createdAt || d.date; by = d.createdBy;
         q = { tab: t.type === 'ASSET OPNAME' ? 'AOP' : t.type === 'ASSET TRANSFER' ? 'ATR' : 'AADJ', id: t.ref, r: String(Date.now()) };
+      } else if (t.nv === 56) { // NV-56 Asset Financial Center
+        const d = (t.type === 'DISPOSAL' ? s.disposals : s.capitalizations || []).find((x) => x.id === t.ref) || S.asset(s, t.ref) || {};
+        job = { capready: 'CAP_READY', capsubmit: 'CAP_SUBMIT', caprevision: 'CAP_REV', dspverify: 'DSP_VERIFY', dspconfirm: 'DSP_CONFIRM' }[t.kind] || null;
+        date = d.submittedAt || d.createdAt || d.completedAt || null; by = d.submittedBy || d.requestedBy || d.createdBy || null;
+        q = { ...(t.q || {}), r: String(Date.now()) };
       } else if (t.type === 'MRF' && t.kind === 'revision') {
         const m = s.mrfs.find((x) => x.id === t.ref) || {};
         job = 'MRF_REVISION';
@@ -656,7 +666,7 @@
     SVU: { cat: 'AST', label: 'Upcoming Maintenance', prio: 'NORMAL', unit: 'aset', desc: 'Servis preventif jatuh tempo s/d akhir bulan berjalan', rec: 'Rencanakan jadwal servis dengan outlet agar tidak mengganggu layanan.', nv: 53, q: { svc: 'UPCOMING' } },
     DMG: { cat: 'AST', label: 'Damaged Asset', prio: 'HIGH', unit: 'aset', desc: 'Kondisi aset aktif tercatat Rusak / Perlu perbaikan', rec: 'Pastikan sudah ada request maintenance; bila belum, laporkan lewat NV-55.', nv: 53, q: { cond: 'DAMAGED' } },
     AOV: { cat: 'AST', label: 'Asset Opname Variance', prio: 'HIGH', unit: 'aset', desc: 'Temuan Asset Opname (lokasi / qty / kondisi / belum terdaftar) yang belum diputuskan', rec: 'Review temuan di NV-53 Asset Opname; minta Reason & Evidence ke Outlet bila perlu.', nv: 53, q: { tab: 'AOP' } },
-    INA: { cat: 'AST', label: 'Inactive Asset', prio: 'NORMAL', unit: 'aset', desc: 'Aset menunggu keputusan disposal (Finance / Owner)', rec: 'Pantau keputusan disposal; aset tidak dipakai untuk layanan sampai diputuskan.', nv: 53, q: { cond: 'INACTIVE' } },
+    INA: { cat: 'AST', label: 'Inactive Asset', prio: 'NORMAL', unit: 'aset', desc: 'Aset menunggu proses disposal (review Accounting, approval Finance Manager)', rec: 'Pantau keputusan disposal; aset tidak dipakai untuk layanan sampai diputuskan.', nv: 53, q: { cond: 'INACTIVE' } },
   };
   /* D10: tipe referensi yang belum punya data sumber — tidak ditampilkan sebagai kartu */
   const BLOCKED = ['Overdue Stock Opname (opname tanpa deadline)', 'Near Expiry (tidak ada data kedaluwarsa)', 'Overdue Asset Opname (Asset Opname tanpa deadline)'];

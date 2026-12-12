@@ -10,8 +10,8 @@ Semua aksi tulis melewati satu fungsi: `HAWK.api.call(op, payload, user)` di `as
 
 | Status | Jumlah |
 |---|---|
-| TO VERIFY | 64 |
-| NEW INTEGRATION REQUIRED | 89 |
+| TO VERIFY | 62 |
+| NEW INTEGRATION REQUIRED | 110 |
 | UI-ONLY SIMULATION | 9 |
 
 | Operasi | Jenis | Modul HAWK existing (perkiraan) | Hook paket Owner (placeholder) | Status | Diuji di engine |
@@ -107,11 +107,11 @@ Semua aksi tulis melewati satu fungsi: `HAWK.api.call(op, payload, user)` di `as
 | `spend.settle` | tulis | Payment / rekonsiliasi kas (TO VERIFY) | — | TO VERIFY | ya |
 | `spend.cancel` | tulis | — | — | TO VERIFY | ya |
 | `mt.create` | tulis | Asset Management (menu utama HAWK) | — | TO VERIFY | ya |
-| `mt.resubmit` | tulis | Asset Management | — | TO VERIFY | belum |
-| `mt.cancel` | tulis | Asset Management | — | TO VERIFY | belum |
+| `mt.resubmit` | tulis | Asset Management | — | TO VERIFY | ya |
+| `mt.cancel` | tulis | Asset Management | — | TO VERIFY | ya |
 | `mt.review` | tulis | Asset Management | — | TO VERIFY | ya |
 | `mt.approveCost` | tulis | Accounting approval | — | NEW INTEGRATION REQUIRED | ya |
-| `mt.reassessCost` | tulis | Asset Management | — | TO VERIFY | belum |
+| `mt.reassessCost` | tulis | Asset Management | — | TO VERIFY | ya |
 | `wo.create` | tulis | Purchases register tab WORK ORDER | `asset.createWorkOrder` | TO VERIFY | ya |
 | `wo.assign` | tulis | Purchasing | — | NEW INTEGRATION REQUIRED | ya |
 | `wo.start` | tulis | Work Order | — | TO VERIFY | ya |
@@ -120,14 +120,33 @@ Semua aksi tulis melewati satu fungsi: `HAWK.api.call(op, payload, user)` di `as
 | `wo.verify` | tulis | Work Order | — | TO VERIFY | ya |
 | `wo.confirm` | tulis | Outlet confirmation | — | NEW INTEGRATION REQUIRED | ya |
 | `wo.complete` | tulis | Work Order | — | TO VERIFY | ya |
-| `wo.cancel` | tulis | Work Order | — | TO VERIFY | belum |
-| `wo.costInfo` | tulis | Work Order | — | TO VERIFY | belum |
+| `wo.cancel` | tulis | Work Order | — | TO VERIFY | ya |
+| `wo.costInfo` | tulis | Work Order | — | TO VERIFY | ya |
 | `wo.verifyCost` | tulis | Accounting | — | NEW INTEGRATION REQUIRED | ya |
-| `ms.create` | tulis | Maintenance Schedule | — | NEW INTEGRATION REQUIRED | belum |
-| `ms.update` | tulis | Maintenance Schedule | — | NEW INTEGRATION REQUIRED | belum |
-| `ms.setStatus` | tulis | Maintenance Schedule | — | NEW INTEGRATION REQUIRED | belum |
-| `asset.capitalize` | tulis | Asset Management | `asset.register` | TO VERIFY | ya |
-| `asset.dispose` | tulis | Asset Management | — | TO VERIFY | ya |
+| `ms.create` | tulis | Maintenance Schedule | — | NEW INTEGRATION REQUIRED | ya |
+| `ms.update` | tulis | Maintenance Schedule | — | NEW INTEGRATION REQUIRED | ya |
+| `ms.setStatus` | tulis | Maintenance Schedule | — | NEW INTEGRATION REQUIRED | ya |
+| `cap.ready` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `cap.submit` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `cap.verify` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `cap.create` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `cap.approve` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `cap.post` | tulis | Asset Management — Asset Financial Center (NV-56) | `asset.register` | NEW INTEGRATION REQUIRED | ya |
+| `cap.cancel` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `dep.generate` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `dep.review` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `dep.approve` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `dep.post` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `dep.cancel` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `dsp.create` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `dsp.complete` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `dsp.verify` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `dsp.review` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `dsp.approve` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `dsp.execute` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `dsp.confirm` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `dsp.post` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
+| `dsp.cancel` | tulis | Asset Management — Asset Financial Center (NV-56) | — | NEW INTEGRATION REQUIRED | ya |
 | `asset.register` | tulis | Asset Management — registrasi pra-pengadaan (belum terverifikasi) | — | NEW INTEGRATION REQUIRED | ya |
 | `asset.complete` | tulis | Asset Management | — | NEW INTEGRATION REQUIRED | ya |
 | `asset.updateMaster` | tulis | Asset Management — edit master | — | NEW INTEGRATION REQUIRED | ya |

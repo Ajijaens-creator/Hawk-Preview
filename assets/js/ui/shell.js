@@ -232,6 +232,43 @@
         if (w.status === 'COMPLETED' && w.costStatus === 'RETURNED') add({ type: 'WO', ref: w.id, unit: woUnit(w), org: woOrgOf(w), title: 'Lengkapi info biaya (dikembalikan Accounting)', status: 'COST_RETURNED', nv: 55, kind: 'wo' });
       });
     }
+    /* NV-56 Asset Financial Center (NV56-001 D1/D2): satu tugas per tanggung jawab tertunda; SoD — approver ≠ pembuat/verifikator, poster ≠ approver */
+    if (S.AFC) {
+      const AF = S.AFC;
+      const aName = (id) => (S.asset(s, id) || {}).name || id;
+      const caps = s.capitalizations || [], deps = s.depBatches || [], dsps = s.disposals || [];
+      const cAdd = (c, title, kind, value) => add({ type: 'CAPITALIZATION', ref: c.id, unit: S.orgName(s, c.org), org: c.org, title: `${title} — ${aName(c.asset)}`, value, status: c.status, nv: 56, q: { tab: 'CAP', id: c.id }, kind });
+      const xAdd = (d, title, kind) => add({ type: 'DISPOSAL', ref: d.id, unit: S.orgName(s, d.org), org: d.org, title: `${title} — ${aName(d.asset)}`, status: d.status, nv: 56, q: { tab: 'DSP', id: d.id }, kind });
+      const bAdd = (b, title, kind) => add({ type: 'DEPRECIATION', ref: b.id, unit: S.orgName(s, b.outlet || b.entity), org: b.outlet || b.entity, title: `${title} — ${b.period}`, value: b.total, status: b.status, nv: 56, q: { tab: 'DEP', id: b.id }, kind });
+      if (role === 'ASSET') {
+        s.assets.filter((a) => a.status === 'REGISTERED' && a.completedAt && !caps.some((c) => c.asset === a.id && AF.CAP_OPEN.includes(c.status))).forEach((a) =>
+          add({ type: 'CAPITALIZATION', ref: a.id, unit: S.orgName(s, a.org), org: a.org, title: (a.ready ? 'Ajukan kapitalisasi' : 'Konfirmasi Ready for Use') + ' — ' + a.name, status: 'REGISTERED', nv: 56, q: { tab: 'CAP', id: a.id }, kind: a.ready ? 'capsubmit' : 'capready' }));
+        caps.filter((c) => c.status === 'RETURNED').forEach((c) => cAdd(c, 'Kapitalisasi dikembalikan — perbaiki & ajukan ulang', 'caprevision'));
+        dsps.filter((d) => d.status === 'PENDING_VERIFICATION').forEach((d) => xAdd(d, d.type ? 'Verifikasi fisik disposal' : 'Lengkapi dokumen disposal (migrasi)', 'dspverify'));
+        dsps.filter((d) => d.status === 'APPROVED' && d.physical === 'PENDING_CONFIRMATION').forEach((d) => xAdd(d, d.missing ? 'Konfirmasi aset hilang (exception)' : 'Konfirmasi eksekusi fisik disposal', 'dspconfirm'));
+      }
+      if (role === 'FINANCE') {
+        caps.filter((c) => c.status === 'PENDING_VERIFICATION').forEach((c) => cAdd(c, 'Verifikasi nilai perolehan', 'capverify'));
+        caps.filter((c) => c.status === 'PENDING_REVIEW' && c.verifiedBy !== u.id).forEach((c) => cAdd(c, 'Buat kapitalisasi (umur, residu, mapping)', 'capcreate', c.value && c.value.total));
+        caps.filter((c) => c.status === 'APPROVED' && c.approvedBy !== u.id).forEach((c) => cAdd(c, c.postStatus === 'FAILED' ? 'Posting kapitalisasi gagal — periksa & posting ulang' : 'Posting kapitalisasi', 'cappost', c.value && c.value.total));
+        if (AF.SPV.includes(u.id)) {
+          caps.filter((c) => c.status === 'PENDING_APPROVAL' && c.createdBy !== u.id && c.verifiedBy !== u.id).forEach((c) => cAdd(c, 'Approval kapitalisasi', 'approval', c.value && c.value.total));
+          deps.filter((b) => b.status === 'GENERATED' && b.generatedBy !== u.id).forEach((b) => bAdd(b, 'Review batch depresiasi', 'approval'));
+          deps.filter((b) => b.status === 'REVIEWED' && b.generatedBy !== u.id).forEach((b) => bAdd(b, 'Approval batch depresiasi', 'approval'));
+        }
+        deps.filter((b) => b.status === 'APPROVED' && b.approvedBy !== u.id).forEach((b) => bAdd(b, b.postStatus === 'FAILED' ? 'Posting batch depresiasi gagal — periksa' : 'Posting batch depresiasi', 'deppost'));
+        const per = S.ym(s.meta.demoDate);
+        S.bus(s).forEach((bu) => {
+          if (deps.some((b) => b.entity === bu.id && b.period === per && !['RETURNED', 'CANCELLED'].includes(b.status))) return;
+          const n = S.afcEligible(s, bu.id, null, per).lines.length;
+          if (n) add({ type: 'DEPRECIATION', ref: bu.id + ':' + per, unit: bu.name, org: bu.id, title: `Generate depresiasi ${per} — ${n} aset eligible`, status: 'NOT_GENERATED', nv: 56, q: { tab: 'DEP' }, kind: 'depgen' });
+        });
+        dsps.filter((d) => d.status === 'PENDING_REVIEW').forEach((d) => xAdd(d, 'Review finansial disposal', 'dspreview'));
+        dsps.filter((d) => d.status === 'APPROVED' && d.physical === 'CONFIRMED' && d.approvedBy !== u.id).forEach((d) => xAdd(d, d.postStatus === 'FAILED' ? 'Posting disposal gagal — periksa' : 'Posting disposal', 'dsppost'));
+        if (AF.FM.includes(u.id)) dsps.filter((d) => d.status === 'PENDING_APPROVAL' && d.reviewedBy !== u.id && d.requestedBy !== u.id).forEach((d) => xAdd(d, 'Approval disposal (Finance Manager)', 'approval'));
+      }
+      if (role === 'SUPERVISOR') dsps.filter((d) => d.status === 'APPROVED' && !d.missing && d.physical === 'NOT_EXECUTED' && S.isOutlet(s, d.org) && (u.scope || []).includes(d.org)).forEach((d) => xAdd(d, 'Eksekusi fisik disposal & unggah bukti', 'dspexec'));
+    }
     (s.spends || []).forEach((sp) => {
       const st = S.canActSpend && S.canActSpend(s, sp, u);
       if (st) add({ type: 'SMART SPEND', ref: sp.id, unit: S.orgName(s, sp.branch), title: st.label + ' · ' + (sp.fields.supplier || ''), value: sp.fields.total, status: sp.status, nv: 48, q: { tab: 'history', sel: sp.id }, kind: st.key === 'GOODS' ? 'receive' : st.key === 'SETTLE' ? 'pay' : st.key === 'VERIFY' ? 'verify' : 'approval' });
@@ -259,8 +296,20 @@
     'wo.confirm': ['ASET', 'STATUS', (a) => (a.detail === 'FUNCTIONAL' ? 'Outlet mengonfirmasi aset berfungsi' : 'Outlet melaporkan aset belum berfungsi penuh')],
     'wo.complete': ['ASET', 'STATUS', () => 'Work order selesai'],
     'wo.verifyCost': ['ASET', 'STATUS', (a) => (a.detail === 'RETURNED' ? 'Info biaya maintenance dikembalikan Accounting' : 'Biaya aktual maintenance diverifikasi')],
-    'asset.capitalize': ['ASET', 'TRANSAKSI', () => 'Aset baru dikapitalisasi'],
-    'asset.dispose': ['ASET', 'STATUS', (a) => (a.detail === 'REQUEST' ? 'Usulan disposal aset' : 'Disposal aset disetujui')],
+    'cap.submit': ['ASET', 'TRANSAKSI', () => 'Aset diajukan untuk kapitalisasi'],
+    'cap.verify': ['ASET', 'STATUS', (a) => (a.detail === 'RETURN' ? 'Kapitalisasi dikembalikan Accounting' : 'Nilai perolehan diverifikasi Accounting')],
+    'cap.create': ['ASET', 'STATUS', () => 'Kapitalisasi dibuat (menunggu approval SPV Accounting)'],
+    'cap.approve': ['ASET', 'STATUS', (a) => (a.detail === 'APPROVE' ? 'Kapitalisasi disetujui' : a.detail === 'REJECT' ? 'Kapitalisasi ditolak' : 'Kapitalisasi dikembalikan')],
+    'cap.post': ['ASET', 'STATUS', (a) => (a.detail === 'FAILED' ? 'Posting kapitalisasi gagal' : 'Aset dikapitalisasi (Active)')],
+    'cap.cancel': ['ASET', 'STATUS', () => 'Dokumen kapitalisasi dibatalkan'],
+    'dsp.create': ['ASET', 'TRANSAKSI', () => 'Usulan disposal aset'],
+    'dsp.verify': ['ASET', 'STATUS', () => 'Verifikasi fisik disposal'],
+    'dsp.review': ['ASET', 'STATUS', (a) => (a.detail === 'RETURN' ? 'Disposal dikembalikan Accounting' : 'Review finansial disposal selesai')],
+    'dsp.approve': ['ASET', 'STATUS', (a) => (a.detail === 'APPROVE' ? 'Disposal disetujui Finance Manager' : a.detail === 'REJECT' ? 'Disposal ditolak' : 'Disposal dikembalikan')],
+    'dsp.execute': ['ASET', 'STATUS', () => 'Outlet mencatat eksekusi fisik disposal'],
+    'dsp.confirm': ['ASET', 'STATUS', (a) => (a.detail === 'REJECT' ? 'Eksekusi disposal ditolak Asset PIC' : 'Disposal fisik dikonfirmasi')],
+    'dsp.post': ['ASET', 'STATUS', (a) => (a.detail === 'FAILED' ? 'Posting disposal gagal' : 'Disposal diposting (aset Disposed)')],
+    'dsp.cancel': ['ASET', 'STATUS', () => 'Usulan disposal dibatalkan'],
     'asset.register': ['ASET', 'TRANSAKSI', () => 'Aset diregistrasi (Registered, belum dikapitalisasi)'],
     'asset.complete': ['ASET', 'STATUS', () => 'Informasi aktual aset dilengkapi'],
     'asset.updateMaster': ['ASET', 'STATUS', () => 'Asset master diubah'],
@@ -323,6 +372,8 @@
     if (f.type === 'AOPNAME' || f.type === 'AADJ') return r.org;
     if (f.type === 'MSCHED') return (S.asset(s, r.asset) || {}).org || null;
     if (f.type === 'ATRANSFER') return r.fromOrg;
+    if (f.type === 'CAPDOC' || f.type === 'DISPOSAL') return r.org;
+    if (f.type === 'DEPBATCH') return r.outlet || r.entity;
     return null;
   };
   const recSummary = (s, id) => {
@@ -337,6 +388,8 @@
     if (f.type === 'ATRANSFER') return `${(S.asset(s, f.rec.asset) || {}).name || f.rec.asset} · ${S.orgName(s, f.rec.fromOrg)} → ${S.orgName(s, f.rec.toOrg)}`;
     if (f.type === 'AADJ') return `${(S.asset(s, f.rec.asset) || {}).name || f.rec.asset} · ${S.ACC.ADJ_TYPES[f.rec.type]}`;
     if (f.type === 'MSCHED') return `${(S.asset(s, f.rec.asset) || {}).name || f.rec.asset} · ${f.rec.activity || ''}`;
+    if (f.type === 'CAPDOC' || f.type === 'DISPOSAL') return `${(S.asset(s, f.rec.asset) || {}).name || f.rec.asset}`;
+    if (f.type === 'DEPBATCH') return `${S.orgName(s, f.rec.outlet || f.rec.entity)} · ${f.rec.period}`;
     return '';
   };
   const lastEvent = (rec) => { const h = (rec && rec.history) || []; return h.reduce((m, x) => (x.ts && x.ts > m ? x.ts : m), ''); };

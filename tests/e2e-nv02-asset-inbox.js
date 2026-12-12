@@ -53,7 +53,10 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('13 kolom sesuai urutan IMP-04', JSON.stringify(heads) === JSON.stringify(want), heads);
   ok('Kolom Nilai tidak ada untuk ASSET', !heads.includes('Nilai'));
   ok('Tab Semua / Tugas Saya / Approval', JSON.stringify(await S(() => [...document.querySelectorAll('#nv2-list .tab')].map((t) => t.dataset.v))) === '["ALL","TASK","APPR"]');
-  ok('Seed: Semua 1 · Tugas 0 · Approval 1', (await tabCount('ALL')) === 1 && (await tabCount('TASK')) === 0 && (await tabCount('APPR')) === 1);
+  /* NV-56 (NV56-001 D22): Pending Disposal lama menjadi dokumen DSP migrasi → 1 tugas Asset PIC; tanggal pengusulan tidak tercatat (—, tidak direkayasa) */
+  ok('Seed: Semua 2 · Tugas 1 (disposal migrasi NV-56) · Approval 1', (await tabCount('ALL')) === 2 && (await tabCount('TASK')) === 1 && (await tabCount('APPR')) === 1);
+  const legRow = await S(() => { const tr = [...document.querySelectorAll('#nv2-list tr.nv2-row')].find((x) => /^DSP/.test(x.dataset.ref || '')); return tr ? [...tr.children].map((td) => td.innerText.replace(/\s+/g, ' ').trim()) : null; });
+  ok('NV-56: tugas Verifikasi Fisik Disposal, Request Date — (tidak tercatat)', legRow && legRow[3] === 'Verifikasi Fisik Disposal' && legRow[1] === '—', legRow);
   ok('Tidak ada tab History', !(await S(() => [...document.querySelectorAll('#nv2-list .tab')].some((t) => /histor/i.test(t.innerText)))));
   ok('Approval memakai tombol Review', (await S(() => document.querySelector('#nv2-list tr.nv2-row .nv2-open').innerText)) === 'Review');
   ok('Tidak ada approve/reject inline', !(await p.$('#nv2-list [data-a="approveMrf"], #nv2-list [data-a="rejectMrf"], #nv2-list [data-a="approvePo"], #nv2-list [data-a="mtOk"]')));
@@ -73,6 +76,9 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Angka Tugas Saya = kartu NV-01', (await tabCount('TASK')) === c1.t, c1);
 
   console.log('Data tugas (dibuat lewat operasi yang ada)');
+  /* dokumen disposal migrasi dibatalkan agar hitungan tugas maintenance di bawah tetap sama seperti sebelum NV-56 */
+  const legId = await S(() => (HAWK.store.state.disposals.find((d) => d.legacy) || {}).id);
+  ok('Dokumen disposal migrasi dapat dibatalkan Asset PIC (aset kembali Active)', !(await exec('dsp.cancel', { id: legId, reason: 'Uji NV-02: fokus tugas maintenance' }, 'U-AST')).err);
   const m1 = await exec('mt.create', { asset: 'AST-SHN-0002', issue: 'Heater sauna mati total', priority: 'LOW', kind: 'DAMAGE' }, 'U-SPV2');
   const m2 = await exec('mt.create', { area: 'Ruang Treatment 2 — wastafel', branch: 'BR-TRK', issue: 'Wastafel mampet', priority: 'MEDIUM', kind: 'FACILITY' }, 'U-SPV3');
   /* NV-55 (NV55-001 D5): Asset PIC hanya membuat request rutin dari jadwal */
@@ -123,19 +129,19 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   await p.click('#nv2-list .tab[data-v="APPR"]'); await wait(200);
   ok('Status (tab Approval) = Pending Review + Pending Cost Assessment', JSON.stringify(await opts('nv2-st')) === '["","SUBMITTED","ASSESSMENT"]', await opts('nv2-st'));
   await p.click('#nv2-list .tab[data-v="TASK"]'); await wait(200);
-  ok('Status (tab Tugas Saya) sesuai (+ status NV-46 Inventory Accuracy)', JSON.stringify(await opts('nv2-st')) === '["","APPROVED","NO_APPROVAL","ASSIGNED","IN_PROGRESS","PENDING_VERIFICATION","READY","COST_RETURNED","OPEN","WAITING_PARTS","REVISION","PLANNED","COUNTING","SUBMITTED","INVESTIGATION","ADJUSTMENT","RETURNED","RECEIVED"]', await opts('nv2-st'));
+  ok('Status (tab Tugas Saya) sesuai (+ status NV-46 Inventory Accuracy + REGISTERED NV-56)', JSON.stringify(await opts('nv2-st')) === '["","APPROVED","NO_APPROVAL","ASSIGNED","IN_PROGRESS","PENDING_VERIFICATION","READY","COST_RETURNED","OPEN","WAITING_PARTS","REVISION","PLANNED","COUNTING","SUBMITTED","INVESTIGATION","ADJUSTMENT","RETURNED","RECEIVED","REGISTERED"]', await opts('nv2-st'));
   await setSel('nv2-st', 'WAITING_PARTS');
   ok('Filter Status WAITING_PARTS → WO saja', JSON.stringify(await refs()) === JSON.stringify([w.id]), await refs());
   await p.click('#nv2-list .tab[data-v="APPR"]'); await wait(200);
   ok('Pindah tab: status tidak kompatibel dibersihkan', (await S(() => document.querySelector('#nv2-st').value)) === '');
   await p.click('#nv2-list .tab[data-v="ALL"]'); await wait(200);
   await p.click('#nv2-reset'); await wait(200);
-  ok('Jenis tanpa Kategori: 16 jenis (8 NV-55/MRF + 4 NV-46 + 4 NV-53)', (await opts('nv2-job')).length === 17, await opts('nv2-job'));
+  ok('Jenis tanpa Kategori: 21 jenis (8 NV-55/MRF + 4 NV-46 + 4 NV-53 + 5 NV-56)', (await opts('nv2-job')).length === 22, await opts('nv2-job'));
   await setSel('nv2-cat', 'PRODUK');
   ok('Kategori Produk → Revisi MRF + jenis NV-46', JSON.stringify(await opts('nv2-job')) === '["","MRF_REVISION","OPNAME","DISC","ADJ_POST","ADJ_REV"]', await opts('nv2-job'));
   ok('Filter Kategori Produk → 1 baris', (await refs()).length === 1);
   await setSel('nv2-cat', 'ASET');
-  ok('Kategori Aset → 7 jenis NV-55 + 4 jenis NV-53', JSON.stringify(await opts('nv2-job')) === '["","MT_APPROVAL","WO_CREATE","WO_START","WO_RESULT","WO_VERIFY","WO_COMPLETE","WO_COSTINFO","AOPNAME","AOP_REVIEW","AADJ_APPLY","ASSET_REV"]', await opts('nv2-job'));
+  ok('Kategori Aset → 7 jenis NV-55 + 4 jenis NV-53 + 5 jenis NV-56', JSON.stringify(await opts('nv2-job')) === '["","MT_APPROVAL","WO_CREATE","WO_START","WO_RESULT","WO_VERIFY","WO_COMPLETE","WO_COSTINFO","AOPNAME","AOP_REVIEW","AADJ_APPLY","ASSET_REV","CAP_READY","CAP_SUBMIT","CAP_REV","DSP_VERIFY","DSP_CONFIRM"]', await opts('nv2-job'));
   await setSel('nv2-job', 'WO_CREATE');
   ok('Jenis Buat Work Order → MT siap dibuatkan WO', JSON.stringify(await refs()) === JSON.stringify([m1.id]));
   await setSel('nv2-cat', 'PRODUK');

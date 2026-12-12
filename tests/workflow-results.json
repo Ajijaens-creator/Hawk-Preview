@@ -1,5 +1,5 @@
 {
- "pass": 610,
+ "pass": 670,
  "fail": 0,
  "results": [
   {
@@ -943,32 +943,22 @@
    "info": ""
   },
   {
-   "name": "Kapitalisasi: aset baru + jurnal aset seimbang",
+   "name": "Kapitalisasi satu langkah lama (asset.capitalize) tidak tersedia lagi",
    "ok": true,
    "info": ""
   },
   {
-   "name": "Kapitalisasi: nilai 0 ditolak",
+   "name": "Disposal satu langkah lama (asset.dispose) tidak tersedia lagi",
    "ok": true,
    "info": ""
   },
   {
-   "name": "Disposal: diusulkan PIC Aset",
+   "name": "Disposal: diusulkan PIC Aset → dokumen DSP, aset PENDING_DISPOSAL",
    "ok": true,
    "info": ""
   },
   {
-   "name": "Disposal: PIC Aset tidak dapat menyetujui",
-   "ok": true,
-   "info": ""
-  },
-  {
-   "name": "Disposal: Finance menyetujui → DISPOSED + jurnal seimbang",
-   "ok": true,
-   "info": ""
-  },
-  {
-   "name": "Disposal: pengusul (Finance) tidak dapat menyetujui sendiri (SoD)",
+   "name": "Disposal: Finance tidak dapat mengusulkan (kontrak ASSET)",
    "ok": true,
    "info": ""
   },
@@ -2508,7 +2498,7 @@
    "info": ""
   },
   {
-   "name": "Kapitalisasi sebelum Stage 2 ditolak",
+   "name": "Ready for Use / kapitalisasi sebelum Stage 2 ditolak",
    "ok": true,
    "info": ""
   },
@@ -2548,7 +2538,7 @@
    "info": ""
   },
   {
-   "name": "Kapitalisasi aset Registered → ACTIVE, kode tetap, 1 jurnal CAPITALIZATION seimbang",
+   "name": "Kapitalisasi aset Registered (alur NV-56) → ACTIVE, kode tetap, 1 jurnal CAPITALIZATION POSTED seimbang",
    "ok": true,
    "info": ""
   },
@@ -2563,7 +2553,7 @@
    "info": ""
   },
   {
-   "name": "Kapitalisasi langsung tetap jalan dengan kode berikutnya (max+1)",
+   "name": "Aset kedua lewat registrasi + kapitalisasi NV-56 → kode berikutnya (max+1)",
    "ok": true,
    "info": ""
   },
@@ -3049,6 +3039,316 @@
   },
   {
    "name": "Supervisor / Purchasing / Finance tidak dapat mengelola jadwal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D7: migrasi saldo awal per 31 Okt 2026 (formula lama, residu 0)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D7: nilai buku hari ini tidak berubah oleh migrasi (S.depreciation sama)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D22: Pending Disposal lama → dokumen DSP migrasi, pengusul tidak tercatat",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D21: operasi lama dihapus dari kontrak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Ready for Use sebelum Stage 2 ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D5: Ready for Use sebelum Acquisition ditolak; masa depan ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Finance tidak dapat konfirmasi Ready for Use (ASSET)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Ready for Use dikonfirmasi Asset PIC",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D8: Subsequent Capitalization BLOCKED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Acquisition Reference wajib",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Submit → dokumen CS PENDING_VERIFICATION, aset tetap REGISTERED, tanpa jurnal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Submit ganda ditolak (DUPLICATE)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Return wajib catatan; Return → RETURNED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Resubmit dokumen yang dikembalikan (id sama)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Asset PIC tidak dapat verifikasi nilai",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Discount ≥ purchase ditolak; biaya tambahan wajib penjelasan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D6: total = purchase − discount + pajak tidak dapat dikreditkan + biaya tambahan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Residual ≥ total ditolak; umur bukan bulat ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Create → ref CAP, depStart bulan setelah Ready for Use (D5), PENDING_APPROVAL",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D1: Finance Manager (Asri) bukan approver kapitalisasi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D2: pembuat (Idha) tidak menyetujui; Meli menyetujui",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D2: approver tidak boleh posting (SOD)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D13: posting → CAPITALIZED, aset ACTIVE, 1 jurnal POSTED Dr 1510 / Cr 1590 seimbang",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Posting ulang ditolak (Already Posted)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D10: residu tersimpan; bulanan = (cost − residu) / umur",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Cancel kapitalisasi wajib alasan → CANCELLED, aset tetap REGISTERED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D4: periode masa depan ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Asset PIC tidak dapat generate depresiasi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Batch BU-SPA 2026-11: aset fully depreciated dikecualikan, aset baru ikut",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D4: aset + periode unik (generate ulang tidak ada aset eligible)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D2: generator tidak mereview batch sendiri; Asri bukan SPV Accounting",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Review & approve oleh SPV Accounting (Meli)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D2: approver tidak memposting batch",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D12/D13: posting → 1 jurnal POSTED Dr 6220 / Cr 1519 seimbang, total = batch",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D11: akumulasi terposting = saldo awal + batch POSTED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Posting ulang batch ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D14: nilai berubah setelah approval → Posting FAILED, tanpa jurnal (atomik)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Cancel batch wajib alasan → CANCELLED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Disposal aset Registered ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D15: aset hilang hanya Write-off",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D18: usulan → PENDING_DISPOSAL; usulan ganda ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Verifikasi fisik wajib kondisi & hasil",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Verifikasi fisik Asset PIC → PENDING_REVIEW",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Review finansial Return → kembali ke verifikasi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Review finansial: NBV dari akumulasi terposting + estimasi laba/rugi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D1: SPV Accounting (Meli) bukan approver disposal; Asri menyetujui",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Posting sebelum konfirmasi fisik ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Supervisor outlet lain tidak dapat eksekusi; tanpa bukti ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Eksekusi fisik oleh Supervisor outlet aset (Dewik)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Konfirmasi ditolak → eksekusi ulang",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D17: konfirmasi → tanggal efektif = tanggal eksekusi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D2: approver (Asri) tidak memposting disposal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D16: jurnal disposal seimbang Dr 1519 + Dr 1130 + Dr 7210 / Cr 1510 + Cr 2130",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Disposed dikecualikan dari depresiasi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D15: verifikasi aset hilang wajib referensi opname/investigasi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D15: approval aset hilang wajib centang exception",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Aset hilang tidak dieksekusi fisik",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D17: posting disposal wajib depresiasi terposting s/d bulan sebelumnya (saldo awal Okt) → write-off rugi = NBV",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D22: dokumen migrasi wajib dilengkapi sebelum verifikasi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D20: disposal fisik aset non-outlet BLOCKED (tidak ada PIC eksekusi)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Cancel disposal wajib alasan → aset kembali ACTIVE",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D19: reversal tidak tersedia (tidak ada kontrak reverse)",
    "ok": true,
    "info": ""
   }
