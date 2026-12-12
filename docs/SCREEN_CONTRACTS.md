@@ -1493,31 +1493,50 @@ Preventive & Corrective Maintenance Management.
 - `ms.update` — **NEW INTEGRATION REQUIRED** · HAWK: Maintenance Schedule · izin: Asset / Facility PIC · input `{ id, activity?, freq?, unit?, method?, next?, reason?, reminders?, note? }` → MaintenanceSchedule · transisi: Edit / reschedule (histori disimpan) · audit: MS_UPDATE
 - `ms.setStatus` — **NEW INTEGRATION REQUIRED** · HAWK: Maintenance Schedule · izin: Asset / Facility PIC · input `{ id, status: ACTIVE\|INACTIVE\|CANCELLED, reason }` → MaintenanceSchedule · transisi: ACTIVE ⇄ INACTIVE → CANCELLED · audit: MS_STATUS
 
-### NV-56 Asset Capitalization, Depreciation & Disposal
+### NV-56 Asset Financial Center
 
-Kapitalisasi, jadwal depresiasi garis lurus, disposal.
+Capitalization, Depreciation & Disposal Management.
 
 | Aspek | Spesifikasi |
 |---|---|
-| Role akses | Finance / Accounting, Asset / Facility PIC, Owner / Eksekutif |
-| Komponen | KPI, tabel depresiasi, form kapitalisasi, daftar disposal |
-| Field | Nilai, umur, akumulasi, buku |
-| Aksi | Kapitalisasi → `asset.capitalize`; Usul disposal → `asset.dispose`; Setujui disposal → `asset.dispose` |
-| Filter | — |
-| Drawer/modal | — |
-| Input | Form |
-| Validasi | Nilai & umur > 0 |
-| Transisi status | ACTIVE → PENDING_DISPOSAL → DISPOSED |
-| Approval | Finance/Owner |
-| Pengecualian | — |
+| Role akses | Finance / Accounting, Asset / Facility PIC, Owner / Eksekutif, Supervisor Outlet |
+| Komponen | 4 tab: Asset Capitalization (default, 4 kartu, 23 kolom), Asset Depreciation (6 kartu, 25 kolom, Generate Batch Depreciation + preview), Asset Disposal (4 kartu, 29 kolom), Financial History (17 kolom, view only) = 94 kolom; 24 filter (6 per tab); search; export Excel per tab |
+| Field | Kapitalisasi: acquisition type & reference, acquisition / ready for use / capitalization / posting date, nilai beli − diskon + pajak tidak dapat dikreditkan + biaya tambahan, umur, residu; Depresiasi: periode, metode, opening / monthly / accumulated / closing book value, generated / reviewed / approved / posted; Disposal: jenis Sale / Write-off / Donation / Scrap, kondisi, alasan, carrying amount, proceeds, biaya, laba/rugi, status approval / fisik / posting |
+| Aksi | Konfirmasi Ready for Use (Asset PIC) → `cap.ready`; Ajukan kapitalisasi (Asset PIC) → `cap.submit`; Verifikasi nilai perolehan (Accounting) → `cap.verify`; Buat dokumen kapitalisasi (Accounting) → `cap.create`; Approve kapitalisasi (SPV Accounting) → `cap.approve`; Posting kapitalisasi (Accounting) → `cap.post`; Batalkan pengajuan → `cap.cancel`; Generate Batch Depreciation (Accounting) → `dep.generate`; Review depresiasi (SPV Accounting) → `dep.review`; Approve depresiasi (SPV Accounting) → `dep.approve`; Posting depresiasi (Accounting) → `dep.post`; Batalkan batch → `dep.cancel`; Ajukan disposal (Asset PIC) → `dsp.create`; Lengkapi disposal migrasi → `dsp.complete`; Verifikasi fisik (Asset PIC) → `dsp.verify`; Review dampak finansial (Accounting) → `dsp.review`; Approve disposal (Finance Manager) → `dsp.approve`; Eksekusi fisik (Outlet) → `dsp.execute`; Konfirmasi disposal fisik (Asset PIC) → `dsp.confirm`; Posting disposal (Accounting) → `dsp.post`; Batalkan disposal → `dsp.cancel` |
+| Filter | 24 filter (6 per tab): BU, Outlet, Periode, Asset Category + Acquisition Type / Capitalization Status (Capitalization), Depreciation Method / Posting Status (Depreciation), Disposal Type / Disposal Status (Disposal), Posting Status / Transaction Type (History) |
+| Drawer/modal | Detail kapitalisasi / batch / disposal / transaksi (read-only, audit trail), form ready for use, pengajuan, verifikasi nilai, dokumen, approval, generate batch + preview, review, eksekusi, konfirmasi, posting |
+| Input | Form per langkah; bukti foto DEMO maks 3 |
+| Validasi | POL-01 kapitalisasi hanya setelah diterima, info aktual lengkap, Ready for Use dikonfirmasi; POL-02 batch per entitas (proxy BU) + outlet + periode, satu posting per aset per periode, berurutan, tidak masa depan; POL-03 posting disposal hanya setelah approval FM + konfirmasi fisik Asset PIC; POL-04 aset habis disusutkan tetap Active |
+| Transisi status | Kapitalisasi: Pending Submission → PENDING_VERIFICATION → PENDING_REVIEW → PENDING_APPROVAL → APPROVED → CAPITALIZED (RETURNED/REJECTED/CANCELLED), posting NOT_POSTED / POSTED / FAILED; Batch: GENERATED → REVIEWED → APPROVED → POSTED (RETURNED/CANCELLED); Disposal: PENDING_VERIFICATION → PENDING_REVIEW → PENDING_APPROVAL → APPROVED → COMPLETED (REJECTED/CANCELLED), fisik NOT_EXECUTED → PENDING_CONFIRMATION → CONFIRMED |
+| Approval | Kapitalisasi & depresiasi: SPV Accounting Meli (U-GAS), bukan pembuat / generator. Disposal: Finance Manager Asri (U-FIN), bukan reviewer. Posting: Accounting (Finance) ≠ approver. Eksekusi fisik: Supervisor outlet aset (proxy Outlet) |
+| Pengecualian | Legal entity = proxy BU (D3); period lock belum ada (D4); relasi PR/PO/GRN/Bill, subsequent / component / partial capitalization, partial disposal, reversal / koreksi, eksekusi fisik aset non-outlet: BLOCKED; akun 6220 / 7220 / 1130 baru (D12/D16) |
 | Responsif | Desktop/tablet data-rich; tabel scroll horizontal di mobile; drawer layar penuh di mobile |
-| Layar terkait | NV-51 |
-| Format ID | AST-* |
+| Layar terkait | NV-01, 02, 03, 04, 51, 53, 54, 55, Purchasing, Project |
+| Format ID | CS…, CAP…, DEP…, DSP…, AST-* |
 
 **Operasi adapter:**
 
-- `asset.capitalize` — **TO VERIFY** · HAWK: Asset Management · izin: Finance / Accounting, Asset / Facility PIC · input `{ name, cat, org, cost, life, source } \| { id (aset REGISTERED, NV53-001 D8), cost, life, source }` → Asset + Journal kapitalisasi · transisi: — → ACTIVE · audit: ASSET_CAPITALIZE
-- `asset.dispose` — **TO VERIFY** · HAWK: Asset Management · izin: Asset / Facility PIC, Finance / Accounting, Owner / Eksekutif · input `{ id, step REQUEST\|APPROVE, reason }` → Asset + Journal disposal · transisi: ACTIVE → PENDING_DISPOSAL → DISPOSED · audit: ASSET_DISPOSAL
+- `cap.ready` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Asset / Facility PIC · input `{ asset, acquired, readyForUse, note? }` → Asset (ready = { acquired, readyForUse, by, at }) · transisi: REGISTERED (Stage 2) → siap diajukan · audit: CAP_READY
+- `cap.submit` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Asset / Facility PIC · input `{ asset, acqType: DIRECT\|PROJECT, acqRef, notes?, photos?[] }` → CapitalizationSubmission CS… (tanpa nomor CAP) · transisi: — \| RETURNED → PENDING_VERIFICATION · audit: CAP_SUBMIT
+- `cap.verify` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Finance / Accounting · input `{ id, decision: VERIFY\|RETURN\|REJECT, purchase, discount?, tax?, addCost?, addNote?, docRefs?, note? }` → CapitalizationSubmission · transisi: PENDING_VERIFICATION → PENDING_REVIEW \| RETURNED \| REJECTED · audit: CAP_VERIFY
+- `cap.create` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Finance / Accounting · input `{ id, life, residual? }` → Capitalization CAP… (dokumen) · transisi: PENDING_REVIEW → PENDING_APPROVAL · audit: CAP_CREATE
+- `cap.approve` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Finance / Accounting · input `{ id, decision: APPROVE\|RETURN\|REJECT, note? }` → Capitalization · transisi: PENDING_APPROVAL → APPROVED \| PENDING_REVIEW \| REJECTED · audit: CAP_APPROVE
+- `cap.post` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Finance / Accounting · input `{ id }` → Capitalization CAPITALIZED + Journal CAPITALIZATION POSTED (Dr 1510 / Cr 1590, cc aset) · transisi: APPROVED → CAPITALIZED (asset REGISTERED → ACTIVE) \| Posting Failed · audit: CAP_POST
+- `cap.cancel` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Asset / Facility PIC, Finance / Accounting · input `{ id, reason }` → Capitalization CANCELLED · transisi: PENDING_VERIFICATION \| RETURNED \| PENDING_REVIEW → CANCELLED · audit: CAP_CANCEL
+- `dep.generate` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Finance / Accounting · input `{ entity, outlet?, period YYYY-MM }` → DepreciationBatch DEP… (baris per aset-periode + aset dikecualikan) · transisi: — → GENERATED · audit: DEP_GENERATE
+- `dep.review` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Finance / Accounting · input `{ id, decision: REVIEW\|RETURN, note? }` → DepreciationBatch · transisi: GENERATED → REVIEWED \| RETURNED · audit: DEP_REVIEW
+- `dep.approve` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Finance / Accounting · input `{ id, decision: APPROVE\|RETURN, note? }` → DepreciationBatch · transisi: REVIEWED → APPROVED \| RETURNED · audit: DEP_APPROVE
+- `dep.post` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Finance / Accounting · input `{ id }` → DepreciationBatch POSTED + Journal DEPRECIATION POSTED (Dr 6220 / Cr 1519 per cost center) · transisi: APPROVED → POSTED \| Posting Failed · audit: DEP_POST
+- `dep.cancel` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Finance / Accounting · input `{ id, reason }` → DepreciationBatch CANCELLED · transisi: GENERATED \| RETURNED → CANCELLED · audit: DEP_CANCEL
+- `dsp.create` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Asset / Facility PIC · input `{ asset, type: SALE\|WRITE_OFF\|DONATION\|SCRAP, missing?, reason, proposedDate?, refs?, photos?[], notes? }` → Disposal DSP… · transisi: ACTIVE → PENDING_DISPOSAL · — → PENDING_VERIFICATION · audit: DSP_CREATE
+- `dsp.complete` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Asset / Facility PIC · input `{ id, type, missing?, reason }` → Disposal (migrasi) · transisi: PENDING_VERIFICATION (lengkapi data lama) · audit: DSP_COMPLETE
+- `dsp.verify` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Asset / Facility PIC · input `{ id, condition, note, refs?, photos?[] }` → Disposal · transisi: PENDING_VERIFICATION → PENDING_REVIEW · audit: DSP_VERIFY
+- `dsp.review` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Finance / Accounting · input `{ id, decision: REVIEW\|RETURN, estProceeds?, estCost?, tax?, note? }` → Disposal (estimasi carrying, proceeds, biaya, laba/rugi) · transisi: PENDING_REVIEW → PENDING_APPROVAL \| PENDING_VERIFICATION · audit: DSP_REVIEW
+- `dsp.approve` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Finance / Accounting · input `{ id, decision: APPROVE\|RETURN\|REJECT, exception?, note? }` → Disposal · transisi: PENDING_APPROVAL → APPROVED \| PENDING_REVIEW \| REJECTED (aset kembali Active) · audit: DSP_APPROVE
+- `dsp.execute` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Supervisor Outlet · input `{ id, execDate, method, photos[], note? }` → Disposal (physical PENDING_CONFIRMATION) · transisi: Physical NOT_EXECUTED → PENDING_CONFIRMATION · audit: DSP_EXECUTE
+- `dsp.confirm` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Asset / Facility PIC · input `{ id, decision: CONFIRM\|REJECT, date? (aset hilang), note }` → Disposal (physical CONFIRMED, effectiveDate) · transisi: Physical PENDING_CONFIRMATION → CONFIRMED \| NOT_EXECUTED · audit: DSP_CONFIRM
+- `dsp.post` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Finance / Accounting · input `{ id, proceeds?, cost? }` → Disposal COMPLETED + Journal DISPOSAL POSTED (Dr 1519, Dr 1130 proceeds, Cr 1510, Cr 2130 biaya, Dr 7210 rugi / Cr 7220 laba) · transisi: APPROVED + CONFIRMED → COMPLETED (asset → DISPOSED) \| Posting Failed · audit: DSP_POST
+- `dsp.cancel` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — Asset Financial Center (NV-56) · izin: Asset / Facility PIC · input `{ id, reason }` → Disposal CANCELLED (aset kembali Active) · transisi: PENDING_VERIFICATION \| PENDING_REVIEW → CANCELLED · audit: DSP_CANCEL
 
 ## Modul J — AI Intelligence & Reporting
 

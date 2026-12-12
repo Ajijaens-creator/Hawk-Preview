@@ -394,15 +394,12 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   check('Laporan kerusakan: uraian kosong ditolak', !call('mt.create', { asset: 'AST-UBD-0001', issue: '' }, 'STAFF').ok);
   const mt = call('mt.create', { asset: 'AST-UBD-0001', issue: 'AC tidak dingin sejak pagi', priority: 'HIGH' }, 'STAFF');
   check('Laporan kerusakan oleh Staff → SUBMITTED', mt.ok && mt.data.status === 'SUBMITTED' && s().maintenance[0].id === mt.data.id);
-  const nAst = s().assets.length;
-  const cap = call('asset.capitalize', { name: 'Mesin Hot Stone', cat: 'Peralatan Treatment', org: 'BR-UBD', cost: 12500000, life: 5 }, 'FINANCE');
-  check('Kapitalisasi: aset baru + jurnal aset seimbang', cap.ok && s().assets.length === nAst + 1 && balanced(cap.data.id));
-  check('Kapitalisasi: nilai 0 ditolak', !call('asset.capitalize', { name: 'X', org: 'BR-UBD', cost: 0, life: 5 }, 'FINANCE').ok);
-  check('Disposal: diusulkan PIC Aset', call('asset.dispose', { id: 'AST-UBD-0002', step: 'REQUEST', reason: 'Motor rusak permanen' }, 'ASSET').data.status === 'PENDING_DISPOSAL');
-  check('Disposal: PIC Aset tidak dapat menyetujui', !call('asset.dispose', { id: 'AST-UBD-0002', step: 'APPROVE' }, 'ASSET').ok);
-  check('Disposal: Finance menyetujui → DISPOSED + jurnal seimbang', call('asset.dispose', { id: 'AST-UBD-0002', step: 'APPROVE' }, 'FINANCE').data.status === 'DISPOSED' && balanced('AST-UBD-0002'));
-  call('asset.dispose', { id: 'AST-SHN-0001', step: 'REQUEST', reason: 'Bocor, tidak ekonomis' }, 'FINANCE');
-  check('Disposal: pengusul (Finance) tidak dapat menyetujui sendiri (SoD)', call('asset.dispose', { id: 'AST-SHN-0001', step: 'APPROVE' }, 'FINANCE').error.code === 'SOD');
+  /* NV-56 (NV56-001 D21): kapitalisasi satu langkah & disposal satu langkah lama dihapus — alur lengkap diuji di T19 */
+  check('Kapitalisasi satu langkah lama (asset.capitalize) tidak tersedia lagi', !call('asset.capitalize', { name: 'Mesin Hot Stone', cat: 'Peralatan Treatment', org: 'BR-UBD', cost: 12500000, life: 5 }, 'FINANCE').ok);
+  check('Disposal satu langkah lama (asset.dispose) tidak tersedia lagi', !call('asset.dispose', { id: 'AST-UBD-0002', step: 'REQUEST', reason: 'Motor rusak permanen' }, 'ASSET').ok);
+  const dx0 = call('dsp.create', { asset: 'AST-UBD-0002', type: 'SCRAP', reason: 'Motor rusak permanen' }, 'ASSET');
+  check('Disposal: diusulkan PIC Aset → dokumen DSP, aset PENDING_DISPOSAL', dx0.ok && dx0.data.status === 'PENDING_VERIFICATION' && s().assets.find((a) => a.id === 'AST-UBD-0002').status === 'PENDING_DISPOSAL', dx0.error && dx0.error.message);
+  check('Disposal: Finance tidak dapat mengusulkan (kontrak ASSET)', !call('dsp.create', { asset: 'AST-SHN-0002', type: 'SCRAP', reason: 'Bocor, tidak ekonomis' }, 'FINANCE').ok);
   // E/F/G — fulfillment plan, PO draft edit, direct issue & return
   const nm = call('mrf.create', { branch: 'BR-UBD', lines: [{ item: 'BHP-006', qty: 1, reason: 'Uji' }] }, 'STAFF', 'U-STF');
   check('Rencana fulfillment: MRF belum disetujui ditolak', nm.ok && !call('mrf.planFulfillment', { id: nm.data.id }, 'SUPERVISOR', 'U-SPV').ok);
@@ -1164,7 +1161,7 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   check('Nama sama (Registered) di lokasi sama ditolak — cegah duplikat master', !call('asset.register', { name: 'kursi pedicure', cat: 'Furnitur', org: 'BR-UBD', plannedLocation: 'Lantai 2', qty: 1 }, ...AST).ok);
   const dep = S.depreciation(s(), A(rid));
   check('Penyusutan aset Registered = none (tanpa NaN)', dep.none === true && dep.book === 0 && S.assetCondition(s(), A(rid)) === null);
-  check('Kapitalisasi sebelum Stage 2 ditolak', !call('asset.capitalize', { id: rid, cost: 4500000, life: 60 }, ...AST).ok);
+  check('Ready for Use / kapitalisasi sebelum Stage 2 ditolak', !call('cap.ready', { asset: rid, acquired: '2026-10-01', readyForUse: '2026-10-05' }, ...AST).ok);
   check('Stage 2 tanpa brand/model/serial ditolak', !call('asset.complete', { id: rid, location: 'Lantai 2 › Ruang Nail', condition: 'Baru' }, ...AST).ok);
   check('Foto berupa nama file saja ditolak', !call('asset.complete', { id: rid, location: 'Lantai 2 › Ruang Nail', condition: 'Baru', brand: 'Takara', photos: ['kursi.jpg'] }, ...AST).ok);
   check('Serial number duplikat ditolak', (() => { A('AST-UBD-0002').serial = 'SN-001'; return !call('asset.complete', { id: rid, location: 'Lantai 2', condition: 'Baru', serial: 'sn-001' }, ...AST).ok; })());
@@ -1174,11 +1171,22 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   check('Edit master: nilai perolehan tidak boleh', !call('asset.updateMaster', { id: rid, changes: { cost: 1 } }, ...AST).ok);
   const um = call('asset.updateMaster', { id: rid, changes: { spec: 'Hidrolik, kulit sintetis', warranty: '2027-12-31' } }, ...AST);
   check('Edit master field allow-list → histori tercatat', um.ok && A(rid).spec === 'Hidrolik, kulit sintetis' && A(rid).history[0].event.includes('Edit master'));
-  const cap = call('asset.capitalize', { id: rid, cost: 9000000, life: 60, source: 'PO-X' }, 'ASSET', 'U-AST');
-  check('Kapitalisasi aset Registered → ACTIVE, kode tetap, 1 jurnal CAPITALIZATION seimbang', cap.ok && A(rid).status === 'ACTIVE' && s().journals.length === jBefore + 1 && s().journals[0].source === rid && A(rid).capJournal === s().journals[0].id, cap.error && cap.error.message);
-  check('Kapitalisasi ganda (aset sudah Active) ditolak', !call('asset.capitalize', { id: rid, cost: 1, life: 1 }, ...AST).ok);
+  /* NV-56 flow (D21): Ready for Use → submit → verify (Accounting) → create → approve (SPV Accounting Meli) → post (≠ approver) */
+  const capFlow = (id, purchase, life) => {
+    call('cap.ready', { asset: id, acquired: '2026-10-01', readyForUse: '2026-10-05' }, ...AST);
+    const cs = call('cap.submit', { asset: id, acqType: 'DIRECT', acqRef: 'PO-X' }, ...AST).data.id;
+    call('cap.verify', { id: cs, decision: 'VERIFY', purchase }, 'FINANCE', 'U-TAX');
+    call('cap.create', { id: cs, life }, 'FINANCE', 'U-TAX');
+    call('cap.approve', { id: cs, decision: 'APPROVE' }, 'FINANCE', 'U-GAS');
+    return call('cap.post', { id: cs }, 'FINANCE', 'U-TAX');
+  };
+  const cap = capFlow(rid, 9000000, 60);
+  check('Kapitalisasi aset Registered (alur NV-56) → ACTIVE, kode tetap, 1 jurnal CAPITALIZATION POSTED seimbang', cap.ok && A(rid).status === 'ACTIVE' && s().journals.length === jBefore + 1 && s().journals[0].source === rid && s().journals[0].status === 'POSTED' && A(rid).capJournal === s().journals[0].id, cap.error && cap.error.message);
+  check('Kapitalisasi ganda (aset sudah Active) ditolak', !call('cap.ready', { asset: rid, acquired: '2026-10-01', readyForUse: '2026-10-05' }, ...AST).ok);
   check('Plan location hanya untuk Registered', !call('asset.updateMaster', { id: rid, changes: { plannedLocation: 'X Y Z' } }, ...AST).ok);
-  check('Kapitalisasi langsung tetap jalan dengan kode berikutnya (max+1)', call('asset.capitalize', { name: 'Steamer Wajah', cost: 2500000, life: 48, org: 'BR-UBD' }, 'FINANCE', 'U-FIN').data.id === 'AST-UBD-0004');
+  const r4 = call('asset.register', { name: 'Steamer Wajah', cat: 'Peralatan Treatment', org: 'BR-UBD', plannedLocation: 'Ruang Facial', qty: 1 }, ...AST).data.id;
+  call('asset.complete', { id: r4, location: 'Ruang Facial', condition: 'Baru', brand: 'Ozon', model: 'S1', serial: 'S1-01', photos: [IMG] }, ...AST);
+  check('Aset kedua lewat registrasi + kapitalisasi NV-56 → kode berikutnya (max+1)', r4 === 'AST-UBD-0004' && capFlow(r4, 2500000, 48).ok && A(r4).status === 'ACTIVE');
 
   /* Asset Opname */
   check('Supervisor tidak boleh membuat opname cabang lain', !call('aop.create', { org: 'BR-SHN', pic: 'U-AST' }, 'SUPERVISOR', 'U-SPV').ok);
@@ -1354,6 +1362,123 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   const rems = S.msReminders(s(), s().users.find((u) => u.id === 'U-AST'));
   check('D15: reminder unik per jadwal|tanggal|event|PIC', new Set(rems.map((r) => r.key)).size === rems.length && rems.every((r) => r.key.split('|').length === 4));
   check('Supervisor / Purchasing / Finance tidak dapat mengelola jadwal', !call('ms.create', { asset: 'AST-UBD-0002', activity: 'x', freq: 1, unit: 'MONTHS', method: 'FIXED', anchor: today }, 'SUPERVISOR', 'U-SPV').ok && !call('ms.update', { id: s().mschedules[0].id, reminders: { H30: true } }, 'PURCHASING', 'U-PUR').ok);
+})();
+
+/* ============ T19. NV-56 Asset Financial Center (NP-HAWK-FINANCE-NV56-001, D1–D22) — kapitalisasi, depresiasi, disposal ============ */
+(function afc() {
+  console.log('T19 NV-56 Asset Financial Center');
+  const { call, s } = fresh();
+  const AST = ['ASSET', 'U-AST'], IDHA = ['FINANCE', 'U-TAX'], MELI = ['FINANCE', 'U-GAS'], ASRI = ['FINANCE', 'U-FIN'];
+  const IMG = 'data:image/png;base64,iVBORw0KGgo=';
+  const A = (id) => s().assets.find((a) => a.id === id);
+  const J = (id) => s().journals.find((j) => j.id === id);
+  const bal = (j) => j && Math.abs(j.lines.reduce((x, l) => x + l.dr - l.cr, 0)) < 1;
+  /* D7/D22 migrasi */
+  check('D7: migrasi saldo awal per 31 Okt 2026 (formula lama, residu 0)', A('AST-UBD-0002').fin.model === 'MIGRATION' && A('AST-UBD-0002').fin.openingAcc === 5973958 && A('AST-SHN-0001').fin.openingAcc === 6200000 && A('AST-UBD-0001').fin.depStart === '2026-11');
+  check('D7: nilai buku hari ini tidak berubah oleh migrasi (S.depreciation sama)', Math.round(S.depreciation(s(), A('AST-UBD-0002')).accumulated) >= 5973958 && !S.depreciation(s(), A('AST-UBD-0002')).none);
+  const leg = s().disposals.find((d) => d.asset === 'AST-BSM-0001');
+  check('D22: Pending Disposal lama → dokumen DSP migrasi, pengusul tidak tercatat', leg && leg.legacy && leg.requestedBy === null && leg.type === null && leg.status === 'PENDING_VERIFICATION');
+  check('D21: operasi lama dihapus dari kontrak', !HAWK.CONTRACTS.find((c) => c.op === 'asset.capitalize') && !HAWK.CONTRACTS.find((c) => c.op === 'asset.dispose'));
+
+  /* Kapitalisasi */
+  const rid = call('asset.register', { name: 'Kursi Facial', cat: 'Furnitur', org: 'BR-UBD', plannedLocation: 'Ruang Facial', qty: 1 }, ...AST).data.id;
+  check('Ready for Use sebelum Stage 2 ditolak', !call('cap.ready', { asset: rid, acquired: '2026-10-01', readyForUse: '2026-10-05' }, ...AST).ok);
+  call('asset.complete', { id: rid, location: 'Ruang Facial', condition: 'Baru', brand: 'X', model: 'Y', serial: 'Z-1', photos: [IMG] }, ...AST);
+  check('D5: Ready for Use sebelum Acquisition ditolak; masa depan ditolak', !call('cap.ready', { asset: rid, acquired: '2026-10-05', readyForUse: '2026-10-01' }, ...AST).ok && !call('cap.ready', { asset: rid, acquired: '2026-10-01', readyForUse: '2026-12-01' }, ...AST).ok);
+  check('Finance tidak dapat konfirmasi Ready for Use (ASSET)', !call('cap.ready', { asset: rid, acquired: '2026-10-01', readyForUse: '2026-10-05' }, ...IDHA).ok);
+  check('Ready for Use dikonfirmasi Asset PIC', call('cap.ready', { asset: rid, acquired: '2026-10-01', readyForUse: '2026-10-05' }, ...AST).ok);
+  check('D8: Subsequent Capitalization BLOCKED', call('cap.submit', { asset: rid, acqType: 'SUBSEQUENT', acqRef: 'X-1' }, ...AST).error.code === 'BLOCKED');
+  check('Acquisition Reference wajib', !call('cap.submit', { asset: rid, acqType: 'DIRECT', acqRef: '' }, ...AST).ok);
+  const cs = call('cap.submit', { asset: rid, acqType: 'DIRECT', acqRef: 'PO20261000009', photos: [IMG] }, ...AST).data;
+  check('Submit → dokumen CS PENDING_VERIFICATION, aset tetap REGISTERED, tanpa jurnal', cs && cs.status === 'PENDING_VERIFICATION' && A(rid).status === 'REGISTERED' && !s().journals.some((j) => j.source === rid));
+  check('Submit ganda ditolak (DUPLICATE)', call('cap.submit', { asset: rid, acqType: 'DIRECT', acqRef: 'PO-2' }, ...AST).error.code === 'DUPLICATE');
+  check('Return wajib catatan; Return → RETURNED', !call('cap.verify', { id: cs.id, decision: 'RETURN' }, ...IDHA).ok && call('cap.verify', { id: cs.id, decision: 'RETURN', note: 'Lampirkan invoice' }, ...IDHA).data.status === 'RETURNED');
+  check('Resubmit dokumen yang dikembalikan (id sama)', call('cap.submit', { asset: rid, acqType: 'DIRECT', acqRef: 'PO20261000009/INV-7' }, ...AST).data.id === cs.id);
+  check('Asset PIC tidak dapat verifikasi nilai', !call('cap.verify', { id: cs.id, decision: 'VERIFY', purchase: 1 }, ...AST).ok);
+  check('Discount ≥ purchase ditolak; biaya tambahan wajib penjelasan', !call('cap.verify', { id: cs.id, decision: 'VERIFY', purchase: 100, discount: 100 }, ...IDHA).ok && !call('cap.verify', { id: cs.id, decision: 'VERIFY', purchase: 5000000, addCost: 1 }, ...IDHA).ok);
+  const vf = call('cap.verify', { id: cs.id, decision: 'VERIFY', purchase: 5000000, discount: 200000, tax: 150000, addCost: 100000, addNote: 'Instalasi vendor' }, ...IDHA).data;
+  check('D6: total = purchase − discount + pajak tidak dapat dikreditkan + biaya tambahan', vf.value.total === 5050000 && vf.status === 'PENDING_REVIEW');
+  check('Residual ≥ total ditolak; umur bukan bulat ditolak', !call('cap.create', { id: cs.id, life: 48, residual: 5050000 }, ...IDHA).ok && !call('cap.create', { id: cs.id, life: 4.5 }, ...IDHA).ok);
+  const cr = call('cap.create', { id: cs.id, life: 48, residual: 250000 }, ...IDHA).data;
+  check('Create → ref CAP, depStart bulan setelah Ready for Use (D5), PENDING_APPROVAL', /^CAP/.test(cr.ref) && cr.depStart === '2026-11' && cr.status === 'PENDING_APPROVAL');
+  check('D1: Finance Manager (Asri) bukan approver kapitalisasi', call('cap.approve', { id: cs.id, decision: 'APPROVE' }, ...ASRI).error.code === 'FORBIDDEN');
+  check('D2: pembuat (Idha) tidak menyetujui; Meli menyetujui', !call('cap.approve', { id: cs.id, decision: 'APPROVE' }, ...IDHA).ok && call('cap.approve', { id: cs.id, decision: 'APPROVE' }, ...MELI).data.status === 'APPROVED');
+  check('D2: approver tidak boleh posting (SOD)', call('cap.post', { id: cs.id }, ...MELI).error.code === 'SOD');
+  const jn = s().journals.length;
+  const cp = call('cap.post', { id: cs.id }, ...IDHA).data;
+  const cj = J(cp.journal);
+  check('D13: posting → CAPITALIZED, aset ACTIVE, 1 jurnal POSTED Dr 1510 / Cr 1590 seimbang', cp.status === 'CAPITALIZED' && A(rid).status === 'ACTIVE' && A(rid).cost === 5050000 && s().journals.length === jn + 1 && cj.status === 'POSTED' && bal(cj) && /^1510/.test(cj.lines[0].acc) && /^1590/.test(cj.lines[1].acc));
+  check('Posting ulang ditolak (Already Posted)', !call('cap.post', { id: cs.id }, ...IDHA).ok);
+  check('D10: residu tersimpan; bulanan = (cost − residu) / umur', A(rid).fin.residual === 250000 && S.afcBasis(s(), A(rid)).perPeriod === 100000);
+  const r2 = call('asset.register', { name: 'Lampu Facial', cat: 'Peralatan Treatment', org: 'BR-UBD', plannedLocation: 'Ruang Facial', qty: 1 }, ...AST).data.id;
+  call('asset.complete', { id: r2, location: 'Ruang Facial', condition: 'Baru', brand: 'L', model: 'M', serial: 'LM-1', photos: [IMG] }, ...AST);
+  call('cap.ready', { asset: r2, acquired: '2026-11-01', readyForUse: '2026-11-02' }, ...AST);
+  const c2 = call('cap.submit', { asset: r2, acqType: 'DIRECT', acqRef: 'PO-L1' }, ...AST).data.id;
+  check('Cancel kapitalisasi wajib alasan → CANCELLED, aset tetap REGISTERED', !call('cap.cancel', { id: c2 }, ...AST).ok && call('cap.cancel', { id: c2, reason: 'Salah pilih aset' }, ...AST).data.status === 'CANCELLED' && A(r2).status === 'REGISTERED');
+
+  /* Depresiasi */
+  check('D4: periode masa depan ditolak', call('dep.generate', { entity: 'BU-SPA', period: '2026-12' }, ...IDHA).error.code === 'PERIOD');
+  check('Asset PIC tidak dapat generate depresiasi', !call('dep.generate', { entity: 'BU-SPA', period: '2026-11' }, ...AST).ok);
+  const b = call('dep.generate', { entity: 'BU-SPA', period: '2026-11' }, ...IDHA).data;
+  const ln = (id) => b.lines.find((l) => l.asset === id);
+  check('Batch BU-SPA 2026-11: aset fully depreciated dikecualikan, aset baru ikut', b.status === 'GENERATED' && !ln('AST-SHN-0001') && b.excluded.some((x) => x.asset === 'AST-SHN-0001' && x.fully) && ln(rid) && ln(rid).amount === 100000 && ln('AST-UBD-0001').amount === 163333);
+  check('D4: aset + periode unik (generate ulang tidak ada aset eligible)', call('dep.generate', { entity: 'BU-SPA', period: '2026-11' }, ...IDHA).error.code === 'NO_ELIGIBLE');
+  check('D2: generator tidak mereview batch sendiri; Asri bukan SPV Accounting', !call('dep.review', { id: b.id, decision: 'REVIEW' }, ...IDHA).ok && !call('dep.review', { id: b.id, decision: 'REVIEW' }, ...ASRI).ok);
+  check('Review & approve oleh SPV Accounting (Meli)', call('dep.review', { id: b.id, decision: 'REVIEW' }, ...MELI).data.status === 'REVIEWED' && call('dep.approve', { id: b.id, decision: 'APPROVE' }, ...MELI).data.status === 'APPROVED');
+  check('D2: approver tidak memposting batch', call('dep.post', { id: b.id }, ...MELI).error.code === 'SOD');
+  const bp = call('dep.post', { id: b.id }, ...IDHA).data;
+  const bj = J(bp.journal);
+  check('D12/D13: posting → 1 jurnal POSTED Dr 6220 / Cr 1519 seimbang, total = batch', bp.status === 'POSTED' && bj.status === 'POSTED' && bal(bj) && bj.lines.every((l) => /^6220|^1519/.test(l.acc)) && Math.round(bj.lines.reduce((x, l) => x + l.dr, 0)) === b.total);
+  check('D11: akumulasi terposting = saldo awal + batch POSTED', S.afcPostedAcc(s(), A('AST-UBD-0001')) === 653333 + 163333 && S.afcLastPosted(s(), A('AST-UBD-0001')) === '2026-11');
+  check('Posting ulang batch ditolak', !call('dep.post', { id: b.id }, ...IDHA).ok);
+  const be = call('dep.generate', { entity: 'BU-ESS', period: '2026-11' }, ...IDHA).data;
+  call('dep.review', { id: be.id, decision: 'REVIEW' }, ...MELI); call('dep.approve', { id: be.id, decision: 'APPROVE' }, ...MELI);
+  A('AST-ESS-0001').cost += 1000; // nilai berubah setelah approval
+  const jn2 = s().journals.length;
+  const bf = call('dep.post', { id: be.id }, ...IDHA).data;
+  check('D14: nilai berubah setelah approval → Posting FAILED, tanpa jurnal (atomik)', bf.postStatus === 'FAILED' && bf.status === 'APPROVED' && s().journals.length === jn2);
+  A('AST-ESS-0001').cost -= 1000;
+  check('Cancel batch wajib alasan → CANCELLED', !call('dep.cancel', { id: be.id }, ...IDHA).ok && call('dep.cancel', { id: be.id, reason: 'Generate ulang' }, ...IDHA).data.status === 'CANCELLED');
+
+  /* Disposal */
+  check('Disposal aset Registered ditolak', !call('dsp.create', { asset: r2, type: 'SCRAP', reason: 'Tidak dipakai' }, ...AST).ok);
+  check('D15: aset hilang hanya Write-off', !call('dsp.create', { asset: 'AST-SHN-0002', type: 'SALE', missing: true, reason: 'Tidak ditemukan saat opname' }, ...AST).ok);
+  const d = call('dsp.create', { asset: 'AST-TRK-0001', type: 'SALE', reason: 'Mesin sudah tidak efisien', photos: [IMG] }, ...AST).data;
+  check('D18: usulan → PENDING_DISPOSAL; usulan ganda ditolak', A('AST-TRK-0001').status === 'PENDING_DISPOSAL' && call('dsp.create', { asset: 'AST-TRK-0001', type: 'SCRAP', reason: 'Duplikat usulan' }, ...AST).error.code !== undefined);
+  check('Verifikasi fisik wajib kondisi & hasil', !call('dsp.verify', { id: d.id, note: 'cek' }, ...AST).ok);
+  check('Verifikasi fisik Asset PIC → PENDING_REVIEW', call('dsp.verify', { id: d.id, condition: 'Menurun', note: 'Motor lemah, dicek fisik', photos: [IMG] }, ...AST).data.status === 'PENDING_REVIEW');
+  check('Review finansial Return → kembali ke verifikasi', call('dsp.review', { id: d.id, decision: 'RETURN', note: 'Foto kurang jelas' }, ...IDHA).data.status === 'PENDING_VERIFICATION');
+  call('dsp.verify', { id: d.id, condition: 'Menurun', note: 'Motor lemah, foto ulang', photos: [IMG] }, ...AST);
+  const rv = call('dsp.review', { id: d.id, decision: 'REVIEW', estProceeds: 9000000, estCost: 250000 }, ...IDHA).data;
+  check('Review finansial: NBV dari akumulasi terposting + estimasi laba/rugi', rv.status === 'PENDING_APPROVAL' && rv.review.acc === 17982143 + 339286 && rv.review.nbv === 28500000 - 18321429 && rv.review.estGain === 9000000 - 250000 - (28500000 - 18321429));
+  check('D1: SPV Accounting (Meli) bukan approver disposal; Asri menyetujui', call('dsp.approve', { id: d.id, decision: 'APPROVE' }, ...MELI).error.code === 'FORBIDDEN' && call('dsp.approve', { id: d.id, decision: 'APPROVE' }, ...ASRI).data.status === 'APPROVED');
+  check('Posting sebelum konfirmasi fisik ditolak', !call('dsp.post', { id: d.id, proceeds: 9000000 }, ...IDHA).ok);
+  check('Supervisor outlet lain tidak dapat eksekusi; tanpa bukti ditolak', !call('dsp.execute', { id: d.id, execDate: '2026-11-08', method: 'Dijual', photos: [IMG] }, 'SUPERVISOR', 'U-SPV').ok && !call('dsp.execute', { id: d.id, execDate: '2026-11-08', method: 'Dijual' }, 'SUPERVISOR', 'U-SPV3').ok);
+  check('Eksekusi fisik oleh Supervisor outlet aset (Dewik)', call('dsp.execute', { id: d.id, execDate: '2026-11-08', method: 'Dijual ke pihak ketiga', photos: [IMG] }, 'SUPERVISOR', 'U-SPV3').data.physical === 'PENDING_CONFIRMATION');
+  check('Konfirmasi ditolak → eksekusi ulang', call('dsp.confirm', { id: d.id, decision: 'REJECT', note: 'Bukti tidak sesuai' }, ...AST).data.physical === 'NOT_EXECUTED' && call('dsp.execute', { id: d.id, execDate: '2026-11-08', method: 'Dijual ke pihak ketiga', photos: [IMG] }, 'SUPERVISOR', 'U-SPV3').ok);
+  check('D17: konfirmasi → tanggal efektif = tanggal eksekusi', call('dsp.confirm', { id: d.id, decision: 'CONFIRM', note: 'Barang sudah keluar' }, ...AST).data.effectiveDate === '2026-11-08');
+  check('D2: approver (Asri) tidak memposting disposal', call('dsp.post', { id: d.id, proceeds: 9100000 }, ...ASRI).error.code === 'SOD');
+  const dp = call('dsp.post', { id: d.id, proceeds: 9100000, cost: 250000 }, ...IDHA).data;
+  const dj = J(dp.journal);
+  const L = (acc) => dj.lines.filter((l) => l.acc.startsWith(acc)).reduce((x, l) => x + l.dr - l.cr, 0);
+  check('D16: jurnal disposal seimbang Dr 1519 + Dr 1130 + Dr 7210 / Cr 1510 + Cr 2130', dp.status === 'COMPLETED' && bal(dj) && dj.status === 'POSTED' && L('1519') === 18321429 && L('1130') === 9100000 && L('1510') === -28500000 && L('2130') === -250000 && L('7210') === 1328571 && A('AST-TRK-0001').status === 'DISPOSED');
+  check('Disposed dikecualikan dari depresiasi', S.afcDepFor(s(), A('AST-TRK-0001'), '2026-11').ex === 'Aset sudah disposed (derecognized)');
+  /* aset hilang (write-off exception) */
+  const m = call('dsp.create', { asset: 'AST-SHN-0002', type: 'WRITE_OFF', missing: true, reason: 'Tidak ditemukan saat opname' }, ...AST).data;
+  check('D15: verifikasi aset hilang wajib referensi opname/investigasi', !call('dsp.verify', { id: m.id, note: 'Tidak ditemukan di outlet' }, ...AST).ok && call('dsp.verify', { id: m.id, note: 'Tidak ditemukan di outlet', refs: 'AOP-INV-01' }, ...AST).ok);
+  call('dsp.review', { id: m.id, decision: 'REVIEW', estCost: 0 }, ...IDHA);
+  check('D15: approval aset hilang wajib centang exception', !call('dsp.approve', { id: m.id, decision: 'APPROVE' }, ...ASRI).ok && call('dsp.approve', { id: m.id, decision: 'APPROVE', exception: true }, ...ASRI).data.physical === 'PENDING_CONFIRMATION');
+  check('Aset hilang tidak dieksekusi fisik', !call('dsp.execute', { id: m.id, execDate: '2026-11-08', method: 'x', photos: [IMG] }, 'SUPERVISOR', 'U-SPV2').ok);
+  call('dsp.confirm', { id: m.id, decision: 'CONFIRM', note: 'Investigasi selesai', date: '2026-11-08' }, ...AST);
+  check('D17: posting disposal wajib depresiasi terposting s/d bulan sebelumnya (saldo awal Okt) → write-off rugi = NBV', call('dsp.post', { id: m.id }, ...IDHA).data.actual.gain === -(42000000 - 19687500 - 437500));
+  /* legacy (D22) */
+  check('D22: dokumen migrasi wajib dilengkapi sebelum verifikasi', !call('dsp.verify', { id: leg.id, condition: 'Rusak', note: 'Bocor parah', photos: [IMG] }, ...AST).ok && call('dsp.complete', { id: leg.id, type: 'SCRAP', reason: 'Bocor, tidak ekonomis' }, ...AST).ok && call('dsp.verify', { id: leg.id, condition: 'Rusak', note: 'Bocor parah', photos: [IMG] }, ...AST).ok);
+  /* non-outlet + cancel */
+  check('D20: disposal fisik aset non-outlet BLOCKED (tidak ada PIC eksekusi)', call('dsp.create', { asset: 'AST-ESS-0001', type: 'DONATION', reason: 'Donasi ke yayasan' }, ...AST).error.code === 'BLOCKED');
+  const e = call('dsp.create', { asset: 'AST-UBD-0002', type: 'DONATION', reason: 'Donasi ke yayasan' }, ...AST).data;
+  call('dsp.verify', { id: e.id, condition: 'Baik', note: 'Kondisi baik', photos: [IMG] }, ...AST);
+  check('Cancel disposal wajib alasan → aset kembali ACTIVE', !call('dsp.cancel', { id: e.id }, ...AST).ok && call('dsp.cancel', { id: e.id, reason: 'Yayasan batal menerima' }, ...AST).data.status === 'CANCELLED' && A('AST-UBD-0002').status === 'ACTIVE');
+  check('D19: reversal tidak tersedia (tidak ada kontrak reverse)', !HAWK.CONTRACTS.some((c) => /^(cap|dep|dsp)\.reverse/.test(c.op)));
 })();
 
 console.log(`\n${pass} lulus, ${failN} gagal`);

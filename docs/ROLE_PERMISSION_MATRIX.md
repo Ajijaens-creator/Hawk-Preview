@@ -65,7 +65,7 @@ Role: `OWNER` = Owner / Eksekutif · `BU_MANAGER` = BU Manager · `HEAD_DIV` = H
 | NV-53 | Asset Control Center | ✓ | ✓ |  | ✓ |  |  |  | ✓ | ✓ |  |
 | NV-54 | Asset Detail & Lifecycle | ✓ | ✓ |  |  |  |  |  | ✓ | ✓ |  |
 | NV-55 | Asset Maintenance Center | ✓ | ✓ |  | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |
-| NV-56 | Asset Capitalization, Depreciation & Disposal | ✓ |  |  |  |  |  |  | ✓ | ✓ |  |
+| NV-56 | Asset Financial Center | ✓ |  |  | ✓ |  |  |  | ✓ | ✓ |  |
 | NV-57 | Executive & BU AI Intelligence Dashboard | ✓ | ✓ | ✓ |  |  |  |  | ✓ |  |  |
 | NV-58 | Division / Supervisor AI Insights | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  | ✓ |  |
 | NV-59 | 7P Productivity, Efficiency & Effectiveness Analytics | ✓ | ✓ | ✓ |  |  |  |  | ✓ |  |  |
@@ -187,8 +187,27 @@ Role: `OWNER` = Owner / Eksekutif · `BU_MANAGER` = BU Manager · `HEAD_DIV` = H
 | `ms.create` | tulis |  |  |  |  |  |  |  |  | E |  |
 | `ms.update` | tulis |  |  |  |  |  |  |  |  | E |  |
 | `ms.setStatus` | tulis |  |  |  |  |  |  |  |  | E |  |
-| `asset.capitalize` | tulis |  |  |  |  |  |  |  | E | E |  |
-| `asset.dispose` | tulis | E |  |  |  |  |  |  | E | E |  |
+| `cap.ready` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `cap.submit` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `cap.verify` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `cap.create` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `cap.approve` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `cap.post` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `cap.cancel` | tulis |  |  |  |  |  |  |  | E | E |  |
+| `dep.generate` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `dep.review` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `dep.approve` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `dep.post` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `dep.cancel` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `dsp.create` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `dsp.complete` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `dsp.verify` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `dsp.review` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `dsp.approve` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `dsp.execute` | tulis |  |  |  | E |  |  |  |  |  |  |
+| `dsp.confirm` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `dsp.post` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `dsp.cancel` | tulis |  |  |  |  |  |  |  |  | E |  |
 | `asset.register` | tulis |  |  |  |  |  |  |  |  | E |  |
 | `asset.complete` | tulis |  |  |  |  |  |  |  |  | E |  |
 | `asset.updateMaster` | tulis |  |  |  |  |  |  |  |  | E |  |

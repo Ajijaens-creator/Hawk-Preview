@@ -57,10 +57,12 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   const seedUnread = await tabCnt('NOTIF');
   /* NV-55 (NV55-001 D15): reminder jadwal maintenance (Overdue) ikut sebagai notifikasi seed */
   const seedRem = await S(() => HAWK.selectors.msReminders(HAWK.store.state, HAWK.currentUser()).length);
-  ok('Counter Notifikasi = notifikasi belum dibaca (seed 1 approval + reminder jadwal) = lonceng', seedRem >= 1 && seedUnread === 1 + seedRem && (await bell()) === 1 + seedRem, { seedUnread, seedRem, bell: await bell() });
+  ok('Counter Notifikasi = notifikasi belum dibaca (seed 1 approval + 1 tugas disposal migrasi NV-56 + reminder jadwal) = lonceng', seedRem >= 1 && seedUnread === 2 + seedRem && (await bell()) === 2 + seedRem, { seedUnread, seedRem, bell: await bell() });
   const nAll0 = await notifs();
   ok('Reminder jadwal: jenis Reminder Maintenance, tombol Buka Jadwal', nAll0.filter((n) => /^R:/.test(n.id)).length === seedRem && nAll0.filter((n) => /^R:/.test(n.id)).every((n) => /Reminder Maintenance/.test(n.t) && /Buka Jadwal/.test(n.t)), nAll0);
-  const n0 = nAll0.filter((n) => /^T:/.test(n.id));
+  /* NV-56 (NV56-001 D22): dokumen disposal migrasi (Kursi Refleksi) muncul sebagai tugas Asset PIC — tanpa jam (tanggal pengusulan tidak tercatat) */
+  ok('NV-56: tugas dokumen disposal migrasi tampil sebagai Penugasan', nAll0.some((n) => /^T:DSP/.test(n.id) && /Lengkapi dokumen disposal \(migrasi\)/.test(n.t) && /Penugasan/.test(n.t)), nAll0.map((n) => n.id));
+  const n0 = nAll0.filter((n) => /^T:/.test(n.id) && !/^T:DSP/.test(n.id));
   ok('Notifikasi approval berlabel manusiawi, bukan kode event', n0.length === 1 && /menunggu review Anda/.test(n0[0].t) && !/mt\.review|MAINTENANCE MT/.test(n0[0].t), n0);
   ok('Notifikasi menampilkan kategori, jenis, BU/outlet, referensi, tanggal-jam', /Aset/.test(n0[0].t) && /Approval/.test(n0[0].t) && /JAENS Spa/.test(n0[0].t) && /MT20261100001/.test(n0[0].t) && /\d{2}:\d{2}/.test(n0[0].t));
   ok('Insight AI tidak dobel di Notifikasi', !(await S(() => document.querySelector('#nv3-list').innerText.includes('AI Insight'))));

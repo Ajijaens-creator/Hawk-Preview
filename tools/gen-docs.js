@@ -22,7 +22,7 @@ const HOOK = {
   'mrf.issue': 'mrf.getFulfillment / inventory.issue', 'po.createFromMrf': 'purchasing.createPO', 'po.decide': 'purchasing.approvePO', 'po.send': 'purchasing.getPO',
   'transfer.create': 'inventory.transfer', 'transfer.dispatch': 'inventory.transfer', 'transfer.receive': 'inventory.transfer', 'grn.receive': 'inventory.receive',
   'grn.post': 'inventory.receive', 'opname.submit': 'inventory.count', 'opname.approve': 'inventory.count', 'doc.capture': 'invoice.extractDraft',
-  'doc.match': 'finance.matchThreeWay', 'doc.verify': 'finance.verifyPayable', 'stock.query': 'inventory.getStock', 'budget.checkItem': 'budget.validateRequest', 'gl.post': 'finance.postApprovedJournal', 'asset.capitalize': 'asset.register',
+  'doc.match': 'finance.matchThreeWay', 'doc.verify': 'finance.verifyPayable', 'stock.query': 'inventory.getStock', 'budget.checkItem': 'budget.validateRequest', 'gl.post': 'finance.postApprovedJournal', 'cap.post': 'asset.register',
   'wo.create': 'asset.createWorkOrder', 'ai.insights': 'intelligence.getSourceLinkedInsights',
 };
 

@@ -1490,3 +1490,34 @@ button.nv4-qa:hover,button.nv4-qa:focus-visible{border-color:#d9b75a;box-shadow:
 .nv55-dgrid > * { min-width: 0; }
 #nv55-due { overflow-x: auto; }
 #nv55-due td .badge { white-space: nowrap; }
+
+/* ---------- NV-56 Asset Financial Center (NP-HAWK-FINANCE-NV56-001) ---------- */
+.nv56-fgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.nv56-search { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.nv56-search .inp { flex: 1 1 260px; }
+.nv56-cards { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); }
+.nv56-card { text-align: left; cursor: pointer; }
+.nv56-head { justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+.nv56-head > .tiny { flex: 1 1 380px; }
+.nv56-tcard { padding: 0; overflow: hidden; }
+.nv56-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.nv56-scroll table { min-width: 1600px; }
+.nv56-scroll table td:first-child, .nv56-scroll table th { white-space: nowrap; }
+.nv56-tcard .nv40-pager { padding: 8px 12px; }
+.nv56-acts { gap: 4px; flex-wrap: wrap; min-width: 150px; }
+.nv56-hl, .tbl tr.nv56-hl td { background: #fff6df !important; }
+.card.nv56-hl, .nv56-body.nv56-hl { outline: 2px solid #e5c66a; outline-offset: 2px; }
+.nv56-na { font-size: 12px; }
+.nv56-blk { background: #fde8e8; color: #9b1c1c; }
+.nv56-asset, .nv56-back { gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.nv56-miss { border-left: 4px solid #c0392b; }
+.nv56-batches .tbl-wrap { max-height: 260px; }
+.nv56-modal h4 { margin: 8px 0 4px; }
+.nv56-tl { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.nv56-tl li { border-left: 3px solid #e5e1d8; padding-left: 8px; }
+.nv56-thumb { width: 72px; height: 54px; object-fit: cover; border-radius: 4px; margin: 4px 4px 0 0; }
+.nv56-ph { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.nv56-phi img { width: 64px; height: 48px; object-fit: cover; border-radius: 4px; }
+.nv56-exp { justify-content: flex-end; gap: 10px; align-items: center; }
+@media (max-width: 1024px) { .nv56-fgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .nv56-fgrid { grid-template-columns: 1fr; } .nv56-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
