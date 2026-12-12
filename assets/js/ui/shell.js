@@ -162,6 +162,16 @@
       /* NV-46 IAC: approval Stock Adjustment hanya Asri (U-FIN) & Meli (U-GAS), bukan pembuat — keputusan Owner 10 Des 2026 */
       if (S.IAC && S.IAC.ADJ_APPROVERS.includes(u.id)) (s.adjustments || []).filter((a) => a.status === 'PENDING_APPROVAL' && a.createdBy !== u.id).forEach((a) => add({ type: 'ADJUSTMENT', ref: a.id, unit: S.whName(s, a.wh), org: (S.wh(s, a.wh) || {}).org, title: `Approval Stock Adjustment ${S.itemName(s, a.item)} (${a.qty > 0 ? '+' : ''}${a.qty})`, value: a.value === null ? undefined : Math.abs(a.value), status: a.status, nv: 46, kind: 'approval' }));
     }
+    /* NV-53 Asset Control Center: approval Asset Transfer & Asset Adjustment hanya Asri / Meli, bukan pembuat (D3) */
+    if (role === 'FINANCE' && S.ACC && S.ACC.APPROVERS.includes(u.id)) {
+      (s.assetTransfers || []).filter((x) => x.status === 'PENDING_APPROVAL' && x.createdBy !== u.id && x.submittedBy !== u.id).forEach((x) => add({ type: 'ASSET TRANSFER', ref: x.id, unit: `${S.orgName(s, x.fromOrg)} → ${S.orgName(s, x.toOrg)}`, org: x.fromOrg, title: `Approval Asset Transfer ${(S.asset(s, x.asset) || {}).name || x.asset}`, status: x.status, nv: 53, kind: 'approval' }));
+      (s.assetAdjustments || []).filter((x) => x.status === 'PENDING_APPROVAL' && x.createdBy !== u.id && x.submittedBy !== u.id).forEach((x) => add({ type: 'ASSET ADJUSTMENT', ref: x.id, unit: S.orgName(s, x.org), org: x.org, title: `Approval ${S.ACC.ADJ_TYPES[x.type]} ${(S.asset(s, x.asset) || {}).name || x.asset}`, status: x.status, nv: 53, kind: 'approval' }));
+    }
+    if (role === 'SUPERVISOR') {
+      (s.assetOpnames || []).filter((o) => S.userCovers(s, u, o.org)).forEach((o) => o.lines.forEach((l) => l.disc && l.disc.status === 'WAITING_OUTLET' && add({ type: 'ASSET OPNAME', ref: o.id, unit: S.orgName(s, o.org), org: o.org, title: `Isi Reason & Evidence — ${l.unreg ? l.name : (S.asset(s, l.asset) || {}).name || l.asset}`, status: 'WAITING_OUTLET', nv: 53, kind: 'task' })));
+      (s.assetTransfers || []).filter((x) => x.status === 'APPROVED' && S.userCovers(s, u, x.fromOrg)).forEach((x) => add({ type: 'ASSET TRANSFER', ref: x.id, unit: S.orgName(s, x.fromOrg), org: x.fromOrg, title: `Konfirmasi barang keluar — ${(S.asset(s, x.asset) || {}).name || x.asset}`, status: x.status, nv: 53, kind: 'task' }));
+      (s.assetTransfers || []).filter((x) => x.status === 'IN_TRANSIT' && S.userCovers(s, u, x.toOrg)).forEach((x) => add({ type: 'ASSET TRANSFER', ref: x.id, unit: S.orgName(s, x.toOrg), org: x.toOrg, title: `Konfirmasi penerimaan — ${(S.asset(s, x.asset) || {}).name || x.asset}`, status: x.status, nv: 53, kind: 'task' }));
+    }
     if (role === 'SUPERVISOR')
       (s.opnames || []).filter((o) => o.v2 && u.scope.includes((S.wh(s, o.wh) || {}).org)).forEach((o) => o.lines.forEach((l, i) => l.disc && l.disc.status === 'WAITING_OUTLET' && add({ type: 'OPNAME', ref: o.id, unit: S.whName(s, o.wh), org: (S.wh(s, o.wh) || {}).org, title: `Isi Reason & Evidence — ${S.itemName(s, l.item)}`, status: 'WAITING_OUTLET', nv: 46, kind: 'task' })));
     if (['FINANCE', 'BU_MANAGER'].includes(role))
@@ -194,6 +204,17 @@
         }
       });
       (s.adjustments || []).filter((a) => (a.status === 'APPROVED' && a.posting === 'NOT_POSTED') || a.status === 'RETURNED').forEach((a) => add({ type: 'ADJUSTMENT', ref: a.id, unit: S.whName(s, a.wh), org: (S.wh(s, a.wh) || {}).org, title: a.status === 'RETURNED' ? 'Adjustment dikembalikan — perbaiki & ajukan ulang' : 'Posting Stock Adjustment', status: a.status, nv: 46, kind: a.status === 'RETURNED' ? 'revision' : 'post' }));
+      /* NV-53 Asset Control Center: tugas Asset PIC (approval transfer/adjustment = Finance) */
+      (s.assetOpnames || []).forEach((o) => {
+        const T = { PLANNED: 'Mulai pemeriksaan Asset Opname', COUNTING: 'Input pemeriksaan fisik aset', SUBMITTED: 'Review hasil Asset Opname' }[o.status];
+        if (T) add({ type: 'ASSET OPNAME', ref: o.id, unit: S.orgName(s, o.org), org: o.org, title: T, status: o.status, nv: 53, kind: 'aopname' });
+        if (o.status === 'INVESTIGATION') {
+          const n = o.lines.filter((l) => l.disc && ['PENDING_INVESTIGATION', 'RESPONSE_RECEIVED', 'UNDER_REVIEW'].includes(l.disc.status)).length;
+          if (n) add({ type: 'ASSET OPNAME', ref: o.id, unit: S.orgName(s, o.org), org: o.org, title: `Review ${n} temuan Asset Opname`, status: o.status, nv: 53, kind: 'aopinv' });
+        }
+      });
+      (s.assetAdjustments || []).filter((x) => (x.status === 'APPROVED' && x.application === 'NOT_APPLIED') || x.status === 'RETURNED').forEach((x) => add({ type: 'ASSET ADJUSTMENT', ref: x.id, unit: S.orgName(s, x.org), org: x.org, title: x.status === 'RETURNED' ? 'Asset Adjustment dikembalikan — perbaiki & ajukan ulang' : 'Apply Asset Adjustment ke master', status: x.status, nv: 53, kind: x.status === 'RETURNED' ? 'arevision' : 'aapply' }));
+      (s.assetTransfers || []).filter((x) => x.status === 'RETURNED' || (x.status === 'RECEIVED' && x.updateError)).forEach((x) => add({ type: 'ASSET TRANSFER', ref: x.id, unit: `${S.orgName(s, x.fromOrg)} → ${S.orgName(s, x.toOrg)}`, org: x.fromOrg, title: x.status === 'RETURNED' ? 'Asset Transfer dikembalikan — perbaiki & ajukan ulang' : 'Review lokasi aset setelah transfer diterima', status: x.status, nv: 53, kind: 'arevision' }));
       s.workOrders.filter((w) => ['OPEN', 'WAITING_PARTS'].includes(w.status)).forEach((w) => add({ type: 'WO', ref: w.id, unit: (S.asset(s, w.asset) || { name: (s.maintenance.find((x) => x.id === w.mt) || {}).area || w.id }).name, org: (S.asset(s, w.asset) || {}).org || (s.maintenance.find((x) => x.id === w.mt) || {}).branch, title: 'Selesaikan work order', status: w.status, nv: 55, kind: 'wo' }));
     }
     (s.spends || []).forEach((sp) => {
@@ -220,6 +241,29 @@
     'wo.complete': ['ASET', 'STATUS', () => 'Work order selesai'],
     'asset.capitalize': ['ASET', 'TRANSAKSI', () => 'Aset baru dikapitalisasi'],
     'asset.dispose': ['ASET', 'STATUS', (a) => (a.detail === 'REQUEST' ? 'Usulan disposal aset' : 'Disposal aset disetujui')],
+    'asset.register': ['ASET', 'TRANSAKSI', () => 'Aset diregistrasi (Registered, belum dikapitalisasi)'],
+    'asset.complete': ['ASET', 'STATUS', () => 'Informasi aktual aset dilengkapi'],
+    'asset.updateMaster': ['ASET', 'STATUS', () => 'Asset master diubah'],
+    'aop.create': ['ASET', 'TRANSAKSI', () => 'Asset Opname dibuat'],
+    'aop.start': ['ASET', 'STATUS', () => 'Asset Opname dimulai (baseline)'],
+    'aop.submit': ['ASET', 'STATUS', () => 'Asset Opname diajukan untuk review'],
+    'aop.review': ['ASET', 'STATUS', () => 'Asset Opname direview'],
+    'aop.requestReason': ['ASET', 'TRANSAKSI', () => 'Permintaan Reason & Evidence aset ke Outlet'],
+    'aop.outletResponse': ['ASET', 'STATUS', () => 'Outlet mengirim Reason & Evidence aset'],
+    'aop.recount': ['ASET', 'STATUS', () => 'Recount aset dicatat'],
+    'aop.finalize': ['ASET', 'STATUS', () => 'Asset Opname difinalisasi'],
+    'aop.cancel': ['ASET', 'STATUS', () => 'Asset Opname dibatalkan'],
+    'atr.create': ['ASET', 'TRANSAKSI', () => 'Asset Transfer dibuat'],
+    'atr.submit': ['ASET', 'STATUS', () => 'Asset Transfer diajukan ke Finance'],
+    'atr.decide': ['ASET', 'STATUS', (a) => (a.detail === 'APPROVED' ? 'Asset Transfer disetujui' : a.detail === 'RETURNED' ? 'Asset Transfer dikembalikan' : 'Asset Transfer ditolak')],
+    'atr.confirmOut': ['ASET', 'STATUS', () => 'Asset Transfer keluar dikonfirmasi (in transit)'],
+    'atr.confirmIn': ['ASET', 'STATUS', () => 'Asset Transfer diterima outlet tujuan'],
+    'atr.cancel': ['ASET', 'STATUS', () => 'Asset Transfer dibatalkan'],
+    'aadj.create': ['ASET', 'TRANSAKSI', () => 'Asset Adjustment dibuat'],
+    'aadj.submit': ['ASET', 'STATUS', () => 'Asset Adjustment diajukan ke Finance'],
+    'aadj.decide': ['ASET', 'STATUS', (a) => (a.detail === 'APPROVED' ? 'Asset Adjustment disetujui' : a.detail === 'RETURNED' ? 'Asset Adjustment dikembalikan' : 'Asset Adjustment ditolak')],
+    'aadj.apply': ['ASET', 'STATUS', () => 'Asset Adjustment diterapkan ke master'],
+    'aadj.cancel': ['ASET', 'STATUS', () => 'Asset Adjustment dibatalkan'],
     'opname.start': ['PRODUK', 'TRANSAKSI', () => 'Stock opname dimulai'],
     'opname.submit': ['PRODUK', 'STATUS', () => 'Stock opname diajukan'],
     'opname.approve': ['PRODUK', 'STATUS', () => 'Penyesuaian stock opname disetujui'],
@@ -256,6 +300,8 @@
     if (f.type === 'ASSET') return r.org;
     if (f.type === 'OPNAME' || f.type === 'GRN') return (S.wh(s, r.wh) || {}).org || null;
     if (f.type === 'TRANSFER') return (S.wh(s, r.to) || {}).org || null;
+    if (f.type === 'AOPNAME' || f.type === 'AADJ') return r.org;
+    if (f.type === 'ATRANSFER') return r.fromOrg;
     return null;
   };
   const recSummary = (s, id) => {
@@ -266,6 +312,9 @@
     if (f.type === 'ASSET') return f.rec.name || '';
     if (f.type === 'OPNAME' || f.type === 'GRN') return S.whName(s, f.rec.wh);
     if (f.type === 'TRANSFER') return `${S.whName(s, f.rec.from)} → ${S.whName(s, f.rec.to)}`;
+    if (f.type === 'AOPNAME') return S.orgName(s, f.rec.org);
+    if (f.type === 'ATRANSFER') return `${(S.asset(s, f.rec.asset) || {}).name || f.rec.asset} · ${S.orgName(s, f.rec.fromOrg)} → ${S.orgName(s, f.rec.toOrg)}`;
+    if (f.type === 'AADJ') return `${(S.asset(s, f.rec.asset) || {}).name || f.rec.asset} · ${S.ACC.ADJ_TYPES[f.rec.type]}`;
     return '';
   };
   const lastEvent = (rec) => { const h = (rec && rec.history) || []; return h.reduce((m, x) => (x.ts && x.ts > m ? x.ts : m), ''); };

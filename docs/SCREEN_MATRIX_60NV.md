@@ -12,7 +12,7 @@ _Dibuat otomatis oleh `node tools/gen-docs.js`. Status uji dihitung dari isi fil
 
 Semua layar yang memiliki view juga lulus `browser-all.js` (12 pengguna × 62 NV, 0 error, 0 tombol tanpa handler) dan `responsive.js` (1440/834/390 px).
 
-**Ringkasan:** 62 layar · E2E 29 · Engine 18 · Sebagian 1 · Render 14 · BELUM 0
+**Ringkasan:** 62 layar · E2E 29 · Engine 19 · Sebagian 1 · Render 13 · BELUM 0
 
 ## Modul A — Navigation & Role Workspace
 
@@ -110,7 +110,7 @@ Semua layar yang memiliki view juga lulus `browser-all.js` (12 pengguna × 62 NV
 
 | NV | Mod | Nama resmi | Role akses | Operasi tulis | Status integrasi terendah | Status implementasi & uji |
 |---|---|---|---|---|---|---|
-| NV-53 | I | Asset Register & Asset Inventory | Asset / Facility PIC, Finance / Accounting, Owner / Eksekutif, BU Manager | — (baca) | — | Render |
+| NV-53 | I | Asset Control Center | Asset / Facility PIC, Finance / Accounting, Owner / Eksekutif, BU Manager, Supervisor Outlet | `asset.register`, `asset.complete`, `asset.updateMaster`, `aop.create`, `aop.start`, `aop.save`, `aop.addUnregistered`, `aop.submit`, `aop.review`, `aop.cancel`, `aop.requestReason`, `aop.outletResponse`, `aop.recount`, `aop.resolve`, `aop.finalize`, `atr.create`, `atr.submit`, `atr.decide`, `atr.cancel`, `atr.confirmOut`, `atr.confirmIn`, `aadj.create`, `aadj.update`, `aadj.submit`, `aadj.decide`, `aadj.cancel`, `aadj.apply` | NEW INTEGRATION REQUIRED | Engine |
 | NV-54 | I | Asset Detail, Location & Lifecycle | Asset / Facility PIC, Finance / Accounting, Owner / Eksekutif, BU Manager | `mt.create` | TO VERIFY | Engine |
 | NV-55 | I | Maintenance Request & Work Order | Asset / Facility PIC, Supervisor Outlet, Staff / Therapist / Housekeeping, BU Manager, Owner / Eksekutif | `mt.create`, `mt.review`, `wo.create`, `wo.requestPart`, `wo.complete` | TO VERIFY | Engine |
 | NV-56 | I | Asset Capitalization, Depreciation & Disposal | Finance / Accounting, Asset / Facility PIC, Owner / Eksekutif | `asset.capitalize`, `asset.dispose` | TO VERIFY | Engine |

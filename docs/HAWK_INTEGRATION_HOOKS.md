@@ -11,7 +11,7 @@ Semua aksi tulis melewati satu fungsi: `HAWK.api.call(op, payload, user)` di `as
 | Status | Jumlah |
 |---|---|
 | TO VERIFY | 56 |
-| NEW INTEGRATION REQUIRED | 55 |
+| NEW INTEGRATION REQUIRED | 82 |
 | UI-ONLY SIMULATION | 9 |
 
 | Operasi | Jenis | Modul HAWK existing (perkiraan) | Hook paket Owner (placeholder) | Status | Diuji di engine |
@@ -113,6 +113,33 @@ Semua aksi tulis melewati satu fungsi: `HAWK.api.call(op, payload, user)` di `as
 | `wo.complete` | tulis | Work Order | — | TO VERIFY | ya |
 | `asset.capitalize` | tulis | Asset Management | `asset.register` | TO VERIFY | ya |
 | `asset.dispose` | tulis | Asset Management | — | TO VERIFY | ya |
+| `asset.register` | tulis | Asset Management — registrasi pra-pengadaan (belum terverifikasi) | — | NEW INTEGRATION REQUIRED | ya |
+| `asset.complete` | tulis | Asset Management | — | NEW INTEGRATION REQUIRED | ya |
+| `asset.updateMaster` | tulis | Asset Management — edit master | — | NEW INTEGRATION REQUIRED | ya |
+| `aop.create` | tulis | — (Asset Opname belum ada di HAWK) | — | NEW INTEGRATION REQUIRED | ya |
+| `aop.start` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `aop.save` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `aop.addUnregistered` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `aop.submit` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `aop.review` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `aop.cancel` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `aop.requestReason` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `aop.outletResponse` | tulis | — (Outlet Portal belum terhubung) | — | NEW INTEGRATION REQUIRED | ya |
+| `aop.recount` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `aop.resolve` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `aop.finalize` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `atr.create` | tulis | — (Asset Transfer belum ada di HAWK) | — | NEW INTEGRATION REQUIRED | ya |
+| `atr.submit` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `atr.decide` | tulis | — (approval Accounting) | — | NEW INTEGRATION REQUIRED | ya |
+| `atr.cancel` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `atr.confirmOut` | tulis | — (Outlet Portal belum terhubung) | — | NEW INTEGRATION REQUIRED | ya |
+| `atr.confirmIn` | tulis | — (Outlet Portal belum terhubung) | — | NEW INTEGRATION REQUIRED | ya |
+| `aadj.create` | tulis | — (Asset Adjustment belum ada di HAWK) | — | NEW INTEGRATION REQUIRED | ya |
+| `aadj.update` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `aadj.submit` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `aadj.decide` | tulis | — (approval Accounting) | — | NEW INTEGRATION REQUIRED | ya |
+| `aadj.cancel` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
+| `aadj.apply` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
 | `ai.insights` | baca | Analytics (menu utama HAWK) — sumber data saja | `intelligence.getSourceLinkedInsights` | UI-ONLY SIMULATION | — (baca) |
 | `ai.scenario` | baca | — | — | UI-ONLY SIMULATION | — (baca) |
 | `insight.act` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |

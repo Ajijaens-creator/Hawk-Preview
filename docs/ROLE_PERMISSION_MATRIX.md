@@ -62,7 +62,7 @@ Role: `OWNER` = Owner / Eksekutif · `BU_MANAGER` = BU Manager · `HEAD_DIV` = H
 | NV-50 | Accounts Payable & Payment Control | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |
 | NV-51 | GL Posting, Accounting & Exception Review | ✓ |  |  |  |  |  |  | ✓ |  |  |
 | NV-52 | Cost Allocation & Inter-BU Reconciliation | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |
-| NV-53 | Asset Register & Asset Inventory | ✓ | ✓ |  |  |  |  |  | ✓ | ✓ |  |
+| NV-53 | Asset Control Center | ✓ | ✓ |  | ✓ |  |  |  | ✓ | ✓ |  |
 | NV-54 | Asset Detail, Location & Lifecycle | ✓ | ✓ |  |  |  |  |  | ✓ | ✓ |  |
 | NV-55 | Maintenance Request & Work Order | ✓ | ✓ |  | ✓ | ✓ |  |  |  | ✓ |  |
 | NV-56 | Asset Capitalization, Depreciation & Disposal | ✓ |  |  |  |  |  |  | ✓ | ✓ |  |
@@ -174,6 +174,33 @@ Role: `OWNER` = Owner / Eksekutif · `BU_MANAGER` = BU Manager · `HEAD_DIV` = H
 | `wo.complete` | tulis |  |  |  |  |  |  |  |  | E |  |
 | `asset.capitalize` | tulis |  |  |  |  |  |  |  | E | E |  |
 | `asset.dispose` | tulis | E |  |  |  |  |  |  | E | E |  |
+| `asset.register` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `asset.complete` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `asset.updateMaster` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `aop.create` | tulis |  |  |  | E |  |  |  |  | E |  |
+| `aop.start` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `aop.save` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `aop.addUnregistered` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `aop.submit` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `aop.review` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `aop.cancel` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `aop.requestReason` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `aop.outletResponse` | tulis |  |  |  | E |  |  |  |  |  |  |
+| `aop.recount` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `aop.resolve` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `aop.finalize` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `atr.create` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `atr.submit` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `atr.decide` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `atr.cancel` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `atr.confirmOut` | tulis |  |  |  | E |  |  |  |  |  |  |
+| `atr.confirmIn` | tulis |  |  |  | E |  |  |  |  |  |  |
+| `aadj.create` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `aadj.update` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `aadj.submit` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `aadj.decide` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `aadj.cancel` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `aadj.apply` | tulis |  |  |  |  |  |  |  |  | E |  |
 | `ai.insights` | baca | B | B | B | B | B | B | B | B | B | B |
 | `ai.scenario` | baca | B | B |  |  |  |  |  | B |  |  |
 | `insight.act` | tulis | E | E | E | E |  | E | E | E | E |  |

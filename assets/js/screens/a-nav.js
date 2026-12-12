@@ -272,7 +272,7 @@
       opname: ops.filter((o) => OPEN_OPNAME.includes(o.status)).length,
       mt: mts.filter((m) => OPEN_MT.includes(m.status)).length,
       stockRows: stock.length, stockValue: U.sum(stock, (x) => x.onHand * S.avgCost(s, x.item)), stCount,
-      assetCount: cur.length, nbv: U.sum(cur, (a) => S.depreciation(s, a).book), acCount,
+      assetCount: cur.length, regCount: assets.filter((a) => a.status === 'REGISTERED').length, nbv: U.sum(cur, (a) => S.depreciation(s, a).book), acCount,
       ins,
     };
   }
@@ -349,7 +349,7 @@
     const acItems = ['GOOD', 'MAINT', 'DAMAGED', 'INACTIVE'].map((k) => ({ k, label: S.ASSET_COND[k].label, color: S.ASSET_COND[k].color, value: d.acCount[k] }));
     const ast = `<div class="card nv1-ov" id="nv1-ast"><h3>Asset Overview</h3>${now}<div class="nv1-stats">${stat('Total Assets', U.num(d.assetCount), 53, { cond: 'CURRENT' }, 'nv1-ast-count')}${stat('Net Book Value', U.rp(d.nbv), 53, { cond: 'CURRENT' }, 'nv1-ast-nbv')}</div>
       ${d.assetCount ? donut(acItems, U.num(d.assetCount), 'Assets', 53, 'cond') : `<div class="nv1-state" id="nv1-ast-empty">${donut(acItems, 0, 'Assets', 53, 'cond')}<p class="small muted">Belum ada aset dalam filter ini.</p></div>`}
-      <p class="tiny muted">Aset disposed tidak dihitung. Prioritas: Inactive → Under Maintenance (WO berjalan) → Damaged (Rusak / Perlu perbaikan) → Good.</p></div>`;
+      <p class="tiny muted">Aset disposed dan aset Registered (belum diterima / dikapitalisasi${d.regCount ? `, ${d.regCount} record` : ''}) tidak dihitung — lihat Pending Acquisition di NV-53. Prioritas: Inactive → Under Maintenance (WO berjalan) → Damaged (Rusak / Perlu perbaikan) → Good.</p></div>`;
     const top = d.ins.slice(0, 2);
     const ai = `<div class="card ai nv1-ai" id="nv1-ai"><div class="card-head"><h3>${ui.icon('ai', 16)} AI Insight – Ringkasan Prioritas</h3><span class="r"><span class="ai-tag">SIMULASI</span></span></div>
       ${top.length ? top.map((i) => `<button class="nv1-ins" data-k="${i.key}" data-nav="${i.nv}" data-q='${q(i.q)}'><span class="sev ${PSEV[i.prio]}" aria-hidden="true"></span><div style="min-width:0;text-align:left"><b class="small">${esc(i.label)} · ${U.num(i.count)} ${esc(i.unit)}</b><div class="tiny muted">${esc(i.desc)}</div><div class="tiny"><span class="badge ${i.cat === 'INV' ? 'info' : 'gold'}">${i.cat === 'INV' ? 'Inventory' : 'Asset'}</span> <span class="badge ${i.prio === 'URGENT' ? 'bad' : i.prio === 'HIGH' ? 'warn' : ''}">Priority ${HAWK.nv03Asset.PRIO[i.prio][0]}</span></div></div></button>`).join('') : `<p class="small muted nv1-state" id="nv1-ai-empty">Tidak ada insight prioritas untuk filter ini.</p>`}
@@ -415,9 +415,13 @@
     DISC: { cat: 'PRODUK', label: 'Investigasi Selisih' },
     ADJ_POST: { cat: 'PRODUK', label: 'Posting Stock Adjustment' },
     ADJ_REV: { cat: 'PRODUK', label: 'Revisi Stock Adjustment' },
+    AOPNAME: { cat: 'ASET', label: 'Asset Opname' },
+    AOP_REVIEW: { cat: 'ASET', label: 'Review Temuan Asset Opname' },
+    AADJ_APPLY: { cat: 'ASET', label: 'Apply Asset Adjustment' },
+    ASSET_REV: { cat: 'ASET', label: 'Revisi Asset Transfer / Adjustment' },
   };
   /* D1: status per tab = status existing (label dari ui.status) */
-  const ST = { APPR: ['SUBMITTED'], TASK: ['APPROVED', 'OPEN', 'WAITING_PARTS', 'REVISION', 'PLANNED', 'COUNTING', 'SUBMITTED', 'INVESTIGATION', 'ADJUSTMENT', 'RETURNED'] };
+  const ST = { APPR: ['SUBMITTED'], TASK: ['APPROVED', 'OPEN', 'WAITING_PARTS', 'REVISION', 'PLANNED', 'COUNTING', 'SUBMITTED', 'INVESTIGATION', 'ADJUSTMENT', 'RETURNED', 'RECEIVED'] };
   ST.ALL = U.uniq([...ST.APPR, ...ST.TASK]);
   /* D3: HIGH → High, MEDIUM/LOW → Normal; Urgent tidak punya sumber; tanpa prioritas = null (bukan Normal) */
   const PRIO = { URGENT: 'Urgent', HIGH: 'High', NORMAL: 'Normal' };
@@ -459,6 +463,12 @@
         job = t.kind === 'revision' ? 'ADJ_REV' : 'ADJ_POST';
         date = a.createdAt; by = a.createdBy;
         q = { tab: 'ADJ', id: t.ref, r: String(Date.now()) };
+      } else if (t.nv === 53) { // NV-53 Asset Control Center
+        const doc = (t.type === 'ASSET OPNAME' ? s.assetOpnames : t.type === 'ASSET TRANSFER' ? s.assetTransfers : s.assetAdjustments) || [];
+        const d = doc.find((x) => x.id === t.ref) || {};
+        job = t.kind === 'aopinv' ? 'AOP_REVIEW' : t.kind === 'aopname' ? 'AOPNAME' : t.kind === 'aapply' ? 'AADJ_APPLY' : 'ASSET_REV';
+        date = d.createdAt || d.date; by = d.createdBy;
+        q = { tab: t.type === 'ASSET OPNAME' ? 'AOP' : t.type === 'ASSET TRANSFER' ? 'ATR' : 'AADJ', id: t.ref, r: String(Date.now()) };
       } else if (t.type === 'MRF' && t.kind === 'revision') {
         const m = s.mrfs.find((x) => x.id === t.ref) || {};
         job = 'MRF_REVISION';
@@ -639,12 +649,13 @@
     SVO: { cat: 'AST', label: 'Overdue Maintenance', prio: 'HIGH', unit: 'aset', desc: 'Servis preventif melewati jadwal (servis terakhir + interval)', rec: 'Jadwalkan perbaikan/servis lewat request maintenance & work order (NV-55).', nv: 53, q: { svc: 'OVERDUE' } },
     SVU: { cat: 'AST', label: 'Upcoming Maintenance', prio: 'NORMAL', unit: 'aset', desc: 'Servis preventif jatuh tempo s/d akhir bulan berjalan', rec: 'Rencanakan jadwal servis dengan outlet agar tidak mengganggu layanan.', nv: 53, q: { svc: 'UPCOMING' } },
     DMG: { cat: 'AST', label: 'Damaged Asset', prio: 'HIGH', unit: 'aset', desc: 'Kondisi aset aktif tercatat Rusak / Perlu perbaikan', rec: 'Pastikan sudah ada request maintenance; bila belum, laporkan lewat NV-55.', nv: 53, q: { cond: 'DAMAGED' } },
+    AOV: { cat: 'AST', label: 'Asset Opname Variance', prio: 'HIGH', unit: 'aset', desc: 'Temuan Asset Opname (lokasi / qty / kondisi / belum terdaftar) yang belum diputuskan', rec: 'Review temuan di NV-53 Asset Opname; minta Reason & Evidence ke Outlet bila perlu.', nv: 53, q: { tab: 'AOP' } },
     INA: { cat: 'AST', label: 'Inactive Asset', prio: 'NORMAL', unit: 'aset', desc: 'Aset menunggu keputusan disposal (Finance / Owner)', rec: 'Pantau keputusan disposal; aset tidak dipakai untuk layanan sampai diputuskan.', nv: 53, q: { cond: 'INACTIVE' } },
   };
   /* D10: tipe referensi yang belum punya data sumber — tidak ditampilkan sebagai kartu */
-  const BLOCKED = ['Overdue Stock Opname (opname tanpa deadline)', 'Near Expiry (tidak ada data kedaluwarsa)', 'Overdue Asset Opname', 'Asset Opname Variance', 'Asset Location Discrepancy (modul Asset Opname belum ada)'];
+  const BLOCKED = ['Overdue Stock Opname (opname tanpa deadline)', 'Near Expiry (tidak ada data kedaluwarsa)', 'Overdue Asset Opname (Asset Opname tanpa deadline)'];
   /* D12: aksi riwayat = jenis pekerjaan NV-02 */
-  const JOB = { MT_APPROVAL: ['ASET', 'Approval Maintenance'], WO_CREATE: ['ASET', 'Buat Work Order'], WO_COMPLETE: ['ASET', 'Selesaikan Work Order'], MRF_REVISION: ['PRODUK', 'Revisi MRF'] };
+  const JOB = { MT_APPROVAL: ['ASET', 'Approval Maintenance'], WO_CREATE: ['ASET', 'Buat Work Order'], WO_COMPLETE: ['ASET', 'Selesaikan Work Order'], MRF_REVISION: ['PRODUK', 'Revisi MRF'], AOPNAME: ['ASET', 'Asset Opname'], AADJ_APPLY: ['ASET', 'Apply Asset Adjustment'] };
   const AST = { APPROVED: ['Approved', 'ok'], REJECTED: ['Rejected', 'bad'], COMPLETED: ['Completed', 'ok'] };
   const PAGE_SIZES = [10, 25, 50];
   const TAB_KEYS = { NOTIF: ['n_cat', 'n_type', 'n_read', 'n_from', 'n_to'], INS: ['i_cat', 'i_type', 'i_pr'], ACT: ['a_cat', 'a_job', 'a_st', 'a_from', 'a_to'] };
@@ -667,6 +678,7 @@
       if (c === 'DAMAGED') add('DMG', 1);
       if (a.status === 'PENDING_DISPOSAL') add('INA', 1);
     });
+    (s.assetOpnames || []).filter((o) => o.status === 'INVESTIGATION' && ctx.inScope(o.org)).forEach((o) => add('AOV', o.lines.filter((l) => l.disc && !['RESOLVED', 'FOLLOW_UP'].includes(l.disc.status)).length)); // NV-53
     const scopeTxt = `${ctx.scope.bu === 'ALL' ? 'All Business Units' : S.orgName(s, ctx.scope.bu)} · ${ctx.scope.branch === 'ALL' ? 'All Outlets' : S.orgName(s, ctx.scope.branch)}`;
     return Object.entries(ITYPE)
       .filter(([k]) => cnt[k] > 0)
@@ -688,7 +700,14 @@
         if (!wasRev) return;
         job = 'MRF_REVISION'; st = 'COMPLETED';
       }
+      else if (['aop.review', 'aop.finalize'].includes(a.op)) { job = 'AOPNAME'; st = 'COMPLETED'; src = (s.assetOpnames || []).find((o) => o.id === a.ref); } // NV-53
+      else if (a.op === 'aadj.apply') { job = 'AADJ_APPLY'; st = 'COMPLETED'; src = (s.assetAdjustments || []).find((o) => o.id === a.ref); }
       if (!job) return;
+      if (job === 'AOPNAME' || job === 'AADJ_APPLY') {
+        const org = src ? src.org : null; const o = S.org(s, org) || {}; const bu = org ? S.buOf(s, org) : null;
+        out.push({ id: a.id, a, job, cat: 'ASET', jobLabel: JOB[job][1], ref: a.ref, st, notes: a.detail || '', reqDate: src && (src.createdAt || src.date), by: src && src.createdBy, title: job === 'AOPNAME' ? `Asset Opname ${a.op === 'aop.finalize' ? 'difinalisasi' : 'direview'}` : 'Asset Adjustment diterapkan', sub: src ? (job === 'AOPNAME' ? S.orgName(s, src.org) : (S.asset(s, src.asset) || {}).name || '') : '', ts: a.ts, actor: a.user, org, bu, buName: bu ? S.orgName(s, bu) : '—', outlet: o.type === 'BRANCH' ? o.id : null, outletName: o.type === 'BRANCH' ? o.name : '—', nav: { nv: 53, q: { tab: job === 'AOPNAME' ? 'AOP' : 'AADJ', id: a.ref, r: String(a.ts) } } });
+        return;
+      }
       const h = ((src && src.history) || []).concat((mt && mt !== src && mt.history) || []).find((x) => x.ts === a.ts && x.by === a.user && x.note && !/^WO\d/.test(x.note));
       let reqDate = null, by = null, title = '', sub = '';
       if (job === 'MRF_REVISION') { reqDate = src && src.date; by = src && src.requester; title = (src && src.memo) || ''; }
@@ -913,10 +932,10 @@
 
   const CATS = { ALL: ['Semua', 'search'], PRD: ['Produk', 'box'], AST: ['Aset', 'asset'], DINV: ['Dokumen Inventory', 'rack'], DAST: ['Dokumen Asset', 'wrench'] };
   /* D7 / D8: hanya jenis dokumen yang punya sumber data */
-  const DTYPES = { DINV: { OPNAME: 'Stock Opname', TRANSFER: 'Stock Transfer' }, DAST: { MT: 'Maintenance Request', WO: 'Work Order' } };
+  const DTYPES = { DINV: { OPNAME: 'Stock Opname', TRANSFER: 'Stock Transfer' }, DAST: { MT: 'Maintenance Request', WO: 'Work Order', AOP: 'Asset Opname', ATR: 'Asset Transfer', AADJ: 'Asset Adjustment' } };
   const DT_NOTE = {
     DINV: 'Stock Adjustment tercatat di dokumen Stock Opname (tidak ada dokumen terpisah).',
-    DAST: 'Asset Opname, Asset Transfer & Asset Adjustment belum ada di sistem; Disposal = status aset (cari di tab Aset).',
+    DAST: 'Asset Opname, Asset Transfer & Asset Adjustment dari NV-53; Disposal = status aset (cari di tab Aset).',
   };
   const PAGE_SIZES = [10, 25, 50];
   const MIN_Q = 2; // validasi registry NV-04: min 2 karakter
@@ -933,11 +952,11 @@
     { k: 'MINMAX', l: 'Min & Max Setting', ic: 'filter', blocked: 'Halaman setting belum ada (Min/Max tampil read-only di Stock Balance)' },
   ];
   const QA_AST = [
-    { k: 'REG_AST', l: 'Register Aset', ic: 'plus', nv: 56, q: { sec: 'cap' }, note: 'Form Kapitalisasi aset' },
-    { k: 'REGISTER', l: 'Asset Register', ic: 'asset', nv: 53, q: {} },
-    { k: 'AOPNAME', l: 'Asset Opname', ic: 'check', blocked: 'Modul Asset Opname belum ada' },
-    { k: 'ATRANSFER', l: 'Asset Transfer', ic: 'truck', blocked: 'Modul Asset Transfer belum ada' },
-    { k: 'AADJ', l: 'Asset Adjustment', ic: 'reset', blocked: 'Modul Asset Adjustment belum ada' },
+    { k: 'REG_AST', l: 'Register Aset', ic: 'plus', nv: 53, q: { tab: 'REG', new: '1' }, note: 'Form Register Asset (NV-53)' },
+    { k: 'REGISTER', l: 'Asset Register', ic: 'asset', nv: 53, q: { tab: 'REG' } },
+    { k: 'AOPNAME', l: 'Asset Opname', ic: 'check', nv: 53, q: { tab: 'AOP' } },
+    { k: 'ATRANSFER', l: 'Asset Transfer', ic: 'truck', nv: 53, q: { tab: 'ATR' } },
+    { k: 'AADJ', l: 'Asset Adjustment', ic: 'reset', nv: 53, q: { tab: 'AADJ' } },
     { k: 'MAINT', l: 'Maintenance & WO', ic: 'wrench', nv: 55, q: {}, note: 'Termasuk Lapor Kerusakan' },
     { k: 'DISPOSAL', l: 'Asset Disposal', ic: 'x', nv: 56, q: { sec: 'disp' } },
   ];
@@ -971,8 +990,22 @@
       add({ cat: 'PRD', id: i.id, title: i.name, r: rank(i.id, i.barcode, i.name), it: i, nav: { nv: 40, q: { q: i.id, r: String(Date.now()) } } });
     });
     s.assets.forEach((a) => {
-      if (!(has(a.name) || has(a.id)) || !ctx.inScope(a.org)) return;
-      add({ cat: 'AST', id: a.id, title: a.name, r: rank(a.id, a.name), a, org: a.org, nav: { nv: 54, q: { id: a.id, r: String(Date.now()) } } });
+      if (!(has(a.name) || has(a.id) || has(a.serial)) || !ctx.inScope(a.org)) return; // NV53-001 D18: serial number (barcode aset belum ada)
+      add({ cat: 'AST', id: a.id, title: a.name, r: rank(a.id, a.serial, a.name), a, org: a.org, nav: { nv: 54, q: { id: a.id, r: String(Date.now()) } } });
+    });
+    /* NV-53 dokumen aset: Asset Opname / Transfer / Adjustment → tab NV-53 */
+    const aName = (id) => (S.asset(s, id) || {}).name || '';
+    (s.assetOpnames || []).forEach((o) => {
+      if (!(has(o.id) || o.lines.some((l) => has(l.asset) || has(l.unreg ? l.name : aName(l.asset)))) || !ctx.inScope(o.org)) return;
+      add({ cat: 'DAST', dt: 'AOP', id: o.id, title: 'Asset Opname · ' + S.orgName(s, o.org), desc: o.lines.length + ' aset', r: rank(o.id), org: o.org, loc: S.orgName(s, o.org), date: o.date, status: o.status, nav: { nv: 53, q: { tab: 'AOP', id: o.id, r: String(Date.now()) } } });
+    });
+    (s.assetTransfers || []).forEach((x) => {
+      if (!(has(x.id) || has(x.asset) || has(aName(x.asset))) || !(ctx.inScope(x.fromOrg) || ctx.inScope(x.toOrg))) return;
+      add({ cat: 'DAST', dt: 'ATR', id: x.id, title: 'Asset Transfer · ' + aName(x.asset), r: rank(x.id), org: x.fromOrg, loc: S.orgName(s, x.fromOrg) + ' → ' + S.orgName(s, x.toOrg), date: x.date, status: x.status, nav: { nv: 53, q: { tab: 'ATR', id: x.id, r: String(Date.now()) } } });
+    });
+    (s.assetAdjustments || []).forEach((x) => {
+      if (!(has(x.id) || has(x.asset) || has(aName(x.asset))) || !ctx.inScope(x.org)) return;
+      add({ cat: 'DAST', dt: 'AADJ', id: x.id, title: 'Asset Adjustment · ' + aName(x.asset), desc: S.ACC.ADJ_TYPES[x.type], r: rank(x.id), org: x.org, loc: S.orgName(s, x.org), date: x.date, status: x.status, nav: { nv: 53, q: { tab: 'AADJ', id: x.id, r: String(Date.now()) } } });
     });
     const lineNames = (lines) => (lines || []).map((l) => S.itemName(s, l.item));
     (s.opnames || []).forEach((o) => {

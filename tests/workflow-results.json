@@ -1,5 +1,5 @@
 {
- "pass": 488,
+ "pass": 569,
  "fail": 0,
  "results": [
   {
@@ -2439,6 +2439,411 @@
   },
   {
    "name": "Pembuat tidak dapat menyetujui dokumennya sendiri (SoD)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Register tanpa lokasi rencana ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Supervisor tidak dapat meregistrasi aset (kontrak ASSET)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Register → REGISTERED, kode AST-UBD-0003, tanpa nilai/umur/jurnal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Nama sama (Registered) di lokasi sama ditolak — cegah duplikat master",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Penyusutan aset Registered = none (tanpa NaN)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Kapitalisasi sebelum Stage 2 ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Stage 2 tanpa brand/model/serial ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Foto berupa nama file saja ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Serial number duplikat ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Stage 2 lengkap → lokasi/kondisi aktual terisi, status tetap REGISTERED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Edit master: lokasi aktual tidak boleh lewat Edit Master",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Edit master: nilai perolehan tidak boleh",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Edit master field allow-list → histori tercatat",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Kapitalisasi aset Registered → ACTIVE, kode tetap, 1 jurnal CAPITALIZATION seimbang",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Kapitalisasi ganda (aset sudah Active) ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Plan location hanya untuk Registered",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Kapitalisasi langsung tetap jalan dengan kode berikutnya (max+1)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Supervisor tidak boleh membuat opname cabang lain",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "PIC opname wajib Asset PIC",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Outlet membuat opname (PIC Diana) → PLANNED, populasi aset Active cabang",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Aset sama di opname terbuka lain ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Outlet tidak boleh mulai pemeriksaan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Start → COUNTING + baseline register",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Qty 0 dengan lokasi terisi ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Simpan draft (sebagian) OK",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Submit dengan baris belum diperiksa ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Catat Unregistered Asset saat pemeriksaan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Submit lengkap → SUBMITTED; temuan: Condition, Not Found, Unregistered",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Review → INVESTIGATION, 3 temuan Pending Investigation",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Outlet tidak dapat merespons tanpa permintaan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Permintaan Reason & Evidence → WAITING_OUTLET",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Supervisor cabang lain tidak dapat merespons",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Alasan Lainnya wajib ≥10 karakter",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Mila merespons dengan foto → RESPONSE_RECEIVED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Recount baris tidak ditemukan → UNDER_REVIEW, histori recount",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Aksi Register hanya untuk Unregistered",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Maintenance butuh nomor MT yang valid untuk aset",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Temuan kondisi → Maintenance MT (RESOLVED)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Temuan lokasi → Follow Up Adjustment",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Unregistered → Follow Up Register",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Finalisasi ditolak selama tindak lanjut belum diterapkan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Adjustment nilai After = Before ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Adjustment aset Registered ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Ref opname salah aset ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Buat Location Correction → DRAFT / NOT_APPLIED, Before dari master",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Adjustment jenis sama yang masih terbuka ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Transfer aset dengan Location Correction terbuka ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Update draft adjustment (notes)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Apply sebelum approval ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Idha (Finance non-approver) tidak dapat approve",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Asset PIC tidak dapat approve (kontrak FINANCE)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Return tanpa catatan ditolak; Meli return → RETURNED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Asri approve → APPROVED, master belum berubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Diana apply → lokasi master berubah, APPLIED, tanpa jurnal & nilai tetap",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Apply ganda ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Registrasi dari temuan Unregistered (aopRef) → finalisasi COMPLETED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Temuan yang sama tidak dapat diregistrasi dua kali",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Master berubah setelah approval → apply ditolak CONFLICT, status tetap APPROVED/NOT_APPLIED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Cancel adjustment approved-not-applied dengan alasan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Quantity 0 lewat adjustment ditolak (hilang → disposal NV-56)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Pembuat tidak dapat menyetujui dokumennya sendiri (SoD)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Transfer ke non-outlet (Essence) BLOCKED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Transfer dari non-outlet BLOCKED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Transfer sebagian BLOCKED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Transfer aset Inactive ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Buat transfer Triloka → Shanti → DRAFT",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Transfer kedua untuk aset yang sama ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Supervisor asal tidak dapat konfirmasi keluar sebelum approval",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Idha tidak dapat approve transfer",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Meli approve transfer → APPROVED, lokasi belum berubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Supervisor tujuan tidak dapat konfirmasi keluar",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Dewik (asal) konfirmasi keluar → IN_TRANSIT, lokasi belum berubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Transfer in transit tidak dapat dibatalkan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Supervisor asal tidak dapat konfirmasi terima",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Tina (tujuan) konfirmasi terima → COMPLETED, lokasi master diperbarui sistem",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Cancel transfer draft dengan alasan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Reject transfer tanpa catatan ditolak; Asri reject → REJECTED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Tidak ada jurnal dari transfer/adjustment (hanya 2 kapitalisasi)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Opname tanpa temuan → NO_ADJUSTMENT",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Opname outlet tanpa aset aktif ditolak (aset Triloka sudah ditransfer)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Cancel opname tanpa alasan ditolak; dengan alasan → CANCELLED",
    "ok": true,
    "info": ""
   }

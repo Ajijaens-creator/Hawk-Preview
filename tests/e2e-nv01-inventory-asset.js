@@ -126,12 +126,12 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   }
   for (const k of ['GOOD', 'DAMAGED', 'INACTIVE', 'MAINT']) {
     await clickThen(`#nv1-ast .nv1-leg[data-k="${k}"]`);
-    ok(`Legend aset ${k} → NV-53 kondisi terfilter, baris = ${ac[k]}`, (await S(() => location.hash)).startsWith('#/nv/53') && (await p.$eval('#ar-cond', (e) => e.value)) === k && (await rows()) === ac[k]);
+    ok(`Legend aset ${k} → NV-53 kondisi terfilter, baris = ${ac[k]}`, (await S(() => location.hash)).startsWith('#/nv/53') && /NV-01:/.test(await txt('.nv53-chip')) && (await rows()) === ac[k]); // NV-53 Asset Control Center: filter NV-01 tampil sebagai chip
     if (k === 'DAMAGED') await shot('13-nv53-damaged');
     await back();
   }
   await clickThen('#nv1-ast-nbv');
-  ok('Net Book Value → NV-53 semua aset tanpa disposed (7), nilai buku sama', (await p.$eval('#ar-cond', (e) => e.value)) === 'CURRENT' && (await rows()) === 7 && /Rp 104,8 jt/.test(await txt('#ar-count')), await txt('#ar-count'));
+  ok('Net Book Value → NV-53 semua aset fisik tanpa Registered & Disposed (7), kartu Net Book Value tampil', /Semua aset fisik/.test(await txt('.nv53-chip')) && (await rows()) === 7 && /Net Book Value/.test(await txt('#nv53-rcards')), await txt('#nv53-rcards'));
   await back();
   await clickThen('#nv1-ai-all');
   ok('Lihat seluruh insight → NV-03 tab AI Insight (NV03-001 D11, menggantikan NV-58)', (await S(() => location.hash)).startsWith('#/nv/3') && !!(await p.$('.nv3-tabs .tab.on[data-v="INS"]')) && /Low Stock/.test(await txt('#view')) && /Overdue Maintenance/.test(await txt('#view')));

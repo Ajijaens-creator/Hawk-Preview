@@ -1135,6 +1135,151 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   check('Pembuat tidak dapat menyetujui dokumennya sendiri (SoD)', !sod.ok && sod.error.code === 'SOD', sod.error && sod.error.code);
 })();
 
+/* ============ T17. NV-53 Asset Control Center (NP-HAWK-FINANCE-NV53-001) — registrasi 2 tahap, opname aset, transfer, adjustment ============ */
+(function acc() {
+  console.log('T17 NV-53 Asset Control Center');
+  const { call, s } = fresh();
+  const AST = ['ASSET', 'U-AST'];
+  const IMG = 'data:image/png;base64,iVBORw0KGgo=';
+  const A = (id) => s().assets.find((a) => a.id === id);
+  const jBefore = s().journals.length;
+  /* Registrasi 2 tahap */
+  check('Register tanpa lokasi rencana ditolak', !call('asset.register', { name: 'Kursi Pedicure', cat: 'Furnitur', org: 'BR-UBD', qty: 1 }, ...AST).ok);
+  check('Supervisor tidak dapat meregistrasi aset (kontrak ASSET)', !call('asset.register', { name: 'Kursi Pedicure', cat: 'Furnitur', org: 'BR-UBD', plannedLocation: 'Lantai 2', qty: 1 }, 'SUPERVISOR', 'U-SPV').ok);
+  const rg = call('asset.register', { name: 'Kursi Pedicure', cat: 'Furnitur', org: 'BR-UBD', plannedLocation: 'Lantai 2 › Ruang Nail', qty: 2, unit: 'unit', spec: 'Hidrolik' }, ...AST);
+  check('Register → REGISTERED, kode AST-UBD-0003, tanpa nilai/umur/jurnal', rg.ok && rg.data.id === 'AST-UBD-0003' && rg.data.status === 'REGISTERED' && rg.data.cost === null && s().journals.length === jBefore, rg.error && rg.error.message);
+  const rid = rg.data.id;
+  check('Nama sama (Registered) di lokasi sama ditolak — cegah duplikat master', !call('asset.register', { name: 'kursi pedicure', cat: 'Furnitur', org: 'BR-UBD', plannedLocation: 'Lantai 2', qty: 1 }, ...AST).ok);
+  const dep = S.depreciation(s(), A(rid));
+  check('Penyusutan aset Registered = none (tanpa NaN)', dep.none === true && dep.book === 0 && S.assetCondition(s(), A(rid)) === null);
+  check('Kapitalisasi sebelum Stage 2 ditolak', !call('asset.capitalize', { id: rid, cost: 4500000, life: 60 }, ...AST).ok);
+  check('Stage 2 tanpa brand/model/serial ditolak', !call('asset.complete', { id: rid, location: 'Lantai 2 › Ruang Nail', condition: 'Baru' }, ...AST).ok);
+  check('Foto berupa nama file saja ditolak', !call('asset.complete', { id: rid, location: 'Lantai 2 › Ruang Nail', condition: 'Baru', brand: 'Takara', photos: ['kursi.jpg'] }, ...AST).ok);
+  check('Serial number duplikat ditolak', (() => { A('AST-UBD-0002').serial = 'SN-001'; return !call('asset.complete', { id: rid, location: 'Lantai 2', condition: 'Baru', serial: 'sn-001' }, ...AST).ok; })());
+  const cp = call('asset.complete', { id: rid, location: 'Lantai 2 › Ruang Nail', condition: 'Baru', brand: 'Takara', model: 'TK-9', serial: 'TK9-7781', photos: [IMG] }, ...AST);
+  check('Stage 2 lengkap → lokasi/kondisi aktual terisi, status tetap REGISTERED', cp.ok && A(rid).status === 'REGISTERED' && A(rid).location === 'Lantai 2 › Ruang Nail' && A(rid).photos.length === 1, cp.error && cp.error.message);
+  check('Edit master: lokasi aktual tidak boleh lewat Edit Master', !call('asset.updateMaster', { id: rid, changes: { location: 'Gudang' } }, ...AST).ok);
+  check('Edit master: nilai perolehan tidak boleh', !call('asset.updateMaster', { id: rid, changes: { cost: 1 } }, ...AST).ok);
+  const um = call('asset.updateMaster', { id: rid, changes: { spec: 'Hidrolik, kulit sintetis', warranty: '2027-12-31' } }, ...AST);
+  check('Edit master field allow-list → histori tercatat', um.ok && A(rid).spec === 'Hidrolik, kulit sintetis' && A(rid).history[0].event.includes('Edit master'));
+  const cap = call('asset.capitalize', { id: rid, cost: 9000000, life: 60, source: 'PO-X' }, 'ASSET', 'U-AST');
+  check('Kapitalisasi aset Registered → ACTIVE, kode tetap, 1 jurnal CAPITALIZATION seimbang', cap.ok && A(rid).status === 'ACTIVE' && s().journals.length === jBefore + 1 && s().journals[0].source === rid && A(rid).capJournal === s().journals[0].id, cap.error && cap.error.message);
+  check('Kapitalisasi ganda (aset sudah Active) ditolak', !call('asset.capitalize', { id: rid, cost: 1, life: 1 }, ...AST).ok);
+  check('Plan location hanya untuk Registered', !call('asset.updateMaster', { id: rid, changes: { plannedLocation: 'X Y Z' } }, ...AST).ok);
+  check('Kapitalisasi langsung tetap jalan dengan kode berikutnya (max+1)', call('asset.capitalize', { name: 'Steamer Wajah', cost: 2500000, life: 48, org: 'BR-UBD' }, 'FINANCE', 'U-FIN').data.id === 'AST-UBD-0004');
+
+  /* Asset Opname */
+  check('Supervisor tidak boleh membuat opname cabang lain', !call('aop.create', { org: 'BR-SHN', pic: 'U-AST' }, 'SUPERVISOR', 'U-SPV').ok);
+  check('PIC opname wajib Asset PIC', !call('aop.create', { org: 'BR-UBD', pic: 'U-SPV' }, 'SUPERVISOR', 'U-SPV').ok);
+  const oc = call('aop.create', { org: 'BR-UBD', pic: 'U-AST', note: 'Opname Q4' }, 'SUPERVISOR', 'U-SPV');
+  check('Outlet membuat opname (PIC Diana) → PLANNED, populasi aset Active cabang', oc.ok && oc.data.status === 'PLANNED' && oc.data.lines.length === 4, oc.error && oc.error.message);
+  const oid = oc.data.id;
+  check('Aset sama di opname terbuka lain ditolak', !call('aop.create', { org: 'BR-UBD', pic: 'U-AST' }, ...AST).ok);
+  check('Outlet tidak boleh mulai pemeriksaan', !call('aop.start', { id: oid }, 'SUPERVISOR', 'U-SPV').ok);
+  check('Start → COUNTING + baseline register', call('aop.start', { id: oid }, ...AST).data.status === 'COUNTING' && s().assetOpnames[0].lines[0].regQty === 1);
+  const L = () => s().assetOpnames[0].lines;
+  const rows = L().map((l) => ({ physQty: l.regQty, actLocation: l.regLocation, actCond: l.regCond }));
+  rows[0] = { physQty: 1, actLocation: 'JAENS Spa Center › Lantai 1 › Ruang Treatment 3', actCond: 'Rusak' }; // kondisi beda
+  rows[1] = { physQty: 0, actLocation: '', actCond: '' }; // tidak ditemukan
+  check('Qty 0 dengan lokasi terisi ditolak', !call('aop.save', { id: oid, lines: [{}, { physQty: 0, actLocation: 'x', actCond: '' }] }, ...AST).ok);
+  check('Simpan draft (sebagian) OK', call('aop.save', { id: oid, lines: rows.slice(0, 2) }, ...AST).ok);
+  check('Submit dengan baris belum diperiksa ditolak', !call('aop.submit', { id: oid }, ...AST).ok);
+  check('Catat Unregistered Asset saat pemeriksaan', call('aop.addUnregistered', { id: oid, name: 'Rak Handuk', location: 'Lantai 1 › Lorong', qty: 1, cond: 'Baik' }, ...AST).ok && L()[4].unreg);
+  const sb = call('aop.submit', { id: oid, lines: rows }, ...AST);
+  check('Submit lengkap → SUBMITTED; temuan: Condition, Not Found, Unregistered', sb.ok && S.aopFindings(L()[0]).includes('CONDITION') && S.aopFindings(L()[1])[0] === 'NOT_FOUND' && S.aopFindings(L()[4])[0] === 'UNREGISTERED', sb.error && sb.error.message);
+  const rv = call('aop.review', { id: oid }, ...AST);
+  check('Review → INVESTIGATION, 3 temuan Pending Investigation', rv.ok && rv.data.status === 'INVESTIGATION' && L().filter((l) => l.disc).length === 3);
+  check('Outlet tidak dapat merespons tanpa permintaan', !call('aop.outletResponse', { id: oid, li: 1, reason: 'LOST', expl: 'Tidak ada' }, 'SUPERVISOR', 'U-SPV').ok);
+  call('aop.requestReason', { id: oid, li: 1, note: 'Mohon jelaskan keberadaan aset' }, ...AST);
+  check('Permintaan Reason & Evidence → WAITING_OUTLET', L()[1].disc.status === 'WAITING_OUTLET');
+  check('Supervisor cabang lain tidak dapat merespons', !call('aop.outletResponse', { id: oid, li: 1, reason: 'MOVED', expl: 'Dipindah ke Shanti' }, 'SUPERVISOR', 'U-SPV2').ok);
+  check('Alasan Lainnya wajib ≥10 karakter', !call('aop.outletResponse', { id: oid, li: 1, reason: 'OTHER', expl: 'lain' }, 'SUPERVISOR', 'U-SPV').ok);
+  check('Mila merespons dengan foto → RESPONSE_RECEIVED', call('aop.outletResponse', { id: oid, li: 1, reason: 'MOVED', expl: 'Dipindah ke ruang treatment 2 tanpa dokumen', photos: [IMG] }, 'SUPERVISOR', 'U-SPV').ok && L()[1].disc.status === 'RESPONSE_RECEIVED');
+  check('Recount baris tidak ditemukan → UNDER_REVIEW, histori recount', call('aop.recount', { id: oid, li: 1, physQty: 1, actLocation: 'JAENS Spa Center › Lantai 1 › Ruang Treatment 2', actCond: 'Baik', reason: 'Ditemukan di ruang 2' }, ...AST).ok && L()[1].disc.status === 'UNDER_REVIEW' && L()[1].recounts.length === 1);
+  check('Aksi Register hanya untuk Unregistered', !call('aop.resolve', { id: oid, li: 0, action: 'REGISTER', note: 'Registrasi aset' }, ...AST).ok);
+  check('Maintenance butuh nomor MT yang valid untuk aset', !call('aop.resolve', { id: oid, li: 0, action: 'MAINTENANCE', note: 'Sudah ada MR', ref: 'MT20261100002' }, ...AST).ok);
+  check('Temuan kondisi → Maintenance MT (RESOLVED)', call('aop.resolve', { id: oid, li: 0, action: 'MAINTENANCE', note: 'Sudah ada MR terbuka', ref: 'MT20261100001' }, ...AST).ok && L()[0].disc.status === 'RESOLVED');
+  check('Temuan lokasi → Follow Up Adjustment', call('aop.resolve', { id: oid, li: 1, action: 'ADJUSTMENT', note: 'Koreksi lokasi via adjustment' }, ...AST).ok && L()[1].disc.status === 'FOLLOW_UP');
+  check('Unregistered → Follow Up Register', call('aop.resolve', { id: oid, li: 4, action: 'REGISTER', note: 'Registrasi rak handuk' }, ...AST).ok);
+  check('Finalisasi ditolak selama tindak lanjut belum diterapkan', !call('aop.finalize', { id: oid }, ...AST).ok);
+  /* Asset Adjustment */
+  const loc0 = A('AST-UBD-0002').location;
+  check('Adjustment nilai After = Before ditolak', !call('aadj.create', { asset: 'AST-UBD-0002', type: 'LOCATION', after: loc0, reason: 'Koreksi lokasi' }, ...AST).ok);
+  check('Adjustment aset Registered ditolak', (() => { const r = call('asset.register', { name: 'Lampu Sorot', cat: 'Elektronik', org: 'BR-UBD', plannedLocation: 'Lobby', qty: 1 }, ...AST).data; return !call('aadj.create', { asset: r.id, type: 'CONDITION', after: 'Baik', reason: 'Koreksi kondisi' }, ...AST).ok; })());
+  check('Ref opname salah aset ditolak', !call('aadj.create', { asset: 'AST-UBD-0001', type: 'LOCATION', after: 'Gudang Ubud', reason: 'Koreksi lokasi', aopRef: oid + '#1' }, ...AST).ok);
+  const ad = call('aadj.create', { asset: 'AST-UBD-0002', type: 'LOCATION', after: 'JAENS Spa Center › Lantai 1 › Ruang Treatment 2', reason: 'Hasil opname — dipindah tanpa dokumen', aopRef: oid + '#1' }, ...AST);
+  check('Buat Location Correction → DRAFT / NOT_APPLIED, Before dari master', ad.ok && ad.data.before === loc0 && ad.data.application === 'NOT_APPLIED', ad.error && ad.error.message);
+  const aid = ad.data.id;
+  check('Adjustment jenis sama yang masih terbuka ditolak', !call('aadj.create', { asset: 'AST-UBD-0002', type: 'LOCATION', after: 'Lobby Ubud', reason: 'Koreksi kedua' }, ...AST).ok);
+  check('Transfer aset dengan Location Correction terbuka ditolak', !call('atr.create', { asset: 'AST-UBD-0002', toOrg: 'BR-SHN', toLocation: 'Sauna 2', reason: 'Kebutuhan Shanti' }, ...AST).ok);
+  check('Update draft adjustment (notes)', call('aadj.update', { id: aid, notes: 'Foto lokasi terlampir', photos: [IMG] }, ...AST).ok);
+  check('Apply sebelum approval ditolak', !call('aadj.apply', { id: aid }, ...AST).ok);
+  call('aadj.submit', { id: aid }, ...AST);
+  check('Idha (Finance non-approver) tidak dapat approve', !call('aadj.decide', { id: aid, decision: 'APPROVE' }, 'FINANCE', 'U-TAX').ok);
+  check('Asset PIC tidak dapat approve (kontrak FINANCE)', !call('aadj.decide', { id: aid, decision: 'APPROVE' }, ...AST).ok);
+  check('Return tanpa catatan ditolak; Meli return → RETURNED', !call('aadj.decide', { id: aid, decision: 'RETURN' }, 'FINANCE', 'U-GAS').ok && call('aadj.decide', { id: aid, decision: 'RETURN', note: 'Lampirkan foto ruang 2' }, 'FINANCE', 'U-GAS').data.status === 'RETURNED');
+  call('aadj.submit', { id: aid }, ...AST);
+  const apv = call('aadj.decide', { id: aid, decision: 'APPROVE' }, 'FINANCE', 'U-FIN');
+  check('Asri approve → APPROVED, master belum berubah', apv.ok && apv.data.status === 'APPROVED' && A('AST-UBD-0002').location === loc0);
+  const costBefore = A('AST-UBD-0002').cost; const jn = s().journals.length;
+  const ap = call('aadj.apply', { id: aid }, ...AST);
+  check('Diana apply → lokasi master berubah, APPLIED, tanpa jurnal & nilai tetap', ap.ok && A('AST-UBD-0002').location.endsWith('Ruang Treatment 2') && ap.data.application === 'APPLIED' && s().journals.length === jn && A('AST-UBD-0002').cost === costBefore, ap.error && ap.error.message);
+  check('Apply ganda ditolak', !call('aadj.apply', { id: aid }, ...AST).ok);
+  /* register dari temuan → finalisasi */
+  check('Registrasi dari temuan Unregistered (aopRef) → finalisasi COMPLETED', call('asset.register', { name: 'Rak Handuk', cat: 'Furnitur', org: 'BR-UBD', plannedLocation: 'Lantai 1 › Lorong', qty: 1, aopRef: oid + '#4' }, ...AST).ok && call('aop.finalize', { id: oid }, ...AST).data.status === 'COMPLETED');
+  check('Temuan yang sama tidak dapat diregistrasi dua kali', !call('asset.register', { name: 'Rak Handuk 2', cat: 'Furnitur', org: 'BR-UBD', plannedLocation: 'Lantai 1', qty: 1, aopRef: oid + '#4' }, ...AST).ok);
+  /* CONFLICT setelah approval */
+  const c1 = call('aadj.create', { asset: 'AST-SHN-0001', type: 'CONDITION', after: 'Rusak', reason: 'Bocor pada pipa' }, ...AST).data;
+  call('aadj.submit', { id: c1.id }, ...AST);
+  call('aadj.decide', { id: c1.id, decision: 'APPROVE' }, 'FINANCE', 'U-GAS');
+  A('AST-SHN-0001').condition = 'Baik'; // fixture: master berubah setelah approval
+  const cf = call('aadj.apply', { id: c1.id }, ...AST);
+  check('Master berubah setelah approval → apply ditolak CONFLICT, status tetap APPROVED/NOT_APPLIED', !cf.ok && cf.error.code === 'CONFLICT' && s().assetAdjustments.find((x) => x.id === c1.id).application === 'NOT_APPLIED');
+  check('Cancel adjustment approved-not-applied dengan alasan', call('aadj.cancel', { id: c1.id, reason: 'Konflik data, buat ulang' }, ...AST).data.status === 'CANCELLED');
+  const q1 = call('aadj.create', { asset: 'AST-SHN-0002', type: 'QUANTITY', after: 0, reason: 'Hilang' }, ...AST);
+  check('Quantity 0 lewat adjustment ditolak (hilang → disposal NV-56)', !q1.ok);
+  const sod = call('aadj.create', { asset: 'AST-SHN-0002', type: 'CATEGORY', after: 'Sauna', reason: 'Kategori salah' }, ...AST).data;
+  call('aadj.submit', { id: sod.id }, ...AST);
+  s().assetAdjustments.find((x) => x.id === sod.id).createdBy = 'U-FIN';
+  const so = call('aadj.decide', { id: sod.id, decision: 'APPROVE' }, 'FINANCE', 'U-FIN');
+  check('Pembuat tidak dapat menyetujui dokumennya sendiri (SoD)', !so.ok && so.error.code === 'SOD');
+
+  /* Asset Transfer */
+  check('Transfer ke non-outlet (Essence) BLOCKED', call('atr.create', { asset: 'AST-TRK-0001', toOrg: 'BU-ESS', toLocation: 'Ruang Produksi', reason: 'Kebutuhan produksi' }, ...AST).error.code === 'BLOCKED');
+  check('Transfer dari non-outlet BLOCKED', call('atr.create', { asset: 'AST-ESS-0001', toOrg: 'BR-UBD', toLocation: 'Gudang Ubud', reason: 'Pindah ke outlet' }, ...AST).error.code === 'BLOCKED');
+  check('Transfer sebagian BLOCKED', call('atr.create', { asset: rid, toOrg: 'BR-SHN', toLocation: 'Ruang Nail Shanti', reason: 'Bagi dua outlet', qty: 1 }, ...AST).error.code === 'BLOCKED');
+  check('Transfer aset Inactive ditolak', !call('atr.create', { asset: 'AST-BSM-0001', toOrg: 'BR-UBD', toLocation: 'Gudang', reason: 'Simpan' }, ...AST).ok);
+  const tr = call('atr.create', { asset: 'AST-TRK-0001', toOrg: 'BR-SHN', toLocation: 'JAENS Spa Shanti › Laundry', reason: 'Mesin cadangan untuk Shanti', photos: [IMG] }, ...AST);
+  check('Buat transfer Triloka → Shanti → DRAFT', tr.ok && tr.data.status === 'DRAFT', tr.error && tr.error.message);
+  const tid = tr.data.id;
+  check('Transfer kedua untuk aset yang sama ditolak', !call('atr.create', { asset: 'AST-TRK-0001', toOrg: 'BR-UBD', toLocation: 'Laundry Ubud', reason: 'Kebutuhan Ubud' }, ...AST).ok);
+  call('atr.submit', { id: tid }, ...AST);
+  check('Supervisor asal tidak dapat konfirmasi keluar sebelum approval', !call('atr.confirmOut', { id: tid }, 'SUPERVISOR', 'U-SPV3').ok);
+  check('Idha tidak dapat approve transfer', !call('atr.decide', { id: tid, decision: 'APPROVE' }, 'FINANCE', 'U-TAX').ok);
+  check('Meli approve transfer → APPROVED, lokasi belum berubah', call('atr.decide', { id: tid, decision: 'APPROVE' }, 'FINANCE', 'U-GAS').data.status === 'APPROVED' && A('AST-TRK-0001').org === 'BR-TRK');
+  check('Supervisor tujuan tidak dapat konfirmasi keluar', !call('atr.confirmOut', { id: tid }, 'SUPERVISOR', 'U-SPV2').ok);
+  check('Dewik (asal) konfirmasi keluar → IN_TRANSIT, lokasi belum berubah', call('atr.confirmOut', { id: tid, note: 'Dikirim kurir' }, 'SUPERVISOR', 'U-SPV3').data.status === 'IN_TRANSIT' && A('AST-TRK-0001').org === 'BR-TRK');
+  check('Transfer in transit tidak dapat dibatalkan', !call('atr.cancel', { id: tid, reason: 'Batal kirim' }, ...AST).ok);
+  check('Supervisor asal tidak dapat konfirmasi terima', !call('atr.confirmIn', { id: tid }, 'SUPERVISOR', 'U-SPV3').ok);
+  const ci = call('atr.confirmIn', { id: tid, note: 'Diterima baik' }, 'SUPERVISOR', 'U-SPV2');
+  check('Tina (tujuan) konfirmasi terima → COMPLETED, lokasi master diperbarui sistem', ci.ok && ci.data.status === 'COMPLETED' && A('AST-TRK-0001').org === 'BR-SHN' && A('AST-TRK-0001').location === 'JAENS Spa Shanti › Laundry' && ci.data.events.some((e) => e.a === 'LOCATION_UPDATED' && e.by === 'SYSTEM'));
+  const t2 = call('atr.create', { asset: 'AST-SHN-0002', toOrg: 'BR-UBD', toLocation: 'Lantai 1 › Sauna Ubud', reason: 'Rotasi alat sauna' }, ...AST).data;
+  check('Cancel transfer draft dengan alasan', call('atr.cancel', { id: t2.id, reason: 'Rotasi ditunda' }, ...AST).data.status === 'CANCELLED');
+  const t3 = call('atr.create', { asset: 'AST-SHN-0002', toOrg: 'BR-UBD', toLocation: 'Lantai 1 › Sauna Ubud', reason: 'Rotasi alat sauna' }, ...AST).data;
+  call('atr.submit', { id: t3.id }, ...AST);
+  check('Reject transfer tanpa catatan ditolak; Asri reject → REJECTED', !call('atr.decide', { id: t3.id, decision: 'REJECT' }, 'FINANCE', 'U-FIN').ok && call('atr.decide', { id: t3.id, decision: 'REJECT', note: 'Sauna Ubud belum siap' }, 'FINANCE', 'U-FIN').data.status === 'REJECTED');
+  check('Tidak ada jurnal dari transfer/adjustment (hanya 2 kapitalisasi)', s().journals.length === jBefore + 2);
+  /* opname tanpa temuan + cancel */
+  const o2 = call('aop.create', { org: 'BR-BSM', pic: 'U-AST' }, ...AST).data;
+  call('aop.start', { id: o2.id }, ...AST);
+  const ln2 = s().assetOpnames[0].lines.map((l) => ({ physQty: l.regQty, actLocation: l.regLocation, actCond: l.regCond }));
+  check('Opname tanpa temuan → NO_ADJUSTMENT', call('aop.submit', { id: o2.id, lines: ln2 }, ...AST).ok && call('aop.review', { id: o2.id }, ...AST).data.status === 'NO_ADJUSTMENT');
+  const o3 = call('aop.create', { org: 'BR-TRK', pic: 'U-AST' }, ...AST);
+  check('Opname outlet tanpa aset aktif ditolak (aset Triloka sudah ditransfer)', !o3.ok);
+  const o4 = call('aop.create', { org: 'BU-ESS', pic: 'U-AST' }, ...AST).data;
+  check('Cancel opname tanpa alasan ditolak; dengan alasan → CANCELLED', !call('aop.cancel', { id: o4.id, reason: '' }, ...AST).ok && call('aop.cancel', { id: o4.id, reason: 'Jadwal ulang' }, ...AST).data.status === 'CANCELLED');
+})();
+
 console.log(`\n${pass} lulus, ${failN} gagal`);
 require('fs').writeFileSync(path.join(__dirname, 'workflow-results.json'), JSON.stringify({ pass, fail: failN, results }, null, 1));
 process.exit(failN ? 1 : 0);
