@@ -272,6 +272,7 @@
 
   S.asset = (s, id) => s.assets.find((a) => a.id === id);
   S.depreciation = (s, a, asOf = s.meta.demoDate) => {
+    if (!(a && a.cost > 0 && a.life > 0 && a.acquired)) return { monthly: 0, accumulated: 0, book: 0, ageRatio: 0, none: true }; // NV53-001 D7: aset REGISTERED belum dikapitalisasi — tidak ada nilai/penyusutan (tampil "—", bukan 0)
     const months = Math.max(0, (Date.parse(asOf) - Date.parse(a.acquired)) / (30.4375 * 864e5));
     const monthly = a.cost / a.life;
     const acc = Math.min(a.cost, monthly * Math.floor(months));
@@ -309,7 +310,7 @@
     INACTIVE: { label: 'Inactive', id: 'Tidak aktif', color: '#9aa1ab' },
   };
   S.assetCondition = (s, a) => {
-    if (a.status === 'DISPOSED') return null;
+    if (a.status === 'DISPOSED' || a.status === 'REGISTERED') return null; // NV53-001 D4/D17: Registered = belum diterima/dikapitalisasi, bukan aset fisik
     if (a.status !== 'ACTIVE') return 'INACTIVE';
     if ((s.workOrders || []).some((w) => w.asset === a.id && ['OPEN', 'WAITING_PARTS'].includes(w.status))) return 'MAINT';
     if (['Rusak', 'Perlu perbaikan'].includes(a.condition)) return 'DAMAGED';
@@ -335,6 +336,7 @@
       ['MRF', s.mrfs], ['PO', s.pos], ['TRANSFER', s.transfers], ['GRN', s.grns], ['DOC', s.docs], ['BILL', s.bills], ['JOURNAL', s.journals],
       ['ASSET', s.assets], ['MAINT', s.maintenance], ['WO', s.workOrders], ['ITEM', s.items], ['SUPPLIER', s.suppliers], ['PROJECT', s.projects],
       ['BUDGET', s.budgets], ['REVISION', s.budgetRevisions], ['OPNAME', s.opnames || []], ['PAYMENT', s.payments], ['TARGET', s.targets],
+      ['AOPNAME', s.assetOpnames || []], ['ATRANSFER', s.assetTransfers || []], ['AADJ', s.assetAdjustments || []], // NV-53
     ];
     for (const [type, arr] of tables) {
       const r = arr.find((x) => x.id === id);
@@ -2042,13 +2044,24 @@
     return w;
   };
   H['asset.capitalize'] = (s, p, ctx) => {
+    if (p.id) {
+      /* NV53-001 D8: kapitalisasi aset REGISTERED yang sudah ada — kode aset tetap sama, jurnal sama seperti kapitalisasi langsung */
+      const a = get(s.assets, p.id, 'Aset');
+      need(a.status === 'REGISTERED', 'STATE', 'Hanya aset berstatus Registered yang dapat dikapitalisasi dengan kode yang sama');
+      need(a.completedAt, 'STATE', 'Lengkapi informasi aktual aset (Stage 2) sebelum kapitalisasi');
+      need(p.cost > 0 && p.life > 0, 'VALIDATION', 'Nilai perolehan dan umur wajib > 0');
+      Object.assign(a, { acquired: s.meta.demoDate, cost: +p.cost, life: +p.life, method: 'Garis lurus', status: 'ACTIVE', lastService: s.meta.demoDate, serviceIntervalDays: a.serviceIntervalDays || 180, source: p.source || a.source || null, capitalizedBy: ctx.user.id, capitalizedAt: ctx.now });
+      a.history.unshift({ ts: ctx.now, event: 'Kapitalisasi (aset terdaftar)' + (p.source ? ' dari ' + p.source : ''), by: ctx.user.id });
+      a.capJournal = journal(s, ctx, a.id, 'CAPITALIZATION', [{ acc: '1510 Aset Tetap — Peralatan', cc: 'CC-OFC-FIN', dr: a.cost, cr: 0 }, { acc: '1590 Aset Dalam Penyelesaian / Utang', cc: 'CC-OFC-FIN', dr: 0, cr: a.cost }], 'Kapitalisasi ' + a.name);
+      log(s, ctx, 'asset.capitalize', a.id, a.name);
+      return a;
+    }
     need(p.name && p.cost > 0 && p.org && p.life > 0, 'VALIDATION', 'Nama, nilai, lokasi, umur wajib');
-    const code = (S.org(s, p.org).code || 'OFC').slice(0, 3);
-    const n = s.assets.filter((a) => a.id.startsWith('AST-' + code)).length + 1;
-    const id = `AST-${code}-${String(n).padStart(4, '0')}`;
+    const id = S.nextAssetCode(s, p.org);
     const a = { id, name: p.name, cat: p.cat || 'Umum', org: p.org, location: S.orgName(s, p.org), acquired: s.meta.demoDate, cost: +p.cost, life: +p.life, method: 'Garis lurus', status: 'ACTIVE', condition: 'Baru', lastService: s.meta.demoDate, serviceIntervalDays: 180, source: p.source || null, history: [{ ts: ctx.now, event: 'Kapitalisasi' + (p.source ? ' dari ' + p.source : ''), by: ctx.user.id }] };
     s.assets.push(a);
     journal(s, ctx, id, 'CAPITALIZATION', [{ acc: '1510 Aset Tetap — Peralatan', cc: 'CC-OFC-FIN', dr: a.cost, cr: 0 }, { acc: '1590 Aset Dalam Penyelesaian / Utang', cc: 'CC-OFC-FIN', dr: 0, cr: a.cost }], 'Kapitalisasi ' + a.name);
+    a.capJournal = s.journals[0].id;
     log(s, ctx, 'asset.capitalize', id, a.name);
     return a;
   };
@@ -2071,6 +2084,512 @@
     }
     log(s, ctx, 'asset.dispose', a.id, p.step);
     return a;
+  };
+
+  /* ===== NV-53 Asset Control Center — NP-HAWK-FINANCE-NV53-001 (Aji "setuju semua" 2026-12-12, D1–D20) =====
+     DEMO engine; semua kontrak TO VERIFY / NEW INTEGRATION REQUIRED dan wajib ditegakkan backend.
+     Registrasi 2 tahap (REGISTERED tanpa nilai/jurnal), edit master terbatas, Asset Opname, Asset Transfer, Asset Adjustment.
+     Approval transfer & adjustment: Finance Asri (U-FIN) / Meli (U-GAS), bukan pembuat. Outlet = Supervisor cabangnya (proxy).
+     Tidak pernah mengubah nilai perolehan, penyusutan, umur, nilai buku, status lifecycle, atau membuat jurnal. */
+  S.ACC = {
+    APPROVERS: ['U-FIN', 'U-GAS'],
+    CONDITIONS: ['Baik', 'Baru', 'Menurun', 'Perlu perbaikan', 'Rusak'],
+    COND: { GOOD: 'Good Condition', FAIR: 'Fair Condition', DAMAGED: 'Damaged', NI: 'Not Inspected' },
+    STATUS: { REGISTERED: 'Registered', ACTIVE: 'Active', PENDING_DISPOSAL: 'Inactive', DISPOSED: 'Disposed' },
+    FINDINGS: { MATCH: 'Match', NOT_FOUND: 'Not Found', DIFF_LOCATION: 'Different Location', QTY: 'Quantity Discrepancy', CONDITION: 'Condition Discrepancy', UNREGISTERED: 'Unregistered Asset', BARCODE: 'Barcode Discrepancy' },
+    REASONS: { MOVED: 'Dipindahkan tanpa dokumen transfer', DAMAGED_USE: 'Rusak saat pemakaian', LOST: 'Hilang / tidak ditemukan', RECORD: 'Kesalahan pencatatan', REPAIR: 'Sedang diperbaiki / dipinjam', NEW_ITEM: 'Barang baru belum terdaftar', OTHER: 'Lainnya' },
+    ADJ_TYPES: { IDENTITY: 'Identity Correction', CONDITION: 'Condition Adjustment', LOCATION: 'Location Correction', QUANTITY: 'Quantity Correction', CATEGORY: 'Category Correction' },
+    IDENTITY_FIELDS: ['name', 'brand', 'model', 'serial'],
+    MASTER_FIELDS: ['name', 'spec', 'brand', 'model', 'serial', 'warranty', 'photos', 'plannedLocation'],
+    AOP_OPEN: ['PLANNED', 'COUNTING', 'SUBMITTED', 'INVESTIGATION'],
+    TR_OPEN: ['DRAFT', 'PENDING_APPROVAL', 'RETURNED', 'APPROVED', 'IN_TRANSIT', 'RECEIVED'],
+    ADJ_OPEN: ['DRAFT', 'PENDING_APPROVAL', 'RETURNED', 'APPROVED'],
+  };
+  S.assetQty = (a) => (a && Number.isInteger(a.qty) ? a.qty : 1);
+  S.assetUnit = (a) => (a && a.unit) || 'unit';
+  S.condCat = (c) => (!c ? 'NI' : ['Baik', 'Baru'].includes(c) ? 'GOOD' : c === 'Menurun' ? 'FAIR' : ['Rusak', 'Perlu perbaikan'].includes(c) ? 'DAMAGED' : null);
+  S.isOutlet = (s, org) => (S.org(s, org) || {}).type === 'BRANCH';
+  S.nextAssetCode = (s, org) => {
+    const code = ((S.org(s, org) || {}).code || 'OFC').slice(0, 3);
+    const max = s.assets.filter((a) => a.id.startsWith('AST-' + code + '-')).reduce((m, a) => Math.max(m, +a.id.slice(-4) || 0), 0);
+    return `AST-${code}-${String(max + 1).padStart(4, '0')}`;
+  };
+  const normLoc = (v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  S.aopFindings = (l) => {
+    if (l.unreg) return ['UNREGISTERED'];
+    if (l.physQty === null || l.physQty === undefined) return [];
+    if (l.physQty === 0) return ['NOT_FOUND'];
+    const f = [];
+    if (normLoc(l.actLocation) !== normLoc(l.regLocation)) f.push('DIFF_LOCATION');
+    if (l.physQty !== l.regQty) f.push('QTY');
+    if ((l.actCond || '') !== (l.regCond || '')) f.push('CONDITION');
+    return f.length ? f : ['MATCH'];
+  };
+  S.aopChecked = (l) => l.physQty !== null && l.physQty !== undefined && (l.physQty === 0 || (!!String(l.actLocation || '').trim() && !!l.actCond));
+  S.aopDisc = (l) => { const f = S.aopFindings(l); return f.length > 0 && !(f.length === 1 && f[0] === 'MATCH'); };
+  S.accOpenTransfer = (s, assetId) => (s.assetTransfers || []).find((t) => t.asset === assetId && S.ACC.TR_OPEN.includes(t.status));
+  S.accOpenAdj = (s, assetId, type) => (s.assetAdjustments || []).find((a) => a.asset === assetId && (!type || a.type === type) && S.ACC.ADJ_OPEN.includes(a.status));
+  S.accOpenAop = (s, assetId) => (s.assetOpnames || []).find((o) => S.ACC.AOP_OPEN.includes(o.status) && o.lines.some((l) => l.asset === assetId));
+  S.adjValue = (a, type) => (type === 'IDENTITY' ? Object.fromEntries(S.ACC.IDENTITY_FIELDS.map((k) => [k, a[k] || ''])) : type === 'CONDITION' ? a.condition || '' : type === 'LOCATION' ? a.location || '' : type === 'QUANTITY' ? S.assetQty(a) : type === 'CATEGORY' ? a.cat || '' : null);
+  S.aopLineResolved = (s, o, li) => {
+    const l = o.lines[li];
+    if (!l.disc) return true;
+    const d = l.disc;
+    if (d.status === 'RESOLVED') return true;
+    if (d.status !== 'FOLLOW_UP') return false;
+    const ref = o.id + '#' + li;
+    if (d.action === 'ADJUSTMENT') return (s.assetAdjustments || []).some((a) => a.aopRef === ref && a.application === 'APPLIED');
+    if (d.action === 'TRANSFER') return (s.assetTransfers || []).some((t) => t.aopRef === ref && t.status === 'COMPLETED');
+    if (d.action === 'REGISTER') return s.assets.some((a) => a.aopRef === ref);
+    return false;
+  };
+  const accPhotos = (v) => {
+    const ph = v || [];
+    need(Array.isArray(ph) && ph.length <= 3 && ph.every((x) => typeof x === 'string' && /^data:image\//.test(x)), 'VALIDATION', 'Foto/bukti harus berupa file gambar asli (maks. 3); nama file saja tidak diterima');
+    return ph.slice(0, 3);
+  };
+  const accScope = (s, ctx, org) => need(S.userCovers(s, ctx.user, org), 'FORBIDDEN', 'Lokasi di luar scope akun Anda');
+  const accHist = (a, ctx, event, ref) => (a.history = a.history || []).unshift({ ts: ctx.now, event, by: ctx.user.id, ref: ref || null });
+  const serialFree = (s, serial, exceptId) => need(!serial || !s.assets.some((x) => x.id !== exceptId && x.serial && x.serial.trim().toLowerCase() === String(serial).trim().toLowerCase()), 'DUPLICATE', 'Serial number sudah dipakai aset lain');
+  const approver = (ctx, doc) => {
+    need(S.ACC.APPROVERS.includes(ctx.user.id), 'FORBIDDEN', 'Approval hanya oleh Finance Manager (Asri) atau General Accounting Supervisor (Meli)');
+    need(doc.createdBy !== ctx.user.id && doc.submittedBy !== ctx.user.id, 'SOD', 'Pembuat/pengaju tidak boleh menyetujui dokumennya sendiri');
+  };
+
+  /* ---- Registrasi 2 tahap & master ---- */
+  H['asset.register'] = (s, p, ctx) => {
+    need(p.name && String(p.name).trim().length >= 3, 'VALIDATION', 'Nama aset wajib (min. 3 karakter)');
+    need(p.cat && String(p.cat).trim(), 'VALIDATION', 'Kategori aset wajib');
+    need(p.org && S.org(s, p.org), 'VALIDATION', 'Business Unit / Outlet wajib');
+    accScope(s, ctx, p.org);
+    need(p.plannedLocation && String(p.plannedLocation).trim().length >= 3, 'VALIDATION', 'Lokasi rencana wajib');
+    const qty = +p.qty;
+    need(Number.isInteger(qty) && qty >= 1 && qty <= 999, 'VALIDATION', 'Quantity harus bilangan bulat 1–999');
+    const name = String(p.name).trim();
+    need(!s.assets.some((a) => a.status === 'REGISTERED' && a.org === p.org && a.name.trim().toLowerCase() === name.toLowerCase()), 'DUPLICATE', 'Aset dengan nama yang sama sudah terdaftar (Registered) di lokasi ini');
+    if (p.aopRef) {
+      const [oid, li] = String(p.aopRef).split('#');
+      const o = get(s.assetOpnames || [], oid, 'Asset Opname');
+      const l = o.lines[+li];
+      need(l && l.unreg && l.disc && l.disc.status === 'FOLLOW_UP' && l.disc.action === 'REGISTER', 'STATE', 'Baris opname bukan temuan Unregistered Asset yang diputuskan untuk diregistrasi');
+      need(!s.assets.some((a) => a.aopRef === p.aopRef), 'DUPLICATE', 'Temuan ini sudah diregistrasi');
+    }
+    const id = S.nextAssetCode(s, p.org);
+    const a = { id, name, cat: String(p.cat).trim(), org: p.org, location: '', plannedLocation: String(p.plannedLocation).trim(), qty, unit: p.unit || 'unit', spec: p.spec || '', regDate: p.regDate || s.meta.demoDate, registeredBy: ctx.user.id, registeredAt: ctx.now,
+      acquired: null, cost: null, life: null, method: null, status: 'REGISTERED', condition: '', lastService: null, serviceIntervalDays: null, source: null, brand: '', model: '', serial: '', warranty: '', photos: [], aopRef: p.aopRef || null, history: [] };
+    accHist(a, ctx, 'Registrasi aset (pra-pengadaan) — belum diterima, belum dikapitalisasi', p.aopRef || null);
+    s.assets.push(a);
+    log(s, ctx, 'asset.register', id, name);
+    return a;
+  };
+  H['asset.complete'] = (s, p, ctx) => {
+    const a = get(s.assets, p.id, 'Aset');
+    accScope(s, ctx, a.org);
+    need(a.status === 'REGISTERED', 'STATE', 'Lengkapi informasi aktual hanya untuk aset Registered; aset aktif diubah lewat Edit Master / Transfer / Adjustment');
+    need(p.location && String(p.location).trim().length >= 3, 'VALIDATION', 'Lokasi aktual wajib');
+    need(S.ACC.CONDITIONS.includes(p.condition), 'VALIDATION', 'Kondisi aset wajib dipilih');
+    need(p.serial || p.brand || p.model, 'VALIDATION', 'Isi minimal brand, model atau serial number sesuai barang yang diterima');
+    serialFree(s, p.serial, a.id);
+    const before = { location: a.location, condition: a.condition, brand: a.brand, model: a.model, serial: a.serial };
+    Object.assign(a, { brand: (p.brand || '').trim(), model: (p.model || '').trim(), serial: (p.serial || '').trim(), location: String(p.location).trim(), condition: p.condition, warranty: p.warranty || '', photos: accPhotos(p.photos), completedBy: ctx.user.id, completedAt: ctx.now });
+    accHist(a, ctx, 'Informasi aktual dilengkapi (Stage 2): ' + [a.brand, a.model, a.serial].filter(Boolean).join(' · '));
+    log(s, ctx, 'asset.complete', a.id, JSON.stringify(before));
+    return a;
+  };
+  H['asset.updateMaster'] = (s, p, ctx) => {
+    const a = get(s.assets, p.id, 'Aset');
+    accScope(s, ctx, a.org);
+    need(a.status !== 'DISPOSED', 'STATE', 'Aset disposed tidak dapat diubah');
+    const keys = Object.keys(p.changes || {});
+    need(keys.length, 'VALIDATION', 'Tidak ada perubahan');
+    const bad = keys.filter((k) => !S.ACC.MASTER_FIELDS.includes(k));
+    need(!bad.length, 'FORBIDDEN', `Field ${bad.join(', ')} hanya dapat diubah lewat Asset Transfer / Asset Adjustment / NV-56`);
+    if (keys.includes('plannedLocation')) need(a.status === 'REGISTERED', 'FORBIDDEN', 'Lokasi rencana hanya dapat diubah sebelum aset diterima');
+    if (keys.includes('name')) need(String(p.changes.name).trim().length >= 3, 'VALIDATION', 'Nama aset min. 3 karakter');
+    if (keys.includes('serial')) serialFree(s, p.changes.serial, a.id);
+    const ch = {};
+    keys.forEach((k) => {
+      const v = k === 'photos' ? accPhotos(p.changes.photos) : String(p.changes[k] || '').trim();
+      if (JSON.stringify(v) !== JSON.stringify(a[k] === undefined ? (k === 'photos' ? [] : '') : a[k])) ch[k] = { before: a[k] === undefined ? '' : a[k], after: v };
+    });
+    need(Object.keys(ch).length, 'VALIDATION', 'Tidak ada perubahan');
+    Object.entries(ch).forEach(([k, v]) => (a[k] = v.after));
+    accHist(a, ctx, 'Edit master: ' + Object.entries(ch).map(([k, v]) => k === 'photos' ? 'foto' : `${k} "${v.before || '—'}" → "${v.after || '—'}"`).join('; '));
+    log(s, ctx, 'asset.updateMaster', a.id, Object.keys(ch).join(','));
+    return a;
+  };
+
+  /* ---- Asset Opname ---- */
+  const aopGet = (s, id) => get(s.assetOpnames || [], id, 'Asset Opname');
+  const aopLine = (o, li) => { const l = o.lines[+li]; need(l, 'NOT_FOUND', 'Baris opname tidak ditemukan'); return l; };
+  H['aop.create'] = (s, p, ctx) => {
+    s.assetOpnames = s.assetOpnames || [];
+    need(p.org && S.org(s, p.org), 'VALIDATION', 'Outlet wajib');
+    accScope(s, ctx, p.org);
+    if (ctx.user.role === 'SUPERVISOR') need(S.isOutlet(s, p.org), 'FORBIDDEN', 'Outlet hanya membuat Asset Opname untuk cabangnya');
+    const pic = s.users.find((u) => u.id === p.pic);
+    need(pic && pic.role === 'ASSET', 'VALIDATION', 'PIC harus Asset PIC (pemeriksa fisik)');
+    const pop = s.assets.filter((a) => a.org === p.org && ['ACTIVE', 'PENDING_DISPOSAL'].includes(a.status) && (!p.cat || a.cat === p.cat));
+    need(pop.length, 'VALIDATION', 'Tidak ada aset fisik (Active / Inactive) untuk diperiksa di lokasi ini');
+    const clash = pop.find((a) => S.accOpenAop(s, a.id));
+    need(!clash, 'DUPLICATE', `Aset ${clash && clash.id} sudah ada di Asset Opname lain yang belum selesai`);
+    const id = U.nextId(s, 'AOP');
+    const o = { id, org: p.org, date: p.date || s.meta.demoDate, cat: p.cat || '', pic: pic.id, note: p.note || '', status: 'PLANNED', createdBy: ctx.user.id, createdAt: ctx.now, cutoff: null,
+      lines: pop.map((a) => ({ asset: a.id, regLocation: null, regQty: null, regCond: null, actLocation: '', physQty: null, actCond: '', recounts: [], disc: null })), history: [] };
+    hist(o, ctx, 'CREATE', `${o.lines.length} aset`);
+    s.assetOpnames.unshift(o);
+    log(s, ctx, 'aop.create', id, `${o.lines.length} aset`);
+    return o;
+  };
+  H['aop.start'] = (s, p, ctx) => {
+    const o = aopGet(s, p.id);
+    accScope(s, ctx, o.org);
+    need(o.status === 'PLANNED', 'STATE', 'Opname sudah dimulai');
+    o.lines.forEach((l) => { const a = S.asset(s, l.asset); l.regLocation = a.location; l.regQty = S.assetQty(a); l.regCond = a.condition || ''; });
+    o.cutoff = ctx.now;
+    o.status = 'COUNTING';
+    hist(o, ctx, 'START', 'Baseline register diambil');
+    log(s, ctx, 'aop.start', o.id, 'baseline');
+    return o;
+  };
+  const aopApply = (o, rows) => {
+    (rows || []).forEach((r, i) => {
+      const l = o.lines[i];
+      if (!l || !r) return;
+      const q = r.physQty === '' || r.physQty === null || r.physQty === undefined ? null : r.physQty;
+      need(q === null || /^\d+$/.test(String(q)), 'VALIDATION', `Baris ${i + 1}: Physical Qty harus bilangan bulat ≥ 0`);
+      l.physQty = q === null ? null : +q;
+      if (l.physQty === 0) { need(!String(r.actLocation || '').trim() && !r.actCond, 'VALIDATION', `Baris ${i + 1}: aset tidak ditemukan — lokasi & kondisi aktual dikosongkan`); l.actLocation = ''; l.actCond = ''; }
+      else { l.actLocation = String(r.actLocation || '').trim(); need(!r.actCond || S.ACC.CONDITIONS.includes(r.actCond), 'VALIDATION', `Baris ${i + 1}: kondisi tidak dikenal`); l.actCond = r.actCond || ''; }
+    });
+  };
+  H['aop.save'] = (s, p, ctx) => {
+    const o = aopGet(s, p.id);
+    need(o.status === 'COUNTING', 'STATE', 'Opname tidak dalam status In Progress');
+    aopApply(o, p.lines);
+    hist(o, ctx, 'SAVE', `${o.lines.filter(S.aopChecked).length}/${o.lines.length} diperiksa`);
+    log(s, ctx, 'aop.save', o.id, 'draft');
+    return o;
+  };
+  H['aop.addUnregistered'] = (s, p, ctx) => {
+    const o = aopGet(s, p.id);
+    need(o.status === 'COUNTING', 'STATE', 'Temuan aset baru hanya dicatat saat pemeriksaan berjalan');
+    need(p.name && String(p.name).trim().length >= 3 && p.location && String(p.location).trim().length >= 3, 'VALIDATION', 'Nama & lokasi aktual wajib');
+    need(Number.isInteger(+p.qty) && +p.qty >= 1, 'VALIDATION', 'Qty bilangan bulat ≥ 1');
+    need(S.ACC.CONDITIONS.includes(p.cond), 'VALIDATION', 'Kondisi wajib');
+    o.lines.push({ asset: null, unreg: true, name: String(p.name).trim(), regLocation: '', regQty: 0, regCond: '', actLocation: String(p.location).trim(), physQty: +p.qty, actCond: p.cond, recounts: [], disc: null });
+    hist(o, ctx, 'UNREGISTERED', p.name);
+    log(s, ctx, 'aop.addUnregistered', o.id, p.name);
+    return o;
+  };
+  H['aop.submit'] = (s, p, ctx) => {
+    const o = aopGet(s, p.id);
+    need(o.status === 'COUNTING', 'STATE', 'Opname tidak dalam status In Progress');
+    if (p.lines) aopApply(o, p.lines);
+    const left = o.lines.filter((l) => !S.aopChecked(l)).length;
+    need(!left, 'VALIDATION', `${left} aset belum diperiksa lengkap (qty, lokasi & kondisi aktual)`);
+    o.status = 'SUBMITTED';
+    o.submittedBy = ctx.user.id;
+    o.submittedAt = ctx.now;
+    hist(o, ctx, 'SUBMIT', `${o.lines.filter(S.aopDisc).length} temuan`);
+    log(s, ctx, 'aop.submit', o.id, 'submit');
+    return o;
+  };
+  H['aop.review'] = (s, p, ctx) => {
+    const o = aopGet(s, p.id);
+    need(o.status === 'SUBMITTED', 'STATE', 'Opname belum diajukan');
+    const d = o.lines.filter(S.aopDisc);
+    d.forEach((l) => (l.disc = { status: 'PENDING_INVESTIGATION', requests: [], responses: [], notes: [], action: null, ref: null }));
+    o.reviewedBy = ctx.user.id;
+    o.reviewedAt = ctx.now;
+    if (d.length) o.status = 'INVESTIGATION';
+    else { o.status = 'NO_ADJUSTMENT'; o.completedBy = ctx.user.id; o.completedAt = ctx.now; }
+    hist(o, ctx, 'REVIEW', d.length ? `${d.length} temuan → investigasi` : 'Semua Match');
+    log(s, ctx, 'aop.review', o.id, String(d.length));
+    return o;
+  };
+  H['aop.cancel'] = (s, p, ctx) => {
+    const o = aopGet(s, p.id);
+    need(['PLANNED', 'COUNTING'].includes(o.status), 'STATE', 'Hanya opname Not Started / In Progress yang dapat dibatalkan');
+    need(p.reason && p.reason.trim().length >= 5, 'VALIDATION', 'Alasan pembatalan wajib (min. 5 karakter)');
+    o.status = 'CANCELLED';
+    o.cancelReason = p.reason.trim();
+    o.completedBy = ctx.user.id;
+    o.completedAt = ctx.now;
+    hist(o, ctx, 'CANCEL', o.cancelReason);
+    log(s, ctx, 'aop.cancel', o.id, o.cancelReason);
+    return o;
+  };
+  const aopDiscLine = (s, p) => { const o = aopGet(s, p.id); need(o.status === 'INVESTIGATION', 'STATE', 'Opname tidak dalam investigasi'); const l = aopLine(o, p.li); need(l.disc, 'STATE', 'Baris ini bukan temuan'); return { o, l }; };
+  H['aop.requestReason'] = (s, p, ctx) => {
+    const { o, l } = aopDiscLine(s, p);
+    need(!['RESOLVED', 'FOLLOW_UP'].includes(l.disc.status), 'STATE', 'Temuan sudah diputuskan');
+    need(p.note && p.note.trim().length >= 5, 'VALIDATION', 'Catatan permintaan wajib (min. 5 karakter)');
+    l.disc.requests.push({ ts: ctx.now, by: ctx.user.id, note: p.note.trim() });
+    l.disc.status = 'WAITING_OUTLET';
+    hist(o, ctx, 'REQUEST_REASON', `baris ${+p.li + 1}`);
+    log(s, ctx, 'aop.requestReason', o.id, `baris ${+p.li + 1}`);
+    return o;
+  };
+  H['aop.outletResponse'] = (s, p, ctx) => {
+    const { o, l } = aopDiscLine(s, p);
+    need(S.userCovers(s, ctx.user, o.org), 'FORBIDDEN', 'Outlet hanya merespons temuan di cabangnya');
+    need(l.disc.status === 'WAITING_OUTLET', 'STATE', 'Tidak ada permintaan Reason & Evidence yang terbuka');
+    need(S.ACC.REASONS[p.reason], 'VALIDATION', 'Pilih alasan');
+    need(p.expl && p.expl.trim().length >= (p.reason === 'OTHER' ? 10 : 5), 'VALIDATION', p.reason === 'OTHER' ? 'Alasan Lainnya wajib dijelaskan (min. 10 karakter)' : 'Penjelasan wajib (min. 5 karakter)');
+    l.disc.responses.push({ ts: ctx.now, by: ctx.user.id, reason: p.reason, expl: p.expl.trim(), photos: accPhotos(p.photos), request: (l.disc.requests[l.disc.requests.length - 1] || {}).note || '' });
+    l.disc.status = 'RESPONSE_RECEIVED';
+    hist(o, ctx, 'OUTLET_RESPONSE', `baris ${+p.li + 1}: ${S.ACC.REASONS[p.reason]}`);
+    log(s, ctx, 'aop.outletResponse', o.id, `baris ${+p.li + 1}`);
+    return o;
+  };
+  H['aop.recount'] = (s, p, ctx) => {
+    const { o, l } = aopDiscLine(s, p);
+    need(!['RESOLVED', 'FOLLOW_UP'].includes(l.disc.status), 'STATE', 'Temuan sudah diputuskan');
+    need(p.reason && p.reason.trim().length >= 5, 'VALIDATION', 'Alasan recount wajib');
+    const prev = { physQty: l.physQty, actLocation: l.actLocation, actCond: l.actCond };
+    aopApply({ lines: [l] }, [{ physQty: p.physQty, actLocation: p.actLocation, actCond: p.actCond }]);
+    need(S.aopChecked(l), 'VALIDATION', 'Hasil recount harus lengkap');
+    l.recounts.push({ ts: ctx.now, by: ctx.user.id, reason: p.reason.trim(), prev, next: { physQty: l.physQty, actLocation: l.actLocation, actCond: l.actCond } });
+    l.disc.status = 'UNDER_REVIEW';
+    hist(o, ctx, 'RECOUNT', `baris ${+p.li + 1}`);
+    log(s, ctx, 'aop.recount', o.id, `baris ${+p.li + 1}`);
+    return o;
+  };
+  H['aop.resolve'] = (s, p, ctx) => {
+    const { o, l } = aopDiscLine(s, p);
+    need(!['RESOLVED', 'FOLLOW_UP'].includes(l.disc.status), 'STATE', 'Temuan sudah diputuskan');
+    need(['NO_ADJUSTMENT', 'TRANSFER', 'ADJUSTMENT', 'REGISTER', 'MAINTENANCE', 'REVIEW'].includes(p.action), 'VALIDATION', 'Aksi tidak dikenal');
+    need(p.note && p.note.trim().length >= 5, 'VALIDATION', 'Catatan review Asset PIC wajib (min. 5 karakter)');
+    if (p.action === 'REGISTER') need(l.unreg, 'VALIDATION', 'Registrasi hanya untuk temuan Unregistered Asset');
+    if (['TRANSFER', 'ADJUSTMENT', 'MAINTENANCE'].includes(p.action)) need(!l.unreg, 'VALIDATION', 'Aset belum terdaftar — registrasi dulu');
+    if (p.action === 'MAINTENANCE') { const m = s.maintenance.find((x) => x.id === p.ref); need(m && m.asset === l.asset, 'VALIDATION', 'Isi nomor Maintenance Request (NV-55) untuk aset ini'); }
+    l.disc.notes.push({ ts: ctx.now, by: ctx.user.id, action: p.action, note: p.note.trim(), ref: p.ref || null });
+    if (p.action === 'REVIEW') l.disc.status = 'UNDER_REVIEW';
+    else if (['NO_ADJUSTMENT', 'MAINTENANCE'].includes(p.action)) { l.disc.status = 'RESOLVED'; l.disc.action = p.action; l.disc.ref = p.ref || null; }
+    else { l.disc.status = 'FOLLOW_UP'; l.disc.action = p.action; }
+    hist(o, ctx, 'RESOLVE', `baris ${+p.li + 1}: ${p.action}`);
+    log(s, ctx, 'aop.resolve', o.id, `baris ${+p.li + 1}: ${p.action}`);
+    return o;
+  };
+  H['aop.finalize'] = (s, p, ctx) => {
+    const o = aopGet(s, p.id);
+    need(o.status === 'INVESTIGATION', 'STATE', 'Opname tidak dalam investigasi');
+    const open = o.lines.map((l, i) => i).filter((i) => !S.aopLineResolved(s, o, i));
+    need(!open.length, 'STATE', `${open.length} temuan belum selesai (termasuk tindak lanjut yang belum diterapkan)`);
+    o.status = o.lines.some((l) => l.disc && l.disc.status === 'FOLLOW_UP') ? 'COMPLETED' : 'NO_ADJUSTMENT';
+    o.completedBy = ctx.user.id;
+    o.completedAt = ctx.now;
+    hist(o, ctx, 'FINALIZE', o.status);
+    log(s, ctx, 'aop.finalize', o.id, o.status);
+    return o;
+  };
+  const aopRefOk = (s, ref, assetId, action) => {
+    if (!ref) return null;
+    const [oid, li] = String(ref).split('#');
+    const o = aopGet(s, oid);
+    const l = aopLine(o, li);
+    need(l.asset === assetId && l.disc && l.disc.status === 'FOLLOW_UP' && l.disc.action === action, 'VALIDATION', 'Ref. Asset Opname tidak sesuai dengan aset / keputusan tindak lanjut');
+    return ref;
+  };
+
+  /* ---- Asset Transfer ---- */
+  const trGet = (s, id) => get(s.assetTransfers || [], id, 'Asset Transfer');
+  const trEv = (t, ctx, a, note) => t.events.push({ a, by: ctx.user.id, ts: ctx.now, note: note || '' });
+  H['atr.create'] = (s, p, ctx) => {
+    s.assetTransfers = s.assetTransfers || [];
+    const a = get(s.assets, p.asset, 'Aset');
+    accScope(s, ctx, a.org);
+    need(a.status === 'ACTIVE', 'STATE', 'Hanya aset Active yang dapat ditransfer (Registered/Inactive/Disposed tidak)');
+    need(S.isOutlet(s, a.org) && S.isOutlet(s, p.toOrg), 'BLOCKED', 'Transfer dari/ke lokasi non-outlet (Essence / Office) BLOCKED — konfirmasi pengirim/penerima belum ditetapkan PIC Operational');
+    need(S.buOf(s, a.org) === S.buOf(s, p.toOrg), 'BLOCKED', 'Transfer lintas Business Unit BLOCKED — perpindahan kepemilikan antar entitas perlu review Finance');
+    accScope(s, ctx, p.toOrg);
+    need(p.toLocation && String(p.toLocation).trim().length >= 3, 'VALIDATION', 'Lokasi tujuan wajib');
+    need(!(p.toOrg === a.org && normLoc(p.toLocation) === normLoc(a.location)), 'VALIDATION', 'Tujuan sama dengan lokasi saat ini');
+    need(p.reason && p.reason.trim().length >= 5, 'VALIDATION', 'Alasan transfer wajib (min. 5 karakter)');
+    need(!p.qty || +p.qty === S.assetQty(a), 'BLOCKED', 'Transfer sebagian untuk aset grup BLOCKED (perlu pemecahan kode aset)');
+    need(!S.accOpenTransfer(s, a.id), 'DUPLICATE', 'Aset sudah punya transfer yang belum selesai');
+    need(!S.accOpenAdj(s, a.id, 'LOCATION'), 'STATE', 'Aset punya Location Correction yang belum selesai');
+    const id = U.nextId(s, 'ATR');
+    const t = { id, date: p.date || s.meta.demoDate, asset: a.id, qty: S.assetQty(a), unit: S.assetUnit(a), fromOrg: a.org, fromLocation: a.location, toOrg: p.toOrg, toLocation: String(p.toLocation).trim(), reason: p.reason.trim(), photos: accPhotos(p.photos),
+      aopRef: aopRefOk(s, p.aopRef, a.id, 'TRANSFER'), status: 'DRAFT', createdBy: ctx.user.id, createdAt: ctx.now, approvedBy: null, outBy: null, inBy: null, events: [] };
+    trEv(t, ctx, 'CREATED');
+    s.assetTransfers.unshift(t);
+    log(s, ctx, 'atr.create', id, `${a.id} → ${p.toOrg}`);
+    return t;
+  };
+  H['atr.submit'] = (s, p, ctx) => {
+    const t = trGet(s, p.id);
+    need(['DRAFT', 'RETURNED'].includes(t.status), 'STATE', 'Transfer tidak dapat diajukan');
+    const a = S.asset(s, t.asset);
+    need(a.org === t.fromOrg && a.location === t.fromLocation && a.status === 'ACTIVE', 'CONFLICT', 'Lokasi/status aset sudah berubah sejak transfer dibuat — batalkan dan buat ulang');
+    t.status = 'PENDING_APPROVAL';
+    t.submittedBy = ctx.user.id;
+    trEv(t, ctx, 'SUBMITTED', p.note);
+    log(s, ctx, 'atr.submit', t.id, 'submit');
+    return t;
+  };
+  H['atr.decide'] = (s, p, ctx) => {
+    const t = trGet(s, p.id);
+    need(t.status === 'PENDING_APPROVAL', 'STATE', 'Transfer tidak menunggu approval');
+    approver(ctx, t);
+    need(['APPROVE', 'RETURN', 'REJECT'].includes(p.decision), 'VALIDATION', 'Keputusan tidak dikenal');
+    if (p.decision !== 'APPROVE') need(p.note && p.note.trim().length >= 5, 'VALIDATION', 'Catatan wajib untuk Return / Reject');
+    t.status = { APPROVE: 'APPROVED', RETURN: 'RETURNED', REJECT: 'REJECTED' }[p.decision];
+    if (p.decision === 'APPROVE') { t.approvedBy = ctx.user.id; t.approvedAt = ctx.now; }
+    t.decisionNote = p.note || '';
+    trEv(t, ctx, t.status, p.note);
+    log(s, ctx, 'atr.decide', t.id, t.status);
+    return t;
+  };
+  H['atr.cancel'] = (s, p, ctx) => {
+    const t = trGet(s, p.id);
+    need(['DRAFT', 'PENDING_APPROVAL', 'RETURNED', 'APPROVED'].includes(t.status), 'STATE', 'Transfer yang sudah dilepas dari outlet asal tidak dapat dibatalkan (exception BLOCKED)');
+    need(p.reason && p.reason.trim().length >= 5, 'VALIDATION', 'Alasan pembatalan wajib');
+    t.status = 'CANCELLED';
+    trEv(t, ctx, 'CANCELLED', p.reason.trim());
+    log(s, ctx, 'atr.cancel', t.id, p.reason.trim());
+    return t;
+  };
+  H['atr.confirmOut'] = (s, p, ctx) => {
+    const t = trGet(s, p.id);
+    need(t.status === 'APPROVED', 'STATE', 'Transfer belum disetujui Finance');
+    need(S.userCovers(s, ctx.user, t.fromOrg), 'FORBIDDEN', 'Hanya Supervisor outlet asal yang mengonfirmasi barang keluar');
+    const a = S.asset(s, t.asset);
+    need(a.org === t.fromOrg && a.location === t.fromLocation && a.status === 'ACTIVE', 'CONFLICT', 'Data aset berubah sejak disetujui — transfer tidak dapat dilepas');
+    t.status = 'IN_TRANSIT';
+    t.outBy = ctx.user.id;
+    t.outAt = ctx.now;
+    trEv(t, ctx, 'TRANSFER_OUT', p.note);
+    accHist(a, ctx, `Transfer keluar dari ${S.orgName(s, t.fromOrg)} (in transit)`, t.id);
+    log(s, ctx, 'atr.confirmOut', t.id, 'out');
+    return t;
+  };
+  H['atr.confirmIn'] = (s, p, ctx) => {
+    const t = trGet(s, p.id);
+    need(t.status === 'IN_TRANSIT', 'STATE', 'Transfer belum dikirim / sudah diterima');
+    need(S.userCovers(s, ctx.user, t.toOrg), 'FORBIDDEN', 'Hanya Supervisor outlet tujuan yang mengonfirmasi penerimaan');
+    t.status = 'RECEIVED';
+    t.inBy = ctx.user.id;
+    t.inAt = ctx.now;
+    t.receiveNote = (p.note || '').trim();
+    t.receiveIssue = !!p.issue;
+    trEv(t, ctx, 'RECEIVED', p.note);
+    const a = S.asset(s, t.asset);
+    if (a.org === t.fromOrg && a.location === t.fromLocation && a.status === 'ACTIVE') {
+      a.org = t.toOrg;
+      a.location = t.toLocation;
+      accHist(a, ctx, `Lokasi diperbarui: ${S.orgName(s, t.fromOrg)} › ${t.fromLocation} → ${S.orgName(s, t.toOrg)} › ${t.toLocation}`, t.id);
+      t.status = 'COMPLETED';
+      t.events.push({ a: 'LOCATION_UPDATED', by: 'SYSTEM', ts: ctx.now, note: 'Pembaruan lokasi master oleh sistem setelah penerimaan' });
+    } else {
+      t.updateError = 'Data aset berubah saat transit — lokasi master tidak diperbarui, perlu review Asset PIC';
+    }
+    log(s, ctx, 'atr.confirmIn', t.id, t.status);
+    return t;
+  };
+
+  /* ---- Asset Adjustment ---- */
+  const aadjGet = (s, id) => get(s.assetAdjustments || [], id, 'Asset Adjustment');
+  const aadjAfter = (s, a, type, after) => {
+    if (type === 'IDENTITY') {
+      need(after && typeof after === 'object', 'VALIDATION', 'Isi nilai identitas baru');
+      const v = Object.fromEntries(S.ACC.IDENTITY_FIELDS.map((k) => [k, String(after[k] === undefined ? a[k] || '' : after[k]).trim()]));
+      need(v.name.length >= 3, 'VALIDATION', 'Nama aset min. 3 karakter');
+      serialFree(s, v.serial, a.id);
+      return v;
+    }
+    if (type === 'CONDITION') { need(S.ACC.CONDITIONS.includes(after), 'VALIDATION', 'Kondisi tidak dikenal'); return after; }
+    if (type === 'QUANTITY') { need(/^\d+$/.test(String(after)) && +after >= 1, 'VALIDATION', 'Quantity bilangan bulat ≥ 1 (aset hilang seluruhnya → disposal NV-56, bukan adjustment)'); return +after; }
+    need(after && String(after).trim().length >= 2, 'VALIDATION', 'Nilai baru wajib');
+    return String(after).trim();
+  };
+  H['aadj.create'] = (s, p, ctx) => {
+    s.assetAdjustments = s.assetAdjustments || [];
+    const a = get(s.assets, p.asset, 'Aset');
+    accScope(s, ctx, a.org);
+    need(['ACTIVE', 'PENDING_DISPOSAL'].includes(a.status), 'STATE', 'Adjustment hanya untuk aset Active / Inactive (Registered → Edit Master; Disposed terkunci)');
+    need(S.ACC.ADJ_TYPES[p.type], 'VALIDATION', 'Pilih jenis adjustment');
+    need(!S.accOpenAdj(s, a.id, p.type), 'DUPLICATE', 'Sudah ada adjustment jenis ini yang belum selesai untuk aset tersebut');
+    if (p.type === 'LOCATION') need(!S.accOpenTransfer(s, a.id), 'STATE', 'Aset sedang dalam transfer — koreksi lokasi menunggu transfer selesai');
+    const before = S.adjValue(a, p.type);
+    const after = aadjAfter(s, a, p.type, p.after);
+    need(JSON.stringify(before) !== JSON.stringify(after), 'VALIDATION', 'Nilai After sama dengan Before');
+    need(p.reason && p.reason.trim().length >= 5, 'VALIDATION', 'Alasan wajib (min. 5 karakter)');
+    const id = U.nextId(s, 'AADJ');
+    const d = { id, date: p.date || s.meta.demoDate, asset: a.id, org: a.org, type: p.type, before, after, reason: p.reason.trim(), notes: (p.notes || '').trim(), photos: accPhotos(p.photos), aopRef: aopRefOk(s, p.aopRef, a.id, 'ADJUSTMENT'),
+      status: 'DRAFT', application: 'NOT_APPLIED', createdBy: ctx.user.id, createdAt: ctx.now, approvedBy: null, appliedBy: null, history: [] };
+    hist(d, ctx, 'CREATE');
+    s.assetAdjustments.unshift(d);
+    log(s, ctx, 'aadj.create', id, `${a.id} ${p.type}`);
+    return d;
+  };
+  H['aadj.update'] = (s, p, ctx) => {
+    const d = aadjGet(s, p.id);
+    need(['DRAFT', 'RETURNED'].includes(d.status), 'STATE', 'Hanya Draft / Returned yang dapat diubah');
+    const a = S.asset(s, d.asset);
+    if (p.after !== undefined) { d.after = aadjAfter(s, a, d.type, p.after); d.before = S.adjValue(a, d.type); need(JSON.stringify(d.before) !== JSON.stringify(d.after), 'VALIDATION', 'Nilai After sama dengan Before'); }
+    if (p.reason !== undefined) { need(p.reason.trim().length >= 5, 'VALIDATION', 'Alasan wajib (min. 5 karakter)'); d.reason = p.reason.trim(); }
+    if (p.notes !== undefined) d.notes = p.notes.trim();
+    if (p.photos !== undefined) d.photos = accPhotos(p.photos);
+    hist(d, ctx, 'UPDATE');
+    log(s, ctx, 'aadj.update', d.id, 'update');
+    return d;
+  };
+  H['aadj.submit'] = (s, p, ctx) => {
+    const d = aadjGet(s, p.id);
+    need(['DRAFT', 'RETURNED'].includes(d.status), 'STATE', 'Adjustment tidak dapat diajukan');
+    need(JSON.stringify(S.adjValue(S.asset(s, d.asset), d.type)) === JSON.stringify(d.before), 'CONFLICT', 'Data master berubah sejak adjustment dibuat — perbarui nilai After sebelum mengajukan');
+    d.status = 'PENDING_APPROVAL';
+    d.submittedBy = ctx.user.id;
+    hist(d, ctx, 'SUBMIT');
+    log(s, ctx, 'aadj.submit', d.id, 'submit');
+    return d;
+  };
+  H['aadj.decide'] = (s, p, ctx) => {
+    const d = aadjGet(s, p.id);
+    need(d.status === 'PENDING_APPROVAL', 'STATE', 'Adjustment tidak menunggu approval');
+    approver(ctx, d);
+    need(['APPROVE', 'RETURN', 'REJECT'].includes(p.decision), 'VALIDATION', 'Keputusan tidak dikenal');
+    if (p.decision !== 'APPROVE') need(p.note && p.note.trim().length >= 5, 'VALIDATION', 'Catatan wajib untuk Return / Reject');
+    d.status = { APPROVE: 'APPROVED', RETURN: 'RETURNED', REJECT: 'REJECTED' }[p.decision];
+    if (p.decision === 'APPROVE') { d.approvedBy = ctx.user.id; d.approvedAt = ctx.now; }
+    d.decisionNote = p.note || '';
+    hist(d, ctx, d.status, p.note);
+    log(s, ctx, 'aadj.decide', d.id, d.status);
+    return d;
+  };
+  H['aadj.cancel'] = (s, p, ctx) => {
+    const d = aadjGet(s, p.id);
+    need(['DRAFT', 'RETURNED', 'APPROVED'].includes(d.status) && d.application === 'NOT_APPLIED', 'STATE', 'Adjustment tidak dapat dibatalkan');
+    need(p.reason && p.reason.trim().length >= 5, 'VALIDATION', 'Alasan pembatalan wajib');
+    d.status = 'CANCELLED';
+    hist(d, ctx, 'CANCEL', p.reason.trim());
+    log(s, ctx, 'aadj.cancel', d.id, p.reason.trim());
+    return d;
+  };
+  H['aadj.apply'] = (s, p, ctx) => {
+    const d = aadjGet(s, p.id);
+    need(d.status === 'APPROVED', 'STATE', 'Adjustment belum disetujui Finance');
+    need(d.application === 'NOT_APPLIED', 'DUPLICATE', 'Adjustment sudah diterapkan');
+    const a = S.asset(s, d.asset);
+    accScope(s, ctx, a.org);
+    need(['ACTIVE', 'PENDING_DISPOSAL'].includes(a.status), 'STATE', 'Status aset sudah berubah');
+    if (JSON.stringify(S.adjValue(a, d.type)) !== JSON.stringify(d.before)) {
+      fail('CONFLICT', 'Data master berubah setelah approval — adjustment tidak diterapkan. Batalkan dan buat adjustment baru.');
+    }
+    if (d.type === 'IDENTITY') { serialFree(s, d.after.serial, a.id); S.ACC.IDENTITY_FIELDS.forEach((k) => (a[k] = d.after[k])); }
+    else if (d.type === 'CONDITION') a.condition = d.after;
+    else if (d.type === 'LOCATION') a.location = d.after;
+    else if (d.type === 'QUANTITY') a.qty = d.after;
+    else if (d.type === 'CATEGORY') a.cat = d.after;
+    d.application = 'APPLIED';
+    d.appliedBy = ctx.user.id;
+    d.appliedAt = ctx.now;
+    hist(d, ctx, 'APPLY');
+    accHist(a, ctx, `${S.ACC.ADJ_TYPES[d.type]}: ${typeof d.before === 'object' ? JSON.stringify(d.before) : d.before} → ${typeof d.after === 'object' ? JSON.stringify(d.after) : d.after}`, d.id);
+    log(s, ctx, 'aadj.apply', d.id, d.type);
+    return d;
   };
 
   /* ---- AI insight workflow (Module J) — humans act, AI never executes ---- */

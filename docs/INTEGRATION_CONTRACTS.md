@@ -8,7 +8,7 @@ _Dibuat otomatis oleh `node tools/gen-docs.js` dari `assets/js/core/contracts.js
 |---|---|---|
 | CONFIRMED EXISTING | 0 | Hanya dengan dokumentasi/verifikasi engine — belum ada |
 | TO VERIFY | 56 | UI HAWK v2.11.6 menunjukkan kemampuan terkait (screenshot 7 Nov 2026), API belum terdokumentasi |
-| NEW INTEGRATION REQUIRED | 55 | Tidak ada bukti di engine; butuh pekerjaan backend/konfigurasi |
+| NEW INTEGRATION REQUIRED | 82 | Tidak ada bukti di engine; butuh pekerjaan backend/konfigurasi |
 | UI-ONLY SIMULATION | 9 | Hanya prototipe (AI/OCR/skenario); tidak boleh disajikan sebagai live |
 
 Setiap operasi yang diimplementasikan wajib punya: endpoint/method terverifikasi, skema request/response, permission di server, state workflow, audit event, **idempotency key** untuk operasi tulis, error terstruktur (`code`, `message`, `retryable`), dan bukti tes.
@@ -172,6 +172,31 @@ Setiap operasi yang diimplementasikan wajib punya: endpoint/method terverifikasi
 | `mt.review` | — | Asset Management | **TO VERIFY** | Supervisor Outlet, Asset / Facility PIC | `{ id, decision, note }` | MaintenanceRequest | SUBMITTED → APPROVED \| REJECTED | Supervisor hanya unitnya | MAINT_REVIEW |
 | `wo.create` | `asset.createWorkOrder` | Purchases register tab WORK ORDER | **TO VERIFY** | Asset / Facility PIC | `{ mt, assignee, labor }` | WorkOrder WO… | APPROVED MT → IN_PROGRESS; WO OPEN | MT disetujui | WO_CREATE |
 | `wo.complete` | — | Work Order | **TO VERIFY** | Asset / Facility PIC | `{ id, notes, cost }` | WO COMPLETED + Asset.history + Journal beban pemeliharaan | OPEN\|WAITING_PARTS → COMPLETED | Catatan wajib | WO_COMPLETE |
+| `asset.register` | — | Asset Management — registrasi pra-pengadaan (belum terverifikasi) | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ name, cat, org, plannedLocation, qty, unit, spec, regDate, aopRef? }` | Asset REGISTERED (kode AST-<ORG>-nnnn) | — → REGISTERED (tanpa nilai, jurnal, penyusutan; bukan aset fisik) | Scope; qty bulat 1–999; tidak duplikat nama Registered di lokasi yang sama | ASSET_REGISTER |
+| `asset.complete` | — | Asset Management | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, brand, model, serial, location, condition, warranty, photos[] }` | Asset (info aktual) | REGISTERED (kode tetap) | Serial unik; kondisi dari daftar; foto = file gambar asli (DEMO) | ASSET_COMPLETE |
+| `asset.updateMaster` | — | Asset Management — edit master | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, changes{ name\|spec\|brand\|model\|serial\|warranty\|photos\|plannedLocation } }` | Asset | — | Hanya field allow-list; lokasi/kondisi/qty/kategori lewat Transfer/Adjustment; nilai finansial lewat NV-56 | ASSET_MASTER_EDIT (before/after) |
+| `aop.create` | — | — (Asset Opname belum ada di HAWK) | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC, Supervisor Outlet | `{ org, date, cat?, pic, note }` | AssetOpname PLANNED | — → PLANNED | Scope; Outlet hanya cabangnya; aset tidak boleh di 2 opname terbuka | ASSET_OPNAME_CREATE |
+| `aop.start` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id }` | AssetOpname COUNTING + baseline | PLANNED → COUNTING | Baseline register diambil saat mulai | ASSET_OPNAME_START |
+| `aop.save` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, lines[{ physQty, actLocation, actCond }] }` | AssetOpname (draft) | COUNTING | Qty bulat ≥ 0; kosong ≠ 0; tidak ditemukan → lokasi/kondisi kosong | ASSET_OPNAME_COUNT |
+| `aop.addUnregistered` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, name, location, qty, cond }` | Baris Unregistered Asset | COUNTING | Bukan registrasi — registrasi hanya setelah verifikasi | ASSET_OPNAME_UNREGISTERED |
+| `aop.submit` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, lines? }` | AssetOpname SUBMITTED | COUNTING → SUBMITTED | Semua aset diperiksa lengkap | ASSET_OPNAME_SUBMIT |
+| `aop.review` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id }` | AssetOpname INVESTIGATION \| NO_ADJUSTMENT | SUBMITTED → … | — | ASSET_OPNAME_REVIEW |
+| `aop.cancel` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, reason }` | AssetOpname CANCELLED | PLANNED/COUNTING → CANCELLED | Alasan wajib | ASSET_OPNAME_CANCEL |
+| `aop.requestReason` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, li, note }` | Temuan WAITING_OUTLET | → WAITING_OUTLET | Catatan wajib | ASSET_OPNAME_REQUEST_REASON |
+| `aop.outletResponse` | — | — (Outlet Portal belum terhubung) | **NEW INTEGRATION REQUIRED** | Supervisor Outlet | `{ id, li, reason, expl, photos[] }` | Respons Outlet (tidak dapat ditimpa) | WAITING_OUTLET → RESPONSE_RECEIVED | Cabang sendiri; alasan dari daftar; foto = file gambar asli (DEMO); dokumen PDF BLOCKED | ASSET_OPNAME_OUTLET_RESPONSE |
+| `aop.recount` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, li, physQty, actLocation, actCond, reason }` | Baris (riwayat recount) | → UNDER_REVIEW | Hasil asli disimpan | ASSET_OPNAME_RECOUNT |
+| `aop.resolve` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, li, action NO_ADJUSTMENT\|TRANSFER\|ADJUSTMENT\|REGISTER\|MAINTENANCE\|REVIEW, note, ref? }` | Keputusan review Asset PIC | → RESOLVED \| FOLLOW_UP \| UNDER_REVIEW | Catatan wajib; tidak membuat transaksi otomatis | ASSET_OPNAME_RESOLVE |
+| `aop.finalize` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id }` | AssetOpname COMPLETED \| NO_ADJUSTMENT | INVESTIGATION → final | Semua temuan selesai; tindak lanjut transfer/adjustment/registrasi sudah selesai | ASSET_OPNAME_FINALIZE |
+| `atr.create` | — | — (Asset Transfer belum ada di HAWK) | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ asset, toOrg, toLocation, date, reason, photos[], aopRef? }` | AssetTransfer DRAFT | — → DRAFT | Aset Active; outlet → outlet; BU sama; satu transfer terbuka per aset; seluruh qty | ASSET_TRANSFER_CREATE |
+| `atr.submit` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id }` | AssetTransfer PENDING_APPROVAL | DRAFT/RETURNED → PENDING_APPROVAL | Data aset belum berubah | ASSET_TRANSFER_SUBMIT |
+| `atr.cancel` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, reason }` | AssetTransfer CANCELLED | Sebelum barang keluar → CANCELLED | Alasan wajib | ASSET_TRANSFER_CANCEL |
+| `atr.confirmOut` | — | — (Outlet Portal belum terhubung) | **NEW INTEGRATION REQUIRED** | Supervisor Outlet | `{ id, note }` | AssetTransfer IN_TRANSIT | APPROVED → IN_TRANSIT | Supervisor outlet asal | ASSET_TRANSFER_OUT |
+| `atr.confirmIn` | — | — (Outlet Portal belum terhubung) | **NEW INTEGRATION REQUIRED** | Supervisor Outlet | `{ id, note, issue? }` | AssetTransfer RECEIVED → COMPLETED (lokasi master diperbarui sistem) | IN_TRANSIT → RECEIVED → COMPLETED | Supervisor outlet tujuan; lokasi diperbarui sekali, hanya jika data aset tidak berubah | ASSET_TRANSFER_RECEIVED + LOCATION_UPDATED |
+| `aadj.create` | — | — (Asset Adjustment belum ada di HAWK) | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ asset, type IDENTITY\|CONDITION\|LOCATION\|QUANTITY\|CATEGORY, after, reason, notes, photos[], aopRef? }` | AssetAdjustment DRAFT (Before dari master) | — → DRAFT | After ≠ Before; alasan wajib; satu adjustment terbuka per jenis per aset; tidak mengubah nilai finansial | ASSET_ADJ_CREATE |
+| `aadj.update` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, after?, reason?, notes?, photos? }` | AssetAdjustment | DRAFT/RETURNED | — | ASSET_ADJ_EDIT |
+| `aadj.submit` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id }` | AssetAdjustment PENDING_APPROVAL | DRAFT/RETURNED → PENDING_APPROVAL | Before = master saat ini | ASSET_ADJ_SUBMIT |
+| `aadj.cancel` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, reason }` | AssetAdjustment CANCELLED | DRAFT/RETURNED/APPROVED (belum diterapkan) → CANCELLED | Alasan wajib | ASSET_ADJ_CANCEL |
+| `aadj.apply` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id }` | AssetAdjustment APPLIED + Asset master | APPROVED · NOT_APPLIED → APPLIED | Sudah approved; sekali; master masih = Before (jika tidak → CONFLICT); tidak mengubah nilai finansial | ASSET_ADJ_APPLIED |
 
 ## Modul I/E
 
@@ -183,8 +208,10 @@ Setiap operasi yang diimplementasikan wajib punya: endpoint/method terverifikasi
 
 | Operasi | Hook paket Owner | Modul HAWK existing | Status | Role | Input | Output | Transisi | Validasi | Audit |
 |---|---|---|---|---|---|---|---|---|---|
-| `asset.capitalize` | `asset.register` | Asset Management | **TO VERIFY** | Finance / Accounting, Asset / Facility PIC | `{ name, cat, org, cost, life, source }` | Asset + Journal kapitalisasi | — → ACTIVE | Nilai > batas kapitalisasi (kebijakan) | ASSET_CAPITALIZE |
+| `asset.capitalize` | `asset.register` | Asset Management | **TO VERIFY** | Finance / Accounting, Asset / Facility PIC | `{ name, cat, org, cost, life, source } \| { id (aset REGISTERED, NV53-001 D8), cost, life, source }` | Asset + Journal kapitalisasi | — → ACTIVE | Nilai > batas kapitalisasi (kebijakan) | ASSET_CAPITALIZE |
 | `asset.dispose` | — | Asset Management | **TO VERIFY** | Asset / Facility PIC, Finance / Accounting, Owner / Eksekutif | `{ id, step REQUEST\|APPROVE, reason }` | Asset + Journal disposal | ACTIVE → PENDING_DISPOSAL → DISPOSED | Approve oleh Finance/Owner | ASSET_DISPOSAL |
+| `atr.decide` | — | — (approval Accounting) | **NEW INTEGRATION REQUIRED** | Finance / Accounting | `{ id, decision APPROVE\|RETURN\|REJECT, note }` | AssetTransfer | PENDING_APPROVAL → APPROVED \| RETURNED \| REJECTED | Hanya Asri / Meli; bukan pembuat; catatan wajib return/reject | ASSET_TRANSFER_APPROVAL |
+| `aadj.decide` | — | — (approval Accounting) | **NEW INTEGRATION REQUIRED** | Finance / Accounting | `{ id, decision APPROVE\|RETURN\|REJECT, note }` | AssetAdjustment | PENDING_APPROVAL → APPROVED \| RETURNED \| REJECTED | Hanya Asri / Meli; bukan pembuat; catatan wajib return/reject | ASSET_ADJ_APPROVAL |
 
 ## Modul J
 

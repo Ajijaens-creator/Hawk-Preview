@@ -1391,3 +1391,33 @@ button.nv4-qa:hover,button.nv4-qa:focus-visible{border-color:#d9b75a;box-shadow:
 .nv46-tablecard{overflow-x:auto}
 @media (max-width:760px){.nv46-cards3,.nv46-form,.nv46-kv{grid-template-columns:1fr}.nv46-in{width:72px}}
 
+/* NV-53 Asset Control Center (NP-HAWK-FINANCE-NV53-001) */
+.nv53-cards{grid-template-columns:repeat(6,minmax(0,1fr))}
+.nv53-cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nv53-cards2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nv53-card{text-align:left}
+.nv53-card .nv53-cnum{font-size:20px;line-height:1.25;word-break:break-word}
+.nv53-acts{flex-wrap:wrap;gap:8px;margin:10px 0 4px;align-items:center}
+.nv53-rowacts{gap:4px;flex-wrap:nowrap}
+.nv53-tablecard{overflow-x:auto}
+.nv53-tablecard td:last-child,.nv53-tablecard th:last-child{position:sticky;right:0;z-index:1}
+.nv53-tablecard td:last-child{background:var(--card,#fff);box-shadow:-6px 0 6px -6px rgba(0,0,0,.18)}
+.nv53-na{font-style:italic}
+.nv53-nobc{margin:4px 0 0}
+.nv53-blk{background:#f3e8e8;color:#8a2b2b}
+.nv53-form{display:grid;grid-template-columns:1fr;gap:10px}
+.nv53-kv{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nv53-in{min-width:120px}
+.nv53-in.qty{width:80px;min-width:0}
+.nv53-ph{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.nv53-phi{position:relative;display:inline-flex;flex-direction:column;gap:4px;align-items:center}
+.nv53-phi img,.nv53-thumb{width:64px;height:48px;object-fit:cover;border-radius:6px;border:1px solid #e3ddcf}
+.nv53-thumbs{display:inline-flex;gap:4px;flex-wrap:wrap}
+.nv53-journey{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.nv53-journey li{padding:8px 10px;border-radius:8px;background:#f4f2ec;border-top:3px solid #cfc8b8}
+.nv53-journey li.done{background:#fbf6e8;border-top-color:#c9a227}
+.nv53-resp{border-left-color:#c9a227}
+.nv53-lock{padding:8px 10px;background:#f7f5ef;border-radius:8px}
+.nv53-lock ul{margin:4px 0 0 16px;padding:0}
+@media (max-width:1100px){.nv53-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.nv53-journey{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.nv53-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.nv53-cards3,.nv53-cards2,.nv53-kv,.nv53-journey{grid-template-columns:1fr}}

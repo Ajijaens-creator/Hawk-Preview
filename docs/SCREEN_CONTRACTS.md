@@ -1374,29 +1374,56 @@ Alokasi biaya shared office & rekonsiliasi antar-BU.
 
 ## Modul I — Asset & Facility Management
 
-### NV-53 Asset Register & Asset Inventory
+### NV-53 Asset Control Center
 
-Register aset, nilai perolehan & buku, status.
+Asset Registration, Verification, Transfer & Adjustment.
 
 | Aspek | Spesifikasi |
 |---|---|
-| Role akses | Asset / Facility PIC, Finance / Accounting, Owner / Eksekutif, BU Manager |
-| Komponen | KPI, donut kategori, tabel |
-| Field | Kode, nama, lokasi, nilai, buku, status |
-| Aksi | Detail → `nav:54` |
-| Filter | Unit, kategori |
-| Drawer/modal | — |
-| Input | — |
-| Validasi | — |
-| Transisi status | Read |
-| Approval | — |
-| Pengecualian | — |
-| Responsif | Desktop/tablet data-rich; tabel scroll horizontal di mobile; drawer layar penuh di mobile |
-| Layar terkait | NV-54 |
-| Format ID | AST-* |
+| Role akses | Asset / Facility PIC, Finance / Accounting, Owner / Eksekutif, BU Manager, Supervisor Outlet |
+| Komponen | ASSET: 4 tab (Asset Register, Asset Opname, Asset Transfer, Asset Adjustment) + Asset Opname Detail; Supervisor Outlet: opname cabang, Reason & Evidence, konfirmasi keluar/terima transfer; Finance: kartu approval transfer & adjustment; Owner/BU Manager: register read-only |
+| Field | Kode, nama, kategori, BU/outlet, lokasi, qty/satuan, kondisi, status, brand/model/serial, foto, status pengadaan; baseline vs aktual opname; transfer asal/tujuan; adjustment before/after |
+| Aksi | Registrasi aset → `asset.register`; Lengkapi info aktual → `asset.complete`; Edit master → `asset.updateMaster`; Buat opname aset → `aop.create`; Mulai pemeriksaan → `aop.start`; Simpan pemeriksaan → `aop.save`; Catat aset belum terdaftar → `aop.addUnregistered`; Kirim hasil → `aop.submit`; Review → `aop.review`; Batalkan opname → `aop.cancel`; Minta Reason & Evidence → `aop.requestReason`; Respons outlet → `aop.outletResponse`; Recount → `aop.recount`; Putuskan temuan → `aop.resolve`; Selesaikan opname → `aop.finalize`; Buat transfer → `atr.create`; Ajukan transfer → `atr.submit`; Setujui / kembalikan / tolak transfer → `atr.decide`; Batalkan transfer → `atr.cancel`; Konfirmasi keluar → `atr.confirmOut`; Konfirmasi terima → `atr.confirmIn`; Buat adjustment → `aadj.create`; Ubah adjustment → `aadj.update`; Ajukan adjustment → `aadj.submit`; Setujui / kembalikan / tolak adjustment → `aadj.decide`; Batalkan adjustment → `aadj.cancel`; Terapkan adjustment → `aadj.apply`; Detail → `nav:54` |
+| Filter | 24 filter (6 per tab) |
+| Drawer/modal | Registrasi, info aktual, edit master, opname detail, investigasi, transfer journey, adjustment |
+| Input | Nama, kategori, lokasi, qty bilangan bulat, kondisi, brand/model/serial, foto (gambar, maks 3), alasan |
+| Validasi | Tanpa duplikat master; serial unik; edit master allow-list; satu opname/transfer/adjustment terbuka per aset; lokasi diperbarui sistem setelah outlet tujuan menerima; adjustment cek konflik saat apply |
+| Transisi status | Aset REGISTERED → ACTIVE (NV-56) → PENDING_DISPOSAL → DISPOSED; opname PLANNED → COUNTING → SUBMITTED → INVESTIGATION → COMPLETED / NO_ADJUSTMENT (CANCELLED); transfer DRAFT → PENDING_APPROVAL → APPROVED → IN_TRANSIT → RECEIVED → COMPLETED (RETURNED/REJECTED/CANCELLED); adjustment DRAFT → PENDING_APPROVAL → APPROVED → APPLIED |
+| Approval | Transfer & adjustment: Finance (Asri U-FIN, Meli U-GAS) — bukan pembuat; konfirmasi Supervisor outlet asal & tujuan; apply: Asset PIC |
+| Pengecualian | Tracking pengadaan BLOCKED (tidak ada link aset↔PR/PO/GRN); transfer non-outlet, lintas BU & sebagian BLOCKED; barcode BLOCKED; lampiran PDF BLOCKED; tanpa perubahan nilai/jurnal |
+| Responsif | Tablet-first |
+| Layar terkait | NV-01, 02, 03, 04, 54, 55, 56 |
+| Format ID | AST-*, AOP…, ATR…, AADJ… |
 
 **Operasi adapter:**
 
+- `asset.register` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — registrasi pra-pengadaan (belum terverifikasi) · izin: Asset / Facility PIC · input `{ name, cat, org, plannedLocation, qty, unit, spec, regDate, aopRef? }` → Asset REGISTERED (kode AST-<ORG>-nnnn) · transisi: — → REGISTERED (tanpa nilai, jurnal, penyusutan; bukan aset fisik) · audit: ASSET_REGISTER
+- `asset.complete` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management · izin: Asset / Facility PIC · input `{ id, brand, model, serial, location, condition, warranty, photos[] }` → Asset (info aktual) · transisi: REGISTERED (kode tetap) · audit: ASSET_COMPLETE
+- `asset.updateMaster` — **NEW INTEGRATION REQUIRED** · HAWK: Asset Management — edit master · izin: Asset / Facility PIC · input `{ id, changes{ name\|spec\|brand\|model\|serial\|warranty\|photos\|plannedLocation } }` → Asset · transisi: — · audit: ASSET_MASTER_EDIT (before/after)
+- `aop.create` — **NEW INTEGRATION REQUIRED** · HAWK: — (Asset Opname belum ada di HAWK) · izin: Asset / Facility PIC, Supervisor Outlet · input `{ org, date, cat?, pic, note }` → AssetOpname PLANNED · transisi: — → PLANNED · audit: ASSET_OPNAME_CREATE
+- `aop.start` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id }` → AssetOpname COUNTING + baseline · transisi: PLANNED → COUNTING · audit: ASSET_OPNAME_START
+- `aop.save` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id, lines[{ physQty, actLocation, actCond }] }` → AssetOpname (draft) · transisi: COUNTING · audit: ASSET_OPNAME_COUNT
+- `aop.addUnregistered` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id, name, location, qty, cond }` → Baris Unregistered Asset · transisi: COUNTING · audit: ASSET_OPNAME_UNREGISTERED
+- `aop.submit` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id, lines? }` → AssetOpname SUBMITTED · transisi: COUNTING → SUBMITTED · audit: ASSET_OPNAME_SUBMIT
+- `aop.review` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id }` → AssetOpname INVESTIGATION \| NO_ADJUSTMENT · transisi: SUBMITTED → … · audit: ASSET_OPNAME_REVIEW
+- `aop.cancel` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id, reason }` → AssetOpname CANCELLED · transisi: PLANNED/COUNTING → CANCELLED · audit: ASSET_OPNAME_CANCEL
+- `aop.requestReason` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id, li, note }` → Temuan WAITING_OUTLET · transisi: → WAITING_OUTLET · audit: ASSET_OPNAME_REQUEST_REASON
+- `aop.outletResponse` — **NEW INTEGRATION REQUIRED** · HAWK: — (Outlet Portal belum terhubung) · izin: Supervisor Outlet · input `{ id, li, reason, expl, photos[] }` → Respons Outlet (tidak dapat ditimpa) · transisi: WAITING_OUTLET → RESPONSE_RECEIVED · audit: ASSET_OPNAME_OUTLET_RESPONSE
+- `aop.recount` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id, li, physQty, actLocation, actCond, reason }` → Baris (riwayat recount) · transisi: → UNDER_REVIEW · audit: ASSET_OPNAME_RECOUNT
+- `aop.resolve` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id, li, action NO_ADJUSTMENT\|TRANSFER\|ADJUSTMENT\|REGISTER\|MAINTENANCE\|REVIEW, note, ref? }` → Keputusan review Asset PIC · transisi: → RESOLVED \| FOLLOW_UP \| UNDER_REVIEW · audit: ASSET_OPNAME_RESOLVE
+- `aop.finalize` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id }` → AssetOpname COMPLETED \| NO_ADJUSTMENT · transisi: INVESTIGATION → final · audit: ASSET_OPNAME_FINALIZE
+- `atr.create` — **NEW INTEGRATION REQUIRED** · HAWK: — (Asset Transfer belum ada di HAWK) · izin: Asset / Facility PIC · input `{ asset, toOrg, toLocation, date, reason, photos[], aopRef? }` → AssetTransfer DRAFT · transisi: — → DRAFT · audit: ASSET_TRANSFER_CREATE
+- `atr.submit` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id }` → AssetTransfer PENDING_APPROVAL · transisi: DRAFT/RETURNED → PENDING_APPROVAL · audit: ASSET_TRANSFER_SUBMIT
+- `atr.decide` — **NEW INTEGRATION REQUIRED** · HAWK: — (approval Accounting) · izin: Finance / Accounting · input `{ id, decision APPROVE\|RETURN\|REJECT, note }` → AssetTransfer · transisi: PENDING_APPROVAL → APPROVED \| RETURNED \| REJECTED · audit: ASSET_TRANSFER_APPROVAL
+- `atr.cancel` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id, reason }` → AssetTransfer CANCELLED · transisi: Sebelum barang keluar → CANCELLED · audit: ASSET_TRANSFER_CANCEL
+- `atr.confirmOut` — **NEW INTEGRATION REQUIRED** · HAWK: — (Outlet Portal belum terhubung) · izin: Supervisor Outlet · input `{ id, note }` → AssetTransfer IN_TRANSIT · transisi: APPROVED → IN_TRANSIT · audit: ASSET_TRANSFER_OUT
+- `atr.confirmIn` — **NEW INTEGRATION REQUIRED** · HAWK: — (Outlet Portal belum terhubung) · izin: Supervisor Outlet · input `{ id, note, issue? }` → AssetTransfer RECEIVED → COMPLETED (lokasi master diperbarui sistem) · transisi: IN_TRANSIT → RECEIVED → COMPLETED · audit: ASSET_TRANSFER_RECEIVED + LOCATION_UPDATED
+- `aadj.create` — **NEW INTEGRATION REQUIRED** · HAWK: — (Asset Adjustment belum ada di HAWK) · izin: Asset / Facility PIC · input `{ asset, type IDENTITY\|CONDITION\|LOCATION\|QUANTITY\|CATEGORY, after, reason, notes, photos[], aopRef? }` → AssetAdjustment DRAFT (Before dari master) · transisi: — → DRAFT · audit: ASSET_ADJ_CREATE
+- `aadj.update` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id, after?, reason?, notes?, photos? }` → AssetAdjustment · transisi: DRAFT/RETURNED · audit: ASSET_ADJ_EDIT
+- `aadj.submit` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id }` → AssetAdjustment PENDING_APPROVAL · transisi: DRAFT/RETURNED → PENDING_APPROVAL · audit: ASSET_ADJ_SUBMIT
+- `aadj.decide` — **NEW INTEGRATION REQUIRED** · HAWK: — (approval Accounting) · izin: Finance / Accounting · input `{ id, decision APPROVE\|RETURN\|REJECT, note }` → AssetAdjustment · transisi: PENDING_APPROVAL → APPROVED \| RETURNED \| REJECTED · audit: ASSET_ADJ_APPROVAL
+- `aadj.cancel` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id, reason }` → AssetAdjustment CANCELLED · transisi: DRAFT/RETURNED/APPROVED (belum diterapkan) → CANCELLED · audit: ASSET_ADJ_CANCEL
+- `aadj.apply` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id }` → AssetAdjustment APPLIED + Asset master · transisi: APPROVED · NOT_APPLIED → APPLIED · audit: ASSET_ADJ_APPLIED
 
 ### NV-54 Asset Detail, Location & Lifecycle
 
@@ -1475,7 +1502,7 @@ Kapitalisasi, jadwal depresiasi garis lurus, disposal.
 
 **Operasi adapter:**
 
-- `asset.capitalize` — **TO VERIFY** · HAWK: Asset Management · izin: Finance / Accounting, Asset / Facility PIC · input `{ name, cat, org, cost, life, source }` → Asset + Journal kapitalisasi · transisi: — → ACTIVE · audit: ASSET_CAPITALIZE
+- `asset.capitalize` — **TO VERIFY** · HAWK: Asset Management · izin: Finance / Accounting, Asset / Facility PIC · input `{ name, cat, org, cost, life, source } \| { id (aset REGISTERED, NV53-001 D8), cost, life, source }` → Asset + Journal kapitalisasi · transisi: — → ACTIVE · audit: ASSET_CAPITALIZE
 - `asset.dispose` — **TO VERIFY** · HAWK: Asset Management · izin: Asset / Facility PIC, Finance / Accounting, Owner / Eksekutif · input `{ id, step REQUEST\|APPROVE, reason }` → Asset + Journal disposal · transisi: ACTIVE → PENDING_DISPOSAL → DISPOSED · audit: ASSET_DISPOSAL
 
 ## Modul J — AI Intelligence & Reporting
