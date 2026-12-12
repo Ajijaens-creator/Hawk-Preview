@@ -319,11 +319,11 @@
 
   /* NP-HAWK-FINANCE-NV03-001 D7: jadwal servis preventif = servis terakhir + interval (aturan yang sudah dipakai AI & NV-53).
      OVERDUE = jatuh tempo sebelum tanggal sistem; UPCOMING = jatuh tempo dari tanggal sistem s/d akhir bulan berjalan. */
-  S.nextService = (a) => (a && a.lastService && a.serviceIntervalDays ? new Date(Date.parse(a.lastService) + a.serviceIntervalDays * 864e5).toISOString().slice(0, 10) : null);
+  /* S.nextService: lihat blok NV-55 (sumber = Maintenance Schedule) */
   S.monthEnd = (iso) => { const [y, m] = iso.slice(0, 7).split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
   S.serviceState = (s, a) => {
     if (!a || a.status !== 'ACTIVE') return null;
-    const due = S.nextService(a);
+    const due = S.nextService(a, s);
     if (!due) return null;
     const today = s.meta.demoDate;
     return due < today ? 'OVERDUE' : due <= S.monthEnd(today) ? 'UPCOMING' : null;
@@ -337,6 +337,7 @@
       ['ASSET', s.assets], ['MAINT', s.maintenance], ['WO', s.workOrders], ['ITEM', s.items], ['SUPPLIER', s.suppliers], ['PROJECT', s.projects],
       ['BUDGET', s.budgets], ['REVISION', s.budgetRevisions], ['OPNAME', s.opnames || []], ['PAYMENT', s.payments], ['TARGET', s.targets],
       ['AOPNAME', s.assetOpnames || []], ['ATRANSFER', s.assetTransfers || []], ['AADJ', s.assetAdjustments || []], // NV-53
+      ['MSCHED', s.mschedules || []], // NV-55
     ];
     for (const [type, arr] of tables) {
       const r = arr.find((x) => x.id === id);
@@ -1970,38 +1971,341 @@
   };
 
   /* ---- Asset & facility (Module I) ---- */
+  /* ===== NV-55 Asset Maintenance Center — NP-HAWK-FINANCE-NV55-001 (Aji "setuju semua" 2026-12-12 12:36 WITA, D1–D24) =====
+     DEMO engine; semua kontrak TO VERIFY dan wajib ditegakkan backend.
+     Request: Outlet (Supervisor/Staff) = Corrective & Inspection karena masalah; Asset PIC = Preventive / Scheduled Inspection dari jadwal (D5).
+     Review = Asset PIC (D6) + Cost Requirement (D7). Approval biaya hanya bila Cost Required: Asri (U-FIN) / Meli (U-GAS), bukan pengaju (D8).
+     WO: Asset PIC buat → Purchasing assign teknisi/vendor (D4) → Asset PIC (proxy Maintenance PIC, D3) mulai / minta suku cadang / input hasil →
+     Asset PIC verifikasi → Supervisor outlet konfirmasi fungsi (D2) → Asset PIC selesaikan (D11). Selesai fisik ≠ biaya terverifikasi (POL-03):
+     jurnal beban jasa dibuat saat Finance memverifikasi biaya aktual (D12); suku cadang tidak dijurnal ulang (sudah lewat MRF/stock issue).
+     Penyelesaian tidak menulis kondisi master aset (perubahan kondisi = Asset Adjustment NV-53). Jadwal = record MS-… (D13/D14), reminder per jadwal (D15). */
+  S.MNT = {
+    APPROVERS: ['U-FIN', 'U-GAS'],
+    KIND_TYPE: { ROUTINE: 'PREVENTIVE', DAMAGE: 'CORRECTIVE', FACILITY: 'CORRECTIVE', INSPECTION: 'INSPECTION' },
+    TYPES: { PREVENTIVE: 'Preventive Maintenance', CORRECTIVE: 'Corrective Maintenance', INSPECTION: 'Inspection' },
+    PRIORITY: { LOW: 'Normal', MEDIUM: 'High', HIGH: 'Urgent' },
+    COST_REQ: { REQUIRED: 'Cost Required', NO_COST: 'No Cost Required', PENDING: 'Pending Cost Assessment' },
+    MT_OPEN: ['SUBMITTED', 'ASSESSMENT', 'RETURNED', 'PENDING_APPROVAL', 'APPROVED', 'NO_APPROVAL', 'IN_PROGRESS'],
+    WO_ACTIVE: ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'WAITING_PARTS', 'PENDING_VERIFICATION', 'PENDING_CONFIRMATION', 'READY'],
+    FUNC: { FULL: 'Fully Functional', PARTIAL: 'Partially Functional', NOT: 'Not Functional', INSPECTED: 'Inspection Completed' },
+    COST_ST: { PENDING: 'Pending', VERIFIED: 'Verified', NO_COST: 'No Cost / Not Applicable', RETURNED: 'Returned' },
+    REMINDERS: { H30: 'H-30', H7: 'H-7', H1: 'H-1', DUE: 'Due Date', OVERDUE: 'Overdue' },
+    REM_DEFAULT: { H30: false, H7: true, H1: true, DUE: true, OVERDUE: true },
+    REM_DAYS: { H30: 30, H7: 7, H1: 1, DUE: 0 },
+    UPCOMING_DAYS: 30,
+    METHODS: { ACTUAL: 'Based on Actual Completion', FIXED: 'Fixed Schedule' },
+    UNITS: { DAYS: 'Hari', MONTHS: 'Bulan' },
+  };
+  S.mntType = (m) => (m ? S.MNT.KIND_TYPE[m.kind || 'DAMAGE'] || 'CORRECTIVE' : null);
+  /* tanggal kalender (YYYY-MM-DD, UTC) — bulan: tambah bulan kalender, tanggal dijepit ke akhir bulan (31 Jan + 1 bln = 28/29 Feb) */
+  S.addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  S.addMonths = (d, n) => {
+    const [y, m, day] = d.split('-').map(Number);
+    const t = new Date(Date.UTC(y, m - 1 + n, 1));
+    const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+    t.setUTCDate(Math.min(day, last));
+    return t.toISOString().slice(0, 10);
+  };
+  S.msStep = (ms, d, k = 1) => (ms.unit === 'MONTHS' ? S.addMonths(d, ms.freq * k) : S.addDays(d, ms.freq * k));
+  S.dayDiff = (a, b) => (a && b ? Math.round((Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / 864e5) : null);
+  S.msRemaining = (s, ms) => (ms && ms.next && ms.status === 'ACTIVE' ? S.dayDiff(ms.next, s.meta.demoDate) : null);
+  /* status jadwal: Overdue / Due Today / Upcoming (≤30 hari) / Scheduled / Inactive / Cancelled */
+  S.msState = (s, ms) => {
+    if (!ms) return 'NONE';
+    if (ms.status !== 'ACTIVE') return ms.status;
+    const r = S.msRemaining(s, ms);
+    if (r === null) return 'NOT_SCHEDULED';
+    return r < 0 ? 'OVERDUE' : r === 0 ? 'DUE_TODAY' : r <= S.MNT.UPCOMING_DAYS ? 'UPCOMING' : 'SCHEDULED';
+  };
+  S.msOf = (s, assetId) => (s.mschedules || []).filter((x) => x.asset === assetId);
+  /* D16: satu sumber jadwal — tanggal servis berikutnya = jadwal aktif paling awal aset itu */
+  S.nextService = (a, s) => {
+    const st = s || (HAWK.store && HAWK.store.state);
+    if (!a || !st || !st.mschedules) return null;
+    const ds = st.mschedules.filter((x) => x.asset === a.id && x.status === 'ACTIVE' && x.next).map((x) => x.next).sort();
+    return ds[0] || null;
+  };
+  /* reminder aktif hari ini untuk satu jadwal (dihitung dari jadwal, bukan engine kedua); kunci unik jadwal+occurrence+event+penerima */
+  S.msReminder = (s, ms) => {
+    if (!ms || ms.status !== 'ACTIVE' || !ms.next) return null;
+    const r = S.msRemaining(s, ms);
+    const on = ms.reminders || {};
+    if (r < 0) return on.OVERDUE ? { ev: 'OVERDUE', type: 'Overdue Maintenance', days: r } : null;
+    if (r === 0) return on.DUE ? { ev: 'DUE', type: 'Maintenance Due Today', days: 0 } : null;
+    const ev = ['H1', 'H7', 'H30'].find((k) => on[k] && r <= S.MNT.REM_DAYS[k]);
+    return ev ? { ev, type: 'Upcoming Maintenance', days: r } : null;
+  };
+  S.msRemStatus = (s, ms) => {
+    if (!ms) return 'NONE';
+    const on = Object.keys(S.MNT.REMINDERS).filter((k) => (ms.reminders || {})[k]);
+    if (!on.length) return 'DISABLED';
+    if (ms.status !== 'ACTIVE') return 'INACTIVE';
+    return S.msReminder(s, ms) ? 'TRIGGERED' : 'ENABLED';
+  };
+  S.msReminders = (s, user) => {
+    const out = [];
+    (s.mschedules || []).forEach((ms) => {
+      const rem = S.msReminder(s, ms);
+      if (!rem) return;
+      const a = S.asset(s, ms.asset);
+      if (!a || !['ACTIVE'].includes(a.status)) return;
+      if (user && (ms.pic !== user.id || !S.userCovers(s, user, a.org))) return;
+      out.push({ key: `${ms.id}|${ms.next}|${rem.ev}|${ms.pic}`, ms, asset: a, ...rem });
+    });
+    return out;
+  };
+  /* biaya suku cadang = nilai jurnal pemakaian (CONSUMPTION) MRF yang terhubung ke WO — sumber aktual, tidak dijurnal ulang (D12) */
+  S.woPartCost = (s, w) => {
+    const ids = (w.parts || []).map((p) => p.mrf);
+    if (!ids.length) return { value: 0, known: true, pending: false };
+    const live = (w.parts || []).filter((p) => !['REJECTED', 'CANCELLED'].includes((s.mrfs.find((m) => m.id === p.mrf) || {}).status)).map((p) => p.mrf);
+    const js = s.journals.filter((j) => j.kind === 'CONSUMPTION' && ids.includes(j.source));
+    const value = U.sum(js, (j) => U.sum(j.lines, (l) => l.dr));
+    const done = live.every((id) => js.some((j) => j.source === id));
+    return { value, known: js.length > 0, pending: !done };
+  };
+  S.woServiceCost = (w) => (w.costStatus === 'VERIFIED' || w.costStatus === 'NO_COST' ? (w.serviceCost === null || w.serviceCost === undefined ? null : w.serviceCost) : null);
+  S.woEstimate = (s, w) => {
+    const m = s.maintenance.find((x) => x.id === w.mt) || {};
+    return w.estimate !== undefined ? w.estimate : m.estimate !== undefined ? m.estimate : w.legacyCost !== undefined ? w.legacyCost : null;
+  };
+  /* tracking suku cadang per baris WO: MRF → alokasi (stok / transfer / PO) → GRN → Bill; dicocokkan per id dokumen, bukan nama item */
+  S.woPartTrack = (s, w) =>
+    (w.parts || []).map((pt) => {
+      const mrf = s.mrfs.find((m) => m.id === pt.mrf) || null;
+      const line = mrf ? mrf.lines.find((l) => l.item === pt.item) || mrf.lines[0] : null;
+      const pos = s.pos.filter((po) => po.lines.some((l) => (l.mrfRefs || []).some((r) => r.mrf === pt.mrf)));
+      const ordered = U.sum(pos, (po) => U.sum(po.lines.filter((l) => (l.mrfRefs || []).some((r) => r.mrf === pt.mrf)), (l) => U.sum(l.mrfRefs.filter((r) => r.mrf === pt.mrf), (r) => r.qty)));
+      const received = U.sum(pos, (po) => U.sum(po.lines.filter((l) => (l.mrfRefs || []).some((r) => r.mrf === pt.mrf)), (l) => Math.min(l.received || 0, U.sum(l.mrfRefs.filter((r) => r.mrf === pt.mrf), (r) => r.qty))));
+      const grns = s.grns.filter((g) => pos.some((po) => po.id === g.po));
+      const bills = s.bills.filter((b) => pos.some((po) => po.id === b.po));
+      const issues = s.ledger.filter((l) => l.type === 'ISSUE' && l.ref === pt.mrf && l.item === pt.item);
+      const avail = U.sum(s.stock.filter((r) => r.item === pt.item), (r) => r.onHand - (r.reserved || 0));
+      const etas = pos.map((po) => po.promised).filter(Boolean).sort();
+      const fulfilled = mrf && ['FULFILLED', 'CLOSED'].includes(mrf.status);
+      return { item: pt.item, qty: pt.qty, unit: (S.item(s, pt.item) || {}).unit || '', mrf, line, pos, ordered, received, outstanding: Math.max(0, ordered - received), grns, bills, issues, issuedQty: -U.sum(issues, (l) => l.qty), avail, eta: etas[0] || null,
+        status: !mrf ? 'Not available' : mrf.status === 'REJECTED' || mrf.status === 'CANCELLED' ? 'Cancelled' : fulfilled || (issues.length && -U.sum(issues, (l) => l.qty) >= pt.qty) ? 'Issued' : pos.length ? (ordered && received >= ordered ? 'Received' : received > 0 ? 'Partially Received' : 'Ordered') : mrf.status === 'SUBMITTED' ? 'Pending MRF Approval' : 'In Fulfillment' };
+    });
+  /* migrasi D13: satu jadwal "Servis rutin" per aset dari servis terakhir + interval hari (tanggal tidak berubah) */
+  S.msMigrate = (s) => {
+    let n = 0;
+    return (s.assets || [])
+      .filter((a) => a.lastService && a.serviceIntervalDays && !['DISPOSED', 'REGISTERED'].includes(a.status))
+      .map((a) => ({
+        id: 'MS-' + String(++n).padStart(4, '0'), asset: a.id, activity: 'Servis rutin', freq: a.serviceIntervalDays, unit: 'DAYS', method: 'ACTUAL', anchor: a.lastService, lastDone: a.lastService, next: S.addDays(a.lastService, a.serviceIntervalDays), seq: 0,
+        pic: 'U-AST', reminders: { ...S.MNT.REM_DEFAULT }, status: a.status === 'ACTIVE' ? 'ACTIVE' : 'INACTIVE', note: 'Migrasi dari servis terakhir + interval aset', migrated: true, occ: [], createdBy: 'SYSTEM', createdAt: (s.meta && s.meta.demoDate ? s.meta.demoDate + 'T00:00:00' : null), history: [{ ts: (s.meta && s.meta.demoDate ? s.meta.demoDate + 'T00:00:00' : null), by: 'SYSTEM', action: 'MIGRATE', note: `lastService ${a.lastService} + ${a.serviceIntervalDays} hari` }],
+      }));
+  };
+  /* D21: normalisasi data lama (tanpa seed baru) — MT/WO sebelum NV55-001 + migrasi jadwal (D13) */
+  S.mntMigrate = (s) => {
+    if (!s.mschedules) s.mschedules = S.msMigrate(s);
+    (s.maintenance || []).forEach((m) => {
+      if (m.costHistory) return;
+      m.costHistory = [];
+      m.origin = m.origin || (m.kind === 'ROUTINE' ? 'SCHEDULE' : 'OUTLET');
+      m.legacy = true;
+      if (m.status === 'APPROVED' && !m.wo) m.status = 'SUBMITTED'; // persetujuan Supervisor lama → review Asset PIC (D6)
+      if (m.approval === undefined) m.approval = null;
+    });
+    (s.workOrders || []).forEach((w) => {
+      if (w.results) return;
+      w.results = [];
+      w.confirmations = [];
+      w.legacy = true;
+      w.legacyCost = w.cost || 0;
+      w.estimate = w.cost || 0;
+      if (w.status === 'COMPLETED') { w.costStatus = 'PENDING'; w.serviceCost = null; }
+      else if (w.status === 'OPEN' || w.status === 'WAITING_PARTS') w.status = w.status === 'OPEN' && !w.assignee ? 'OPEN' : w.status === 'OPEN' ? 'ASSIGNED' : 'WAITING_PARTS';
+      w.cost = null;
+    });
+    return s;
+  };
+  const mntScope = (s, ctx, org) => need(org && S.userCovers(s, ctx.user, org), 'FORBIDDEN', 'Lokasi di luar scope akun Anda');
+  const mntPhotos = (v) => {
+    const ph = v || [];
+    need(Array.isArray(ph) && ph.length <= 3 && ph.every((x) => typeof x === 'string' && /^data:image\//.test(x)), 'VALIDATION', 'Bukti harus berupa file gambar asli (maks. 3)');
+    return ph.slice(0, 3);
+  };
+  const mntDate = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d + 'T00:00:00Z'));
+  const mtOrg = (s, m) => (m.asset ? (S.asset(s, m.asset) || {}).org : m.branch) || m.branch;
+  const woOrg = (s, w) => { const m = s.maintenance.find((x) => x.id === w.mt) || {}; return (S.asset(s, w.asset) || {}).org || m.branch; };
+  const woMt = (s, w) => s.maintenance.find((x) => x.id === w.mt) || null;
+  const costHold = (m) => m && m.status === 'PENDING_APPROVAL';
+
+  /* ---- Maintenance Request ---- */
   H['mt.create'] = (s, p, ctx) => {
-    // MP-HAWK-14: a facility report may name an area (e.g. "Ruang Treatment 2 — wastafel") instead of a registered asset
+    // MP-HAWK-14: laporan fasilitas boleh menyebut area (tanpa aset terdaftar)
     const a = p.asset ? get(s.assets, p.asset, 'Aset') : null;
     const me = S.assignment(s, ctx.user);
+    const kind = p.kind || 'DAMAGE';
+    need(['DAMAGE', 'ROUTINE', 'FACILITY', 'INSPECTION'].includes(kind), 'VALIDATION', 'Jenis maintenance tidak dikenal');
+    const role = ctx.user.role;
+    const scheduled = !!p.schedule;
+    /* POL-01 / D5: Asset PIC hanya request rutin terjadwal (Preventive / Scheduled Inspection) dari jadwal; corrective & inspection karena masalah = Outlet */
+    if (role === 'ASSET') {
+      need(scheduled && ['ROUTINE', 'INSPECTION'].includes(kind), 'FORBIDDEN', 'Asset PIC hanya membuat request maintenance rutin terjadwal (Preventive / Scheduled Inspection) dari Maintenance Schedule. Kerusakan dilaporkan oleh Outlet.');
+    } else {
+      need(!scheduled && kind !== 'ROUTINE', 'FORBIDDEN', 'Request rutin terjadwal hanya dibuat oleh Asset PIC dari Maintenance Schedule');
+    }
+    let ms = null;
+    if (scheduled) {
+      ms = get(s.mschedules || [], p.schedule, 'Jadwal');
+      need(ms.status === 'ACTIVE', 'STATE', 'Jadwal tidak aktif');
+      need(a && ms.asset === a.id, 'VALIDATION', 'Aset tidak sesuai jadwal');
+      need(!s.maintenance.some((m) => m.schedule === ms.id && m.occ === ms.next && S.MNT.MT_OPEN.includes(m.status)), 'DUPLICATE', 'Sudah ada request aktif untuk jadwal & tanggal jatuh tempo ini');
+    }
+    if (a) need(a.status === 'ACTIVE', 'STATE', 'Aset tidak aktif — maintenance hanya untuk aset aktif');
     const branch = a ? a.org : p.branch || (me && me.branch);
     need(a || (p.area && String(p.area).trim().length >= 3), 'VALIDATION', 'Pilih aset atau tulis area / fasilitas');
     need(branch && S.org(s, branch), 'VALIDATION', 'Lokasi wajib');
-    if (['STAFF', 'SUPERVISOR'].includes(ctx.user.role)) need((ctx.user.scope || []).includes(branch), 'FORBIDDEN', 'Akun outlet hanya melapor untuk outlet tempat ia ditugaskan');
-    need(p.issue && p.issue.length >= 5, 'VALIDATION', 'Uraian masalah wajib');
+    if (['STAFF', 'SUPERVISOR'].includes(role)) need((ctx.user.scope || []).includes(branch), 'FORBIDDEN', 'Akun outlet hanya melapor untuk outlet tempat ia ditugaskan');
+    else mntScope(s, ctx, branch);
+    need(p.issue && String(p.issue).trim().length >= 5, 'VALIDATION', 'Uraian masalah / kebutuhan wajib (min. 5 karakter)');
     need(!p.priority || ['LOW', 'MEDIUM', 'HIGH'].includes(p.priority), 'VALIDATION', 'Prioritas tidak dikenal');
-    need(!p.kind || ['DAMAGE', 'ROUTINE', 'FACILITY'].includes(p.kind), 'VALIDATION', 'Jenis laporan tidak dikenal');
+    need(!p.requiredDate || mntDate(p.requiredDate), 'VALIDATION', 'Tanggal dibutuhkan tidak valid');
     const id = U.nextId(s, 'MT');
-    const m = { id, date: ctx.now, asset: a ? a.id : null, area: p.area || (a ? a.location : ''), kind: p.kind || 'DAMAGE', photos: (p.photos || []).slice(0, 3), reporter: ctx.user.id, reportedBy: me, branch, issue: p.issue, priority: p.priority || 'MEDIUM', status: 'SUBMITTED', wo: null, history: [] };
+    const m = { id, date: ctx.now, asset: a ? a.id : null, area: p.area || (a ? a.location : ''), kind, origin: scheduled ? 'SCHEDULE' : 'OUTLET', schedule: ms ? ms.id : null, occ: ms ? ms.next : null,
+      photos: mntPhotos(p.photos), reporter: ctx.user.id, reportedBy: me, branch, issue: String(p.issue).trim(), reason: p.reason ? String(p.reason).trim() : '', priority: p.priority || 'MEDIUM', requiredDate: p.requiredDate || null,
+      status: 'SUBMITTED', costReq: null, estimate: null, approval: null, wo: null, costHistory: [], history: [] };
     hist(m, ctx, 'SUBMIT');
     s.maintenance.unshift(m);
     log(s, ctx, 'mt.create', id, a ? a.name : m.area);
     return m;
   };
-  H['mt.review'] = (s, p, ctx) => {
+  H['mt.resubmit'] = (s, p, ctx) => {
     const m = get(s.maintenance, p.id, 'Request');
-    need(m.status === 'SUBMITTED', 'STATE', 'Request sudah ditinjau');
-    if (ctx.user.role === 'SUPERVISOR') need(ctx.user.scope.includes(m.branch), 'FORBIDDEN', 'Di luar unit supervisor');
-    m.status = p.decision === 'REJECT' ? 'REJECTED' : 'APPROVED';
-    hist(m, ctx, m.status, p.note);
-    log(s, ctx, 'mt.review', m.id, m.status);
+    need(m.status === 'RETURNED', 'STATE', 'Hanya request yang dikembalikan yang dapat diajukan ulang');
+    need(m.reporter === ctx.user.id, 'FORBIDDEN', 'Hanya pengaju yang dapat mengajukan ulang');
+    if (p.issue !== undefined) { need(String(p.issue).trim().length >= 5, 'VALIDATION', 'Uraian wajib (min. 5 karakter)'); m.issue = String(p.issue).trim(); }
+    if (p.reason !== undefined) m.reason = String(p.reason).trim();
+    if (p.photos) m.photos = mntPhotos(p.photos);
+    m.status = 'SUBMITTED';
+    hist(m, ctx, 'RESUBMIT', p.note);
+    log(s, ctx, 'mt.resubmit', m.id, 'Diajukan ulang');
     return m;
   };
+  H['mt.cancel'] = (s, p, ctx) => {
+    const m = get(s.maintenance, p.id, 'Request');
+    need(['SUBMITTED', 'RETURNED', 'ASSESSMENT'].includes(m.status) && !m.wo, 'STATE', 'Request tidak dapat dibatalkan pada status ini');
+    need(m.reporter === ctx.user.id, 'FORBIDDEN', 'Hanya pengaju yang dapat membatalkan request');
+    need(p.reason && String(p.reason).trim().length >= 5, 'VALIDATION', 'Alasan pembatalan wajib');
+    m.status = 'CANCELLED';
+    hist(m, ctx, 'CANCEL', String(p.reason).trim());
+    log(s, ctx, 'mt.cancel', m.id, String(p.reason).trim());
+    return m;
+  };
+  /* D6/D7: review Asset PIC + klasifikasi biaya. ACCEPT dengan REQUIRED → Pending Approval (Accounting); NO_COST → No Approval Required; PENDING → tetap menunggu asesmen */
+  H['mt.review'] = (s, p, ctx) => {
+    const m = get(s.maintenance, p.id, 'Request');
+    need(['SUBMITTED', 'ASSESSMENT'].includes(m.status), 'STATE', 'Request sudah ditinjau');
+    mntScope(s, ctx, mtOrg(s, m));
+    const d = p.decision;
+    need(['ACCEPT', 'RETURN', 'REJECT'].includes(d), 'VALIDATION', 'Keputusan review tidak dikenal');
+    if (d !== 'ACCEPT') {
+      need(p.note && String(p.note).trim().length >= 5, 'VALIDATION', 'Catatan review wajib saat mengembalikan / menolak');
+      need(!(d === 'RETURN' && m.origin === 'SCHEDULE' && m.reporter === ctx.user.id), 'VALIDATION', 'Request terjadwal milik sendiri: perbaiki lewat asesmen biaya, bukan dikembalikan');
+      m.status = d === 'RETURN' ? 'RETURNED' : 'REJECTED';
+    } else {
+      need(['REQUIRED', 'NO_COST', 'PENDING'].includes(p.costReq), 'VALIDATION', 'Cost Requirement wajib dipilih');
+      const prev = m.costReq;
+      m.costReq = p.costReq;
+      if (p.costReq === 'REQUIRED') {
+        need(+p.estimate > 0, 'VALIDATION', 'Estimasi biaya wajib (> 0) untuk maintenance yang membutuhkan biaya');
+        m.estimate = +p.estimate;
+        m.status = 'PENDING_APPROVAL';
+        m.approval = 'PENDING';
+      } else if (p.costReq === 'NO_COST') {
+        need(p.note && String(p.note).trim().length >= 5, 'VALIDATION', 'Dasar klasifikasi No Cost wajib dicatat (mis. teknisi internal tanpa suku cadang / cakupan garansi terkonfirmasi)');
+        m.estimate = 0;
+        m.status = 'NO_APPROVAL';
+        m.approval = 'NOT_REQUIRED';
+      } else {
+        m.estimate = +p.estimate > 0 ? +p.estimate : null;
+        m.status = 'ASSESSMENT';
+        m.approval = null;
+      }
+      m.costHistory.push({ ts: ctx.now, by: ctx.user.id, from: prev, to: m.costReq, estimate: m.estimate, note: p.note || '' });
+    }
+    m.reviewedBy = ctx.user.id;
+    m.reviewedAt = ctx.now;
+    m.reviewNote = p.note ? String(p.note).trim() : '';
+    hist(m, ctx, 'REVIEW_' + d, (p.costReq ? p.costReq + ' · ' : '') + (p.note || ''));
+    log(s, ctx, 'mt.review', m.id, d === 'ACCEPT' ? m.status : d === 'RETURN' ? 'RETURNED' : 'REJECTED');
+    return m;
+  };
+  /* D8: approval biaya oleh Accounting (Asri / Meli), bukan pengaju; hanya untuk Cost Required */
+  H['mt.approveCost'] = (s, p, ctx) => {
+    const m = get(s.maintenance, p.id, 'Request');
+    need(m.status === 'PENDING_APPROVAL' && m.costReq === 'REQUIRED', 'STATE', 'Request tidak menunggu approval biaya');
+    need(S.MNT.APPROVERS.includes(ctx.user.id), 'FORBIDDEN', 'Approval biaya maintenance hanya oleh Finance Manager (Asri) atau General Accounting Supervisor (Meli)');
+    need(m.reporter !== ctx.user.id && m.reviewedBy !== ctx.user.id, 'SOD', 'Pengaju / reviewer tidak boleh menyetujui biaya request-nya sendiri');
+    mntScope(s, ctx, mtOrg(s, m));
+    const d = p.decision;
+    need(['APPROVE', 'RETURN', 'REJECT'].includes(d), 'VALIDATION', 'Keputusan tidak dikenal');
+    if (d !== 'APPROVE') need(p.note && String(p.note).trim().length >= 5, 'VALIDATION', 'Alasan wajib');
+    const w = m.wo ? s.workOrders.find((x) => x.id === m.wo) : null;
+    if (d === 'REJECT') need(!w, 'STATE', 'Reassessment biaya pada WO berjalan: kembalikan (Return) ke Asset PIC, bukan ditolak');
+    if (d === 'APPROVE') {
+      m.approval = 'APPROVED';
+      m.approvedEstimate = m.estimate;
+      m.approvedBy = ctx.user.id;
+      m.approvedAt = ctx.now;
+      m.status = w ? 'IN_PROGRESS' : 'APPROVED';
+      if (w) { w.estimate = m.estimate; hist(w, ctx, 'COST_REAPPROVED', U.rp(m.estimate)); }
+    } else if (d === 'RETURN') {
+      m.approval = 'RETURNED';
+      if (w) {
+        /* reassessment dikembalikan: klasifikasi & estimasi kembali ke yang terakhir disetujui; pengajuan tetap di histori */
+        const last = [...m.costHistory].reverse().find((h) => h.reassess);
+        m.costReq = (last && last.from) || m.costReq;
+        m.estimate = m.costReq === 'NO_COST' ? 0 : m.approvedEstimate || 0;
+        m.approval = m.costReq === 'NO_COST' ? 'NOT_REQUIRED' : 'APPROVED';
+        m.status = 'IN_PROGRESS';
+        m.reassessReturned = true;
+      } else m.status = 'ASSESSMENT';
+    } else {
+      m.approval = 'REJECTED';
+      m.status = 'REJECTED';
+    }
+    m.approvalNote = p.note ? String(p.note).trim() : '';
+    hist(m, ctx, 'COST_' + d, p.note);
+    log(s, ctx, 'mt.approveCost', m.id, d);
+    return m;
+  };
+  /* D9: biaya tambahan ditemukan saat pekerjaan → reassessment → approval Accounting ulang; klasifikasi lama tetap di histori */
+  H['mt.reassessCost'] = (s, p, ctx) => {
+    const m = get(s.maintenance, p.id, 'Request');
+    const w = m.wo ? s.workOrders.find((x) => x.id === m.wo) : null;
+    need(w && ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'WAITING_PARTS'].includes(w.status), 'STATE', 'Reassessment biaya hanya untuk WO yang masih berjalan');
+    need(m.status !== 'PENDING_APPROVAL', 'STATE', 'Reassessment sedang menunggu approval Accounting');
+    mntScope(s, ctx, mtOrg(s, m));
+    const base = m.costReq === 'REQUIRED' ? m.approvedEstimate || m.estimate || 0 : 0;
+    need(+p.estimate > base, 'VALIDATION', `Estimasi baru harus lebih besar dari estimasi yang sudah disetujui (${U.rp(base)})`);
+    need(p.note && String(p.note).trim().length >= 5, 'VALIDATION', 'Alasan biaya tambahan wajib');
+    m.costHistory.push({ ts: ctx.now, by: ctx.user.id, from: m.costReq, to: 'REQUIRED', estimate: +p.estimate, note: String(p.note).trim(), reassess: true });
+    m.costReq = 'REQUIRED';
+    m.estimate = +p.estimate;
+    m.status = 'PENDING_APPROVAL';
+    m.approval = 'PENDING';
+    m.reassessReturned = false;
+    hist(m, ctx, 'COST_REASSESS', `${U.rp(base)} → ${U.rp(+p.estimate)}: ${String(p.note).trim()}`);
+    hist(w, ctx, 'COST_HOLD', 'Menunggu approval biaya tambahan');
+    log(s, ctx, 'mt.reassessCost', m.id, U.rp(+p.estimate));
+    return m;
+  };
+
+  /* ---- Work Order ---- */
   H['wo.create'] = (s, p, ctx) => {
     const m = get(s.maintenance, p.mt, 'Request');
-    need(m.status === 'APPROVED', 'STATE', 'Request belum disetujui supervisor');
+    need(['APPROVED', 'NO_APPROVAL'].includes(m.status), 'STATE', m.status === 'PENDING_APPROVAL' ? 'Menunggu approval biaya Accounting' : m.status === 'ASSESSMENT' ? 'Cost Requirement belum ditentukan (Pending Cost Assessment)' : 'Request belum direview / tidak memenuhi syarat WO');
+    need(m.costReq === 'NO_COST' ? m.approval === 'NOT_REQUIRED' : m.approval === 'APPROVED', 'STATE', 'Approval biaya belum lengkap');
+    need(!m.wo || (s.workOrders.find((x) => x.id === m.wo) || {}).status === 'CANCELLED', 'DUPLICATE', 'Request ini sudah memiliki work order');
+    if (m.asset) need((S.asset(s, m.asset) || {}).status === 'ACTIVE', 'STATE', 'Aset tidak aktif');
+    mntScope(s, ctx, mtOrg(s, m));
+    need(!p.target || mntDate(p.target), 'VALIDATION', 'Target selesai tidak valid');
     const id = U.nextId(s, 'WO');
-    const w = { id, mt: m.id, asset: m.asset, assignee: p.assignee || 'Teknisi internal', status: 'OPEN', parts: [], cost: +p.labor || 0, notes: '', history: [] };
+    const w = { id, mt: m.id, asset: m.asset, schedule: m.schedule || null, date: ctx.now, desc: p.desc ? String(p.desc).trim() : m.issue, priority: m.priority, target: p.target || m.requiredDate || null, estimate: m.estimate || 0, needs: p.needs ? String(p.needs).trim() : '', notes: p.note ? String(p.note).trim() : '',
+      assignee: null, vendor: null, status: 'OPEN', parts: [], results: [], confirmations: [], cost: null, costStatus: null, serviceCost: null, createdBy: ctx.user.id, history: [] };
     hist(w, ctx, 'CREATE');
     s.workOrders.unshift(w);
     m.wo = id;
@@ -2010,38 +2314,285 @@
     log(s, ctx, 'wo.create', id, 'Work order dibuat');
     return w;
   };
+  /* D4: Purchasing memilih teknisi / vendor (master supplier yang ada atau teknisi internal) — tidak membuat supplier / user baru */
+  H['wo.assign'] = (s, p, ctx) => {
+    const w = get(s.workOrders, p.id, 'WO');
+    need(['OPEN', 'ASSIGNED'].includes(w.status), 'STATE', 'Teknisi / vendor hanya dapat ditetapkan sebelum pekerjaan dimulai');
+    mntScope(s, ctx, woOrg(s, w));
+    let name;
+    if (p.vendor === 'INTERNAL') {
+      need(p.name && String(p.name).trim().length >= 3, 'VALIDATION', 'Nama teknisi internal wajib');
+      name = 'Teknisi internal — ' + String(p.name).trim();
+    } else {
+      const sup = get(s.suppliers, p.vendor, 'Vendor');
+      need(sup.status === 'ACTIVE', 'STATE', 'Vendor tidak aktif');
+      name = sup.name;
+    }
+    need(!p.plan || mntDate(p.plan), 'VALIDATION', 'Rencana mulai tidak valid');
+    w.vendor = p.vendor;
+    w.assignee = name;
+    w.planStart = p.plan || null;
+    w.assignNote = p.note ? String(p.note).trim() : '';
+    w.assignedBy = ctx.user.id;
+    w.assignedAt = ctx.now;
+    w.status = 'ASSIGNED';
+    hist(w, ctx, 'ASSIGN', name);
+    log(s, ctx, 'wo.assign', w.id, name);
+    return w;
+  };
+  H['wo.start'] = (s, p, ctx) => {
+    const w = get(s.workOrders, p.id, 'WO');
+    need(['ASSIGNED', 'WAITING_PARTS'].includes(w.status), 'STATE', w.status === 'OPEN' ? 'Teknisi / vendor belum ditetapkan Purchasing' : 'WO tidak dapat dimulai pada status ini');
+    need(!costHold(woMt(s, w)), 'STATE', 'Menunggu approval biaya tambahan dari Accounting');
+    mntScope(s, ctx, woOrg(s, w));
+    if (!w.actualStart) w.actualStart = ctx.now.slice(0, 10);
+    w.status = 'IN_PROGRESS';
+    hist(w, ctx, w.status === 'WAITING_PARTS' ? 'RESUME' : 'START');
+    log(s, ctx, 'wo.start', w.id, 'Pekerjaan dimulai');
+    return w;
+  };
   H['wo.requestPart'] = (s, p, ctx) => {
     const w = get(s.workOrders, p.id, 'WO');
-    need(['OPEN', 'WAITING_PARTS'].includes(w.status), 'STATE', 'WO tidak aktif');
-    const a = S.asset(s, w.asset) || { org: (s.maintenance.find((x) => x.id === w.mt) || {}).branch, name: (s.maintenance.find((x) => x.id === w.mt) || {}).area || 'fasilitas' };
+    need(['IN_PROGRESS', 'WAITING_PARTS'].includes(w.status), 'STATE', 'Suku cadang hanya diminta saat pekerjaan berjalan');
+    const mt = woMt(s, w);
+    need(!costHold(mt), 'STATE', 'Menunggu approval biaya tambahan dari Accounting');
+    need(!mt || mt.costReq !== 'NO_COST', 'STATE', 'Request diklasifikasikan No Cost — lakukan reassessment biaya (Cost Required) sebelum meminta suku cadang');
+    mntScope(s, ctx, woOrg(s, w));
+    const a = S.asset(s, w.asset) || { org: (mt || {}).branch, name: (mt || {}).area || 'fasilitas' };
     const mrf = H['mrf.create'](s, { branch: a.org, type: 'NON_ROUTINE', memo: `Suku cadang untuk ${w.id} (${a.name})`, purpose: 'Maintenance', lines: [{ item: p.item, qty: p.qty, reason: 'Work order ' + w.id }], links: { wo: w.id } }, ctx);
-    w.parts.push({ item: p.item, qty: +p.qty, mrf: mrf.id });
+    w.parts.push({ item: p.item, qty: +p.qty, mrf: mrf.id, by: ctx.user.id, at: ctx.now });
     w.status = 'WAITING_PARTS';
     hist(w, ctx, 'PART_REQUEST', mrf.id);
     log(s, ctx, 'wo.requestPart', w.id, mrf.id);
     return { wo: w, mrf };
   };
+  /* D3/D11: hasil dicatat Asset PIC sebagai proxy teknisi/vendor; hasil asli dipertahankan (array results) */
+  H['wo.submitResult'] = (s, p, ctx) => {
+    const w = get(s.workOrders, p.id, 'WO');
+    need(['IN_PROGRESS', 'WAITING_PARTS'].includes(w.status), 'STATE', 'Hasil hanya dapat diinput saat pekerjaan berjalan');
+    need(!costHold(woMt(s, w)), 'STATE', 'Menunggu approval biaya tambahan dari Accounting');
+    mntScope(s, ctx, woOrg(s, w));
+    const today = ctx.now.slice(0, 10);
+    const start = p.start || w.actualStart || today;
+    need(mntDate(start) && mntDate(p.finish), 'VALIDATION', 'Tanggal mulai & selesai aktual wajib');
+    need(p.finish >= start, 'VALIDATION', 'Tanggal selesai tidak boleh sebelum tanggal mulai');
+    need(p.finish <= today, 'VALIDATION', 'Tanggal selesai tidak boleh di masa depan');
+    need(p.work && String(p.work).trim().length >= 5, 'VALIDATION', 'Pekerjaan yang dilakukan wajib diisi');
+    need(p.result && String(p.result).trim().length >= 3, 'VALIDATION', 'Hasil maintenance wajib diisi');
+    need(S.ACC.CONDITIONS.includes(p.condition), 'VALIDATION', 'Kondisi aktual aset wajib dipilih');
+    need(p.serviceCost === undefined || p.serviceCost === null || p.serviceCost === '' || +p.serviceCost >= 0, 'VALIDATION', 'Biaya jasa yang dilaporkan tidak valid');
+    w.actualStart = start;
+    const r = { start, finish: p.finish, work: String(p.work).trim(), partsUsed: p.partsUsed ? String(p.partsUsed).trim() : '', service: p.service ? String(p.service).trim() : '', result: String(p.result).trim(), condition: p.condition, photos: mntPhotos(p.photos), note: p.note ? String(p.note).trim() : '',
+      reportedCost: p.serviceCost === undefined || p.serviceCost === null || p.serviceCost === '' ? null : +p.serviceCost, by: ctx.user.id, at: ctx.now };
+    w.results.push(r);
+    w.actualFinish = p.finish;
+    w.status = 'PENDING_VERIFICATION';
+    hist(w, ctx, 'RESULT_SUBMIT', r.result);
+    log(s, ctx, 'wo.submitResult', w.id, r.result);
+    return w;
+  };
+  H['wo.verify'] = (s, p, ctx) => {
+    const w = get(s.workOrders, p.id, 'WO');
+    need(w.status === 'PENDING_VERIFICATION', 'STATE', 'WO tidak menunggu verifikasi');
+    mntScope(s, ctx, woOrg(s, w));
+    need(['OK', 'REWORK'].includes(p.decision), 'VALIDATION', 'Keputusan verifikasi tidak dikenal');
+    if (p.decision === 'REWORK') need(p.note && String(p.note).trim().length >= 5, 'VALIDATION', 'Catatan rework wajib');
+    const r = w.results[w.results.length - 1];
+    r.verify = { decision: p.decision, note: p.note ? String(p.note).trim() : '', by: ctx.user.id, at: ctx.now };
+    w.verifiedBy = ctx.user.id;
+    w.verifiedAt = ctx.now;
+    w.status = p.decision === 'OK' ? 'PENDING_CONFIRMATION' : 'IN_PROGRESS';
+    hist(w, ctx, p.decision === 'OK' ? 'VERIFY' : 'REWORK', p.note);
+    log(s, ctx, 'wo.verify', w.id, p.decision);
+    return w;
+  };
+  /* D2/D11: konfirmasi fungsi oleh Supervisor outlet aset; Partially / Not Functional → rework (kembali In Progress) */
+  H['wo.confirm'] = (s, p, ctx) => {
+    const w = get(s.workOrders, p.id, 'WO');
+    need(w.status === 'PENDING_CONFIRMATION', 'STATE', 'WO tidak menunggu konfirmasi outlet');
+    const org = woOrg(s, w);
+    need((ctx.user.scope || []).includes(org), 'FORBIDDEN', 'Konfirmasi hanya oleh Supervisor outlet tempat aset berada');
+    const m = woMt(s, w);
+    const insp = m && m.kind === 'INSPECTION';
+    need(['FULL', 'PARTIAL', 'NOT', 'INSPECTED'].includes(p.result), 'VALIDATION', 'Hasil konfirmasi tidak dikenal');
+    need(p.result !== 'INSPECTED' || insp, 'VALIDATION', '"Inspection Completed" hanya untuk aktivitas inspeksi');
+    if (p.result !== 'FULL' && p.result !== 'INSPECTED') need(p.feedback && String(p.feedback).trim().length >= 5, 'VALIDATION', 'Feedback outlet wajib bila aset belum berfungsi penuh');
+    const c = { result: p.result, feedback: p.feedback ? String(p.feedback).trim() : '', by: ctx.user.id, at: ctx.now };
+    w.confirmations.push(c);
+    w.status = ['FULL', 'INSPECTED'].includes(p.result) ? 'READY' : 'IN_PROGRESS';
+    hist(w, ctx, 'OUTLET_CONFIRM', S.MNT.FUNC[p.result] + (c.feedback ? ' — ' + c.feedback : ''));
+    log(s, ctx, 'wo.confirm', w.id, p.result);
+    return w;
+  };
+  /* POL-03 / D12: selesai fisik tanpa menunggu biaya; tidak menulis kondisi master; tidak membuat jurnal; renew jadwal terkait (D14) */
   H['wo.complete'] = (s, p, ctx) => {
     const w = get(s.workOrders, p.id, 'WO');
-    need(['OPEN', 'WAITING_PARTS'].includes(w.status), 'STATE', 'WO tidak aktif');
-    need(p.notes && p.notes.length >= 5, 'VALIDATION', 'Catatan penyelesaian wajib');
+    need(w.status === 'READY', 'STATE', w.status === 'COMPLETED' ? 'WO sudah selesai' : 'WO belum siap diselesaikan — butuh hasil, verifikasi Asset PIC dan konfirmasi outlet');
+    mntScope(s, ctx, woOrg(s, w));
+    const m = woMt(s, w);
+    const r = w.results[w.results.length - 1];
     w.status = 'COMPLETED';
     w.completedAt = ctx.now;
-    w.notes = p.notes;
-    w.cost = (w.cost || 0) + (+p.cost || 0);
-    const a = get(s.assets, w.asset, 'Aset');
-    a.lastService = ctx.now.slice(0, 10);
-    a.condition = 'Baik';
-    a.history.unshift({ ts: ctx.now, event: `Perbaikan selesai (${w.id}): ${p.notes}`, by: ctx.user.id, ref: w.id });
-    const m = s.maintenance.find((x) => x.id === w.mt);
+    w.completedBy = ctx.user.id;
+    w.notes = p.note ? String(p.note).trim() : w.notes;
+    const noCost = m && m.costReq === 'NO_COST' && !(w.parts || []).length && !(r && r.reportedCost);
+    w.costStatus = noCost ? 'NO_COST' : 'PENDING';
+    if (noCost) w.serviceCost = 0;
+    const a = S.asset(s, w.asset);
+    if (a) {
+      a.lastService = (r && r.finish) || ctx.now.slice(0, 10);
+      a.history = a.history || [];
+      a.history.unshift({ ts: ctx.now, event: `Maintenance selesai (${w.id}): ${r ? r.result : ''}${r && r.condition !== a.condition ? ` — kondisi aktual dilaporkan "${r.condition}" (master tidak diubah; gunakan Asset Adjustment NV-53)` : ''}`, by: ctx.user.id, ref: w.id });
+    }
     if (m) {
       m.status = 'COMPLETED';
       hist(m, ctx, 'COMPLETE', w.id);
     }
-    hist(w, ctx, 'COMPLETE', p.notes);
-    if (w.cost) journal(s, ctx, w.id, 'MAINTENANCE_EXPENSE', [{ acc: '6210 Beban Pemeliharaan — Facility', cc: (S.ccOfOrg(s, a.org) || {}).id, dr: w.cost, cr: 0 }, { acc: '2130 Biaya Masih Harus Dibayar', cc: 'CC-OFC-FIN', dr: 0, cr: w.cost }], 'Biaya WO ' + w.id);
-    log(s, ctx, 'wo.complete', w.id, 'Selesai; histori aset diperbarui');
+    /* D14: renewal hanya untuk WO dari request terjadwal; idempotent per WO */
+    if (m && m.schedule) {
+      const ms = (s.mschedules || []).find((x) => x.id === m.schedule);
+      if (ms && ms.status === 'ACTIVE' && !ms.occ.some((o) => o.wo === w.id)) {
+        const done = (r && r.finish) || ctx.now.slice(0, 10);
+        ms.occ.push({ due: m.occ || ms.next, doneOn: done, wo: w.id, mt: m.id });
+        ms.lastDone = done;
+        if (ms.method === 'FIXED') { ms.seq = (ms.seq || 0) + 1; ms.next = S.msStep(ms, ms.anchor, ms.seq); }
+        else ms.next = S.msStep(ms, done);
+        hist(ms, ctx, 'RENEW', `${w.id} selesai ${done} → berikutnya ${ms.next}`);
+      }
+    }
+    hist(w, ctx, 'COMPLETE', p.note);
+    log(s, ctx, 'wo.complete', w.id, 'Selesai fisik; biaya ' + S.MNT.COST_ST[w.costStatus]);
     return w;
+  };
+  H['wo.cancel'] = (s, p, ctx) => {
+    const w = get(s.workOrders, p.id, 'WO');
+    need(['OPEN', 'ASSIGNED'].includes(w.status), 'STATE', 'WO hanya dapat dibatalkan sebelum pekerjaan dimulai');
+    mntScope(s, ctx, woOrg(s, w));
+    need(p.reason && String(p.reason).trim().length >= 5, 'VALIDATION', 'Alasan pembatalan wajib');
+    w.status = 'CANCELLED';
+    w.cancelledBy = ctx.user.id;
+    const m = woMt(s, w);
+    if (m) {
+      m.status = m.approval === 'NOT_REQUIRED' ? 'NO_APPROVAL' : 'APPROVED';
+      hist(m, ctx, 'WO_CANCELLED', w.id);
+    }
+    hist(w, ctx, 'CANCEL', String(p.reason).trim());
+    log(s, ctx, 'wo.cancel', w.id, String(p.reason).trim());
+    return w;
+  };
+  /* Asset PIC melengkapi info biaya (nilai tagihan vendor & referensi) setelah dikembalikan Accounting */
+  H['wo.costInfo'] = (s, p, ctx) => {
+    const w = get(s.workOrders, p.id, 'WO');
+    need(w.status === 'COMPLETED' && ['PENDING', 'RETURNED'].includes(w.costStatus), 'STATE', 'Info biaya hanya untuk WO selesai yang biayanya belum diverifikasi');
+    mntScope(s, ctx, woOrg(s, w));
+    need(p.amount !== undefined && p.amount !== '' && +p.amount >= 0, 'VALIDATION', 'Nilai biaya jasa wajib (≥ 0)');
+    need(p.ref && String(p.ref).trim().length >= 3, 'VALIDATION', 'Referensi tagihan / invoice wajib');
+    w.costInfo = { amount: +p.amount, ref: String(p.ref).trim(), note: p.note ? String(p.note).trim() : '', by: ctx.user.id, at: ctx.now };
+    w.costStatus = 'PENDING';
+    hist(w, ctx, 'COST_INFO', `${U.rp(+p.amount)} · ${String(p.ref).trim()}`);
+    log(s, ctx, 'wo.costInfo', w.id, String(p.ref).trim());
+    return w;
+  };
+  /* D12: Accounting memverifikasi biaya aktual setelah selesai fisik; jurnal beban jasa (PENDING_REVIEW → posting NV-51) hanya saat Verified & > 0 */
+  H['wo.verifyCost'] = (s, p, ctx) => {
+    const w = get(s.workOrders, p.id, 'WO');
+    need(w.status === 'COMPLETED', 'STATE', 'Biaya diverifikasi setelah WO selesai fisik');
+    need(w.costStatus === 'PENDING', 'STATE', w.costStatus === 'VERIFIED' ? 'Biaya sudah diverifikasi' : 'Biaya tidak menunggu verifikasi');
+    need(S.MNT.APPROVERS.includes(ctx.user.id), 'FORBIDDEN', 'Verifikasi biaya maintenance hanya oleh Finance Manager (Asri) atau General Accounting Supervisor (Meli)');
+    const org = woOrg(s, w);
+    mntScope(s, ctx, org);
+    const d = p.decision;
+    need(['VERIFY', 'NO_COST', 'RETURN'].includes(d), 'VALIDATION', 'Keputusan tidak dikenal');
+    const pc = S.woPartCost(s, w);
+    if (d === 'RETURN') {
+      need(p.note && String(p.note).trim().length >= 5, 'VALIDATION', 'Alasan pengembalian wajib');
+      w.costStatus = 'RETURNED';
+    } else if (d === 'NO_COST') {
+      need(!(w.parts || []).length && pc.value === 0, 'VALIDATION', 'WO memakai suku cadang — tidak dapat diklasifikasikan No Cost');
+      need(p.note && String(p.note).trim().length >= 5, 'VALIDATION', 'Dasar No Cost wajib dicatat');
+      w.costStatus = 'NO_COST';
+      w.serviceCost = 0;
+    } else {
+      need(p.serviceCost !== undefined && p.serviceCost !== '' && +p.serviceCost >= 0, 'VALIDATION', 'Biaya jasa aktual wajib diisi (0 bila tidak ada jasa eksternal)');
+      if (+p.serviceCost > 0) need(p.ref && String(p.ref).trim().length >= 3, 'VALIDATION', 'Referensi tagihan / invoice wajib untuk biaya jasa');
+      need(!pc.pending, 'STATE', 'Suku cadang belum seluruhnya dikeluarkan dari stok — biaya suku cadang belum final');
+      w.serviceCost = +p.serviceCost;
+      w.costRef = p.ref ? String(p.ref).trim() : '';
+      w.costStatus = 'VERIFIED';
+      if (w.serviceCost > 0) {
+        const a = S.asset(s, w.asset) || { org };
+        w.costJournal = journal(s, ctx, w.id, 'MAINTENANCE_EXPENSE', [{ acc: '6210 Beban Pemeliharaan — Facility', cc: (S.ccOfOrg(s, a.org || org) || {}).id, dr: w.serviceCost, cr: 0 }, { acc: '2130 Biaya Masih Harus Dibayar', cc: 'CC-OFC-FIN', dr: 0, cr: w.serviceCost }], `Biaya jasa WO ${w.id}${w.costRef ? ' · ' + w.costRef : ''}`);
+      }
+    }
+    w.cost = d === 'RETURN' ? w.cost : (w.serviceCost || 0) + pc.value;
+    w.costVerifiedBy = ctx.user.id;
+    w.costVerifiedAt = ctx.now;
+    w.costNote = p.note ? String(p.note).trim() : '';
+    hist(w, ctx, 'COST_' + d, p.note);
+    log(s, ctx, 'wo.verifyCost', w.id, S.MNT.COST_ST[w.costStatus]);
+    return w;
+  };
+
+  /* ---- Maintenance Schedule (D13/D14) ---- */
+  const msValidate = (s, p, ms) => {
+    need(p.activity && String(p.activity).trim().length >= 3, 'VALIDATION', 'Aktivitas maintenance wajib');
+    need(Number.isInteger(+p.freq) && +p.freq >= 1, 'VALIDATION', 'Frekuensi harus bilangan bulat positif');
+    need(['DAYS', 'MONTHS'].includes(p.unit), 'VALIDATION', 'Satuan frekuensi tidak dikenal');
+    need(p.unit === 'DAYS' ? +p.freq <= 3650 : +p.freq <= 120, 'VALIDATION', 'Frekuensi di luar batas (maks. 3650 hari / 120 bulan)');
+    need(['ACTUAL', 'FIXED'].includes(p.method), 'VALIDATION', 'Metode jadwal tidak dikenal');
+    need(!p.reminders || Object.keys(p.reminders).every((k) => S.MNT.REMINDERS[k]), 'VALIDATION', 'Pengaturan reminder tidak dikenal');
+    if (!ms || p.anchor !== undefined) need(mntDate(p.anchor), 'VALIDATION', 'Tanggal jadwal awal wajib');
+  };
+  H['ms.create'] = (s, p, ctx) => {
+    const a = get(s.assets, p.asset, 'Aset');
+    need(a.status === 'ACTIVE', 'STATE', 'Jadwal hanya untuk aset aktif');
+    mntScope(s, ctx, a.org);
+    msValidate(s, p);
+    const act = String(p.activity).trim();
+    need(!(s.mschedules || []).some((x) => x.asset === a.id && x.status === 'ACTIVE' && x.activity.toLowerCase() === act.toLowerCase()), 'DUPLICATE', 'Aset ini sudah punya jadwal aktif untuk aktivitas yang sama');
+    s.mschedules = s.mschedules || [];
+    const max = s.mschedules.reduce((m, x) => Math.max(m, +x.id.slice(3) || 0), 0);
+    const ms = { id: 'MS-' + String(max + 1).padStart(4, '0'), asset: a.id, activity: act, freq: +p.freq, unit: p.unit, method: p.method, anchor: p.anchor, lastDone: null, next: p.anchor, seq: 0, pic: ctx.user.id,
+      reminders: { ...S.MNT.REM_DEFAULT, ...(p.reminders || {}) }, status: 'ACTIVE', note: p.note ? String(p.note).trim() : '', occ: [], createdBy: ctx.user.id, createdAt: ctx.now, history: [] };
+    hist(ms, ctx, 'CREATE', `${ms.freq} ${S.MNT.UNITS[ms.unit]} · ${S.MNT.METHODS[ms.method]} · mulai ${ms.anchor}`);
+    s.mschedules.push(ms);
+    log(s, ctx, 'ms.create', ms.id, `${a.id} · ${act}`);
+    return ms;
+  };
+  H['ms.update'] = (s, p, ctx) => {
+    const ms = get(s.mschedules || [], p.id, 'Jadwal');
+    need(ms.status !== 'CANCELLED', 'STATE', 'Jadwal sudah dibatalkan');
+    const a = S.asset(s, ms.asset);
+    mntScope(s, ctx, a && a.org);
+    const nx = { activity: p.activity !== undefined ? p.activity : ms.activity, freq: p.freq !== undefined ? p.freq : ms.freq, unit: p.unit || ms.unit, method: p.method || ms.method, reminders: p.reminders };
+    msValidate(s, { ...nx, anchor: p.next }, ms);
+    const before = `${ms.activity} · ${ms.freq} ${S.MNT.UNITS[ms.unit]} · ${S.MNT.METHODS[ms.method]} · next ${ms.next}`;
+    const anchorChanged = p.next && p.next !== ms.next;
+    Object.assign(ms, { activity: String(nx.activity).trim(), freq: +nx.freq, unit: nx.unit, method: nx.method });
+    if (p.reminders) ms.reminders = { ...ms.reminders, ...p.reminders };
+    if (anchorChanged) {
+      need(p.reason && String(p.reason).trim().length >= 5, 'VALIDATION', 'Alasan reschedule wajib');
+      ms.next = p.next;
+      if (ms.method === 'FIXED') { ms.anchor = p.next; ms.seq = 0; }
+    }
+    if (p.note !== undefined) ms.note = String(p.note).trim();
+    hist(ms, ctx, anchorChanged ? 'RESCHEDULE' : 'UPDATE', `${before} → ${ms.activity} · ${ms.freq} ${S.MNT.UNITS[ms.unit]} · ${S.MNT.METHODS[ms.method]} · next ${ms.next}${p.reason ? ' — ' + p.reason : ''}`);
+    log(s, ctx, 'ms.update', ms.id, anchorChanged ? 'Reschedule ' + ms.next : 'Update');
+    return ms;
+  };
+  H['ms.setStatus'] = (s, p, ctx) => {
+    const ms = get(s.mschedules || [], p.id, 'Jadwal');
+    need(['ACTIVE', 'INACTIVE', 'CANCELLED'].includes(p.status) && p.status !== ms.status, 'VALIDATION', 'Status jadwal tidak valid');
+    need(ms.status !== 'CANCELLED', 'STATE', 'Jadwal yang dibatalkan tidak dapat diaktifkan lagi');
+    const a = S.asset(s, ms.asset);
+    mntScope(s, ctx, a && a.org);
+    if (p.status === 'ACTIVE') need(a && a.status === 'ACTIVE', 'STATE', 'Aset tidak aktif');
+    need(p.reason && String(p.reason).trim().length >= 5, 'VALIDATION', 'Alasan wajib');
+    const from = ms.status;
+    ms.status = p.status;
+    hist(ms, ctx, 'STATUS', `${from} → ${p.status}: ${String(p.reason).trim()}`);
+    log(s, ctx, 'ms.setStatus', ms.id, p.status);
+    return ms;
   };
   H['asset.capitalize'] = (s, p, ctx) => {
     if (p.id) {
@@ -2625,6 +3176,7 @@
       state = null;
     }
     if (!state) state = HAWK.seed();
+    S.mntMigrate(state); // NV55-001 D13/D21
     const subs = new Set();
     const store = {
       get state() {
@@ -2642,6 +3194,7 @@
           const next = JSON.parse(raw);
           if (!next || !next.meta || next.meta.schema !== state.meta.schema || next.meta.rev === state.meta.rev) return false;
           state = next;
+          S.mntMigrate(state);
           subs.forEach((f) => f('sync'));
           return true;
         } catch (e) {
@@ -2658,6 +3211,7 @@
       },
       reset() {
         state = HAWK.seed();
+        S.mntMigrate(state);
         store.save();
         subs.forEach((f) => f('reset'));
       },

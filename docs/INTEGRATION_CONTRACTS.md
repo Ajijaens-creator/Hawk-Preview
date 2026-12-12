@@ -7,8 +7,8 @@ _Dibuat otomatis oleh `node tools/gen-docs.js` dari `assets/js/core/contracts.js
 | Status | Jumlah | Arti |
 |---|---|---|
 | CONFIRMED EXISTING | 0 | Hanya dengan dokumentasi/verifikasi engine — belum ada |
-| TO VERIFY | 56 | UI HAWK v2.11.6 menunjukkan kemampuan terkait (screenshot 7 Nov 2026), API belum terdokumentasi |
-| NEW INTEGRATION REQUIRED | 82 | Tidak ada bukti di engine; butuh pekerjaan backend/konfigurasi |
+| TO VERIFY | 64 | UI HAWK v2.11.6 menunjukkan kemampuan terkait (screenshot 7 Nov 2026), API belum terdokumentasi |
+| NEW INTEGRATION REQUIRED | 89 | Tidak ada bukti di engine; butuh pekerjaan backend/konfigurasi |
 | UI-ONLY SIMULATION | 9 | Hanya prototipe (AI/OCR/skenario); tidak boleh disajikan sebagai live |
 
 Setiap operasi yang diimplementasikan wajib punya: endpoint/method terverifikasi, skema request/response, permission di server, state workflow, audit event, **idempotency key** untuk operasi tulis, error terstruktur (`code`, `message`, `retryable`), dan bukti tes.
@@ -168,10 +168,22 @@ Setiap operasi yang diimplementasikan wajib punya: endpoint/method terverifikasi
 
 | Operasi | Hook paket Owner | Modul HAWK existing | Status | Role | Input | Output | Transisi | Validasi | Audit |
 |---|---|---|---|---|---|---|---|---|---|
-| `mt.create` | — | Asset Management (menu utama HAWK) | **TO VERIFY** | Staff / Therapist / Housekeeping, Supervisor Outlet, Asset / Facility PIC | `{ asset? \| area, branch?, kind: DAMAGE\|ROUTINE\|FACILITY, issue, priority: LOW\|MEDIUM\|HIGH, photos?[] }` | MaintenanceRequest MT… | — → SUBMITTED | Aset aktif ATAU area fasilitas; uraian wajib; akun outlet hanya untuk outletnya; foto = bukti DEMO (produksi: object storage server) | MAINT_REQUEST |
-| `mt.review` | — | Asset Management | **TO VERIFY** | Supervisor Outlet, Asset / Facility PIC | `{ id, decision, note }` | MaintenanceRequest | SUBMITTED → APPROVED \| REJECTED | Supervisor hanya unitnya | MAINT_REVIEW |
-| `wo.create` | `asset.createWorkOrder` | Purchases register tab WORK ORDER | **TO VERIFY** | Asset / Facility PIC | `{ mt, assignee, labor }` | WorkOrder WO… | APPROVED MT → IN_PROGRESS; WO OPEN | MT disetujui | WO_CREATE |
-| `wo.complete` | — | Work Order | **TO VERIFY** | Asset / Facility PIC | `{ id, notes, cost }` | WO COMPLETED + Asset.history + Journal beban pemeliharaan | OPEN\|WAITING_PARTS → COMPLETED | Catatan wajib | WO_COMPLETE |
+| `mt.create` | — | Asset Management (menu utama HAWK) | **TO VERIFY** | Staff / Therapist / Housekeeping, Supervisor Outlet, Asset / Facility PIC | `{ asset? \| area, branch?, kind: DAMAGE\|FACILITY\|INSPECTION\|ROUTINE, issue, reason?, priority: LOW\|MEDIUM\|HIGH (Normal/High/Urgent), requiredDate?, photos?[], schedule? }` | MaintenanceRequest MT… | — → SUBMITTED (Pending Review) | Outlet (Staff/Supervisor) = Corrective & Inspection karena masalah, hanya outletnya; Asset PIC = Preventive / Scheduled Inspection dari jadwal aktif saja (POL-01); satu request aktif per occurrence jadwal; aset aktif; foto = bukti DEMO | MAINT_REQUEST |
+| `mt.resubmit` | — | Asset Management | **TO VERIFY** | Staff / Therapist / Housekeeping, Supervisor Outlet, Asset / Facility PIC | `{ id, issue?, reason?, photos? }` | MaintenanceRequest | RETURNED → SUBMITTED | Hanya pengaju | MAINT_RESUBMIT |
+| `mt.cancel` | — | Asset Management | **TO VERIFY** | Staff / Therapist / Housekeeping, Supervisor Outlet, Asset / Facility PIC | `{ id, reason }` | MaintenanceRequest | SUBMITTED \| RETURNED \| ASSESSMENT → CANCELLED | Hanya pengaju, sebelum WO | MAINT_CANCEL |
+| `mt.review` | — | Asset Management | **TO VERIFY** | Asset / Facility PIC | `{ id, decision: ACCEPT\|RETURN\|REJECT, costReq: REQUIRED\|NO_COST\|PENDING, estimate?, note }` | MaintenanceRequest | SUBMITTED \| ASSESSMENT → PENDING_APPROVAL (Cost Required) \| NO_APPROVAL (No Cost) \| ASSESSMENT (Pending Cost Assessment) \| RETURNED \| REJECTED | Review oleh Asset PIC (D6); Cost Required butuh estimasi > 0; No Cost butuh dasar klasifikasi; unknown ≠ no cost | MAINT_REVIEW |
+| `mt.reassessCost` | — | Asset Management | **TO VERIFY** | Asset / Facility PIC | `{ id, estimate, note }` | MaintenanceRequest | IN_PROGRESS → PENDING_APPROVAL (WO ditahan) | WO berjalan; estimasi baru > estimasi disetujui; klasifikasi lama tetap di histori (D9) | MAINT_COST_REASSESS |
+| `wo.create` | `asset.createWorkOrder` | Purchases register tab WORK ORDER | **TO VERIFY** | Asset / Facility PIC | `{ mt, desc?, target?, needs?, note? }` | WorkOrder WO… (OPEN) | APPROVED \| NO_APPROVAL MT → IN_PROGRESS (WO Created); WO OPEN | Review selesai; approval biaya bila Cost Required; satu WO per request; aset aktif | WO_CREATE |
+| `wo.start` | — | Work Order | **TO VERIFY** | Asset / Facility PIC | `{ id }` | WorkOrder | ASSIGNED \| WAITING_PARTS → IN_PROGRESS | Proxy Maintenance PIC (D3); tidak saat menunggu approval biaya tambahan | WO_START |
+| `wo.submitResult` | — | Work Order | **TO VERIFY** | Asset / Facility PIC | `{ id, start, finish, work, partsUsed?, service?, result, condition, photos?[], note?, serviceCost? }` | WorkOrder | IN_PROGRESS \| WAITING_PARTS → PENDING_VERIFICATION | Proxy Maintenance PIC (D3); tanggal aktual ≤ hari ini; hasil asli disimpan terpisah | WO_RESULT |
+| `wo.verify` | — | Work Order | **TO VERIFY** | Asset / Facility PIC | `{ id, decision: OK\|REWORK, note }` | WorkOrder | PENDING_VERIFICATION → PENDING_CONFIRMATION \| IN_PROGRESS | Catatan wajib untuk rework | WO_VERIFY |
+| `wo.confirm` | — | Outlet confirmation | **NEW INTEGRATION REQUIRED** | Supervisor Outlet | `{ id, result: FULL\|PARTIAL\|NOT\|INSPECTED, feedback? }` | WorkOrder | PENDING_CONFIRMATION → READY \| IN_PROGRESS (rework) | Supervisor outlet tempat aset (proxy Outlet, D2); INSPECTED hanya untuk inspeksi | WO_OUTLET_CONFIRM |
+| `wo.complete` | — | Work Order | **TO VERIFY** | Asset / Facility PIC | `{ id, note? }` | WO COMPLETED + Asset.history (+ renewal jadwal terkait) | READY → COMPLETED; Cost Verification PENDING \| NO_COST | Hasil + verifikasi + konfirmasi outlet lengkap; tidak menulis kondisi master aset; tidak membuat jurnal (POL-03) | WO_COMPLETE |
+| `wo.cancel` | — | Work Order | **TO VERIFY** | Asset / Facility PIC | `{ id, reason }` | WorkOrder | OPEN \| ASSIGNED → CANCELLED | Sebelum pekerjaan dimulai | WO_CANCEL |
+| `wo.costInfo` | — | Work Order | **TO VERIFY** | Asset / Facility PIC | `{ id, amount, ref, note? }` | WorkOrder | Cost RETURNED \| PENDING → PENDING | WO selesai; nilai ≥ 0; referensi tagihan wajib | WO_COST_INFO |
+| `ms.create` | — | Maintenance Schedule | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ asset, activity, freq, unit: DAYS\|MONTHS, method: ACTUAL\|FIXED, anchor, reminders?, note? }` | MaintenanceSchedule MS-… | — → ACTIVE | Aset aktif; frekuensi bilangan bulat positif; satu jadwal aktif per aset + aktivitas | MS_CREATE |
+| `ms.update` | — | Maintenance Schedule | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, activity?, freq?, unit?, method?, next?, reason?, reminders?, note? }` | MaintenanceSchedule | Edit / reschedule (histori disimpan) | Reschedule wajib alasan | MS_UPDATE |
+| `ms.setStatus` | — | Maintenance Schedule | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, status: ACTIVE\|INACTIVE\|CANCELLED, reason }` | MaintenanceSchedule | ACTIVE ⇄ INACTIVE → CANCELLED | Aktif hanya untuk aset aktif; alasan wajib | MS_STATUS |
 | `asset.register` | — | Asset Management — registrasi pra-pengadaan (belum terverifikasi) | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ name, cat, org, plannedLocation, qty, unit, spec, regDate, aopRef? }` | Asset REGISTERED (kode AST-<ORG>-nnnn) | — → REGISTERED (tanpa nilai, jurnal, penyusutan; bukan aset fisik) | Scope; qty bulat 1–999; tidak duplikat nama Registered di lokasi yang sama | ASSET_REGISTER |
 | `asset.complete` | — | Asset Management | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, brand, model, serial, location, condition, warranty, photos[] }` | Asset (info aktual) | REGISTERED (kode tetap) | Serial unik; kondisi dari daftar; foto = file gambar asli (DEMO) | ASSET_COMPLETE |
 | `asset.updateMaster` | — | Asset Management — edit master | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, changes{ name\|spec\|brand\|model\|serial\|warranty\|photos\|plannedLocation } }` | Asset | — | Hanya field allow-list; lokasi/kondisi/qty/kategori lewat Transfer/Adjustment; nilai finansial lewat NV-56 | ASSET_MASTER_EDIT (before/after) |
@@ -198,20 +210,28 @@ Setiap operasi yang diimplementasikan wajib punya: endpoint/method terverifikasi
 | `aadj.cancel` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, reason }` | AssetAdjustment CANCELLED | DRAFT/RETURNED/APPROVED (belum diterapkan) → CANCELLED | Alasan wajib | ASSET_ADJ_CANCEL |
 | `aadj.apply` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id }` | AssetAdjustment APPLIED + Asset master | APPROVED · NOT_APPLIED → APPLIED | Sudah approved; sekali; master masih = Before (jika tidak → CONFLICT); tidak mengubah nilai finansial | ASSET_ADJ_APPLIED |
 
-## Modul I/E
-
-| Operasi | Hook paket Owner | Modul HAWK existing | Status | Role | Input | Output | Transisi | Validasi | Audit |
-|---|---|---|---|---|---|---|---|---|---|
-| `wo.requestPart` | — | Work Order → Purchase Request | **TO VERIFY** | Asset / Facility PIC | `{ id, item, qty }` | { wo, mrf } | WO → WAITING_PARTS; MRF NON_ROUTINE SUBMITTED | — | WO_PART_REQUEST |
-
 ## Modul I/H
 
 | Operasi | Hook paket Owner | Modul HAWK existing | Status | Role | Input | Output | Transisi | Validasi | Audit |
 |---|---|---|---|---|---|---|---|---|---|
+| `mt.approveCost` | — | Accounting approval | **NEW INTEGRATION REQUIRED** | Finance / Accounting | `{ id, decision: APPROVE\|RETURN\|REJECT, note }` | MaintenanceRequest | PENDING_APPROVAL → APPROVED \| ASSESSMENT (return) \| REJECTED | Hanya Asri (U-FIN) / Meli (U-GAS); bukan pengaju / reviewer; hanya Cost Required (POL-02) | MAINT_COST_APPROVAL |
+| `wo.verifyCost` | — | Accounting | **NEW INTEGRATION REQUIRED** | Finance / Accounting | `{ id, decision: VERIFY\|NO_COST\|RETURN, serviceCost?, ref?, note? }` | WorkOrder (+ Journal MAINTENANCE_EXPENSE PENDING_REVIEW bila jasa > 0) | Cost PENDING → VERIFIED \| NO_COST \| RETURNED | Hanya Asri / Meli; setelah selesai fisik; suku cadang dari jurnal pemakaian MRF (tidak dijurnal ulang); tanggal selesai asli tidak berubah | WO_COST_VERIFY |
 | `asset.capitalize` | `asset.register` | Asset Management | **TO VERIFY** | Finance / Accounting, Asset / Facility PIC | `{ name, cat, org, cost, life, source } \| { id (aset REGISTERED, NV53-001 D8), cost, life, source }` | Asset + Journal kapitalisasi | — → ACTIVE | Nilai > batas kapitalisasi (kebijakan) | ASSET_CAPITALIZE |
 | `asset.dispose` | — | Asset Management | **TO VERIFY** | Asset / Facility PIC, Finance / Accounting, Owner / Eksekutif | `{ id, step REQUEST\|APPROVE, reason }` | Asset + Journal disposal | ACTIVE → PENDING_DISPOSAL → DISPOSED | Approve oleh Finance/Owner | ASSET_DISPOSAL |
 | `atr.decide` | — | — (approval Accounting) | **NEW INTEGRATION REQUIRED** | Finance / Accounting | `{ id, decision APPROVE\|RETURN\|REJECT, note }` | AssetTransfer | PENDING_APPROVAL → APPROVED \| RETURNED \| REJECTED | Hanya Asri / Meli; bukan pembuat; catatan wajib return/reject | ASSET_TRANSFER_APPROVAL |
 | `aadj.decide` | — | — (approval Accounting) | **NEW INTEGRATION REQUIRED** | Finance / Accounting | `{ id, decision APPROVE\|RETURN\|REJECT, note }` | AssetAdjustment | PENDING_APPROVAL → APPROVED \| RETURNED \| REJECTED | Hanya Asri / Meli; bukan pembuat; catatan wajib return/reject | ASSET_ADJ_APPROVAL |
+
+## Modul I/F
+
+| Operasi | Hook paket Owner | Modul HAWK existing | Status | Role | Input | Output | Transisi | Validasi | Audit |
+|---|---|---|---|---|---|---|---|---|---|
+| `wo.assign` | — | Purchasing | **NEW INTEGRATION REQUIRED** | Purchasing | `{ id, vendor: SUP-…\|INTERNAL, name?, plan?, note? }` | WorkOrder | OPEN \| ASSIGNED → ASSIGNED | Vendor dari master supplier aktif atau teknisi internal; tidak membuat supplier / user baru (D4) | WO_ASSIGN |
+
+## Modul I/E
+
+| Operasi | Hook paket Owner | Modul HAWK existing | Status | Role | Input | Output | Transisi | Validasi | Audit |
+|---|---|---|---|---|---|---|---|---|---|
+| `wo.requestPart` | — | Work Order → Purchase Request | **TO VERIFY** | Asset / Facility PIC | `{ id, item, qty }` | { wo, mrf } | WO → WAITING_PARTS; MRF NON_ROUTINE SUBMITTED | WO berjalan; request No Cost wajib reassessment dulu; fulfillment lewat rantai MRF / stock issue / PO yang ada | WO_PART_REQUEST |
 
 ## Modul J
 

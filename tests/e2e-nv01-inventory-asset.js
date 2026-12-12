@@ -60,7 +60,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   const exp = await S(() => {
     const s = HAWK.store.state, u = s.users.find((x) => x.id === 'U-AST');
     const t = HAWK.tasks(s, u);
-    return { task: t.filter((x) => x.kind !== 'approval').length, appr: t.filter((x) => x.kind === 'approval').length, mt: s.maintenance.filter((m) => ['SUBMITTED', 'APPROVED', 'IN_PROGRESS'].includes(m.status)).length };
+    return { task: t.filter((x) => x.kind !== 'approval').length, appr: t.filter((x) => x.kind === 'approval').length, mt: s.maintenance.filter((m) => HAWK.selectors.MNT.MT_OPEN.includes(m.status)).length }; // NV-55: request belum selesai
   });
   ok(`IMP-03: Tugas Saya = ${exp.task}, Menunggu Persetujuan = ${exp.appr}`, (await cardN('c-task')) === exp.task && (await cardN('c-appr')) === exp.appr);
   ok('IMP-03: Pending Stock Opname = 0 (belum ada opname di demo — nol asli)', (await cardN('c-op')) === 0);
@@ -96,7 +96,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Klik Pending Stock Opname → NV-46 Inventory Accuracy Center tab Stock Opname, daftar belum selesai = 0', (await S(() => location.hash)).startsWith('#/nv/46') && (await S(() => (document.querySelector('.nv46-tabs .tab.on') || {}).dataset.v)) === 'SO' && (await S(() => document.querySelectorAll('.nv46-sorow').length)) === 0 && !/Akses dibatasi/.test(await txt('#view')));
   await back();
   await clickThen('.nv1-card.c-mt');
-  ok('Klik Pending Maintenance → NV-55 filter belum selesai, baris = kartu', (await S(() => location.hash)).startsWith('#/nv/55') && (await p.$('.nv55-open')) && (await rows()) === exp.mt);
+  ok('Klik Pending Maintenance → NV-55 filter belum selesai, baris = kartu', (await S(() => location.hash)).startsWith('#/nv/55') && (await S(() => document.querySelector('.nv55-tabs .tab.on').dataset.v === 'REQ' && document.getElementById('nv55-r-st').value === 'OPEN')) && (await S(() => { const m = /dari (\d+)/.exec((document.getElementById('nv55-count') || {}).innerText || ''); return m ? +m[1] : 0; })) === exp.mt);
   await shot('08-nv55-pending');
   await back();
   for (const k of ['NORMAL', 'LOW', 'OUT']) {

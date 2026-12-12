@@ -272,15 +272,27 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
 (function asset() {
   console.log('T5 Asset & facility');
   const { call, s } = fresh();
-  check('Supervisor tinjau MR AC Ubud', call('mt.review', { id: 'MT20261100001', decision: 'APPROVE' }, 'SUPERVISOR').ok);
-  const wo = call('wo.create', { mt: 'MT20261100001', assignee: 'CV Teknik Dingin Bali', labor: 250000 }, 'ASSET').data;
-  check('WO dibuat', !!wo && wo.status === 'OPEN');
+  /* NV-55 (NP-HAWK-FINANCE-NV55-001): review = Asset PIC; Supervisor tidak lagi menyetujui; vendor = Purchasing; jurnal saat verifikasi biaya Finance */
+  check('Supervisor tidak lagi mereview request (D6)', !call('mt.review', { id: 'MT20261100001', decision: 'ACCEPT', costReq: 'NO_COST', note: 'teknisi internal' }, 'SUPERVISOR').ok);
+  check('Asset PIC mereview: Cost Required + estimasi → Pending Approval', call('mt.review', { id: 'MT20261100001', decision: 'ACCEPT', costReq: 'REQUIRED', estimate: 400000, note: 'Vendor AC' }, 'ASSET').data.status === 'PENDING_APPROVAL');
+  check('WO belum bisa dibuat sebelum approval biaya', !call('wo.create', { mt: 'MT20261100001' }, 'ASSET').ok);
+  check('Approval biaya oleh Asri (Finance Manager)', call('mt.approveCost', { id: 'MT20261100001', decision: 'APPROVE' }, 'FINANCE', 'U-FIN').data.status === 'APPROVED');
+  const wo = call('wo.create', { mt: 'MT20261100001' }, 'ASSET').data;
+  check('WO dibuat tanpa pelaksana (Open)', !!wo && wo.status === 'OPEN' && !wo.assignee);
+  check('Asset PIC tidak dapat memilih vendor (D4)', !call('wo.assign', { id: wo.id, vendor: 'SUP-004' }, 'ASSET').ok);
+  check('Purchasing menetapkan vendor dari master supplier', call('wo.assign', { id: wo.id, vendor: 'SUP-004' }, 'PURCHASING').data.status === 'ASSIGNED');
+  call('wo.start', { id: wo.id }, 'ASSET');
   const r = call('wo.requestPart', { id: wo.id, item: 'SP-001', qty: 1 }, 'ASSET');
   check('Suku cadang → MRF non-rutin', r.ok && r.data.mrf.type === 'NON_ROUTINE' && S.mrfChain(s(), r.data.mrf).chain.includes('BU_MANAGER'));
-  check('Selesaikan WO', call('wo.complete', { id: wo.id, notes: 'Ganti kapasitor & isi freon', cost: 180000 }, 'ASSET').ok);
-  const a = s().assets.find((x) => x.id === 'AST-UBD-0001');
-  check('Histori aset diperbarui', a.history[0].ref === wo.id && a.condition === 'Baik');
+  check('Hasil maintenance dicatat', call('wo.submitResult', { id: wo.id, finish: s().meta.demoDate, work: 'Ganti kapasitor & isi freon', result: 'AC dingin normal', condition: 'Baik' }, 'ASSET').ok);
+  call('wo.verify', { id: wo.id, decision: 'OK' }, 'ASSET');
+  check('Konfirmasi fungsi oleh Supervisor outlet', call('wo.confirm', { id: wo.id, result: 'FULL' }, 'SUPERVISOR', 'U-SPV').data.status === 'READY');
+  const cond0 = s().assets.find((x) => x.id === 'AST-UBD-0001').condition;
+  const j0 = s().journals.length;
+  check('Selesaikan WO → Completed, biaya Pending', call('wo.complete', { id: wo.id }, 'ASSET').data.costStatus === 'PENDING');
+  check('Kondisi master aset tidak ditulis otomatis & belum ada jurnal (D11/D12)', s().assets.find((x) => x.id === 'AST-UBD-0001').condition === cond0 && s().journals.length === j0);
   check('MR selesai', s().maintenance.find((x) => x.id === 'MT20261100001').status === 'COMPLETED');
+  check('Verifikasi biaya ditolak selama suku cadang belum dikeluarkan', !call('wo.verifyCost', { id: wo.id, decision: 'VERIFY', serviceCost: 180000, ref: 'INV-1' }, 'FINANCE', 'U-FIN').ok);
   check('Jejak WO → MRF suku cadang', S.trace(s(), wo.id).includes(r.data.mrf.id));
 })();
 
@@ -779,7 +791,7 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
     }
     if (sc.id === 'ASSET') {
       const w = s().workOrders.find((x) => x.id === s().dx.vars.wo);
-      check('ASSET: WO selesai, suku cadang lewat MRF+PO, jurnal pemeliharaan diposting Finance', w.status === 'COMPLETED' && w.parts.length === 1 && s().journals.find((j) => j.id === s().dx.vars.jv).status === 'POSTED');
+      check('ASSET: WO selesai, vendor dari Purchasing, biaya diverifikasi Finance, jurnal pemeliharaan diposting', w.status === 'COMPLETED' && w.vendor === 'SUP-004' && w.costStatus === 'VERIFIED' && s().journals.find((j) => j.id === s().dx.vars.jv).status === 'POSTED');
     }
     if (sc.id === 'OFFICE') {
       const a = s().sharedAllocations.find((x) => x.pool === 'CC-OFC-FIN');
@@ -1021,7 +1033,7 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   check('R5 Dewa lapor kerusakan area tanpa aset: outlet auto Ubud, foto & prioritas tersimpan', mtr && mtr.branch === 'BR-UBD' && mtr.area === 'Ruang Treatment 2' && mtr.priority === 'HIGH' && mtr.photos.length === 1 && mtr.reporter === 'U-ATD', mt.error && mt.error.message);
   check('Staf tidak bisa melapor untuk outlet lain', !call('mt.create', { area: 'Lobby', branch: 'BR-SHN', kind: 'DAMAGE', issue: 'Lampu mati di lobby', priority: 'LOW' }, 'STAFF', 'U-ATD').ok);
   check('Laporan tanpa aset dan tanpa area ditolak', !call('mt.create', { kind: 'DAMAGE', issue: 'Ada yang rusak', priority: 'LOW' }, 'STAFF', 'U-ATD').ok);
-  check('Mila menyetujui laporan → APPROVED', call('mt.review', { id: mt.data.id, decision: 'APPROVE', note: 'OK' }, 'SUPERVISOR', 'U-SPV').ok && s().maintenance.find((x) => x.id === mt.data.id).status === 'APPROVED');
+  check('Asset PIC mereview laporan area (No Cost) → NO_APPROVAL', call('mt.review', { id: mt.data.id, decision: 'ACCEPT', costReq: 'NO_COST', note: 'Teknisi internal, tanpa suku cadang' }, 'ASSET', 'U-AST').ok && s().maintenance.find((x) => x.id === mt.data.id).status === 'NO_APPROVAL');
   check('Kontrak mrf.confirmHandover: NEW INTEGRATION REQUIRED (tidak diklaim terhubung)', H.CONTRACTS.find((c) => c.id === 'mrf.confirmHandover').status === 'NEW INTEGRATION REQUIRED');
   check('Purchasing/Finance tidak bisa mengonfirmasi serah terima', !api.can('mrf.confirmHandover', s().users.find((u) => u.id === 'U-PUR')) && !api.can('mrf.confirmHandover', s().users.find((u) => u.id === 'U-FIN')));
 })();
@@ -1278,6 +1290,70 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   check('Opname outlet tanpa aset aktif ditolak (aset Triloka sudah ditransfer)', !o3.ok);
   const o4 = call('aop.create', { org: 'BU-ESS', pic: 'U-AST' }, ...AST).data;
   check('Cancel opname tanpa alasan ditolak; dengan alasan → CANCELLED', !call('aop.cancel', { id: o4.id, reason: '' }, ...AST).ok && call('aop.cancel', { id: o4.id, reason: 'Jadwal ulang' }, ...AST).data.status === 'CANCELLED');
+})();
+
+/* ============ T18. NV-55 Asset Maintenance Center (NP-HAWK-FINANCE-NV55-001) — request, review, approval biaya, WO, jadwal, reminder ============ */
+(function nv55() {
+  console.log('T18 NV-55 Asset Maintenance Center');
+  const { call, s } = fresh();
+  const AST = ['ASSET', 'U-AST'];
+  const today = s().meta.demoDate;
+  /* D21 migrasi */
+  check('D13/D21: jadwal dimigrasi dari aset yang punya servis terakhir + interval (tanpa seed baru)', s().mschedules.length > 0 && s().mschedules.every((x) => x.migrated && S.asset(s(), x.asset).serviceIntervalDays === x.freq));
+  check('D16: S.nextService membaca jadwal (bukan lastService + interval langsung)', s().assets.filter((a) => a.status === 'ACTIVE' && S.msOf(s(), a.id).length).every((a) => S.nextService(a, s()) === S.msOf(s(), a.id).filter((x) => x.status === 'ACTIVE').map((x) => x.next).sort()[0]));
+  check('D21: WO lama selesai → biaya Pending (tidak dianggap terverifikasi)', s().workOrders.filter((w) => w.legacy && w.status === 'COMPLETED').every((w) => w.costStatus === 'PENDING'));
+  /* D5 origin */
+  check('D5: Asset PIC tidak membuat request corrective', !call('mt.create', { asset: 'AST-UBD-0001', kind: 'DAMAGE', issue: 'AC bocor parah', priority: 'HIGH' }, ...AST).ok);
+  const m1 = call('mt.create', { asset: 'AST-UBD-0001', kind: 'INSPECTION', issue: 'Inspeksi AC berbunyi keras', priority: 'LOW' }, 'SUPERVISOR', 'U-SPV').data;
+  check('Outlet membuat request Inspection → Pending Review', m1 && m1.status === 'SUBMITTED' && S.mntType(m1) === 'INSPECTION');
+  check('Pengembalian wajib catatan', !call('mt.review', { id: m1.id, decision: 'RETURN' }, ...AST).ok);
+  check('Asset PIC mengembalikan request → RETURNED', call('mt.review', { id: m1.id, decision: 'RETURN', note: 'Lampirkan foto unit' }, ...AST).data.status === 'RETURNED');
+  check('Hanya pengaju yang dapat mengajukan ulang', !call('mt.resubmit', { id: m1.id }, 'STAFF', 'U-STF').ok);
+  check('Pengaju mengajukan ulang → SUBMITTED', call('mt.resubmit', { id: m1.id, issue: 'Inspeksi AC berbunyi keras, foto terlampir', photos: ['data:image/png;base64,AA=='] }, 'SUPERVISOR', 'U-SPV').data.status === 'SUBMITTED');
+  check('Pembatalan wajib alasan; pengaju membatalkan → CANCELLED', !call('mt.cancel', { id: m1.id, reason: '' }, 'SUPERVISOR', 'U-SPV').ok && call('mt.cancel', { id: m1.id, reason: 'Sudah normal kembali' }, 'SUPERVISOR', 'U-SPV').data.status === 'CANCELLED');
+  /* D7/D8 cost + D9 reassess */
+  const m2 = call('mt.create', { asset: 'AST-UBD-0001', kind: 'DAMAGE', issue: 'AC tidak dingin', reason: 'Tamu komplain', priority: 'MEDIUM' }, 'STAFF', 'U-STF').data;
+  check('Pending Cost Assessment → ASSESSMENT', call('mt.review', { id: m2.id, decision: 'ACCEPT', costReq: 'PENDING', note: 'Menunggu cek teknisi' }, ...AST).data.status === 'ASSESSMENT');
+  check('Cost Required tanpa estimasi ditolak', !call('mt.review', { id: m2.id, decision: 'ACCEPT', costReq: 'REQUIRED', note: 'x' }, ...AST).ok);
+  call('mt.review', { id: m2.id, decision: 'ACCEPT', costReq: 'REQUIRED', estimate: 300000, note: 'Vendor' }, ...AST);
+  check('D8: Idha (Tax) tidak dapat menyetujui biaya; Meli bisa', !call('mt.approveCost', { id: m2.id, decision: 'APPROVE' }, 'FINANCE', 'U-TAX').ok && call('mt.approveCost', { id: m2.id, decision: 'APPROVE' }, 'FINANCE', 'U-GAS').data.status === 'APPROVED');
+  const w2 = call('wo.create', { mt: m2.id }, ...AST).data;
+  check('D10: satu request satu WO', !call('wo.create', { mt: m2.id }, ...AST).ok);
+  check('WO dibatalkan sebelum mulai (alasan wajib) → request bisa dibuatkan WO baru', !call('wo.cancel', { id: w2.id, reason: '' }, ...AST).ok && call('wo.cancel', { id: w2.id, reason: 'Salah pilih target' }, ...AST).data.status === 'CANCELLED' && call('wo.create', { mt: m2.id }, ...AST).ok);
+  const w3 = s().workOrders.find((x) => x.mt === m2.id && x.status === 'OPEN');
+  call('wo.assign', { id: w3.id, vendor: 'INTERNAL', name: 'Budi' }, 'PURCHASING', 'U-PUR');
+  check('Teknisi internal: nama wajib & tercatat', s().workOrders.find((x) => x.id === w3.id).assignee === 'Teknisi internal — Budi');
+  call('wo.start', { id: w3.id }, ...AST);
+  check('D9: reassessment harus lebih besar & beralasan', !call('mt.reassessCost', { id: m2.id, estimate: 200000, note: 'turun' }, ...AST).ok);
+  check('D9: reassessment → Pending Approval, pekerjaan ditahan', call('mt.reassessCost', { id: m2.id, estimate: 550000, note: 'Kompresor perlu diganti' }, ...AST).data.status === 'PENDING_APPROVAL' && !call('wo.submitResult', { id: w3.id, finish: today, work: 'ganti kompresor', result: 'normal', condition: 'Baik' }, ...AST).ok);
+  call('mt.approveCost', { id: m2.id, decision: 'APPROVE' }, 'FINANCE', 'U-FIN');
+  if (s().workOrders.find((x) => x.id === w3.id).status !== 'IN_PROGRESS') call('wo.start', { id: w3.id }, ...AST);
+  check('Tanggal selesai di masa depan ditolak', !call('wo.submitResult', { id: w3.id, finish: '2099-01-01', work: 'ganti kompresor', result: 'normal', condition: 'Baik' }, ...AST).ok);
+  call('wo.submitResult', { id: w3.id, finish: today, work: 'ganti kompresor', result: 'normal', condition: 'Baik', serviceCost: 500000 }, ...AST);
+  check('Rework wajib catatan; rework → IN_PROGRESS', !call('wo.verify', { id: w3.id, decision: 'REWORK' }, ...AST).ok && call('wo.verify', { id: w3.id, decision: 'REWORK', note: 'Masih bunyi' }, ...AST).data.status === 'IN_PROGRESS');
+  call('wo.submitResult', { id: w3.id, finish: today, work: 'kencangkan baut kompresor', result: 'senyap', condition: 'Baik' }, ...AST);
+  check('Hasil asli dipertahankan (2 hasil)', s().workOrders.find((x) => x.id === w3.id).results.length === 2);
+  call('wo.verify', { id: w3.id, decision: 'OK' }, ...AST);
+  call('wo.confirm', { id: w3.id, result: 'FULL' }, 'SUPERVISOR', 'U-SPV');
+  call('wo.complete', { id: w3.id }, ...AST);
+  check('Info biaya wajib referensi; Asset PIC melengkapi info biaya', !call('wo.costInfo', { id: w3.id, amount: 500000 }, ...AST).ok && call('wo.costInfo', { id: w3.id, amount: 500000, ref: 'NOTA-77' }, ...AST).ok);
+  check('Pengembalian biaya oleh Finance → RETURNED', call('wo.verifyCost', { id: w3.id, decision: 'RETURN', note: 'Nota tidak terbaca' }, 'FINANCE', 'U-FIN').data.costStatus === 'RETURNED');
+  call('wo.costInfo', { id: w3.id, amount: 500000, ref: 'NOTA-77B' }, ...AST);
+  const jn = s().journals.length;
+  check('D12: verifikasi biaya → jurnal MAINTENANCE_EXPENSE seimbang', call('wo.verifyCost', { id: w3.id, decision: 'VERIFY', serviceCost: 500000, ref: 'NOTA-77B' }, 'FINANCE', 'U-GAS').data.costStatus === 'VERIFIED' && s().journals.length === jn + 1 && s().journals.some((j) => j.source === w3.id && j.kind === 'MAINTENANCE_EXPENSE' && Math.abs(j.lines.reduce((a, l) => a + l.dr - l.cr, 0)) < 1));
+  /* D13/D14 jadwal */
+  check('Jadwal: frekuensi 0 ditolak', !call('ms.create', { asset: 'AST-UBD-0002', activity: 'Cek motor', freq: 0, unit: 'MONTHS', method: 'FIXED', anchor: today }, ...AST).ok);
+  const ms = call('ms.create', { asset: 'AST-UBD-0002', activity: 'Cek motor', freq: 1, unit: 'MONTHS', method: 'FIXED', anchor: '2027-01-31' }, ...AST).data;
+  check('Jadwal baru: reminder default H-7/H-1/Due/Overdue ON, H-30 OFF', ms && ms.reminders.H7 && ms.reminders.H1 && ms.reminders.DUE && ms.reminders.OVERDUE && !ms.reminders.H30);
+  check('D14: 31 Jan + 1 bulan = 28 Feb; 2028 kabisat = 29 Feb', S.addMonths('2027-01-31', 1) === '2027-02-28' && S.addMonths('2028-01-31', 1) === '2028-02-29');
+  check('Reschedule wajib alasan', !call('ms.update', { id: ms.id, next: '2027-02-05' }, ...AST).ok && call('ms.update', { id: ms.id, next: '2027-02-05', reason: 'Outlet renovasi' }, ...AST).data.next === '2027-02-05');
+  check('Reminder H-30 bisa diaktifkan', call('ms.update', { id: ms.id, reminders: { H30: true } }, ...AST).data.reminders.H30 === true);
+  check('Nonaktifkan jadwal wajib alasan → INACTIVE (tidak memicu reminder)', !call('ms.setStatus', { id: ms.id, status: 'INACTIVE' }, ...AST).ok && call('ms.setStatus', { id: ms.id, status: 'INACTIVE', reason: 'Aset jarang dipakai' }, ...AST).data.status === 'INACTIVE' && S.msReminder(s(), s().mschedules.find((x) => x.id === ms.id)) === null);
+  check('Jadwal dibatalkan tidak bisa diaktifkan lagi', call('ms.setStatus', { id: ms.id, status: 'CANCELLED', reason: 'Tidak dipakai' }, ...AST).ok && !call('ms.setStatus', { id: ms.id, status: 'ACTIVE', reason: 'Aktifkan lagi' }, ...AST).ok);
+  /* D15 reminder: satu per kejadian */
+  const rems = S.msReminders(s(), s().users.find((u) => u.id === 'U-AST'));
+  check('D15: reminder unik per jadwal|tanggal|event|PIC', new Set(rems.map((r) => r.key)).size === rems.length && rems.every((r) => r.key.split('|').length === 4));
+  check('Supervisor / Purchasing / Finance tidak dapat mengelola jadwal', !call('ms.create', { asset: 'AST-UBD-0002', activity: 'x', freq: 1, unit: 'MONTHS', method: 'FIXED', anchor: today }, 'SUPERVISOR', 'U-SPV').ok && !call('ms.update', { id: s().mschedules[0].id, reminders: { H30: true } }, 'PURCHASING', 'U-PUR').ok);
 })();
 
 console.log(`\n${pass} lulus, ${failN} gagal`);

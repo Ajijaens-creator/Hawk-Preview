@@ -23,7 +23,7 @@
     { code: '09', name: 'Smart Receipt Camera', board: 'C', nv: 48, title: 'Scan Nota / Bukti Belanja', ops: ['spend.capture'] },
     { code: '10', name: 'AI Receipt Review', board: 'C', nv: 48, title: 'Hasil Analisis AI', ops: ['spend.update', 'spend.submit'] },
     { code: '11', name: 'Facility & Incident Report', board: 'C', nv: 55, title: 'Lapor Fasilitas / Kerusakan', ops: ['mt.create'] },
-    { code: '12', name: 'My Tasks & Notifications', board: 'C', nv: 3, title: 'Tugas & Notifikasi', ops: ['mrf.decide', 'mt.review', 'mrf.issue'] },
+    { code: '12', name: 'My Tasks & Notifications', board: 'C', nv: 3, title: 'Tugas & Notifikasi', ops: ['mrf.decide', 'mrf.issue'] }, // NV-55 (NV55-001 D6): review laporan maintenance = Asset PIC di NV-55, bukan Supervisor
   ];
   const DEMO_ACCOUNTS = [['U-STF', 'Indah', 'Spa Therapist'], ['U-ATD', 'Dewa', 'Attendant'], ['U-SPV', 'Mila', 'Supervisor'], ['U-PUR', 'Etya', 'Purchasing'], ['U-WHS', 'Supri', 'Gudang'], ['U-FIN', 'Asri', 'Finance']];
   const MS = (HAWK.MS = { SCREENS, VID, DEMO_ACCOUNTS });
@@ -174,15 +174,16 @@
       else if (sp.status === 'RETURNED') add({ kind: 'task', icon: '↩️', title: 'Nota dikembalikan — perbaiki', sub: sp.id, ts: sp.ts, go: ['10', { id: sp.id }], dot: true });
       else add({ kind: 'note', icon: '🧾', title: 'Nota ' + (HAWK.ui.statusLabel ? HAWK.ui.statusLabel(sp.status) : sp.status), sub: `${sp.id} · ${sp.fields.supplier || ''}`, ts: sp.submittedAt || sp.ts, nv: [48, { tab: 'history', sel: sp.id }] });
     });
-    s.maintenance.filter((m) => m.reporter === u.id).forEach((m) => add({ kind: 'note', icon: '🔧', title: 'Tindak lanjut laporan fasilitas', sub: `${m.id} · ${{ SUBMITTED: 'Menunggu Supervisor', APPROVED: 'Disetujui — menunggu teknisi', IN_PROGRESS: 'Sedang ditangani', REJECTED: 'Ditolak', DONE: 'Selesai', COMPLETED: 'Selesai' }[m.status] || m.status}`, ts: m.date, go: ['11', { id: m.id }] }));
+    s.maintenance.filter((m) => m.reporter === u.id).forEach((m) => add({ kind: 'note', icon: '🔧', title: 'Tindak lanjut laporan fasilitas', sub: `${m.id} · ${{ SUBMITTED: 'Menunggu review Asset PIC', ASSESSMENT: 'Asesmen biaya oleh Asset PIC', RETURNED: 'Dikembalikan — perlu dilengkapi', PENDING_APPROVAL: 'Menunggu approval biaya', APPROVED: 'Disetujui — menunggu work order', NO_APPROVAL: 'Diterima — menunggu work order', IN_PROGRESS: 'Sedang ditangani', REJECTED: 'Ditolak', CANCELLED: 'Dibatalkan', DONE: 'Selesai', COMPLETED: 'Selesai' }[m.status] || m.status}`, ts: m.date, go: ['11', { id: m.id }] }));
     // supervisor: approvals, facility reviews, handover for outlets without warehouse staff
     if (['SUPERVISOR', 'HEAD_DIV', 'BU_MANAGER', 'OWNER'].includes(role))
       s.mrfs.forEach((m) => {
         const step = S.mrfNextApprover(s, m);
         if (step && S.canApproveStep(s, u, step, m) && !(m.approvals || []).some((a) => a.by === u.id)) add({ kind: 'task', icon: '📝', title: 'Persetujuan permintaan', sub: `${m.id} · ${S.userName(s, m.requester)} · ${itemsText(s, m)}`, ts: m.date, approve: m.id, dot: true, t: 'appr-' + m.id });
       });
-    if (role === 'SUPERVISOR' || role === 'ASSET')
-      s.maintenance.filter((m) => m.status === 'SUBMITTED' && (role === 'ASSET' || u.scope.includes(m.branch))).forEach((m) => add({ kind: 'task', icon: '🔧', title: 'Laporan fasilitas baru', sub: `${m.id} · ${m.area || (S.asset(s, m.asset) || {}).name || ''} · ${{ LOW: 'Rutin', MEDIUM: 'Segera', HIGH: 'Mendesak' }[m.priority]}`, ts: m.date, mt: m.id, dot: true, t: 'mt-' + m.id }));
+    /* NV-55 (NV55-001 D6): Supervisor tidak lagi menyetujui laporan — hanya memantau; review di NV-55 oleh Asset PIC */
+    if (role === 'SUPERVISOR')
+      s.maintenance.filter((m) => m.status === 'SUBMITTED' && m.reporter !== u.id && u.scope.includes(m.branch)).forEach((m) => add({ kind: 'note', icon: '🔧', title: 'Laporan fasilitas outlet', sub: `${m.id} · ${m.area || (S.asset(s, m.asset) || {}).name || ''} · ${{ LOW: 'Normal', MEDIUM: 'High', HIGH: 'Urgent' }[m.priority]} · menunggu review Asset PIC`, ts: m.date, t: 'mt-' + m.id }));
     if (['SUPERVISOR', 'WAREHOUSE'].includes(role))
       s.mrfs.filter((m) => m.status === 'IN_FULFILLMENT' && (role === 'WAREHOUSE' || u.scope.includes(m.branch))).forEach((m) => {
         const ready = U.sum(m.lines, (l) => U.sum(l.alloc || [], (a) => a.readyQty - a.issuedQty));
@@ -582,14 +583,13 @@
         { as: 'U-STF', ms: '10', t: '[data-ms-t="sp-pay"]', do: 'Tekan “Total sudah sesuai nota”, lalu pilih cara bayar (mis. Tunai).', expect: 'Tidak ada lagi tanda ⚠ periksa.', check: (c, s, v) => { const sp = S.spend(s, v.sp); return !!sp && !!sp.fields.pay && S.spendFieldState(sp, 'total') === 'OK'; } },
         { as: 'U-STF', ms: '10', t: '[data-ms-t="sp-submit"]', do: 'Tekan “Simpan & Ajukan”.', expect: 'Diajukan ke Supervisor lalu Finance (Asri). Belum dibayar & belum diposting.', check: (c, s, v) => !['DRAFT', 'RETURNED'].includes((S.spend(s, v.sp) || {}).status) },
       ] },
-    { id: 'R5', icon: '🔧', title: 'Lapor fasilitas rusak', who: 'Dewa · Mila', goal: 'Lapor kerusakan dengan foto & prioritas.',
+    { id: 'R5', icon: '🔧', title: 'Lapor fasilitas rusak', who: 'Dewa', goal: 'Lapor kerusakan dengan foto & prioritas (review oleh Asset PIC di NV-55).',
       setup: (s, v) => { v.since = s.maintenance.map((m) => m.id); st().fr = { kind: '', photos: [], area: '', issue: '', priority: '' }; },
       steps: [
         { as: 'U-ATD', ms: '11', t: '[data-ms-t="fr-kind-DAMAGE"]', do: 'Masuk sebagai Dewa (Attendant). Pilih “Kerusakan / Gangguan”.', expect: 'Jenis laporan terpilih.', check: () => (st().fr || {}).kind === 'DAMAGE' },
         { as: 'U-ATD', ms: '11', t: '[data-ms-t="photo-sample-fr"]', do: 'Tambah foto (pakai foto contoh untuk demo).', expect: 'Foto muncul sebagai bukti.', check: () => ((st().fr || {}).photos || []).length > 0 },
         { as: 'U-ATD', ms: '11', t: '[data-ms-t="fr-area"]', do: 'Pilih area “Ruang Treatment 2” dan tulis: “Kran wastafel bocor, air terus menetes.”', expect: 'Area & uraian terisi.', check: () => !!(st().fr || {}).area && ((st().fr || {}).issue || '').length >= 5 },
-        { as: 'U-ATD', ms: '11', t: '[data-ms-t="fr-prio-HIGH"]', do: 'Pilih prioritas “Mendesak”, lalu tekan “Kirim Laporan”.', expect: 'Laporan terkirim ke Supervisor.', check: (c, s, v) => { const m = s.maintenance.find((x) => x.reporter === 'U-ATD' && !v.since.includes(x.id)); if (m) v.mt = m.id; return !!m; } },
-        { as: 'U-SPV', ms: '12', t: (v) => `[data-ms-mt="${v.mt}"]`, do: 'Masuk sebagai Mila. Setujui laporan di “Tugas”.', expect: 'Disetujui → tim Aset membuat work order (NV-55).', check: (c, s, v) => (s.maintenance.find((x) => x.id === v.mt) || {}).status === 'APPROVED' },
+        { as: 'U-ATD', ms: '11', t: '[data-ms-t="fr-prio-HIGH"]', do: 'Pilih prioritas “Mendesak”, lalu tekan “Kirim Laporan”.', expect: 'Laporan terkirim ke Asset PIC untuk direview di NV-55 Asset Maintenance Center.', check: (c, s, v) => { const m = s.maintenance.find((x) => x.reporter === 'U-ATD' && !v.since.includes(x.id)); if (m) v.mt = m.id; return !!m; } },
       ] },
   ];
   MS.SCENARIOS = SCEN;
