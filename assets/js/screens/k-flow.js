@@ -623,3 +623,392 @@
   wrapTop(41, (c) => widget(c, 'whs'));
   wrapTop(27, (c) => widget(c, c.role === 'STAFF' ? 'staff' : 'spv'));
 })();
+
+/* ======================================================================
+   NV-62 Order Journey & Delay Investigation — Inventory & Asset PIC (role ASSET). NP-HAWK-FINANCE-NV62-001,
+   keputusan D1–D18 (Aji, 2026-12-12 14:21 WITA). View-only: 3 tab (Order Journey, Delay Analysis, Documents & Evidence),
+   journey dinamis per jalur pemenuhan dari event dokumen yang sudah ada, tanpa tab/nilai keuangan, tanpa tombol aksi.
+   SLA = kebijakan DEMO yang ada (belum disetujui) hanya bila batas start/end kebijakan sama dengan tahap; tanpa At Risk.
+   Role lain tetap memakai NV-62 lama.
+   ====================================================================== */
+(function () {
+  'use strict';
+  const HAWK = window.HAWK;
+  const U = HAWK.U;
+  const S = HAWK.selectors;
+  const F = HAWK.flow;
+  const ui = HAWK.ui;
+  const esc = U.esc;
+  const V62 = HAWK.views[62];
+  const RL = (r) => HAWK.ROLE_LABEL[r] || r || '—';
+  const T = F.T;
+  const HRMS = 3600000;
+  const dash = '<span class="muted">—</span>';
+  const qj = (o) => esc(JSON.stringify(o));
+  const METHOD = { PURCHASE: 'Purchase', TRANSFER: 'Transfer', LOCAL: 'Local Stock', NONE: 'Belum ditentukan', MRF: 'Request (semua jalur)' };
+  const SST = { NS: ['Not Started', ''], OK: ['Within SLA', 'ok'], OVER: ['Overdue', 'bad'], ONTIME: ['Completed on Time', 'ok'], LATE: ['Completed Late', 'bad'], NA: ['Not Applicable', ''], NC: ['SLA Not Configured', ''] };
+  const STATE = { DONE: ['Selesai', 'ok'], ACTIVE: ['Berjalan', 'info'], PENDING: ['Belum', ''], STOP: ['Berhenti', 'bad'], NA: ['Tidak berlaku', ''] };
+  const FIN_EVENT = /PAID_CONFIRMED|PAYMENT|BILL_|DOC_|JOURNAL/;
+  const noMoney = (t) => String(t || '').replace(/Rp\s?[\d.,]+/g, '[nilai disembunyikan]');
+  const hx = (rec, ...acts) => ((rec && rec.history) || []).filter((h) => acts.includes(h.action));
+  const firstTs = (rec, ...acts) => (hx(rec, ...acts)[0] || {}).ts || null;
+  const lastTs = (rec, ...acts) => (hx(rec, ...acts).slice(-1)[0] || {}).ts || null;
+  const fmtH = (ms) => (isNaN(ms) || ms === null ? null : Math.round((ms / HRMS) * 10) / 10);
+  const dur = (h, basis) => (h === null || h === undefined ? dash : `${h >= 48 ? U.num(h / 24, 1) + ' hari' : U.num(h, 1) + ' jam'} <span class="tiny muted">${basis === 'WORK' ? 'kerja' : 'kalender'}</span>`);
+  const sstBadge = (k) => `<span class="badge ${SST[k][1]} nv62a-sst" data-sst="${k}">${SST[k][0]}</span>`;
+  const stBadge = (k) => `<span class="badge ${STATE[k][1]}">${STATE[k][0]}</span>`;
+  const STATUS_TXT = { SUBMITTED: 'Pending Approval', ESCALATED: 'Pending Approval (eskalasi)', REVISION: 'Returned', REJECTED: 'Rejected', CANCELLED: 'Cancelled', APPROVED: 'Approved', IN_FULFILLMENT: 'In Fulfillment', FULFILLED: 'Fulfilled', DRAFT: 'Draft' };
+
+  /* ---------- model ---------- */
+  function stage(s, o) {
+    const pol = o.engine ? F.policy(s, o.engine) : null;
+    const st = { key: o.key, label: o.label, method: o.method, ref: o.ref || null, engine: o.engine || null, milestone: !!o.milestone, start: o.start || null, end: o.end || null, state: o.state, events: o.events || [], picRole: null, picUser: null, picSrc: '', eta: o.eta || null, note: o.note || '', docs: o.docs || [], li: o.li, path: o.path };
+    if (!st.state) st.state = st.end ? 'DONE' : st.start ? 'ACTIVE' : 'PENDING';
+    st.ev = pol && st.start ? F.evalSla(s, o.engine, st.start, st.end, o.promised) : null;
+    st.policy = pol || null;
+    /* SLA status mapping (D10/D11): no At Risk; no Overdue without a policy */
+    if (st.state === 'NA' || (st.state === 'STOP' && !st.ev)) st.sst = 'NA';
+    else if (!st.start) st.sst = 'NS';
+    else if (st.milestone) st.sst = 'NA';
+    else if (!st.ev || st.ev.sla === 'NA') st.sst = 'NC';
+    else st.sst = { OK: 'OK', RISK: 'OK', BREACH: 'OVER', ONTIME: 'ONTIME', LATE: 'LATE' }[st.ev.sla] || 'NC';
+    const basis = st.ev ? st.ev.basis : 'CAL';
+    st.basis = basis === 'WORK' ? 'WORK' : 'CAL';
+    const a = T(st.start);
+    const e = st.end ? T(st.end) : T(F.now(s));
+    st.durH = st.start && !st.milestone ? fmtH(st.basis === 'WORK' ? F.workMs(s.workCalendar, a, e) : e - a) : null;
+    if (st.ev && st.ev.due) {
+      const d = T(st.ev.due);
+      st.delayH = e > d ? fmtH(st.basis === 'WORK' ? F.workMs(s.workCalendar, d, e) : e - d) : 0;
+    } else st.delayH = null;
+    if (pol) { st.picRole = pol.owner; st.picSrc = 'Pemilik tahap menurut kebijakan SLA DEMO'; }
+    else if (o.actor && o.actor !== 'SYS-RULE') { const u = S.user(s, o.actor); st.picRole = u ? u.role : null; st.picUser = o.actor; st.picSrc = 'Pelaku event yang tercatat'; }
+    return st;
+  }
+
+  function model(s, m, focusLi) {
+    const j = F.journey(s, m);
+    const R = j.related;
+    const ev = j.events.filter((e) => !FIN_EVENT.test(e.type)).map((e) => ({ ...e, note: noMoney(e.note) }));
+    const byType = (re, ref) => ev.filter((e) => re.test(e.type) && (!ref || (e.related || []).includes(ref) || e.evidence === ref));
+    const submitTs = firstTs(m, 'SUBMIT', 'DRAFT') || m.date;
+    const decided = !['SUBMITTED', 'ESCALATED', 'REVISION', 'DRAFT'].includes(m.status);
+    const rejTs = ['REJECTED', 'CANCELLED'].includes(m.status) ? lastTs(m, 'REJECT', 'CANCEL') || null : null;
+    const apprTs = decided && !rejTs ? lastTs(m, 'APPROVE', 'AUTO_APPROVE') || (m.approvals && m.approvals.length ? m.approvals.slice(-1)[0].ts : null) : null;
+    const allocTs = lastTs(m, 'PLAN_FULFILLMENT') || apprTs;
+    const apprEv = ev.filter((e) => e.stage === 'APPROVAL');
+    const common = [
+      stage(s, { key: 'REQ', label: 'PR Submitted', method: 'MRF', ref: m.id, milestone: true, start: submitTs, end: submitTs, events: ev.filter((e) => ['MRF_SUBMITTED', 'BUDGET_VALIDATED'].includes(e.type)), actor: m.requester, docs: [m.id] }),
+      stage(s, { key: 'APR', label: 'PR Approval', method: 'MRF', ref: m.id, engine: 'APPROVAL', start: submitTs, end: rejTs || apprTs, state: rejTs ? 'STOP' : undefined, events: apprEv, actor: (apprEv.slice(-1)[0] || {}).actor, docs: [m.id], note: rejTs ? 'Request ditolak/dibatalkan — tahap berikutnya tidak berlaku.' : '' }),
+    ];
+    const issueLed = (item, path) => s.ledger.filter((l) => l.type === 'ISSUE' && l.ref === m.id && l.item === item && String(l.note || '') === 'Issue ' + path).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+    const issueEv = ev.filter((e) => e.type === 'ISSUED');
+    const lines = m.lines.map((l, li) => ({ l, li, it: S.item(s, l.item) || { id: l.item, name: l.item, unit: '' } }));
+    const view = lines.filter((x) => focusLi === null || focusLi === undefined || x.li === focusLi);
+    const paths = [];
+    view.forEach(({ l, li, it }) => {
+      const alloc = l.alloc || [];
+      if (!alloc.length) {
+        paths.push({ path: 'NONE', li, item: l.item, it, qty: l.qty, issued: 0, ready: 0, ref: null, status: rejTs ? STATUS_TXT[m.status] : 'Menunggu approval', stages: common.slice(), note: rejTs ? '' : 'Metode pemenuhan ditentukan setelah approval (alokasi).' });
+        return;
+      }
+      alloc.forEach((a, ai) => {
+        const led = issueLed(l.item, a.path);
+        const doneIss = a.issuedQty >= a.qty && a.qty > 0;
+        const issTs = doneIss ? (led.slice(-1)[0] || {}).ts || lastTs(m, 'ISSUE') : null;
+        const issEvents = issueEv.concat(led.map((x) => ({ id: x.id, type: 'STOCK_ISSUE', ts: x.ts, actor: x.by, note: `${-x.qty} ${it.unit} diserahkan (${x.note})`, related: [m.id], source: 'HAWK Inventory Ledger' })));
+        const p = { path: a.path, li, ai, item: l.item, it, qty: a.qty, issued: a.issuedQty, ready: a.readyQty, ref: a.ref || null, fromWh: a.fromWh, stages: [] };
+        if (a.path === 'LOCAL') {
+          p.stages = common.concat([
+            stage(s, { key: 'AVAIL', label: 'Stock Availability', method: 'LOCAL', ref: a.fromWh, milestone: true, start: allocTs, end: allocTs, events: ev.filter((e) => e.type === 'FULFILLMENT_ALLOCATED'), note: `Dialokasikan ${a.qty} ${it.unit} dari ${S.whName(s, a.fromWh)} (stok tersedia ≠ sudah diserahkan).` }),
+            stage(s, { key: 'ISSUE', label: 'Stock Issue', method: 'LOCAL', ref: m.id, engine: 'ISSUE', start: allocTs, end: issTs, events: issEvents, actor: (led.slice(-1)[0] || {}).by, note: `${a.issuedQty}/${a.qty} ${it.unit} diserahkan ke pemohon.` }),
+            stage(s, { key: 'DONE', label: 'Completed', method: 'LOCAL', ref: m.id, milestone: true, start: issTs, end: issTs, events: [] }),
+          ]);
+          p.status = doneIss ? 'Fulfilled' : a.issuedQty > 0 ? 'Outstanding Fulfillment (sebagian)' : 'Outstanding Fulfillment';
+        } else if (a.path === 'TRANSFER') {
+          const t = a.ref && R.trs.find((x) => x.id === a.ref);
+          const cTs = t ? firstTs(t, 'CREATE') || t.date : null;
+          const outTs = t ? lastTs(t, 'DISPATCH', 'SEND') : null;
+          const inTs = t ? lastTs(t, 'RECEIVE') : null;
+          const tev = (acts) => (t ? ev.filter((e) => (e.related || []).includes(t.id) && acts.some((x) => e.type === 'TRANSFER_' + x)) : []);
+          p.stages = common.concat([
+            stage(s, { key: 'TRF', label: 'Stock Transfer', method: 'TRANSFER', ref: a.ref, start: allocTs, end: cTs, events: tev(['CREATE']), actor: t && (hx(t, 'CREATE')[0] || {}).by, docs: t ? [t.id] : [], note: t ? '' : 'Dokumen transfer belum dibuat.' }),
+            stage(s, { key: 'TOUT', label: 'Transfer Out', method: 'TRANSFER', ref: a.ref, start: cTs, end: outTs, events: tev(['DISPATCH', 'SEND', 'SUBMIT', 'APPROVE']), actor: t && (hx(t, 'DISPATCH', 'SEND').slice(-1)[0] || {}).by, docs: t ? [t.id] : [] }),
+            stage(s, { key: 'TRANSIT', label: 'In Transit', method: 'TRANSFER', ref: a.ref, start: outTs, end: inTs, events: [], docs: t ? [t.id] : [], note: 'Transfer Out tidak berarti sudah diterima.' }),
+            stage(s, { key: 'TIN', label: 'Transfer Received', method: 'TRANSFER', ref: a.ref, milestone: true, start: inTs, end: inTs, events: tev(['RECEIVE']), actor: t && (hx(t, 'RECEIVE')[0] || {}).by, docs: t ? [t.id] : [] }),
+            stage(s, { key: 'ISSUE', label: 'Completed', method: 'TRANSFER', ref: m.id, engine: 'ISSUE', start: inTs, end: issTs, events: issEvents, actor: (led.slice(-1)[0] || {}).by, note: `Selesai = ${a.issuedQty}/${a.qty} ${it.unit} diserahkan ke pemohon (bukan saat transfer diterima).` }),
+          ]);
+          p.status = doneIss ? 'Fulfilled' : !t ? 'Transfer belum dibuat' : inTs ? 'Transfer Received — menunggu serah' : outTs ? 'In Transit' : 'Transfer dibuat';
+        } else {
+          const po = a.ref && R.pos.find((x) => x.id === a.ref);
+          const pl = po && po.lines.find((x) => x.item === l.item);
+          const sentTs = po ? lastTs(po, 'SEND') : null;
+          const grns = po ? R.grns.filter((g) => g.po === po.id) : [];
+          const full = pl && pl.received >= pl.qty;
+          const arrTs = full && grns.length ? grns.map((g) => g.date).sort().slice(-1)[0] : null;
+          const readyTs = lastTs(m, 'PURCHASE_READY');
+          const pev = (re) => (po ? byType(re, po.id) : []);
+          const postAll = grns.length && grns.every((g) => firstTs(g, 'POST_INVENTORY'));
+          const rcvEnd = full && postAll ? grns.map((g) => firstTs(g, 'POST_INVENTORY')).sort().slice(-1)[0] : null;
+          const eta = po ? { po: po.id, orig: po.promised || null, cur: po.eta || po.promised || null, hist: po.etaHistory || [] } : null;
+          p.stages = common.concat([
+            stage(s, { key: 'POP', label: 'PO Process', method: 'PURCHASE', ref: a.ref, start: allocTs, end: po ? firstTs(po, 'CREATE') || po.date : null, events: ev.filter((e) => e.type === 'FULFILLMENT_ALLOCATED').concat(pev(/^PO_CREATE$/)), actor: po && (hx(po, 'CREATE')[0] || {}).by, note: po ? '' : `Kebutuhan pembelian ${a.qty} ${it.unit} belum dibuatkan PO (bukan qty PO).` }),
+            stage(s, { key: 'POA', label: 'PO Created / Approved', method: 'PURCHASE', ref: a.ref, engine: po ? 'PO_APPROVAL' : null, start: po ? po.date : null, end: sentTs, events: pev(/^PO_(SUBMIT|APPROVE|AUTO_APPROVE|REJECT|SEND|POST_APPROVAL|EMERGENCY)$/), docs: po ? [po.id] : [], note: po ? 'Selesai saat PO dikirim ke vendor (definisi kebijakan SLA-POA).' : '' }),
+            stage(s, { key: 'DLV', label: 'On Delivery', method: 'PURCHASE', ref: a.ref, engine: sentTs ? 'SUPPLIER' : null, start: sentTs, end: arrTs, promised: po && po.promised, events: pev(/^PO_(SEND|ETA_REVISED|GOODS_ARRIVED)$/).concat(ev.filter((e) => e.type === 'GRN_PHYSICAL_RECEIPT' && (e.related || []).includes(a.ref))), docs: po ? [po.id] : [], eta, note: pl ? `PO line: dipesan ${pl.qty}, diterima ${pl.received}, outstanding ${Math.max(0, pl.qty - pl.received)} ${it.unit}. PO dibuat ≠ dikirim vendor.` : '' }),
+            stage(s, { key: 'RCV', label: 'Receiving', method: 'PURCHASE', ref: a.ref, start: grns.length ? grns.map((g) => g.date).sort()[0] : null, end: rcvEnd, events: ev.filter((e) => /^GRN_/.test(e.type) && (e.related || []).includes(a.ref)), docs: grns.map((g) => g.id), note: 'Penerimaan gudang ≠ pemenuhan akhir; pemenuhan dihitung saat diserahkan ke pemohon.' }),
+            stage(s, { key: 'ISSUE', label: 'Completed', method: 'PURCHASE', ref: m.id, engine: 'ISSUE', start: readyTs && a.readyQty > 0 ? readyTs : null, end: issTs, events: issEvents, actor: (led.slice(-1)[0] || {}).by, note: `Selesai = ${a.issuedQty}/${a.qty} ${it.unit} diserahkan ke pemohon.` }),
+          ]);
+          /* rows per GRN (Delay Analysis only): RECEIPT and PUTAWAY policies match GRN events exactly */
+          p.grnRows = grns.flatMap((g) => {
+            const post = firstTs(g, 'POST_INVENTORY');
+            const put = firstTs(g, 'PUTAWAY');
+            const out = [stage(s, { key: 'RCV-' + g.id, label: 'Receiving · ' + g.id, method: 'PURCHASE', ref: g.id, engine: 'RECEIPT', start: g.date, end: post, events: ev.filter((e) => (e.related || []).includes(g.id)), docs: [g.id] })];
+            if (post) out.push(stage(s, { key: 'PUT-' + g.id, label: 'Put-away · ' + g.id, method: 'PURCHASE', ref: g.id, engine: 'PUTAWAY', start: post, end: put, events: ev.filter((e) => e.type === 'GRN_PUTAWAY' && (e.related || []).includes(g.id)), docs: [g.id] }));
+            return out;
+          });
+          p.po = po || null;
+          p.pl = pl || null;
+          p.eta = eta;
+          p.status = doneIss ? 'Fulfilled' : !po ? 'Pending PO' : ['DRAFT', 'PENDING_APPROVAL', 'APPROVED'].includes(po.status) ? 'PO Created' : po.status === 'SENT' ? 'On Delivery' : po.status === 'PARTIAL' ? 'Partial Received' : 'Received — menunggu serah';
+        }
+        if (rejTs) p.stages.forEach((x) => { if (!['REQ', 'APR'].includes(x.key)) { x.state = 'NA'; x.sst = 'NA'; } });
+        paths.push(p);
+      });
+    });
+    /* flow issues → delay reason + follow-up per stage (recorded only) */
+    const iss = (s.flowIssues || []).filter((i) => i.mrf === m.id);
+    const ENG = { APR: ['APPROVAL'], POP: ['PURCHASING'], POA: ['PO_APPROVAL'], DLV: ['SUPPLIER'], TRF: ['TRANSFER'], TOUT: ['TRANSFER'], TRANSIT: ['TRANSFER'], ISSUE: ['ISSUE'] };
+    const attach = (st) => {
+      const eng = st.engine ? [st.engine] : ENG[st.key] || [];
+      st.issues = iss.filter((i) => eng.includes(i.stage) && (!st.ref || !i.ref || i.ref === st.ref || i.ref === m.id || st.key === 'APR'));
+      const assigned = st.issues.find((i) => i.picUser);
+      if (assigned) st.picUser = assigned.picUser;
+    };
+    paths.forEach((p) => { p.stages.forEach(attach); (p.grnRows || []).forEach(attach); });
+    const reqd = U.sum(view.map((x) => x.l), (l) => l.qty);
+    const units = U.uniq(view.map((x) => x.it.unit));
+    const fulfilled = U.sum(view.flatMap((x) => x.l.alloc || []), (a) => a.issuedQty);
+    const cur = paths.flatMap((p) => p.stages).find((x) => x.state === 'ACTIVE') || null;
+    return { m, j, R, ev, lines, view, paths, common, reqd, fulfilled, remaining: Math.max(0, reqd - fulfilled), units, sameUnit: units.length === 1, cur, iss, focusLi };
+  }
+
+  /* ---------- rendering helpers ---------- */
+  const targetTxt = (st) => {
+    if (st.milestone || st.sst === 'NA') return dash;
+    if (!st.policy) return '<span class="muted">SLA Not Configured</span>';
+    const p = st.policy;
+    const t = p.basis === 'PROMISED' ? `Tanggal janji PO${st.eta && st.eta.orig ? ' (' + U.date(st.eta.orig) + ')' : ''}` : `${p.hours} jam ${p.basis === 'WORK' ? 'kerja' : 'kalender'}`;
+    return `${esc(t)} <span class="badge nv62a-demo" title="Kebijakan ${esc(p.id)} v${p.version} — DEMO, belum disetujui sebagai SLA resmi">DEMO</span>`;
+  };
+  const reasonTxt = (st) => {
+    const r = st.issues && st.issues.find((i) => i.reasonCode);
+    if (r) return `${esc((F.REASONS.find((x) => x[0] === r.reasonCode) || [])[1] || r.reasonCode)}${r.reason ? ' — ' + esc(r.reason) : ''}${r.reasonAuto ? ' <span class="tiny muted">(otomatis dari data)</span>' : ''}`;
+    if ((st.issues && st.issues.length) || ['OVER', 'LATE'].includes(st.sst)) return '<span class="muted">Not Confirmed</span>';
+    return dash;
+  };
+  const picTxt = (s, st) => (st.picRole || st.picUser ? `${st.picRole ? esc(RL(st.picRole)) : ''}${st.picUser ? `<div class="tiny">${esc(S.userName(s, st.picUser))}</div>` : ''}` : dash);
+  const etaRev = (st) => (st.eta && st.eta.cur && st.eta.orig && st.eta.cur !== st.eta.orig ? `<b>${U.date(st.eta.cur)}</b>` : dash);
+
+  function delayRows(mo) {
+    const rows = mo.common.map((x) => ({ x, p: null }));
+    mo.paths.forEach((p) => {
+      p.stages.filter((x) => !['REQ', 'APR'].includes(x.key)).forEach((x) => {
+        rows.push({ x, p });
+        if (x.key === 'RCV') (p.grnRows || []).forEach((g) => rows.push({ x: g, p, sub: true }));
+      });
+    });
+    return rows;
+  }
+
+  function journeyCard(s, mo, p, pi) {
+    const pct = p.qty ? Math.round((p.issued / p.qty) * 100) : null;
+    const src = p.path === 'LOCAL' ? `Stok ${esc(S.whName(s, p.fromWh))}` : p.path === 'TRANSFER' ? (p.ref ? `<span class="mono">${esc(p.ref)}</span> · dari ${esc(S.whName(s, p.fromWh))}` : 'Transfer belum dibuat') : p.path === 'PURCHASE' ? (p.ref ? `<span class="mono">${esc(p.ref)}</span>` : 'Belum dibuat PO') : '—';
+    const stepper = `<div class="nv62a-tl" role="list" style="grid-template-columns:repeat(${p.stages.length},minmax(96px,1fr))">${p.stages
+      .map((x, si) => {
+        const cls = x.state === 'DONE' ? (x.sst === 'LATE' ? 'LATE' : 'DONE') : x.state === 'ACTIVE' ? (x.sst === 'OVER' ? 'BREACH' : 'ACTIVE') : x.state === 'STOP' ? 'STOP' : x.state === 'NA' ? 'SKIP' : 'PENDING';
+        const ts = x.end || (x.state === 'ACTIVE' ? x.start : null);
+        return `<button class="ft-step s-${cls}" role="listitem" data-a="a62stage" data-p="${pi}" data-s="${si}" aria-label="${esc(x.label)}: ${esc(STATE[x.state][0])}"><span class="n">${x.state === 'DONE' ? '✓' : x.state === 'STOP' ? '✕' : si + 1}</span><span class="l">${esc(x.label)}</span><span class="d">${ts ? (x.state === 'ACTIVE' ? 'sejak ' : '') + U.datetime(ts) : esc(STATE[x.state][0])}</span></button>`;
+      })
+      .join('')}</div>`;
+    const poLine = p.pl ? `<div class="tiny" style="margin-top:4px">Outstanding PO (baris ${esc(p.po.id)}): <b>${Math.max(0, p.pl.qty - p.pl.received)}</b> ${esc(p.it.unit)} = max(0, ${p.pl.qty} dipesan − ${p.pl.received} diterima)</div>` : '';
+    return `<div class="card nv62a-path k-${p.path}" data-path="${p.path}" data-li="${p.li}">
+      <div class="row between" style="gap:8px;align-items:flex-start"><div><b>${esc(METHOD[p.path])}</b> <span class="tiny muted">${esc(p.it.name)}</span><div class="small">${src}</div></div><span class="badge ${/Fulfilled/.test(p.status) ? 'ok' : /Rejected|Cancelled/.test(p.status) ? 'bad' : 'info'} nv62a-pst">${esc(p.status)}</span></div>
+      ${p.path !== 'NONE' ? `<div class="nv62a-pq tiny"><span>Dialokasikan <b>${p.qty}</b></span><span>Fulfilled <b>${p.issued}</b></span><span>Outstanding <b>${Math.max(0, p.qty - p.issued)}</b></span><span>${esc(p.it.unit)}</span></div><div class="ft-qty"><i class="iss" style="width:${Math.min(100, pct || 0)}%"></i></div><div class="tiny muted">Progress jalur ${pct}%</div>${poLine}` : `<p class="small muted" style="margin:4px 0">${esc(p.note || '')}</p>`}
+      ${stepper}</div>`;
+  }
+
+  function stageModal(s, mo, st) {
+    const evRows = st.events.length ? ui.table([
+      { h: 'Waktu', f: (e) => U.datetime(e.ts) },
+      { h: 'Event', f: (e) => `<span class="mono tiny">${esc(e.type)}</span>` },
+      { h: 'Pelaku', f: (e) => esc(S.userName(s, e.actor)) },
+      { h: 'Dokumen', f: (e) => esc(U.uniq([e.evidence, ...(e.related || [])].filter(Boolean)).join(', ')) || dash },
+      { h: 'Catatan', f: (e) => esc(noMoney(e.note || '')) },
+    ], st.events) : '<p class="small muted">Belum ada event tercatat pada tahap ini.</p>';
+    const lastFu = (st.issues || []).flatMap((i) => (i.history || []).map((h) => ({ ...h, issue: i.id }))).sort((a, b) => String(a.ts).localeCompare(String(b.ts))).slice(-1)[0];
+    const eta = st.eta ? `<h4>ETA</h4><dl class="kv"><dt>Original ETA</dt><dd>${st.eta.orig ? U.date(st.eta.orig) : 'ETA Not Available'}</dd><dt>Revised ETA</dt><dd>${st.eta.cur && st.eta.cur !== st.eta.orig ? U.date(st.eta.cur) : '—'}</dd><dt>Sumber</dt><dd>Purchase Order ${esc(st.eta.po)} (tanggal janji vendor)</dd>${st.eta.hist.length ? `<dt>Riwayat</dt><dd>${st.eta.hist.map((h) => `<div class="tiny">${U.datetime(h.ts)} · ${esc(S.userName(s, h.by))}: ${U.date(h.from)} → <b>${U.date(h.to)}</b> — ${esc(h.reason || '')}</div>`).join('')}</dd>` : '<dt>Riwayat</dt><dd>Belum ada revisi ETA</dd>'}</dl><p class="tiny muted">ETA ≠ SLA: revisi ETA tidak mengubah jatuh tempo SLA asli. Inventory & Asset PIC hanya melihat.</p>` : '';
+    const body = `<div class="nv62a-stage" id="nv62a-stage" data-key="${esc(st.key)}">
+      <dl class="kv"><dt>Process Stage</dt><dd>${esc(st.label)}</dd><dt>Fulfillment Method</dt><dd>${esc(METHOD[st.method] || st.method)}</dd><dt>Event Status</dt><dd>${stBadge(st.state)} ${sstBadge(st.sst)}</dd><dt>Document Reference</dt><dd class="mono small">${esc(U.uniq([st.ref, ...st.docs].filter(Boolean)).join(', ')) || '—'}</dd>
+      <dt>Start</dt><dd>${st.start ? U.datetime(st.start) : '—'}</dd><dt>Completed</dt><dd>${st.end ? U.datetime(st.end) : '—'}</dd><dt>Actual Duration</dt><dd>${dur(st.durH, st.basis)}</dd><dt>Target SLA</dt><dd>${targetTxt(st)}</dd><dt>Due Date</dt><dd>${st.ev && st.ev.due ? U.datetime(st.ev.due) : '—'}</dd><dt>Delay Duration</dt><dd>${st.delayH ? dur(st.delayH, st.basis) : '—'}</dd>
+      <dt>Responsible PIC</dt><dd>${picTxt(s, st)}<div class="tiny muted">${esc(st.picSrc || 'Tidak ada pemilik tahap tercatat')}</div></dd><dt>Delay Reason</dt><dd>${reasonTxt(st)}</dd>
+      <dt>Latest Follow-up</dt><dd>${lastFu ? `${U.datetime(lastFu.ts)} · ${esc(S.userName(s, lastFu.by))} · <b>${esc(lastFu.action)}</b> ${esc(lastFu.note || '')} <span class="mono tiny">${esc(lastFu.issue)}</span>` : '—'}</dd></dl>
+      ${st.note ? `<p class="small">${esc(st.note)}</p>` : ''}${eta}
+      <h4>Event</h4>${evRows}
+      <p class="tiny muted">PIC = pemilik tahap, bukan penyebab keterlambatan. Alasan hanya yang dicatat; tidak dibuat dari lamanya waktu. View-only.</p></div>`;
+    ui.openModal('Stage Detail · ' + esc(st.label), body, '<button class="btn ghost" data-close-modal id="nv62a-stage-close">Tutup</button>');
+  }
+
+  function docRows(s, mo) {
+    const out = [];
+    const { m, R } = mo;
+    const items = mo.view;
+    items.forEach(({ l, li, it }) => out.push({ type: 'Purchase Request (MRF)', id: m.id, date: m.date, item: it, qty: l.qty, status: STATUS_TXT[m.status] || m.status, ev: `Baris ${li + 1}`, view: 'MRF' }));
+    const itemIds = items.map((x) => x.l.item);
+    const hasPath = (k) => mo.paths.some((p) => p.path === k);
+    mo.paths.filter((p) => p.path === 'PURCHASE').forEach((p) => {
+      if (!p.po) out.push({ type: 'Purchase Order', id: null, missing: 'Not Created', item: p.it, qty: p.qty, ev: 'Kebutuhan pembelian belum dibuatkan PO' });
+    });
+    R.pos.forEach((po) => po.lines.filter((pl) => itemIds.includes(pl.item)).forEach((pl) => out.push({ type: 'Purchase Order', id: po.id, date: po.date, item: S.item(s, pl.item), qty: pl.qty, status: po.status, ev: `Diterima ${pl.received}, outstanding ${Math.max(0, pl.qty - pl.received)}`, view: 'PO' })));
+    R.grns.forEach((g) => (g.lines || []).filter((gl) => itemIds.includes(gl.item)).forEach((gl) => out.push({ type: 'Receiving (GRN)', id: g.id, date: g.date, item: S.item(s, gl.item), qty: gl.received, status: g.status, ev: (g.docs || []).length ? 'Bukti: ' + g.docs.join(', ') : 'Tidak ada lampiran bukti', view: 'GRN' })));
+    R.trs.forEach((t) => (t.lines || []).filter((tl) => itemIds.includes(tl.item)).forEach((tl) => out.push({ type: 'Stock Transfer', id: t.id, date: t.date, item: S.item(s, tl.item), qty: tl.qty, status: t.status, ev: `${S.whName(s, t.from)} → ${S.whName(s, t.to)}`, view: 'TR' })));
+    mo.paths.filter((p) => p.path === 'TRANSFER' && !p.ref).forEach((p) => out.push({ type: 'Stock Transfer', id: null, missing: 'Not Created', item: p.it, qty: p.qty, ev: '' }));
+    s.ledger.filter((x) => x.type === 'ISSUE' && x.ref === m.id && itemIds.includes(x.item)).forEach((x) => out.push({ type: 'Stock Issue / Fulfillment', id: x.id, date: x.ts, item: S.item(s, x.item), qty: -x.qty, status: 'Diserahkan', ev: `${x.note || ''} · ${S.userName(s, x.by)}`, view: null }));
+    if (!out.some((r) => r.type === 'Stock Issue / Fulfillment') && mo.paths.some((p) => p.path !== 'NONE')) out.push({ type: 'Stock Issue / Fulfillment', id: null, missing: 'Not Created', ev: 'Belum ada serah terima' });
+    R.bills.forEach((b) => out.push({ type: 'Bill Reference', id: b.id, date: null, item: null, qty: null, status: b.status, ev: 'Referensi administratif — nilai & detail keuangan tidak ditampilkan', view: null, admin: true }));
+    if (!hasPath('PURCHASE') && !hasPath('NONE') && !['REJECTED', 'CANCELLED'].includes(m.status)) out.push({ type: 'Purchase Order', id: null, missing: 'Not Applicable', ev: 'Tidak ada jalur pembelian' });
+    if (hasPath('NONE') && !['REJECTED', 'CANCELLED'].includes(m.status)) out.push({ type: 'Dokumen pemenuhan', id: null, missing: 'Not Created', ev: 'Metode pemenuhan ditentukan setelah approval' });
+    return out;
+  }
+
+  function docModal(s, type, id) {
+    const kv = (pairs) => `<dl class="kv">${pairs.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+    let body = '';
+    if (type === 'MRF') {
+      const m = s.mrfs.find((x) => x.id === id);
+      if (!m) return ui.toast('Dokumen tidak tersedia', 'bad');
+      body = kv([['Status', esc(STATUS_TXT[m.status] || m.status)], ['Pemohon', esc(S.userName(s, m.requester))], ['Outlet', esc(S.orgName(s, m.branch))], ['Gudang', esc(S.whName(s, m.wh))], ['Tanggal', U.datetime(m.date)], ['Jenis', m.type === 'ROUTINE' ? 'Rutin (BHP)' : 'Non-rutin'], ['Memo', esc(m.memo || '—')]]) + ui.table([{ h: 'Item', f: (l) => esc(S.itemName(s, l.item)) }, { h: 'Qty', num: true, f: (l) => l.qty }, { h: 'Unit', f: (l) => esc((S.item(s, l.item) || {}).unit || '') }, { h: 'Alokasi', f: (l) => (l.alloc || []).map((a) => `${esc(METHOD[a.path])} ${a.qty}${a.ref ? ' · ' + esc(a.ref) : ''} (diserahkan ${a.issuedQty})`).join('<br>') || '—' }], m.lines);
+    } else if (type === 'PO') {
+      const po = s.pos.find((x) => x.id === id);
+      if (!po) return ui.toast('Dokumen tidak tersedia', 'bad');
+      body = kv([['Status', esc(po.status)], ['Supplier', esc(S.supplierName(s, po.supplier))], ['Kirim ke', esc(S.whName(s, po.deliverTo))], ['Tanggal PO', U.datetime(po.date)], ['Original ETA', po.promised ? U.date(po.promised) : 'ETA Not Available'], ['Revised ETA', po.eta && po.eta !== po.promised ? U.date(po.eta) : '—']]) + ui.table([{ h: 'Item', f: (l) => esc(S.itemName(s, l.item)) }, { h: 'Dipesan', num: true, f: (l) => l.qty }, { h: 'Diterima', num: true, f: (l) => l.received }, { h: 'Outstanding', num: true, f: (l) => Math.max(0, l.qty - l.received) }, { h: 'Unit', f: (l) => esc((S.item(s, l.item) || {}).unit || '') }, { h: 'PR', f: (l) => esc((l.mrfRefs || []).map((r) => r.mrf).join(', ') || '—') }], po.lines) + '<p class="tiny muted">Harga, pajak dan total PO tidak ditampilkan untuk Inventory & Asset PIC.</p>';
+    } else if (type === 'GRN') {
+      const g = s.grns.find((x) => x.id === id);
+      if (!g) return ui.toast('Dokumen tidak tersedia', 'bad');
+      body = kv([['Status', esc(g.status)], ['PO', esc(g.po)], ['Gudang', esc(S.whName(s, g.wh))], ['Tanggal terima', U.datetime(g.date)], ['Penerima', esc(S.userName(s, g.receiver))], ['Bukti', esc((g.docs || []).join(', ') || 'Tidak ada lampiran')]]) + ui.table([{ h: 'Item', f: (l) => esc(S.itemName(s, l.item)) }, { h: 'Expected', num: true, f: (l) => l.expected }, { h: 'Diterima', num: true, f: (l) => l.received }, { h: 'Rusak', num: true, f: (l) => l.damaged || 0 }], g.lines || []);
+    } else if (type === 'TR') {
+      const t = s.transfers.find((x) => x.id === id);
+      if (!t) return ui.toast('Dokumen tidak tersedia', 'bad');
+      body = kv([['Status', esc(t.status)], ['Dari', esc(S.whName(s, t.from))], ['Ke', esc(S.whName(s, t.to))], ['PR asal', esc(t.mrf || '—')], ['Tanggal', U.datetime(t.date)]]) + ui.table([{ h: 'Item', f: (l) => esc(S.itemName(s, l.item)) }, { h: 'Qty', num: true, f: (l) => l.qty }], t.lines || []);
+    }
+    ui.openModal('Dokumen · ' + esc(id), `<div id="nv62a-doc" data-id="${esc(id)}">${body}<p class="tiny muted">Tampilan dokumen read-only tanpa informasi keuangan.</p></div>`, '<button class="btn ghost" data-close-modal>Tutup</button>');
+  }
+
+  /* ---------- render ---------- */
+  function render(ctx) {
+    const { s, L, q } = ctx;
+    const rows = F.rows(s).filter((r) => ctx.inScope(r.branch));
+    const qKey = [q.mrf, q.line, q.item, q.from].join('|');
+    if (q.mrf && L.aQ !== qKey) {
+      L.aQ = qKey;
+      L.amrf = q.mrf;
+      L.aline = q.line !== undefined && q.line !== '' ? +q.line : null;
+      L.aitem = q.item || null;
+      L.afrom = q.from === '40' ? 40 : null;
+      L.atab = 'journey';
+    }
+    const back = L.afrom === 40 ? `<button class="btn sm ghost" data-a="a62back" id="nv62a-back">← Kembali ke Inventory Control Center</button>` : '';
+    const head = `<div class="row between nv62a-top" style="gap:8px;flex-wrap:wrap"><div><span class="badge gold">Inventory &amp; Asset PIC</span> <span class="tiny muted">Order Fulfillment, SLA &amp; Delay Investigation · view-only</span></div>${back}</div>`;
+    if (!rows.length) return `<div class="stack nv62a">${head}<div class="card">${ui.empty('Belum ada order dalam cakupan Anda.')}</div></div>`;
+    const r = L.amrf ? rows.find((x) => x.id === L.amrf) : null;
+    if (L.amrf && !r) return `<div class="stack nv62a">${head}<div class="card nv62a-err" id="nv62a-noaccess">${ui.icon('alert', 18)} <b>Order ${esc(L.amrf)} tidak tersedia</b><p class="small">Order tidak ditemukan atau di luar cakupan BU/outlet Anda (No Access). Tidak ada data order lain yang ditampilkan.</p></div></div>`;
+    const sel = `<div class="field" style="margin:0"><label for="nv62a-pick">Order</label><select class="inp" id="nv62a-pick" data-ch="a62pick"><option value="">— Pilih order —</option>${rows
+      .slice()
+      .sort((a, b) => (b.date > a.date ? 1 : -1))
+      .map((x) => `<option value="${x.id}" ${r && x.id === r.id ? 'selected' : ''}>${x.id} · ${esc(S.orgName(s, x.branch))} · ${esc(x.m.lines.map((l) => S.itemName(s, l.item) + ' × ' + l.qty).join(', '))} · ${esc(STATUS_TXT[x.m.status] || x.m.status)}</option>`)
+      .join('')}</select></div>`;
+    if (!r) return `<div class="stack nv62a">${head}<div class="card">${sel}</div><div class="card" id="nv62a-select">${ui.empty('Select Order — pilih order untuk melihat perjalanan, SLA dan dokumen.')}</div></div>`;
+    const m = r.m;
+    let focus = L.aline;
+    let ctxWarn = '';
+    if (focus !== null && focus !== undefined) {
+      const ln = m.lines[focus];
+      if (!ln || (L.aitem && ln.item !== L.aitem)) { ctxWarn = `<div class="alert warn small" id="nv62a-ctxwarn">Konteks item dari Inventory Control Center tidak cocok dengan baris order ini — menampilkan semua item.</div>`; focus = null; }
+    }
+    let mo;
+    try { mo = model(s, m, focus); } catch (e) { return `<div class="stack nv62a">${head}<div class="card nv62a-err" id="nv62a-error">${ui.icon('alert', 18)} <b>Source Unavailable / Error</b><p class="small">${esc(e.message || String(e))}</p></div></div>`; }
+    const it0 = mo.view.length === 1 ? mo.view[0].it : null;
+    const bu = S.buOf(s, m.branch);
+    const lineChips = m.lines.length > 1 ? `<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap" id="nv62a-lines"><button class="btn sm ${focus === null || focus === undefined ? '' : 'ghost'}" data-a="a62line" data-v="">Semua item</button>${m.lines.map((l, i) => `<button class="btn sm ${focus === i ? '' : 'ghost'}" data-a="a62line" data-v="${i}">${esc(S.itemName(s, l.item))}</button>`).join('')}</div>` : '';
+    const pct = mo.sameUnit && mo.reqd > 0 ? (mo.fulfilled / mo.reqd) * 100 : null;
+    const header = `<div class="card nv62a-head" id="nv62a-head" data-mrf="${esc(m.id)}">
+      <div class="nv62a-pick">${sel}</div>${ctxWarn}${lineChips}
+      <dl class="kv nv62a-kv"><dt>Request Reference</dt><dd class="mono">${esc(m.id)}${focus !== null && focus !== undefined ? ` <span class="tiny muted">baris ${focus + 1}</span>` : ''}</dd><dt>Request Date</dt><dd>${U.datetime(m.date)}</dd><dt>Requester</dt><dd>${esc(S.userName(s, m.requester))}</dd><dt>Business Unit</dt><dd>${esc(S.orgName(s, bu))}</dd><dt>Outlet</dt><dd>${esc(S.orgName(s, m.branch))}</dd>
+      <dt>Item</dt><dd>${it0 ? `<b>${esc(it0.name)}</b> <span class="mono tiny">${esc(it0.id)}${it0.barcode ? ' · ' + esc(it0.barcode) : ''}</span>` : `${mo.view.length} item`}</dd><dt>Unit</dt><dd>${mo.sameUnit ? esc(mo.units[0]) : 'Campuran'}</dd><dt>Order Status</dt><dd><span class="badge" id="nv62a-ostatus">${esc(STATUS_TXT[m.status] || m.status)}</span></dd><dt>Current Process Stage</dt><dd id="nv62a-cur">${mo.cur ? `${esc(mo.cur.label)} <span class="tiny muted">${esc(METHOD[mo.cur.method] || '')}</span>` : m.status === 'FULFILLED' ? 'Completed' : '—'}</dd></dl></div>`;
+    const cards = mo.sameUnit
+      ? `<div class="nv62a-cards" id="nv62a-qty"><div class="card"><span class="tiny muted">Requested</span><b id="nv62a-req">${mo.reqd}</b><span class="tiny muted">${esc(mo.units[0])}</span></div><div class="card"><span class="tiny muted">Fulfilled</span><b id="nv62a-ful">${mo.fulfilled}</b><span class="tiny muted">diserahkan ke pemohon</span></div><div class="card"><span class="tiny muted">Remaining</span><b id="nv62a-rem">${mo.remaining}</b><span class="tiny muted">max(0, requested − fulfilled)</span></div></div>
+        <div class="card nv62a-prog"><div class="row between"><b class="small">Fulfillment Progress</b><b id="nv62a-pct">${pct === null ? '—' : U.num(pct, 0) + '%'}</b></div><div class="ft-qty"><i class="iss" style="width:${Math.min(100, pct || 0)}%"></i></div><p class="tiny muted" style="margin:4px 0 0">Fulfilled ÷ Requested. Penerimaan gudang (GRN/transfer) belum dihitung sebagai fulfilled sampai diserahkan.</p></div>`
+      : `<div class="card" id="nv62a-qty"><p class="small muted" style="margin:0">Item memiliki satuan berbeda — ringkasan qty gabungan tidak tersedia. Pilih item untuk melihat qty.</p></div>`;
+    const tab = ['journey', 'delay', 'docs'].includes(L.atab) ? L.atab : 'journey';
+    const paths = `<div class="nv62a-paths" id="nv62a-paths">${mo.paths.map((p, i) => journeyCard(s, mo, p, i)).join('')}</div>`;
+    const rows13 = delayRows(mo);
+    const delay = `<div class="card" id="nv62a-delay">${ui.table([
+      { h: 'Fulfillment Method', f: (x) => esc(METHOD[x.x.method] || x.x.method) },
+      { h: 'Process Stage', f: (x) => `${x.sub ? '↳ ' : ''}${esc(x.x.label)}` },
+      { h: 'Start Date & Time', f: (x) => (x.x.start ? U.datetime(x.x.start) : dash) },
+      { h: 'Completed Date & Time', f: (x) => (x.x.end ? U.datetime(x.x.end) : x.x.start && x.x.state === 'ACTIVE' ? '<span class="badge info">berjalan</span>' : dash) },
+      { h: 'Actual Duration', f: (x) => dur(x.x.durH, x.x.basis) },
+      { h: 'Target SLA', f: (x) => targetTxt(x.x) },
+      { h: 'Due Date', f: (x) => (x.x.ev && x.x.ev.due ? U.datetime(x.x.ev.due) : dash) },
+      { h: 'Delay Duration', f: (x) => (x.x.delayH ? `<b class="t-bad">${dur(x.x.delayH, x.x.basis)}</b>` : dash) },
+      { h: 'SLA Status', f: (x) => sstBadge(x.x.sst) },
+      { h: 'Responsible PIC', f: (x) => picTxt(s, x.x) },
+      { h: 'Delay Reason', f: (x) => reasonTxt(x.x) },
+      { h: 'Revised ETA', f: (x) => etaRev(x.x) },
+      { h: 'Aksi', f: (x) => `<button class="btn sm ghost" data-a="a62row" data-i="${rows13.indexOf(x)}">View Stage Detail</button>` },
+    ], rows13, { rowCls: () => 'nv62a-drow', rowAttr: (x) => `data-stage="${esc(x.x.key)}" data-sst="${x.x.sst}"` })}
+      <p class="tiny muted" style="margin:8px 0 0">Target SLA = kebijakan <b>DEMO</b> yang ada di prototipe (belum disetujui sebagai SLA resmi) dan hanya dipakai bila batas mulai/selesai kebijakan sama dengan tahap; selain itu "SLA Not Configured". Tidak ada status At Risk. Durasi dihitung dengan basis yang sama dengan target (jam kerja ${s.workCalendar.start}–${s.workCalendar.end}, kalender DEMO). As-of ${U.datetime(F.now(s))} (jam demo). Order Status ≠ SLA Status.</p></div>`;
+    const docs = docRows(s, mo);
+    const docsCard = `<div class="card" id="nv62a-docs">${ui.table([
+      { h: 'Document Type', f: (d) => esc(d.type) },
+      { h: 'Reference', f: (d) => (d.id ? `<span class="mono small">${esc(d.id)}</span>` : `<span class="badge">${esc(d.missing)}</span>`) },
+      { h: 'Date', f: (d) => (d.date ? U.datetime(d.date) : dash) },
+      { h: 'Item', f: (d) => (d.item ? esc(d.item.name) : dash) },
+      { h: 'Qty', num: true, f: (d) => (d.qty === null || d.qty === undefined ? dash : d.qty) },
+      { h: 'Unit', f: (d) => (d.item ? esc(d.item.unit) : dash) },
+      { h: 'Status', f: (d) => (d.status ? esc(STATUS_TXT[d.status] || d.status) : dash) },
+      { h: 'Evidence / Relasi', f: (d) => `<span class="tiny">${esc(d.ev || '')}</span>` },
+      { h: 'Aksi', f: (d) => (d.view && d.id ? `<button class="btn sm ghost" data-a="a62doc" data-t="${d.view}" data-id="${esc(d.id)}">View Document</button>` : dash) },
+    ], docs, { rowCls: () => 'nv62a-docrow', rowAttr: (d) => `data-type="${esc(d.type)}"` })}
+      <p class="tiny muted" style="margin:8px 0 0">Informasi keuangan (nilai PO, faktur, pembayaran, jurnal) tidak ditampilkan untuk Inventory &amp; Asset PIC. Bill Reference hanya sebagai referensi administratif.</p></div>
+      <div class="card"><div class="card-head"><h3>Process Event Log <span class="sub">${mo.ev.length} event</span></h3>${ui.intBadge('TO VERIFY')}</div>${ui.table([
+        { h: 'Waktu', f: (e) => U.datetime(e.ts) }, { h: 'Event', f: (e) => `<span class="mono tiny">${esc(e.type)}</span>` }, { h: 'Pelaku', f: (e) => esc(S.userName(s, e.actor)) }, { h: 'Dokumen', f: (e) => esc(U.uniq([e.evidence, ...(e.related || [])].filter(Boolean)).join(', ')) || dash }, { h: 'Catatan', f: (e) => esc(e.note || '') },
+      ], mo.ev, { maxH: 320 })}<p class="tiny muted">Event diturunkan dari riwayat dokumen yang ada (Mock Adapter), tanpa event keuangan.</p></div>`;
+    const body = { journey: `${paths}<p class="tiny muted">Klik tahap untuk melihat detail event. Tahap tanpa event tercatat ditampilkan "Belum" — tidak ada event yang dibuat.</p>`, delay, docs: docsCard }[tab];
+    return `<div class="stack nv62a" data-mrf="${esc(m.id)}">${head}
+      <div class="ft-src">${ui.icon('clock', 14)} <span><b>Sumber:</b> riwayat dokumen MRF / PO / Transfer / Penerimaan / Ledger (Mock Adapter) · <b>As-of:</b> ${U.datetime(F.now(s))} (jam demo) · ${ui.demo('DEMO')}</span></div>
+      ${header}${cards}
+      <div class="nv62a-tabs">${ui.tabs('atab', [['journey', 'Order Journey'], ['delay', 'Delay Analysis', rows13.length], ['docs', 'Documents &amp; Evidence']], tab)}</div>
+      ${body}</div>`;
+  }
+
+  const curModel = (ctx) => {
+    const m = ctx.s.mrfs.find((x) => x.id === ctx.L.amrf);
+    if (!m) return null;
+    let focus = ctx.L.aline;
+    if (focus !== null && focus !== undefined) { const ln = m.lines[focus]; if (!ln || (ctx.L.aitem && ln.item !== ctx.L.aitem)) focus = null; }
+    return model(ctx.s, m, focus);
+  };
+  const prevRender = V62.render;
+  const prevActs = V62.actions || {};
+  V62.render = (ctx) => (ctx.role === 'ASSET' ? render(ctx) : prevRender(ctx));
+  const only = (name, fn) => (el, ctx, e) => (ctx.role === 'ASSET' ? fn(el, ctx, e) : prevActs[name] && prevActs[name](el, ctx, e));
+  V62.actions = Object.assign({}, prevActs, {
+    a62pick: only('a62pick', (el, ctx) => { ctx.L.amrf = el.value || null; ctx.L.aline = null; ctx.L.aitem = null; ctx.L.atab = 'journey'; ctx.rerender(); }),
+    a62line: only('a62line', (el, ctx) => { ctx.L.aline = el.dataset.v === '' ? null : +el.dataset.v; ctx.L.aitem = null; ctx.rerender(); }),
+    a62back: only('a62back', () => HAWK.go(40)),
+    a62stage: only('a62stage', (el, ctx) => { const mo = curModel(ctx); const st = mo && mo.paths[+el.dataset.p] && mo.paths[+el.dataset.p].stages[+el.dataset.s]; if (st) stageModal(ctx.s, mo, st); }),
+    a62row: only('a62row', (el, ctx) => { const mo = curModel(ctx); const x = mo && delayRows(mo)[+el.dataset.i]; if (x) stageModal(ctx.s, mo, x.x); }),
+    a62doc: only('a62doc', (el, ctx) => docModal(ctx.s, el.dataset.t, el.dataset.id)),
+  });
+  HAWK.nv62Asset = { model, render, delayRows, docRows };
+})();
