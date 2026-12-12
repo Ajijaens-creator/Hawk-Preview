@@ -1449,34 +1449,49 @@ Complete Asset Information & Lifecycle Monitoring.
 **Operasi adapter:**
 
 
-### NV-55 Maintenance Request & Work Order
+### NV-55 Asset Maintenance Center
 
-Request → review supervisor → WO → suku cadang (MRF) → selesai → histori aset.
+Preventive & Corrective Maintenance Management.
 
 | Aspek | Spesifikasi |
 |---|---|
-| Role akses | Asset / Facility PIC, Supervisor Outlet, Staff / Therapist / Housekeeping, BU Manager, Owner / Eksekutif |
-| Komponen | KPI, daftar MR, daftar WO, aksi berjenjang |
-| Field | Aset, masalah, prioritas, status |
-| Aksi | Lapor → `mt.create`; Tinjau → `mt.review`; Buat WO → `wo.create`; Minta suku cadang → `wo.requestPart`; Selesaikan → `wo.complete` |
-| Filter | Status |
-| Drawer/modal | — |
-| Input | Form |
-| Validasi | Uraian wajib |
-| Transisi status | SUBMITTED → APPROVED → IN_PROGRESS → COMPLETED |
-| Approval | Supervisor |
-| Pengecualian | — |
-| Responsif | Mobile-first (≥360px), target sentuh ≥44px, satu kolom; tablet 2 kolom |
-| Layar terkait | MRF, NV-54 |
-| Format ID | MT…, WO… |
+| Role akses | Asset / Facility PIC, Supervisor Outlet, Staff / Therapist / Housekeeping, BU Manager, Owner / Eksekutif, Finance / Accounting, Purchasing |
+| Komponen | 5 tab: Maintenance Dashboard (7 kartu, Due List, grafik biaya bulanan — monitoring), Maintenance Request (16 kolom), Work Order (26), Maintenance Schedule (16), Maintenance History (21, view only) = 79 kolom; 30 filter (6 per tab); export per tab |
+| Field | Request: tipe Preventive/Corrective/Inspection, prioritas Normal/High/Urgent, alasan, bukti, garansi, Cost Requirement & estimasi; WO: teknisi/vendor, target, tanggal aktual, hasil, verifikasi, konfirmasi outlet, biaya estimasi vs aktual, status verifikasi biaya; Jadwal: aktivitas, frekuensi hari/bulan, metode Actual Completion / Fixed, next date, sisa hari, reminder H-30/H-7/H-1/Due/Overdue |
+| Aksi | Lapor kerusakan / inspeksi (Outlet) → `mt.create`; Request rutin dari jadwal (Asset PIC) → `mt.create`; Ajukan ulang → `mt.resubmit`; Batalkan request → `mt.cancel`; Review + Cost Requirement → `mt.review`; Approval biaya (Accounting) → `mt.approveCost`; Reassess biaya → `mt.reassessCost`; Buat WO → `wo.create`; Assign teknisi / vendor (Purchasing) → `wo.assign`; Mulai / lanjutkan → `wo.start`; Minta suku cadang (MRF) → `wo.requestPart`; Input hasil → `wo.submitResult`; Verifikasi hasil → `wo.verify`; Konfirmasi fungsi (Outlet) → `wo.confirm`; Selesaikan WO → `wo.complete`; Batalkan WO → `wo.cancel`; Info biaya → `wo.costInfo`; Verifikasi biaya aktual (Accounting) → `wo.verifyCost`; Buat jadwal → `ms.create`; Edit / reschedule / reminder → `ms.update`; Aktif / nonaktif jadwal → `ms.setStatus` |
+| Filter | 30 filter (6 per tab): BU, Outlet, Periode + Asset Category / Maintenance Type / Schedule Status (Dashboard), Maintenance Type / Priority / Request Status (Request), Maintenance Type / Technician-Vendor / WO Status (WO), Asset Category / Schedule Status / Reminder Status (Schedule), Maintenance Type / Technician-Vendor / Final Status (History) |
+| Drawer/modal | Detail request / WO / jadwal (read-only), form review, approval biaya, WO, assign, hasil, verifikasi, konfirmasi, verifikasi biaya, jadwal |
+| Input | Form per langkah; bukti foto DEMO maks 3 |
+| Validasi | POL-01 Outlet = corrective & inspeksi karena masalah, Asset PIC = rutin terjadwal saja; POL-02 approval Accounting hanya Cost Required (Pending Cost Assessment ≠ No Cost); POL-03 WO Completed walau biaya Pending; satu WO per request; satu request aktif per occurrence jadwal; renewal jadwal sekali per WO; penyelesaian tidak menulis kondisi master aset |
+| Transisi status | Request SUBMITTED (Pending Review) → ASSESSMENT / PENDING_APPROVAL / NO_APPROVAL → APPROVED → IN_PROGRESS (WO Created) → COMPLETED (RETURNED/REJECTED/CANCELLED); WO OPEN → ASSIGNED → IN_PROGRESS ⇄ WAITING_PARTS → PENDING_VERIFICATION → PENDING_CONFIRMATION → READY → COMPLETED (CANCELLED); biaya PENDING → VERIFIED / NO_COST / RETURNED; jadwal ACTIVE / INACTIVE / CANCELLED |
+| Approval | Review: Asset PIC (Diana). Approval biaya & verifikasi biaya: Asri (U-FIN) / Meli (U-GAS), bukan pengaju. Assign: Purchasing (Etya). Konfirmasi fungsi: Supervisor outlet aset (proxy Outlet) |
+| Pengecualian | Role Maintenance PIC & akun vendor BLOCKED (Asset PIC proxy); PO jasa BLOCKED; engine pengiriman reminder terjadwal BLOCKED (reminder dihitung dari jadwal, tampil di NV-03); lampiran PDF BLOCKED; cakupan garansi BLOCKED; multi-WO per request BLOCKED; link Outlet Portal (hawk-live) BLOCKED |
+| Responsif | Desktop/tablet data-rich; tabel scroll horizontal di mobile; drawer layar penuh di mobile |
+| Layar terkait | NV-01, 02, 03, 04, 40, 53, 54, 56, 51, MRF |
+| Format ID | MT…, WO…, MS-… |
 
 **Operasi adapter:**
 
-- `mt.create` — **TO VERIFY** · HAWK: Asset Management (menu utama HAWK) · izin: Staff / Therapist / Housekeeping, Supervisor Outlet, Asset / Facility PIC · input `{ asset? \| area, branch?, kind: DAMAGE\|ROUTINE\|FACILITY, issue, priority: LOW\|MEDIUM\|HIGH, photos?[] }` → MaintenanceRequest MT… · transisi: — → SUBMITTED · audit: MAINT_REQUEST
-- `mt.review` — **TO VERIFY** · HAWK: Asset Management · izin: Supervisor Outlet, Asset / Facility PIC · input `{ id, decision, note }` → MaintenanceRequest · transisi: SUBMITTED → APPROVED \| REJECTED · audit: MAINT_REVIEW
-- `wo.create` — **TO VERIFY** · HAWK: Purchases register tab WORK ORDER · izin: Asset / Facility PIC · input `{ mt, assignee, labor }` → WorkOrder WO… · transisi: APPROVED MT → IN_PROGRESS; WO OPEN · audit: WO_CREATE
+- `mt.create` — **TO VERIFY** · HAWK: Asset Management (menu utama HAWK) · izin: Staff / Therapist / Housekeeping, Supervisor Outlet, Asset / Facility PIC · input `{ asset? \| area, branch?, kind: DAMAGE\|FACILITY\|INSPECTION\|ROUTINE, issue, reason?, priority: LOW\|MEDIUM\|HIGH (Normal/High/Urgent), requiredDate?, photos?[], schedule? }` → MaintenanceRequest MT… · transisi: — → SUBMITTED (Pending Review) · audit: MAINT_REQUEST
+- `mt.resubmit` — **TO VERIFY** · HAWK: Asset Management · izin: Staff / Therapist / Housekeeping, Supervisor Outlet, Asset / Facility PIC · input `{ id, issue?, reason?, photos? }` → MaintenanceRequest · transisi: RETURNED → SUBMITTED · audit: MAINT_RESUBMIT
+- `mt.cancel` — **TO VERIFY** · HAWK: Asset Management · izin: Staff / Therapist / Housekeeping, Supervisor Outlet, Asset / Facility PIC · input `{ id, reason }` → MaintenanceRequest · transisi: SUBMITTED \| RETURNED \| ASSESSMENT → CANCELLED · audit: MAINT_CANCEL
+- `mt.review` — **TO VERIFY** · HAWK: Asset Management · izin: Asset / Facility PIC · input `{ id, decision: ACCEPT\|RETURN\|REJECT, costReq: REQUIRED\|NO_COST\|PENDING, estimate?, note }` → MaintenanceRequest · transisi: SUBMITTED \| ASSESSMENT → PENDING_APPROVAL (Cost Required) \| NO_APPROVAL (No Cost) \| ASSESSMENT (Pending Cost Assessment) \| RETURNED \| REJECTED · audit: MAINT_REVIEW
+- `mt.approveCost` — **NEW INTEGRATION REQUIRED** · HAWK: Accounting approval · izin: Finance / Accounting · input `{ id, decision: APPROVE\|RETURN\|REJECT, note }` → MaintenanceRequest · transisi: PENDING_APPROVAL → APPROVED \| ASSESSMENT (return) \| REJECTED · audit: MAINT_COST_APPROVAL
+- `mt.reassessCost` — **TO VERIFY** · HAWK: Asset Management · izin: Asset / Facility PIC · input `{ id, estimate, note }` → MaintenanceRequest · transisi: IN_PROGRESS → PENDING_APPROVAL (WO ditahan) · audit: MAINT_COST_REASSESS
+- `wo.create` — **TO VERIFY** · HAWK: Purchases register tab WORK ORDER · izin: Asset / Facility PIC · input `{ mt, desc?, target?, needs?, note? }` → WorkOrder WO… (OPEN) · transisi: APPROVED \| NO_APPROVAL MT → IN_PROGRESS (WO Created); WO OPEN · audit: WO_CREATE
+- `wo.assign` — **NEW INTEGRATION REQUIRED** · HAWK: Purchasing · izin: Purchasing · input `{ id, vendor: SUP-…\|INTERNAL, name?, plan?, note? }` → WorkOrder · transisi: OPEN \| ASSIGNED → ASSIGNED · audit: WO_ASSIGN
+- `wo.start` — **TO VERIFY** · HAWK: Work Order · izin: Asset / Facility PIC · input `{ id }` → WorkOrder · transisi: ASSIGNED \| WAITING_PARTS → IN_PROGRESS · audit: WO_START
 - `wo.requestPart` — **TO VERIFY** · HAWK: Work Order → Purchase Request · izin: Asset / Facility PIC · input `{ id, item, qty }` → { wo, mrf } · transisi: WO → WAITING_PARTS; MRF NON_ROUTINE SUBMITTED · audit: WO_PART_REQUEST
-- `wo.complete` — **TO VERIFY** · HAWK: Work Order · izin: Asset / Facility PIC · input `{ id, notes, cost }` → WO COMPLETED + Asset.history + Journal beban pemeliharaan · transisi: OPEN\|WAITING_PARTS → COMPLETED · audit: WO_COMPLETE
+- `wo.submitResult` — **TO VERIFY** · HAWK: Work Order · izin: Asset / Facility PIC · input `{ id, start, finish, work, partsUsed?, service?, result, condition, photos?[], note?, serviceCost? }` → WorkOrder · transisi: IN_PROGRESS \| WAITING_PARTS → PENDING_VERIFICATION · audit: WO_RESULT
+- `wo.verify` — **TO VERIFY** · HAWK: Work Order · izin: Asset / Facility PIC · input `{ id, decision: OK\|REWORK, note }` → WorkOrder · transisi: PENDING_VERIFICATION → PENDING_CONFIRMATION \| IN_PROGRESS · audit: WO_VERIFY
+- `wo.confirm` — **NEW INTEGRATION REQUIRED** · HAWK: Outlet confirmation · izin: Supervisor Outlet · input `{ id, result: FULL\|PARTIAL\|NOT\|INSPECTED, feedback? }` → WorkOrder · transisi: PENDING_CONFIRMATION → READY \| IN_PROGRESS (rework) · audit: WO_OUTLET_CONFIRM
+- `wo.complete` — **TO VERIFY** · HAWK: Work Order · izin: Asset / Facility PIC · input `{ id, note? }` → WO COMPLETED + Asset.history (+ renewal jadwal terkait) · transisi: READY → COMPLETED; Cost Verification PENDING \| NO_COST · audit: WO_COMPLETE
+- `wo.cancel` — **TO VERIFY** · HAWK: Work Order · izin: Asset / Facility PIC · input `{ id, reason }` → WorkOrder · transisi: OPEN \| ASSIGNED → CANCELLED · audit: WO_CANCEL
+- `wo.costInfo` — **TO VERIFY** · HAWK: Work Order · izin: Asset / Facility PIC · input `{ id, amount, ref, note? }` → WorkOrder · transisi: Cost RETURNED \| PENDING → PENDING · audit: WO_COST_INFO
+- `wo.verifyCost` — **NEW INTEGRATION REQUIRED** · HAWK: Accounting · izin: Finance / Accounting · input `{ id, decision: VERIFY\|NO_COST\|RETURN, serviceCost?, ref?, note? }` → WorkOrder (+ Journal MAINTENANCE_EXPENSE PENDING_REVIEW bila jasa > 0) · transisi: Cost PENDING → VERIFIED \| NO_COST \| RETURNED · audit: WO_COST_VERIFY
+- `ms.create` — **NEW INTEGRATION REQUIRED** · HAWK: Maintenance Schedule · izin: Asset / Facility PIC · input `{ asset, activity, freq, unit: DAYS\|MONTHS, method: ACTUAL\|FIXED, anchor, reminders?, note? }` → MaintenanceSchedule MS-… · transisi: — → ACTIVE · audit: MS_CREATE
+- `ms.update` — **NEW INTEGRATION REQUIRED** · HAWK: Maintenance Schedule · izin: Asset / Facility PIC · input `{ id, activity?, freq?, unit?, method?, next?, reason?, reminders?, note? }` → MaintenanceSchedule · transisi: Edit / reschedule (histori disimpan) · audit: MS_UPDATE
+- `ms.setStatus` — **NEW INTEGRATION REQUIRED** · HAWK: Maintenance Schedule · izin: Asset / Facility PIC · input `{ id, status: ACTIVE\|INACTIVE\|CANCELLED, reason }` → MaintenanceSchedule · transisi: ACTIVE ⇄ INACTIVE → CANCELLED · audit: MS_STATUS
 
 ### NV-56 Asset Capitalization, Depreciation & Disposal
 

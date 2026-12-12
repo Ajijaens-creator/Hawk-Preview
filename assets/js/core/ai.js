@@ -137,13 +137,13 @@
     /* 6. Preventive maintenance */
     s.assets.forEach((a) => {
       if (a.status !== 'ACTIVE') return;
-      const due = new Date(Date.parse(a.lastService) + a.serviceIntervalDays * 864e5).toISOString().slice(0, 10);
-      if (due > S.monthEnd(asOf)) return; // NV03-001 D7: akhir bulan berjalan dari tanggal sistem (sebelumnya hardcode 2026-11-30)
+      const due = S.nextService(a, s); // NV55-001 D16: sumber = Maintenance Schedule
+      if (!due || due > S.monthEnd(asOf)) return; // NV03-001 D7: akhir bulan berjalan dari tanggal sistem (sebelumnya hardcode 2026-11-30)
       add({
         id: `AI-AST-${a.id}`, area: 'Asset', p: 'FACILITY', severity: due < asOf ? 'MEDIUM' : 'LOW', module: 'I', title: `Servis preventif ${a.name} ${due < asOf ? 'terlambat' : 'jatuh tempo'} (${U.date(due)})`,
-        finding: `Servis terakhir ${U.date(a.lastService)}, interval ${a.serviceIntervalDays} hari. Kondisi: ${a.condition}.`,
+        finding: `Jadwal maintenance berikutnya ${U.date(due)} (Maintenance Schedule NV-55); servis terakhir ${a.lastService ? U.date(a.lastService) : '—'}. Kondisi: ${a.condition}.`,
         statements: [
-          { kind: 'FACT', text: `Servis terakhir ${U.date(a.lastService)}.` },
+          { kind: 'FACT', text: `Jatuh tempo jadwal ${U.date(due)}.` },
           { kind: 'HYPOTHESIS', text: a.condition !== 'Baik' ? 'Kondisi menurun dapat terkait servis tertunda.' : 'Servis tepat waktu menurunkan risiko kerusakan mendadak.' },
           { kind: 'RECOMMENDATION', text: 'Jadwalkan work order preventif.' },
         ],

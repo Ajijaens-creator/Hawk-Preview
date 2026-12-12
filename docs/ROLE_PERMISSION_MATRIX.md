@@ -64,7 +64,7 @@ Role: `OWNER` = Owner / Eksekutif · `BU_MANAGER` = BU Manager · `HEAD_DIV` = H
 | NV-52 | Cost Allocation & Inter-BU Reconciliation | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |
 | NV-53 | Asset Control Center | ✓ | ✓ |  | ✓ |  |  |  | ✓ | ✓ |  |
 | NV-54 | Asset Detail & Lifecycle | ✓ | ✓ |  |  |  |  |  | ✓ | ✓ |  |
-| NV-55 | Maintenance Request & Work Order | ✓ | ✓ |  | ✓ | ✓ |  |  |  | ✓ |  |
+| NV-55 | Asset Maintenance Center | ✓ | ✓ |  | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |
 | NV-56 | Asset Capitalization, Depreciation & Disposal | ✓ |  |  |  |  |  |  | ✓ | ✓ |  |
 | NV-57 | Executive & BU AI Intelligence Dashboard | ✓ | ✓ | ✓ |  |  |  |  | ✓ |  |  |
 | NV-58 | Division / Supervisor AI Insights | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  | ✓ |  |
@@ -168,10 +168,25 @@ Role: `OWNER` = Owner / Eksekutif · `BU_MANAGER` = BU Manager · `HEAD_DIV` = H
 | `spend.settle` | tulis |  |  |  |  |  |  |  | E |  |  |
 | `spend.cancel` | tulis | E | E | E | E | E | E | E | E | E |  |
 | `mt.create` | tulis |  |  |  | E | E |  |  |  | E |  |
-| `mt.review` | tulis |  |  |  | E |  |  |  |  | E |  |
+| `mt.resubmit` | tulis |  |  |  | E | E |  |  |  | E |  |
+| `mt.cancel` | tulis |  |  |  | E | E |  |  |  | E |  |
+| `mt.review` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `mt.approveCost` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `mt.reassessCost` | tulis |  |  |  |  |  |  |  |  | E |  |
 | `wo.create` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `wo.assign` | tulis |  |  |  |  |  | E |  |  |  |  |
+| `wo.start` | tulis |  |  |  |  |  |  |  |  | E |  |
 | `wo.requestPart` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `wo.submitResult` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `wo.verify` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `wo.confirm` | tulis |  |  |  | E |  |  |  |  |  |  |
 | `wo.complete` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `wo.cancel` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `wo.costInfo` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `wo.verifyCost` | tulis |  |  |  |  |  |  |  | E |  |  |
+| `ms.create` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `ms.update` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `ms.setStatus` | tulis |  |  |  |  |  |  |  |  | E |  |
 | `asset.capitalize` | tulis |  |  |  |  |  |  |  | E | E |  |
 | `asset.dispose` | tulis | E |  |  |  |  |  |  | E | E |  |
 | `asset.register` | tulis |  |  |  |  |  |  |  |  | E |  |

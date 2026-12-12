@@ -244,7 +244,7 @@
   const short = (v) => U.rp(v, { short: true });
   const PER = { DAILY: 'Daily', MTD: 'MTD', YTD: 'YTD', CUSTOM: 'Custom' };
   const OPEN_OPNAME = ['PLANNED', 'COUNTING', 'SUBMITTED', 'INVESTIGATION', 'ADJUSTMENT']; // + status NV-46 Inventory Accuracy Center
-  const OPEN_MT = ['SUBMITTED', 'APPROVED', 'IN_PROGRESS'];
+  const OPEN_MT = S.MNT.MT_OPEN; // NV-55: request belum selesai (Pending Review … WO Created)
   const SEV_LABEL = { HIGH: 'Tinggi', MEDIUM: 'Sedang', LOW: 'Rendah' };
   const PSEV = { URGENT: 'HIGH', HIGH: 'MEDIUM', NORMAL: 'LOW' }; // warna titik prioritas (merah / oranye / netral-hijau)
 
@@ -407,9 +407,13 @@
   const CAT = { ASET: 'Aset', PRODUK: 'Produk' };
   /* D2: Jenis Pekerjaan = jenis tugas yang benar-benar dihasilkan sistem untuk role ini */
   const JOB = {
-    MT_APPROVAL: { cat: 'ASET', label: 'Approval Maintenance' },
+    MT_APPROVAL: { cat: 'ASET', label: 'Review Maintenance Request' },
     WO_CREATE: { cat: 'ASET', label: 'Buat Work Order' },
+    WO_START: { cat: 'ASET', label: 'Mulai Work Order' },
+    WO_RESULT: { cat: 'ASET', label: 'Input Hasil Maintenance' },
+    WO_VERIFY: { cat: 'ASET', label: 'Verifikasi Hasil Maintenance' },
     WO_COMPLETE: { cat: 'ASET', label: 'Selesaikan Work Order' },
+    WO_COSTINFO: { cat: 'ASET', label: 'Lengkapi Info Biaya Maintenance' },
     MRF_REVISION: { cat: 'PRODUK', label: 'Revisi MRF' },
     OPNAME: { cat: 'PRODUK', label: 'Stock Opname' },
     DISC: { cat: 'PRODUK', label: 'Investigasi Selisih' },
@@ -421,7 +425,7 @@
     ASSET_REV: { cat: 'ASET', label: 'Revisi Asset Transfer / Adjustment' },
   };
   /* D1: status per tab = status existing (label dari ui.status) */
-  const ST = { APPR: ['SUBMITTED'], TASK: ['APPROVED', 'OPEN', 'WAITING_PARTS', 'REVISION', 'PLANNED', 'COUNTING', 'SUBMITTED', 'INVESTIGATION', 'ADJUSTMENT', 'RETURNED', 'RECEIVED'] };
+  const ST = { APPR: ['SUBMITTED', 'ASSESSMENT'], TASK: ['APPROVED', 'NO_APPROVAL', 'ASSIGNED', 'IN_PROGRESS', 'PENDING_VERIFICATION', 'READY', 'COST_RETURNED', 'OPEN', 'WAITING_PARTS', 'REVISION', 'PLANNED', 'COUNTING', 'SUBMITTED', 'INVESTIGATION', 'ADJUSTMENT', 'RETURNED', 'RECEIVED'] };
   ST.ALL = U.uniq([...ST.APPR, ...ST.TASK]);
   /* D3: HIGH → High, MEDIUM/LOW → Normal; Urgent tidak punya sumber; tanpa prioritas = null (bukan Normal) */
   const PRIO = { URGENT: 'Urgent', HIGH: 'High', NORMAL: 'Normal' };
@@ -444,15 +448,17 @@
         date = m.date; by = m.reporter; prio = mapPrio(m.priority);
         title = t.kind === 'approval' ? m.issue || t.title : `Buat work order — ${m.issue || ''}`;
         sub = (S.asset(s, m.asset) || {}).name || m.area || t.unit;
+        q = { tab: 'REQ', id: t.ref, r: String(Date.now()) }; // NV-55 Asset Maintenance Center
       } else if (t.type === 'WO') {
         const w = s.workOrders.find((x) => x.id === t.ref) || {};
         const m = s.maintenance.find((x) => x.id === w.mt) || {};
         const created = (w.history || []).find((h) => h.action === 'CREATE');
-        job = 'WO_COMPLETE';
+        /* NV55-001 D19: jenis pekerjaan mengikuti tahap WO yang menunggu Asset PIC */
+        job = t.status === 'COST_RETURNED' ? 'WO_COSTINFO' : w.status === 'ASSIGNED' ? 'WO_START' : ['IN_PROGRESS', 'WAITING_PARTS'].includes(w.status) ? 'WO_RESULT' : w.status === 'PENDING_VERIFICATION' ? 'WO_VERIFY' : 'WO_COMPLETE';
         date = (created && created.ts) || m.date; by = m.reporter; prio = mapPrio(m.priority); // D5
-        title = `Selesaikan work order — ${m.issue || w.notes || ''}`;
+        title = `${t.title} — ${m.issue || w.notes || ''}`;
         sub = t.unit;
-        q = { id: t.ref };
+        q = { tab: 'WO', id: t.ref, r: String(Date.now()) };
       } else if (t.type === 'OPNAME' && t.nv === 46) { // NV-46 Inventory Accuracy Center
         const o = (s.opnames || []).find((x) => x.id === t.ref) || {};
         job = t.kind === 'investigation' ? 'DISC' : 'OPNAME';
@@ -635,7 +641,7 @@
 
   const TABS = { NOTIF: ['Notifikasi', 'bell'], INS: ['AI Insight', 'ai'], ACT: ['Aktivitas Saya', 'clock'] };
   const CAT = { PRODUK: 'Produk', ASET: 'Aset', SISTEM: 'Sistem' };
-  const NTYPE = { PENUGASAN: 'Penugasan', APPROVAL: 'Approval', TRANSAKSI: 'Transaksi', STATUS: 'Perubahan Status' }; // D3: hanya jenis yang punya sumber
+  const NTYPE = { PENUGASAN: 'Penugasan', APPROVAL: 'Approval', TRANSAKSI: 'Transaksi', STATUS: 'Perubahan Status', REMINDER: 'Reminder Maintenance' }; // D3: hanya jenis yang punya sumber
   const ICAT = { INV: 'Inventory', AST: 'Asset' };
   const PRIO = { URGENT: ['Urgent', 'bad', '!!'], HIGH: ['High', 'warn', '!'], NORMAL: ['Normal', '', '•'] };
   const PRANK = { URGENT: 0, HIGH: 1, NORMAL: 2 };
@@ -655,8 +661,8 @@
   /* D10: tipe referensi yang belum punya data sumber — tidak ditampilkan sebagai kartu */
   const BLOCKED = ['Overdue Stock Opname (opname tanpa deadline)', 'Near Expiry (tidak ada data kedaluwarsa)', 'Overdue Asset Opname (Asset Opname tanpa deadline)'];
   /* D12: aksi riwayat = jenis pekerjaan NV-02 */
-  const JOB = { MT_APPROVAL: ['ASET', 'Approval Maintenance'], WO_CREATE: ['ASET', 'Buat Work Order'], WO_COMPLETE: ['ASET', 'Selesaikan Work Order'], MRF_REVISION: ['PRODUK', 'Revisi MRF'], AOPNAME: ['ASET', 'Asset Opname'], AADJ_APPLY: ['ASET', 'Apply Asset Adjustment'] };
-  const AST = { APPROVED: ['Approved', 'ok'], REJECTED: ['Rejected', 'bad'], COMPLETED: ['Completed', 'ok'] };
+  const JOB = { MT_APPROVAL: ['ASET', 'Review Maintenance Request'], WO_CREATE: ['ASET', 'Buat Work Order'], WO_VERIFY: ['ASET', 'Verifikasi Hasil Maintenance'], WO_COMPLETE: ['ASET', 'Selesaikan Work Order'], MRF_REVISION: ['PRODUK', 'Revisi MRF'], AOPNAME: ['ASET', 'Asset Opname'], AADJ_APPLY: ['ASET', 'Apply Asset Adjustment'] };
+  const AST = { APPROVED: ['Approved', 'ok'], REJECTED: ['Rejected', 'bad'], RETURNED: ['Returned', 'warn'], COMPLETED: ['Completed', 'ok'] };
   const PAGE_SIZES = [10, 25, 50];
   const TAB_KEYS = { NOTIF: ['n_cat', 'n_type', 'n_read', 'n_from', 'n_to'], INS: ['i_cat', 'i_type', 'i_pr'], ACT: ['a_cat', 'a_job', 'a_st', 'a_from', 'a_to'] };
 
@@ -691,7 +697,8 @@
     const out = [];
     s.audit.filter((a) => a.user === user.id).forEach((a) => {
       let job = null, st = null, src = null, mt = null;
-      if (a.op === 'mt.review') { job = 'MT_APPROVAL'; st = a.detail === 'REJECTED' ? 'REJECTED' : 'APPROVED'; src = mt = s.maintenance.find((m) => m.id === a.ref); }
+      if (a.op === 'mt.review') { job = 'MT_APPROVAL'; st = a.detail === 'REJECTED' ? 'REJECTED' : a.detail === 'RETURNED' ? 'RETURNED' : 'APPROVED'; src = mt = s.maintenance.find((m) => m.id === a.ref); }
+      else if (a.op === 'wo.verify') { job = 'WO_VERIFY'; st = a.detail === 'REWORK' ? 'RETURNED' : 'COMPLETED'; src = s.workOrders.find((w) => w.id === a.ref); mt = src && s.maintenance.find((m) => m.id === src.mt); }
       else if (a.op === 'wo.create') { job = 'WO_CREATE'; st = 'COMPLETED'; src = s.workOrders.find((w) => w.id === a.ref); mt = src && s.maintenance.find((m) => m.id === src.mt); }
       else if (a.op === 'wo.complete') { job = 'WO_COMPLETE'; st = 'COMPLETED'; src = s.workOrders.find((w) => w.id === a.ref); mt = src && s.maintenance.find((m) => m.id === src.mt); }
       else if (a.op === 'mrf.submitDraft') {
@@ -788,7 +795,7 @@
         const o = S.org(s, n.org) || {};
         const b = n.org ? S.orgName(s, S.buOf(s, n.org)) : '';
         const ok = exists(n.ref);
-        const go = n.src === 'task' ? `<button class="btn sm ghost nv3-go" data-a="open" data-id="${esc(n.id)}">${n.type === 'APPROVAL' ? 'Buka Approval' : 'Buka Tugas'} ›</button>` : ok ? `<button class="btn sm ghost nv3-go" data-a="open" data-id="${esc(n.id)}">Lihat dokumen ›</button>` : '<span class="tiny muted nv3-na">Dokumen sumber tidak tersedia</span>';
+        const go = n.src === 'reminder' ? `<button class="btn sm ghost nv3-go" data-a="open" data-id="${esc(n.id)}">Buka Jadwal ›</button>` : n.src === 'task' ? `<button class="btn sm ghost nv3-go" data-a="open" data-id="${esc(n.id)}">${n.type === 'APPROVAL' ? 'Buka Approval' : 'Buka Tugas'} ›</button>` : ok ? `<button class="btn sm ghost nv3-go" data-a="open" data-id="${esc(n.id)}">Lihat dokumen ›</button>` : '<span class="tiny muted nv3-na">Dokumen sumber tidak tersedia</span>';
         return `<div class="nv3-n ${read ? 'is-read' : 'is-unread'}" data-n="${esc(n.id)}" data-read="${read ? 1 : 0}"><span class="nv3-ic ${n.cat === 'ASET' ? 'ic-ast' : 'ic-prd'}" aria-hidden="true">${ui.icon(n.type === 'APPROVAL' ? 'check' : n.cat === 'ASET' ? 'wrench' : 'box', 16)}</span>
           <div class="nv3-nb"><div class="row" style="gap:6px;flex-wrap:wrap">${read ? '' : '<span class="nv3-dot" title="Belum dibaca"></span><span class="sr">Belum dibaca</span>'}<b class="small">${esc(n.title)}</b><span class="badge ${n.cat === 'ASET' ? 'gold' : 'info'}">${CAT[n.cat]}</span><span class="badge">${NTYPE[n.type]}</span>${read ? '<span class="tiny muted">✓ Dibaca</span>' : ''}</div>
           <div class="tiny muted">${esc(n.text)}</div><div class="tiny muted">${b ? esc(b) + (o.type === 'BRANCH' ? ' · ' + esc(o.name) : '') + ' · ' : ''}${n.ref ? `<span class="mono">${esc(n.ref)}</span> · ` : ''}${U.datetime(n.ts)}</div></div>
@@ -882,6 +889,7 @@
       if (!n) return ctx.rerender();
       markRead(ctx, [n.id]);
       if (n.src === 'task') return HAWK.go(2, { kind: n.type === 'APPROVAL' ? 'approval' : 'task', r: String(Date.now()) }); // D14
+      if (n.src === 'reminder') return HAWK.go(55, { tab: 'SCH', ms: n.ref, from: 3 }); // NV-55 jadwal
       if (/^MT|^WO/.test(n.ref)) return HAWK.go(55, { id: n.ref, from: 3 });
       if (/^AST/.test(n.ref)) return HAWK.go(54, { id: n.ref });
       if (!S.findRecord(ctx.s, n.ref)) return ctx.rerender();

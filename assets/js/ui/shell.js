@@ -189,10 +189,20 @@
       s.projects.filter((p) => p.status === 'PROPOSED').forEach((p) => add({ type: 'INVESTASI', ref: p.id, unit: S.orgName(s, p.bu), title: p.name, value: p.capex, status: p.status, nv: 14, kind: 'approval' }));
       s.targets.filter((x) => x.status === 'SUBMITTED').forEach((x) => add({ type: 'TARGET', ref: x.id, unit: S.orgName(s, x.bu), title: 'Approval target FY' + x.fy, value: x.revenue, status: x.status, nv: 10, kind: 'approval' }));
     }
-    if (['SUPERVISOR', 'ASSET'].includes(role))
-      s.maintenance.filter((m) => m.status === 'SUBMITTED' && (role === 'ASSET' || u.scope.includes(m.branch))).forEach((m) => add({ type: 'MAINTENANCE', ref: m.id, unit: S.orgName(s, m.branch), org: m.branch, title: m.issue, status: m.status, nv: 55, kind: 'approval' }));
+    /* NV-55 Asset Maintenance Center (NV55-001 D19): satu tugas per tanggung jawab yang tertunda; review = Asset PIC (bukan Supervisor) */
+    const woOrgOf = (w) => (S.asset(s, w.asset) || {}).org || (s.maintenance.find((x) => x.id === w.mt) || {}).branch;
+    const woUnit = (w) => (S.asset(s, w.asset) || { name: (s.maintenance.find((x) => x.id === w.mt) || {}).area || w.id }).name;
+    if (role === 'SUPERVISOR')
+      s.workOrders.filter((w) => w.status === 'PENDING_CONFIRMATION' && u.scope.includes(woOrgOf(w))).forEach((w) => add({ type: 'WO', ref: w.id, unit: woUnit(w), org: woOrgOf(w), title: 'Konfirmasi fungsi aset setelah maintenance', status: w.status, nv: 55, kind: 'confirm' }));
+    if (role === 'PURCHASING')
+      s.workOrders.filter((w) => w.status === 'OPEN').forEach((w) => add({ type: 'WO', ref: w.id, unit: woUnit(w), org: woOrgOf(w), title: 'Tetapkan teknisi / vendor', status: w.status, nv: 55, kind: 'assign' }));
+    if (role === 'FINANCE' && (S.MNT.APPROVERS || []).includes(u.id)) {
+      s.maintenance.filter((m) => m.status === 'PENDING_APPROVAL' && m.reporter !== u.id && m.reviewedBy !== u.id).forEach((m) => add({ type: 'MAINTENANCE', ref: m.id, unit: S.orgName(s, m.branch), org: m.branch, title: 'Approval biaya maintenance — ' + m.issue, value: m.estimate, status: m.status, nv: 55, kind: 'approval' }));
+      s.workOrders.filter((w) => w.status === 'COMPLETED' && w.costStatus === 'PENDING').forEach((w) => add({ type: 'WO', ref: w.id, unit: woUnit(w), org: woOrgOf(w), title: 'Verifikasi biaya aktual maintenance', status: 'COST_PENDING', nv: 55, kind: 'costverify' }));
+    }
     if (role === 'ASSET') {
-      s.maintenance.filter((m) => m.status === 'APPROVED').forEach((m) => add({ type: 'MAINTENANCE', ref: m.id, unit: S.orgName(s, m.branch), org: m.branch, title: 'Buat work order', status: m.status, nv: 55, kind: 'wo' }));
+      s.maintenance.filter((m) => ['SUBMITTED', 'ASSESSMENT'].includes(m.status)).forEach((m) => add({ type: 'MAINTENANCE', ref: m.id, unit: S.orgName(s, m.branch), org: m.branch, title: m.issue, status: m.status, nv: 55, kind: 'approval' }));
+      s.maintenance.filter((m) => ['APPROVED', 'NO_APPROVAL'].includes(m.status) && (!m.wo || (s.workOrders.find((w) => w.id === m.wo) || {}).status === 'CANCELLED')).forEach((m) => add({ type: 'MAINTENANCE', ref: m.id, unit: S.orgName(s, m.branch), org: m.branch, title: 'Buat work order', status: m.status, nv: 55, kind: 'wo' }));
       /* NV-46 Inventory Accuracy Center: tugas Inventory PIC (bukan approval adjustment — itu Finance) */
       (s.opnames || []).filter((o) => o.v2).forEach((o) => {
         const org = (S.wh(s, o.wh) || {}).org;
@@ -215,7 +225,12 @@
       });
       (s.assetAdjustments || []).filter((x) => (x.status === 'APPROVED' && x.application === 'NOT_APPLIED') || x.status === 'RETURNED').forEach((x) => add({ type: 'ASSET ADJUSTMENT', ref: x.id, unit: S.orgName(s, x.org), org: x.org, title: x.status === 'RETURNED' ? 'Asset Adjustment dikembalikan — perbaiki & ajukan ulang' : 'Apply Asset Adjustment ke master', status: x.status, nv: 53, kind: x.status === 'RETURNED' ? 'arevision' : 'aapply' }));
       (s.assetTransfers || []).filter((x) => x.status === 'RETURNED' || (x.status === 'RECEIVED' && x.updateError)).forEach((x) => add({ type: 'ASSET TRANSFER', ref: x.id, unit: `${S.orgName(s, x.fromOrg)} → ${S.orgName(s, x.toOrg)}`, org: x.fromOrg, title: x.status === 'RETURNED' ? 'Asset Transfer dikembalikan — perbaiki & ajukan ulang' : 'Review lokasi aset setelah transfer diterima', status: x.status, nv: 53, kind: 'arevision' }));
-      s.workOrders.filter((w) => ['OPEN', 'WAITING_PARTS'].includes(w.status)).forEach((w) => add({ type: 'WO', ref: w.id, unit: (S.asset(s, w.asset) || { name: (s.maintenance.find((x) => x.id === w.mt) || {}).area || w.id }).name, org: (S.asset(s, w.asset) || {}).org || (s.maintenance.find((x) => x.id === w.mt) || {}).branch, title: 'Selesaikan work order', status: w.status, nv: 55, kind: 'wo' }));
+      const WOT = { ASSIGNED: 'Mulai pekerjaan (teknisi / vendor sudah ditetapkan)', IN_PROGRESS: 'Input hasil maintenance', WAITING_PARTS: 'Pantau suku cadang & input hasil', PENDING_VERIFICATION: 'Verifikasi hasil maintenance', READY: 'Selesaikan work order' };
+      s.workOrders.forEach((w) => {
+        const hold = (s.maintenance.find((x) => x.id === w.mt) || {}).status === 'PENDING_APPROVAL';
+        if (WOT[w.status] && !hold) add({ type: 'WO', ref: w.id, unit: woUnit(w), org: woOrgOf(w), title: WOT[w.status], status: w.status, nv: 55, kind: 'wo' });
+        if (w.status === 'COMPLETED' && w.costStatus === 'RETURNED') add({ type: 'WO', ref: w.id, unit: woUnit(w), org: woOrgOf(w), title: 'Lengkapi info biaya (dikembalikan Accounting)', status: 'COST_RETURNED', nv: 55, kind: 'wo' });
+      });
     }
     (s.spends || []).forEach((sp) => {
       const st = S.canActSpend && S.canActSpend(s, sp, u);
@@ -234,11 +249,16 @@
   /* NP-HAWK-FINANCE-NV03-001 (D2–D4): notifikasi Inventory & Asset PIC — tetap turunan dari tugas aktif + audit yang ada
      (tanpa event baru), dibatasi ke operasi Produk/Aset di dalam scope user, label Indonesia, waktu = waktu kejadian. */
   const NOTIF_OPS = {
-    'mt.create': ['ASET', 'TRANSAKSI', () => 'Laporan kerusakan baru'],
-    'mt.review': ['ASET', 'STATUS', (a) => (a.detail === 'REJECTED' ? 'Request maintenance ditolak' : 'Request maintenance disetujui')],
+    'mt.create': ['ASET', 'TRANSAKSI', () => 'Maintenance request baru'],
+    'mt.resubmit': ['ASET', 'TRANSAKSI', () => 'Maintenance request diajukan ulang'],
+    'mt.review': ['ASET', 'STATUS', (a) => (a.detail === 'REJECTED' ? 'Maintenance request ditolak' : a.detail === 'RETURNED' ? 'Maintenance request dikembalikan' : 'Maintenance request direview')],
+    'mt.approveCost': ['ASET', 'STATUS', (a) => (a.detail === 'APPROVED' ? 'Biaya maintenance disetujui' : a.detail === 'RETURNED' ? 'Biaya maintenance dikembalikan' : 'Biaya maintenance ditolak')],
     'wo.create': ['ASET', 'TRANSAKSI', () => 'Work order dibuat'],
+    'wo.assign': ['ASET', 'STATUS', () => 'Teknisi / vendor ditetapkan Purchasing'],
     'wo.requestPart': ['ASET', 'TRANSAKSI', () => 'Permintaan suku cadang untuk work order'],
+    'wo.confirm': ['ASET', 'STATUS', (a) => (a.detail === 'FUNCTIONAL' ? 'Outlet mengonfirmasi aset berfungsi' : 'Outlet melaporkan aset belum berfungsi penuh')],
     'wo.complete': ['ASET', 'STATUS', () => 'Work order selesai'],
+    'wo.verifyCost': ['ASET', 'STATUS', (a) => (a.detail === 'RETURNED' ? 'Info biaya maintenance dikembalikan Accounting' : 'Biaya aktual maintenance diverifikasi')],
     'asset.capitalize': ['ASET', 'TRANSAKSI', () => 'Aset baru dikapitalisasi'],
     'asset.dispose': ['ASET', 'STATUS', (a) => (a.detail === 'REQUEST' ? 'Usulan disposal aset' : 'Disposal aset disetujui')],
     'asset.register': ['ASET', 'TRANSAKSI', () => 'Aset diregistrasi (Registered, belum dikapitalisasi)'],
@@ -301,6 +321,7 @@
     if (f.type === 'OPNAME' || f.type === 'GRN') return (S.wh(s, r.wh) || {}).org || null;
     if (f.type === 'TRANSFER') return (S.wh(s, r.to) || {}).org || null;
     if (f.type === 'AOPNAME' || f.type === 'AADJ') return r.org;
+    if (f.type === 'MSCHED') return (S.asset(s, r.asset) || {}).org || null;
     if (f.type === 'ATRANSFER') return r.fromOrg;
     return null;
   };
@@ -315,6 +336,7 @@
     if (f.type === 'AOPNAME') return S.orgName(s, f.rec.org);
     if (f.type === 'ATRANSFER') return `${(S.asset(s, f.rec.asset) || {}).name || f.rec.asset} · ${S.orgName(s, f.rec.fromOrg)} → ${S.orgName(s, f.rec.toOrg)}`;
     if (f.type === 'AADJ') return `${(S.asset(s, f.rec.asset) || {}).name || f.rec.asset} · ${S.ACC.ADJ_TYPES[f.rec.type]}`;
+    if (f.type === 'MSCHED') return `${(S.asset(s, f.rec.asset) || {}).name || f.rec.asset} · ${f.rec.activity || ''}`;
     return '';
   };
   const lastEvent = (rec) => { const h = (rec && rec.history) || []; return h.reduce((m, x) => (x.ts && x.ts > m ? x.ts : m), ''); };
@@ -324,7 +346,7 @@
     HAWK.tasks(s, u).forEach((t) => {
       const f = S.findRecord(s, t.ref) || {};
       const map = TASK_NOTIF[t.kind] || ['PENUGASAN', null];
-      const label = t.kind === 'wo' ? (t.type === 'WO' ? 'Work order perlu diselesaikan' : 'Request disetujui — buat work order') : map[1] || t.title;
+      const label = t.kind === 'wo' ? (t.type === 'WO' ? t.title : 'Request siap — buat work order') : t.type === 'MAINTENANCE' && t.kind === 'approval' ? 'Maintenance request menunggu review Anda' : map[1] || t.title;
       out.push({ id: 'T:' + t.ref + t.kind, src: 'task', cat: t.type === 'MRF' ? 'PRODUK' : 'ASET', type: map[0], title: label, text: t.kind === 'approval' || t.type === 'MRF' ? t.title : (s.maintenance.find((m) => m.id === t.ref || m.wo === t.ref) || {}).issue || t.title, ref: t.ref, org: t.org || HAWK.recordOrg(s, t.ref), ts: lastEvent(f.rec) || (f.rec && f.rec.date) || s.meta.demoDate, task: t });
     });
     s.audit.forEach((a) => {
@@ -333,6 +355,11 @@
       const org = HAWK.recordOrg(s, a.ref);
       if (!mine(org)) return; // relevansi tidak dapat dipastikan → tidak ditampilkan
       out.push({ id: 'A:' + a.id, src: 'audit', cat: m[0], type: m[1], title: m[2](a), text: `Oleh ${S.userName(s, a.user)}${recSummary(s, a.ref) ? ' — ' + recSummary(s, a.ref) : ''}`, ref: a.ref, org, ts: a.ts, op: a.op });
+    });
+    /* NV55-001 D15: reminder jadwal maintenance — dihitung saat render dari jadwal aktif (bukan kiriman live); satu notifikasi per kejadian (key = jadwal|tanggal|event|PIC) */
+    if (S.msReminders) S.msReminders(s, u).forEach((r) => {
+      const d = r.days < 0 ? `terlambat ${-r.days} hari` : r.days === 0 ? 'jatuh tempo hari ini' : `${r.days} hari lagi`;
+      out.push({ id: 'R:' + r.key, src: 'reminder', cat: 'ASET', type: 'REMINDER', title: r.type, text: `${r.asset.name} — ${r.ms.activity || 'Maintenance'} · ${U.date(r.ms.next)} (${d})`, ref: r.ms.id, org: r.asset.org, ts: r.ms.next });
     });
     return out.sort((x, y) => String(y.ts).localeCompare(String(x.ts)) || String(y.id).localeCompare(String(x.id)));
   };

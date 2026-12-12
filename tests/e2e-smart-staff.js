@@ -165,7 +165,8 @@ const URL = 'file://' + path.join(__dirname, '..', 'index.html');
   ok('Laporan: area Ruang Treatment 2, HIGH, 1 foto, Ubud, oleh Dewa', mt.area === 'Ruang Treatment 2' && mt.pr === 'HIGH' && mt.ph === 1 && mt.br === 'BR-UBD' && mt.by === 'U-ATD' && mt.kind === 'DAMAGE', JSON.stringify(mt));
   await shot('ms11-sent-mobile');
   const mtId = await E(() => HAWK.ui.local._msTutor.v.mt);
-  await runStep('Mila setujui laporan (mt.review)', () => click(`[data-ms-mt="${mtId}"]`));
+  /* NV-55 (NV55-001 D6): Supervisor tidak lagi menyetujui laporan — review oleh Asset PIC di NV-55 */
+  ok('Laporan menunggu review Asset PIC (bukan approval Supervisor)', (await E((id) => HAWK.store.state.maintenance.find((x) => x.id === id).status, mtId)) === 'SUBMITTED' && !(await p.$(`[data-ms-mt="${mtId}"]`)) && (await E(() => !HAWK.api.can('mt.review', { role: 'SUPERVISOR' }))));
   ok('R5 selesai', (await p.locator('.ms-guide').innerText()).includes('Skenario selesai'));
 
   /* ---------- MS-12 per role, screenshots ---------- */

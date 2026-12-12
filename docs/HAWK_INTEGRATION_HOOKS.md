@@ -10,8 +10,8 @@ Semua aksi tulis melewati satu fungsi: `HAWK.api.call(op, payload, user)` di `as
 
 | Status | Jumlah |
 |---|---|
-| TO VERIFY | 56 |
-| NEW INTEGRATION REQUIRED | 82 |
+| TO VERIFY | 64 |
+| NEW INTEGRATION REQUIRED | 89 |
 | UI-ONLY SIMULATION | 9 |
 
 | Operasi | Jenis | Modul HAWK existing (perkiraan) | Hook paket Owner (placeholder) | Status | Diuji di engine |
@@ -107,10 +107,25 @@ Semua aksi tulis melewati satu fungsi: `HAWK.api.call(op, payload, user)` di `as
 | `spend.settle` | tulis | Payment / rekonsiliasi kas (TO VERIFY) | — | TO VERIFY | ya |
 | `spend.cancel` | tulis | — | — | TO VERIFY | ya |
 | `mt.create` | tulis | Asset Management (menu utama HAWK) | — | TO VERIFY | ya |
+| `mt.resubmit` | tulis | Asset Management | — | TO VERIFY | belum |
+| `mt.cancel` | tulis | Asset Management | — | TO VERIFY | belum |
 | `mt.review` | tulis | Asset Management | — | TO VERIFY | ya |
+| `mt.approveCost` | tulis | Accounting approval | — | NEW INTEGRATION REQUIRED | ya |
+| `mt.reassessCost` | tulis | Asset Management | — | TO VERIFY | belum |
 | `wo.create` | tulis | Purchases register tab WORK ORDER | `asset.createWorkOrder` | TO VERIFY | ya |
+| `wo.assign` | tulis | Purchasing | — | NEW INTEGRATION REQUIRED | ya |
+| `wo.start` | tulis | Work Order | — | TO VERIFY | ya |
 | `wo.requestPart` | tulis | Work Order → Purchase Request | — | TO VERIFY | ya |
+| `wo.submitResult` | tulis | Work Order | — | TO VERIFY | ya |
+| `wo.verify` | tulis | Work Order | — | TO VERIFY | ya |
+| `wo.confirm` | tulis | Outlet confirmation | — | NEW INTEGRATION REQUIRED | ya |
 | `wo.complete` | tulis | Work Order | — | TO VERIFY | ya |
+| `wo.cancel` | tulis | Work Order | — | TO VERIFY | belum |
+| `wo.costInfo` | tulis | Work Order | — | TO VERIFY | belum |
+| `wo.verifyCost` | tulis | Accounting | — | NEW INTEGRATION REQUIRED | ya |
+| `ms.create` | tulis | Maintenance Schedule | — | NEW INTEGRATION REQUIRED | belum |
+| `ms.update` | tulis | Maintenance Schedule | — | NEW INTEGRATION REQUIRED | belum |
+| `ms.setStatus` | tulis | Maintenance Schedule | — | NEW INTEGRATION REQUIRED | belum |
 | `asset.capitalize` | tulis | Asset Management | `asset.register` | TO VERIFY | ya |
 | `asset.dispose` | tulis | Asset Management | — | TO VERIFY | ya |
 | `asset.register` | tulis | Asset Management — registrasi pra-pengadaan (belum terverifikasi) | — | NEW INTEGRATION REQUIRED | ya |

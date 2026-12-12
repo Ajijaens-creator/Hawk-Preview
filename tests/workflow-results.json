@@ -1,5 +1,5 @@
 {
- "pass": 569,
+ "pass": 610,
  "fail": 0,
  "results": [
   {
@@ -583,12 +583,37 @@
    "info": ""
   },
   {
-   "name": "Supervisor tinjau MR AC Ubud",
+   "name": "Supervisor tidak lagi mereview request (D6)",
    "ok": true,
    "info": ""
   },
   {
-   "name": "WO dibuat",
+   "name": "Asset PIC mereview: Cost Required + estimasi → Pending Approval",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "WO belum bisa dibuat sebelum approval biaya",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Approval biaya oleh Asri (Finance Manager)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "WO dibuat tanpa pelaksana (Open)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Asset PIC tidak dapat memilih vendor (D4)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Purchasing menetapkan vendor dari master supplier",
    "ok": true,
    "info": ""
   },
@@ -598,17 +623,32 @@
    "info": ""
   },
   {
-   "name": "Selesaikan WO",
+   "name": "Hasil maintenance dicatat",
    "ok": true,
    "info": ""
   },
   {
-   "name": "Histori aset diperbarui",
+   "name": "Konfirmasi fungsi oleh Supervisor outlet",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Selesaikan WO → Completed, biaya Pending",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Kondisi master aset tidak ditulis otomatis & belum ada jurnal (D11/D12)",
    "ok": true,
    "info": ""
   },
   {
    "name": "MR selesai",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Verifikasi biaya ditolak selama suku cadang belum dikeluarkan",
    "ok": true,
    "info": ""
   },
@@ -1708,7 +1748,7 @@
    "info": ""
   },
   {
-   "name": "Skenario ASSET: 9 langkah selesai end-to-end, setup tanpa error",
+   "name": "Skenario ASSET: 12 langkah selesai end-to-end, setup tanpa error",
    "ok": true,
    "info": ""
   },
@@ -1718,7 +1758,7 @@
    "info": ""
   },
   {
-   "name": "ASSET: WO selesai, suku cadang lewat MRF+PO, jurnal pemeliharaan diposting Finance",
+   "name": "ASSET: WO selesai, vendor dari Purchasing, biaya diverifikasi Finance, jurnal pemeliharaan diposting",
    "ok": true,
    "info": ""
   },
@@ -2198,7 +2238,7 @@
    "info": ""
   },
   {
-   "name": "Mila menyetujui laporan → APPROVED",
+   "name": "Asset PIC mereview laporan area (No Cost) → NO_APPROVAL",
    "ok": true,
    "info": ""
   },
@@ -2844,6 +2884,171 @@
   },
   {
    "name": "Cancel opname tanpa alasan ditolak; dengan alasan → CANCELLED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D13/D21: jadwal dimigrasi dari aset yang punya servis terakhir + interval (tanpa seed baru)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D16: S.nextService membaca jadwal (bukan lastService + interval langsung)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D21: WO lama selesai → biaya Pending (tidak dianggap terverifikasi)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D5: Asset PIC tidak membuat request corrective",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Outlet membuat request Inspection → Pending Review",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Pengembalian wajib catatan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Asset PIC mengembalikan request → RETURNED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Hanya pengaju yang dapat mengajukan ulang",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Pengaju mengajukan ulang → SUBMITTED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Pembatalan wajib alasan; pengaju membatalkan → CANCELLED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Pending Cost Assessment → ASSESSMENT",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Cost Required tanpa estimasi ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D8: Idha (Tax) tidak dapat menyetujui biaya; Meli bisa",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D10: satu request satu WO",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "WO dibatalkan sebelum mulai (alasan wajib) → request bisa dibuatkan WO baru",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Teknisi internal: nama wajib & tercatat",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D9: reassessment harus lebih besar & beralasan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D9: reassessment → Pending Approval, pekerjaan ditahan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Tanggal selesai di masa depan ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Rework wajib catatan; rework → IN_PROGRESS",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Hasil asli dipertahankan (2 hasil)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Info biaya wajib referensi; Asset PIC melengkapi info biaya",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Pengembalian biaya oleh Finance → RETURNED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D12: verifikasi biaya → jurnal MAINTENANCE_EXPENSE seimbang",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Jadwal: frekuensi 0 ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Jadwal baru: reminder default H-7/H-1/Due/Overdue ON, H-30 OFF",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D14: 31 Jan + 1 bulan = 28 Feb; 2028 kabisat = 29 Feb",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Reschedule wajib alasan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Reminder H-30 bisa diaktifkan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Nonaktifkan jadwal wajib alasan → INACTIVE (tidak memicu reminder)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Jadwal dibatalkan tidak bisa diaktifkan lagi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D15: reminder unik per jadwal|tanggal|event|PIC",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Supervisor / Purchasing / Finance tidak dapat mengelola jadwal",
    "ok": true,
    "info": ""
   }
