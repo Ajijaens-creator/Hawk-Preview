@@ -132,7 +132,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   reg = await A('AST-UBD-0003');
   ok('Kapitalisasi → ACTIVE, kode tetap, 1 jurnal CAPITALIZATION, total aset tetap 8', reg.status === 'ACTIVE' && reg.cost === 9000000 && (await S(() => HAWK.store.state.journals.length)) === j0 + 1 && (await S(() => HAWK.store.state.journals[0].source)) === 'AST-UBD-0003' && (await S(() => HAWK.store.state.assets.length)) === 8, reg);
   await go(54, '?id=AST-UBD-0003&r=x1');
-  ok('NV-54: field baru (qty, brand/model/SN, foto) tampil', await S(() => { const t = document.querySelector('#view').innerText; return /TK9-7781/.test(t) && /2 unit/.test(t) && !!document.querySelector('#view img.nv53-thumb'); }));
+  ok('NV-54: field baru (qty, brand/model/SN, foto) tampil', await S(() => { const t = document.querySelector('#view').innerText; return /TK9-7781/.test(t) && /Quantity\s*2\s*Unit\s*unit/.test(document.getElementById('nv54-id').innerText) && !!document.querySelector('#view img.nv53-thumb'); })); // NV-54 Asset Detail & Lifecycle (NV54-001)
 
   console.log('Asset Opname (Supervisor → Diana → Outlet → Diana)');
   await as('U-SPV');
@@ -397,7 +397,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   await as('U-OWN');
   const regId = await S(() => HAWK.store.state.assets.find((a) => a.status === 'REGISTERED').id);
   await go(54, `?id=${regId}&r=o1`);
-  ok('NV-54 aset Registered: status Registered, nilai n/a, tanpa NaN / crash', await S((id) => { const t = document.querySelector('#view').innerText; return t.includes(id) && !!document.getElementById('nv54-reg') && !/NaN|Invalid/.test(t); }, regId));
+  ok('NV-54 aset Registered: status Registered, nilai n/a, tanpa NaN / crash', await S((id) => { const t = document.querySelector('#view').innerText; return t.includes(id) && /Registered/.test(document.getElementById('nv54-head').innerText) && /Not available/.test(document.getElementById('nv54-h-cost').innerText) && !/NaN|Invalid/.test(t); }, regId));
 
   console.log('Responsive');
   await as('U-AST');

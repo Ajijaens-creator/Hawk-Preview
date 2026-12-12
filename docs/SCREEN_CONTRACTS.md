@@ -1425,30 +1425,29 @@ Asset Registration, Verification, Transfer & Adjustment.
 - `aadj.cancel` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id, reason }` → AssetAdjustment CANCELLED · transisi: DRAFT/RETURNED/APPROVED (belum diterapkan) → CANCELLED · audit: ASSET_ADJ_CANCEL
 - `aadj.apply` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ id }` → AssetAdjustment APPLIED + Asset master · transisi: APPROVED · NOT_APPLIED → APPLIED · audit: ASSET_ADJ_APPLIED
 
-### NV-54 Asset Detail, Location & Lifecycle
+### NV-54 Asset Detail & Lifecycle
 
-Detail aset, lokasi, siklus hidup, jadwal & riwayat.
+Complete Asset Information & Lifecycle Monitoring.
 
 | Aspek | Spesifikasi |
 |---|---|
 | Role akses | Asset / Facility PIC, Finance / Accounting, Owner / Eksekutif, BU Manager |
-| Komponen | Kartu aset + QR, lifecycle, jadwal, riwayat |
-| Field | Spesifikasi, lokasi, depresiasi |
-| Aksi | Laporkan kerusakan → `mt.create` |
-| Filter | Aset |
-| Drawer/modal | — |
-| Input | — |
-| Validasi | — |
-| Transisi status | — |
+| Komponen | Filter pemilihan (BU, Outlet, Kategori) + pencarian; header aset terpilih; 5 tab view-only (Asset Information, Location History, Opname & Adjustment, Maintenance History, Financial Information); Asset Lifecycle Timeline (panel) |
+| Field | Identitas, lokasi rencana vs terkonfirmasi, akuisisi, garansi, dokumen; histori transfer 12 kolom, opname 12, adjustment 11, maintenance 14, depresiasi 8 (57 kolom) |
+| Aksi | Lihat / export saja → `—` |
+| Filter | BU, Outlet, Asset Category; per tab: Periode + status/tipe; kategori event lifecycle |
+| Drawer/modal | Lifecycle Timeline, detail transfer / opname / adjustment / maintenance (read-only), Acquisition Tracking |
+| Input | — (tanpa form transaksi) |
+| Validasi | Satu identitas aset (asset.id) di semua tab; referensi tidak valid / di luar scope tidak diganti aset lain; histori pakai baseline & before/after asli |
+| Transisi status | Jadwal maintenance: Scheduled / Upcoming / Due Today / Overdue / Not Scheduled (terpisah dari status eksekusi WO); garansi Active / Expiring Soon (≤30 hari) / Expired / Not Available; posting depresiasi: Scheduled (not posted) |
 | Approval | — |
-| Pengecualian | — |
+| Pengecualian | Barcode, vendor, PR/PO/GRN/Bill, dokumen (invoice/kartu garansi/bukti terima), biaya suku cadang per WO, jadwal ganda & reminder, posting depresiasi: BLOCKED / Not available |
 | Responsif | Desktop/tablet data-rich; tabel scroll horizontal di mobile; drawer layar penuh di mobile |
-| Layar terkait | NV-55 |
+| Layar terkait | NV-01, 03, 04, 53, 55, 56 |
 | Format ID | AST-* |
 
 **Operasi adapter:**
 
-- `mt.create` — **TO VERIFY** · HAWK: Asset Management (menu utama HAWK) · izin: Staff / Therapist / Housekeeping, Supervisor Outlet, Asset / Facility PIC · input `{ asset? \| area, branch?, kind: DAMAGE\|ROUTINE\|FACILITY, issue, priority: LOW\|MEDIUM\|HIGH, photos?[] }` → MaintenanceRequest MT… · transisi: — → SUBMITTED · audit: MAINT_REQUEST
 
 ### NV-55 Maintenance Request & Work Order
 

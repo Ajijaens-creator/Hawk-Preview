@@ -52,7 +52,7 @@ H,NV-50,Accounts Payable & Payment Control,Static visual reference only,08_H_Fin
 H,NV-51,"GL Posting, Accounting & Exception Review",Static visual reference only,08_H_Finance_Accounting
 H,NV-52,Cost Allocation & Inter-BU Reconciliation,Static visual reference only,08_H_Finance_Accounting
 I,NV-53,Asset Control Center,Static visual reference only,09_I_Asset_Facility_Management
-I,NV-54,"Asset Detail, Location & Lifecycle",Static visual reference only,09_I_Asset_Facility_Management
+I,NV-54,Asset Detail & Lifecycle,Static visual reference only,09_I_Asset_Facility_Management
 I,NV-55,Maintenance Request & Work Order,Static visual reference only,09_I_Asset_Facility_Management
 I,NV-56,"Asset Capitalization, Depreciation & Disposal",Static visual reference only,09_I_Asset_Facility_Management
 J,NV-57,Executive & BU AI Intelligence Dashboard,Static visual reference only,10_J_AI_Intelligence_Reporting
