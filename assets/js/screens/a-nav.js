@@ -676,6 +676,13 @@
   const PAGE_SIZES = [10, 25, 50];
   const TAB_KEYS = { NOTIF: ['n_cat', 'n_type', 'n_read', 'n_from', 'n_to'], INS: ['i_cat', 'i_type', 'i_pr'], ACT: ['a_cat', 'a_job', 'a_st', 'a_from', 'a_to'] };
 
+  /* NP-HAWK-FINANCE-ROLE-VISIBILITY-001 J1: tindak lanjut insight (insight.act) tetap ada di NV-58; menu J disembunyikan untuk ASSET, jadi pintunya di sini */
+  function fu58(ctx) {
+    if (!HAWK.canSee(ctx.role, 58)) return '';
+    const open = HAWK.vh.insightsFor(ctx).filter((i) => ['OPEN', 'ACKNOWLEDGE', 'ASSIGN'].includes(i.state.status)).length;
+    return `<div class="card nv3-fu58" id="nv3-fu58" style="margin-top:10px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b class="small">Tindak lanjut insight AI</b><div class="tiny muted">Acknowledge, Assign, Done / Dismiss, bukti & riwayat tindakan · ${open} insight perlu tindakan</div></div><button class="btn sm ghost" data-nav="58" id="nv3-go58">Buka Tindak Lanjut Insight ›</button></div></div>`;
+  }
+
   /* ---------- data ---------- */
   function insights(ctx) {
     const { s } = ctx;
@@ -825,7 +832,7 @@
           <div class="nv3-cnt"><b class="nv3-num">${U.num(i.count)}</b> <span class="small muted">${esc(i.unit)} terdampak</span></div>
           <p class="small" style="margin:4px 0">${esc(i.desc)}.</p><p class="small muted" style="margin:0"><span class="kind k-rec">Rekomendasi</span> ${esc(i.rec)}</p>
           <div style="margin-top:8px"><button class="btn sm ghost nv3-detail" data-nav="${i.nv}" data-q='${qj(i.q)}'>Lihat Detail ›</button></div></div>`).join('') : `<div class="card"><div class="empty nv3-empty">Tidak ada insight aktif yang sesuai.</div></div>`}</div>
-        <p class="tiny muted" id="nv3-blocked" style="margin:8px 0 0">Belum tersedia (data sumber tidak ada): ${BLOCKED.map(esc).join(' · ')}. AI hanya memberi informasi & rekomendasi — tidak membuat transaksi atau approval.</p>`;
+        <p class="tiny muted" id="nv3-blocked" style="margin:8px 0 0">Belum tersedia (data sumber tidak ada): ${BLOCKED.map(esc).join(' · ')}. AI hanya memberi informasi & rekomendasi — tidak membuat transaksi atau approval.</p>${fu58(ctx)}`;
     } else {
       const jobs = Object.entries(JOB).filter(([, j]) => !L.a_cat || j[0] === L.a_cat).map(([k, j]) => [k, j[1]]);
       if (L.a_job && !jobs.some(([k]) => k === L.a_job)) L.a_job = '';
