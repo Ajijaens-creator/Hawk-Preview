@@ -1521,3 +1521,19 @@ button.nv4-qa:hover,button.nv4-qa:focus-visible{border-color:#d9b75a;box-shadow:
 .nv56-exp { justify-content: flex-end; gap: 10px; align-items: center; }
 @media (max-width: 1024px) { .nv56-fgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .nv56-fgrid { grid-template-columns: 1fr; } .nv56-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* NV-62 Order Journey — Inventory & Asset PIC (NP-HAWK-FINANCE-NV62-001) */
+.nv62a-kv { grid-template-columns: 170px 1fr; margin-top: 10px; }
+.nv62a-pick select { max-width: 100%; }
+.nv62a-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.nv62a-cards .card { display: flex; flex-direction: column; gap: 2px; padding: 12px; }
+.nv62a-cards b { font-size: 22px; }
+.nv62a-tabs .tabs { overflow-x: auto; flex-wrap: nowrap; }
+.nv62a-paths { display: grid; gap: 10px; }
+.nv62a-path { border-top: 4px solid #999; }
+.nv62a-path.k-LOCAL { border-top-color: #0f9d8a; } .nv62a-path.k-TRANSFER { border-top-color: #f08a24; } .nv62a-path.k-PURCHASE { border-top-color: #2f6fde; }
+.nv62a-pq { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
+.nv62a-tl { display: grid; gap: 0; overflow-x: auto; padding: 8px 2px 4px; margin-top: 6px; }
+.nv62a-tl .ft-step.s-PENDING .n { opacity: 0.8; }
+.nv62a-demo { background: #f4efe1; color: #7a5c12; font-size: 10px; }
+.nv62a-err { border-left: 4px solid var(--bad); }
+@media (max-width: 640px) { .nv62a-kv { grid-template-columns: 1fr; } .nv62a-cards { grid-template-columns: 1fr; } .nv62a-tl { grid-template-columns: 1fr !important; } .nv62a-tl .ft-step { flex-direction: row; text-align: left; } .nv62a-tl .ft-step::before { display: none; } }

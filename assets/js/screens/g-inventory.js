@@ -719,7 +719,7 @@
           { h: 'Max', num: true, f: (r) => (typeof r.x.max === 'number' ? r.x.max : dash) },
           { h: 'Nilai', num: true, f: (r) => U.rp(r.x.onHand * S.avgCost(s, r.item)) },
           { h: 'Stock Status', f: (r) => sbadge(r.stockSt) },
-          { h: 'Order Status', f: (r) => `<button class="nv40-ostbtn" data-a="toOrd" data-k="${esc(r.key)}" title="Buka Stock Order Tracking">${badge(r.st)}${r.extra ? ` <span class="badge">+${r.extra}</span>` : ''}</button>` },
+          { h: 'Order Status', f: (r) => `<button class="nv40-ostbtn" data-a="toJourney" data-k="${esc(r.key)}" title="Buka Order Journey (NV-62)">${badge(r.st)}${r.extra ? ` <span class="badge">+${r.extra}</span>` : ''}</button>` },
         ], page, { rowAttr: (r) => `data-key="${esc(r.key)}"`, rowCls: () => 'nv40-mrow', empty: 'Tidak ada stok yang sesuai filter.' }) + pg.html(page.length) : ''}
         <p class="tiny muted" style="margin:8px 0 0">Tersedia = on hand − reservasi MRF. Order Status dari rantai MRF → PO → GRN → posting (bukan stok fisik). Baseline 12 kolom NB-40 belum tersedia — kolom di atas = kolom yang ada + Min/Max dipisah + Order Status.</p>${exportBar(list.length)}</div>`;
     } else if (tab === 'USE' || tab === 'MM') {
@@ -782,7 +782,7 @@
             { h: 'Qty PO', num: true, f: (r) => num(r.qtyPo) },
             { h: 'Received', num: true, f: (r) => num(r.received) },
             { h: 'Outstanding PO', num: true, f: (r) => (r.outstanding === null ? dash : `<b>${r.outstanding}</b>`) },
-            { h: 'Order Status', f: (r) => `${badge(r.st)}${r.extra ? ` <span class="badge" title="Ada tahap lain di dokumen terkait">+${r.extra}</span>` : ''}` },
+            { h: 'Order Status', f: (r) => `<button class="nv40-ostbtn" data-a="toJourney" data-k="${esc(r.key)}" title="Buka Order Journey (NV-62)">${badge(r.st)}${r.extra ? ` <span class="badge" title="Ada tahap lain di dokumen terkait">+${r.extra}</span>` : ''}</button>` },
             { h: 'Aksi', f: (r) => `<button class="btn sm ghost nv40-trk" data-a="trk" data-k="${esc(r.key)}">Tracking</button>` },
           ], page, { rowCls: () => 'nv40-orow', rowAttr: (r) => `data-key="${esc(r.key)}" data-st="${r.st}"`, empty: 'Tidak ada produk-outlet yang sesuai filter.' })}${pg.html(page.length)}
           <p class="tiny muted" style="margin:8px 0 0">1 baris = 1 produk-outlet (gudang). Kartu saling eksklusif: tiap baris dihitung sekali pada tahap paling awal yang masih terbuka; "+N" = ada tahap lain di dokumen terkait (lihat Tracking). Qty dari baris MRF/PO/GRN terkait, satu satuan inventory (tanpa konversi). "—" = tidak ada dokumen aktif. Periode = tanggal PR/PO; order aktif dari periode lalu tetap tampil. Read-only — tidak ada aksi pengadaan di sini.</p>${exportBar(list.length)}</div>`;
@@ -796,6 +796,7 @@
     const prRows = r.prs.length ? ui.table([
       { h: 'PR', f: (p) => ui.id(p.id) }, { h: 'Tanggal', f: (p) => (p.date ? U.date(p.date) : dash) }, { h: 'Status', f: (p) => `<span class="badge ${p.active ? 'warn' : ''}">${esc(p.label)}</span>` },
       { h: 'Qty diminta', num: true, f: (p) => p.qty }, { h: 'Sudah di-PO', num: true, f: (p) => num(p.ordered) }, { h: 'Belum di-PO', num: true, f: (p) => num(p.notOrdered) },
+      { h: 'Order Journey', f: (p) => `<button class="btn sm ghost nv40-jbtn" data-a="openJourney" data-m="${esc(p.id)}" data-li="${p.li}" data-it="${esc(r.item)}">Order Journey ›</button>` },
     ], r.prs) : '<p class="small muted" id="nv40-t-nopr">Tidak ada PR (MRF) pengadaan untuk produk-outlet ini.</p>';
     const poRows = r.pos.length ? ui.table([
       { h: 'PO', f: (p) => `${ui.id(p.po)}${p.emergency ? ' <span class="badge bad">Darurat</span>' : ''}${p.mrfRefs.length ? `<div class="tiny muted">dari ${esc(p.mrfRefs.map((m) => m.mrf + ' (' + m.qty + ')').join(', '))}</div>` : '<div class="tiny muted">tanpa PR (Purchasing)</div>'}` },
@@ -818,8 +819,57 @@
       <h4>3 · Purchase Request</h4>${prRows}
       <h4>4 · Purchase Order & Receiving</h4>${poRows}
       <h4>5 · Order Progress</h4>${prog}
-      <p class="tiny muted">Tanggal hanya dari event yang tercatat; ETA = tanggal janji vendor (estimasi), bukan tanggal terima. Order Journey (NV-62) belum ditautkan — menunggu review Module K.</p></div>`;
-    ui.openModal('Tracking · ' + r.it.name + ' @ ' + r.outlet, body, `<button class="btn ghost" data-close-modal id="nv40-trk-back">← Kembali ke Stock Order Tracking</button>`);
+      <p class="tiny muted">Tanggal hanya dari event yang tercatat; ETA = tanggal janji vendor (estimasi), bukan tanggal terima. Order Journey (NV-62) dibuka per PR (MRF); PO tanpa PR tidak memiliki Order Journey.</p></div>`;
+    ui.openModal('Tracking · ' + esc(r.it.name) + ' @ ' + esc(r.outlet), body, `<button class="btn ghost" data-close-modal id="nv40-trk-back">← Kembali ke Stock Order Tracking</button><button class="btn" data-a="toJourney" data-k="${esc(r.key)}" id="nv40-trk-journey">Order Journey</button>`);
+  }
+
+  /* ---------- NV-62 Order Journey access (NP-HAWK-FINANCE-NV62-001 D1/D2/D18) ---------- */
+  const CLOSED = ['FULFILLED', 'REJECTED', 'CANCELLED'];
+  function ordersOf(ctx, r) {
+    const out = [];
+    ctx.s.mrfs.forEach((m) => {
+      if (m.status === 'DRAFT' || m.wh !== r.wh || !ctx.inScope(m.branch)) return;
+      m.lines.forEach((l, li) => {
+        if (l.item !== r.item) return;
+        const f = { qty: l.qty, issued: U.sum(l.alloc || [], (a) => a.issuedQty) };
+        const pos = U.uniq((l.alloc || []).filter((a) => a.path === 'PURCHASE' && a.ref).map((a) => a.ref));
+        const paths = U.uniq((l.alloc || []).map((a) => a.path));
+        out.push({ m, li, l, pos, paths, active: !CLOSED.includes(m.status), fst: m.status === 'FULFILLED' ? 'Fulfilled' : CLOSED.includes(m.status) ? PR_ST[m.status] || m.status : !(l.alloc || []).length ? PR_ST[m.status] || m.status : f.issued >= f.qty ? 'Fulfilled' : `Outstanding ${f.qty - f.issued}` });
+      });
+    });
+    return out.sort((a, b) => Number(b.active) - Number(a.active) || String(b.m.date).localeCompare(String(a.m.date)));
+  }
+  const goJourney = (o, r) => { ui.closeModal(); HAWK.go(62, { mrf: o.m.id, line: o.li, item: r.item, from: 40 }); };
+  function orderTable(ctx, r, list) {
+    return ui.table([
+      { h: 'Request Reference', f: (o) => `<span class="mono small">${esc(o.m.id)}</span>${list.length > 1 && o.m.lines.length > 1 ? ` <span class="tiny muted">baris ${o.li + 1}</span>` : ''}` },
+      { h: 'Request Date', f: (o) => U.date(o.m.date) },
+      { h: 'Requested Qty', num: true, f: (o) => o.l.qty },
+      { h: 'Unit', f: () => esc(r.it.unit) },
+      { h: 'Related PO', f: (o) => (o.pos.length ? esc(o.pos.join(', ')) : dash) },
+      { h: 'Fulfillment Status', f: (o) => `<span class="badge ${o.active ? 'info' : ''}">${esc(o.fst)}</span>${o.paths.length ? `<div class="tiny muted">${esc(o.paths.join(' + '))}</div>` : ''}` },
+      { h: '', f: (o) => `<button class="btn sm nv40-jbtn" data-a="openJourney" data-m="${esc(o.m.id)}" data-li="${o.li}" data-it="${esc(r.item)}">Buka Order Journey</button>` },
+    ], list, { rowCls: () => 'nv40-jrow', rowAttr: (o) => `data-mrf="${esc(o.m.id)}"` });
+  }
+  function journeyFor(ctx, key) {
+    let rows;
+    try { rows = track(ctx); } catch (e) { return ui.toast('Source Unavailable: ' + (e.message || e), 'bad'); }
+    const r = rows.find((x) => x.key === key);
+    if (!r) return ui.toast('Data tidak tersedia', 'bad');
+    const all = ordersOf(ctx, r);
+    const act = all.filter((o) => o.active);
+    const hist = all.filter((o) => !o.active);
+    const poNoPr = r.pos.filter((p) => !p.mrfRefs.length);
+    const title = 'Order Journey · ' + esc(r.it.name) + ' @ ' + esc(r.outlet);
+    const foot = '<button class="btn ghost" data-close-modal id="nv40-j-close">← Kembali</button>';
+    if (!['NO_PR', 'NONE'].includes(r.st) && act.length === 1) return goJourney(act[0], r);
+    if (!['NO_PR', 'NONE'].includes(r.st) && act.length > 1) {
+      return ui.openModal(title, `<div id="nv40-jpick" data-key="${esc(key)}"><p class="small">Ada <b>${act.length}</b> order aktif untuk produk-outlet ini. Pilih order yang ingin diperiksa — sistem tidak memilih otomatis.</p>${orderTable(ctx, r, act)}${hist.length ? `<details class="small" style="margin-top:8px"><summary>Riwayat order selesai (${hist.length})</summary>${orderTable(ctx, r, hist)}</details>` : ''}</div>`, foot);
+    }
+    /* No PR / No Order Reference / PO tanpa PR — tidak ada journey yang dibuat atau ditebak */
+    const state = r.st === 'NO_PR' ? ['No PR', 'Stok ≤ Min dan belum ada PR (MRF) atau PO aktif untuk produk-outlet ini. Tidak ada PR yang dibuat otomatis.'] : r.st === 'NONE' ? ['No Order Reference', 'Tidak ada order aktif untuk produk-outlet ini.'] : poNoPr.length ? ['PO tanpa PR', 'Order Status berasal dari PO yang dibuat Purchasing tanpa PR (MRF). Order Journey NV-62 membutuhkan referensi PR, sehingga journey tidak ditampilkan.'] : ['No Order Reference', 'Tidak ada PR (MRF) aktif yang terhubung ke produk-outlet ini.'];
+    const poList = poNoPr.length ? `<p class="small" style="margin:8px 0 4px"><b>PO tanpa PR:</b></p>${ui.table([{ h: 'PO', f: (p) => `<span class="mono small">${esc(p.po)}</span>` }, { h: 'Status', f: (p) => badge(p.stage) }, { h: 'Ordered', num: true, f: (p) => p.ordered }, { h: 'Received', num: true, f: (p) => p.received }, { h: 'Outstanding', num: true, f: (p) => p.outstanding }], poNoPr)}` : '';
+    return ui.openModal(title, `<div id="nv40-jnone" data-key="${esc(key)}" data-state="${esc(state[0])}"><div class="alert warn"><b>${esc(state[0])}</b> — ${esc(state[1])}</div>${poList}${hist.length ? `<p class="small" style="margin:10px 0 4px"><b>Riwayat order sebelumnya</b> (${hist.length})</p>${orderTable(ctx, r, hist)}` : ''}<p class="tiny muted">Tidak ada transaksi yang dibuat dari layar ini.</p></div>`, foot);
   }
 
   function exportXlsx(ctx) {
@@ -871,10 +921,12 @@
     toLed: only('toLed', (el, ctx) => { ctx.L.tab = 'LED'; ['l_wh', 'l_type', 'l_q'].forEach((k) => delete ctx.L[k]); ctx.L.l_item = el.dataset.p; ctx.L.pg_LED = 1; ctx.rerender(); }),
     clearKey: only('clearKey', (el, ctx) => { delete ctx.L.o_key; ctx.rerender(); }),
     card: only('card', (el, ctx) => { ctx.L.o_ost = ctx.L.o_ost === el.dataset.v ? '' : el.dataset.v; ctx.L.pg_ORD = 1; ctx.rerender(); }),
+    toJourney: only('toJourney', (el, ctx) => journeyFor(ctx, el.dataset.k)),
+    openJourney: only('openJourney', (el, ctx) => { const m = ctx.s.mrfs.find((x) => x.id === el.dataset.m); if (!m) return ui.toast('Order tidak tersedia', 'bad'); ui.closeModal(); HAWK.go(62, { mrf: m.id, line: +el.dataset.li, item: el.dataset.it, from: 40 }); }),
     trk: only('trk', (el, ctx) => { const r = track(ctx).find((x) => x.key === el.dataset.k); if (r) trackingModal(ctx, r); else ui.toast('Data tidak tersedia', 'bad'); }),
     export: only('export', (el, ctx) => exportXlsx(ctx)),
   });
-  HAWK.nv40Asset = { track, render, OST, CARDS, ledRows };
+  HAWK.nv40Asset = { track, render, OST, CARDS, ledRows, ordersOf, journeyFor };
 })();
 
 /* ======================================================================

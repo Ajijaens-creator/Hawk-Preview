@@ -246,7 +246,7 @@
       fields: 'MRF, pemohon, barang & qty, dokumen terkait, qty terpenuhi, waktu mulai/selesai/tunggu (kalender & jam kerja), jatuh tempo SLA, PIC, aksi berikut, alasan, ETA revisi + riwayat, penerimaan sebagian/backorder, ketergantungan pembayaran',
       actions: [['Catat alasan', 'flow.recordReason'], ['Ubah ETA', 'flow.changeEta'], ['Eskalasi', 'flow.escalate'], ['Minta update', 'flow.requestUpdate'], ['Selesaikan isu', 'flow.resolve'], ['Buka dokumen', 'ui:drawer']],
       filters: 'Pilih MRF (sesuai scope)', drawers: 'Drawer dokumen (MRF/PO/TR/GRN/BL/PY)', responsive: MOB + '; timeline scroll horizontal',
-      inputs: 'Alasan, ETA', validation: 'Sama seperti NV-61', status: 'Status MRF + status SLA per tahap', approval: '—', exceptions: 'Staff hanya melihat pesanannya sendiri/cabangnya; event dari riwayat dokumen = TO VERIFY di HAWK', related: 'NV-61, NV-27, NV-36, NV-41, NV-49', ops: ['flow.recordReason', 'flow.changeEta', 'flow.escalate', 'flow.requestUpdate', 'flow.resolve', 'flow.review'], ids: 'PR…, PO…, TR…, GR…, BL…, PY…, EV-…', navHide: ['STAFF'] }),
+      inputs: 'Alasan, ETA', validation: 'Sama seperti NV-61', status: 'Status MRF + status SLA per tahap', approval: '—', exceptions: 'Staff hanya melihat pesanannya sendiri/cabangnya; event dari riwayat dokumen = TO VERIFY di HAWK', related: 'NV-61, NV-27, NV-36, NV-41, NV-49', ops: ['flow.recordReason', 'flow.changeEta', 'flow.escalate', 'flow.requestUpdate', 'flow.resolve', 'flow.review'], ids: 'PR…, PO…, TR…, GR…, BL…, PY…, EV-…', navHide: ['STAFF', 'ASSET'] }),
   ];
 
   HAWK.MODULES = MODULES;
