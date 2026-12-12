@@ -63,7 +63,7 @@ Role: `OWNER` = Owner / Eksekutif · `BU_MANAGER` = BU Manager · `HEAD_DIV` = H
 | NV-51 | GL Posting, Accounting & Exception Review | ✓ |  |  |  |  |  |  | ✓ |  |  |
 | NV-52 | Cost Allocation & Inter-BU Reconciliation | ✓ | ✓ |  |  |  |  |  | ✓ |  |  |
 | NV-53 | Asset Control Center | ✓ | ✓ |  | ✓ |  |  |  | ✓ | ✓ |  |
-| NV-54 | Asset Detail, Location & Lifecycle | ✓ | ✓ |  |  |  |  |  | ✓ | ✓ |  |
+| NV-54 | Asset Detail & Lifecycle | ✓ | ✓ |  |  |  |  |  | ✓ | ✓ |  |
 | NV-55 | Maintenance Request & Work Order | ✓ | ✓ |  | ✓ | ✓ |  |  |  | ✓ |  |
 | NV-56 | Asset Capitalization, Depreciation & Disposal | ✓ |  |  |  |  |  |  | ✓ | ✓ |  |
 | NV-57 | Executive & BU AI Intelligence Dashboard | ✓ | ✓ | ✓ |  |  |  |  | ✓ |  |  |

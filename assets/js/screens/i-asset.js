@@ -103,9 +103,12 @@
       if (ctx.q.r && ctx.q.r !== L._r) { L._r = ctx.q.r; L.t = 'REQ'; delete L.open; } // datang dari klik NV-01
       const open = L.open !== undefined ? L.open : ctx.q.status === 'open'; // ?status=open: request belum selesai (NP-HAWK-FINANCE-NV01-001 D5)
       const inAreaScope = (m) => !m.asset && ctx.inScope(m.branch); // NV02-001 D8: laporan area fasilitas (tanpa aset) ikut tampil
-      const mtsAll = s.maintenance.filter((m) => ids.includes(m.asset) || inAreaScope(m));
+      /* NP-HAWK-FINANCE-NV54-001 D12/D13: ?asset= dari NV-54 → daftar terfilter aset itu (+ ?report=1 preselect form lapor); tanpa auto-submit */
+      if (ctx.q.asset && (ctx.q.asset + (ctx.q.r || '')) !== L._as) { L._as = ctx.q.asset + (ctx.q.r || ''); L.asset = ids.includes(ctx.q.asset) ? ctx.q.asset : ''; L.t = 'REQ'; delete L.open; L._rep = ctx.q.report === '1'; }
+      const fa = L.asset && ids.includes(L.asset) ? L.asset : '';
+      const mtsAll = s.maintenance.filter((m) => (fa ? m.asset === fa : ids.includes(m.asset) || inAreaScope(m)));
       const mts = open ? mtsAll.filter((m) => ['SUBMITTED', 'APPROVED', 'IN_PROGRESS'].includes(m.status)) : mtsAll;
-      const wos = s.workOrders.filter((w) => ids.includes(w.asset) || (!w.asset && inAreaScope(s.maintenance.find((m) => m.id === w.mt) || { asset: 1 })));
+      const wos = s.workOrders.filter((w) => (fa ? w.asset === fa : ids.includes(w.asset) || (!w.asset && inAreaScope(s.maintenance.find((m) => m.id === w.mt) || { asset: 1 }))));
       /* NV02-001 D7: ?id=MT…/WO… membuka tab yang benar & menyorot record */
       const hl = ctx.q.id && /^(MT|WO)/.test(ctx.q.id) ? ctx.q.id : '';
       if (hl && hl !== L._id) { L._id = hl; delete L.open; L.t = /^WO/.test(hl) ? 'WO' : 'REQ'; }
@@ -133,15 +136,20 @@
           <div class="row" style="margin-top:8px"><input class="inp" id="wc-notes-${w.id}" placeholder="Catatan penyelesaian *" style="max-width:320px"><input class="inp" type="number" id="wc-cost-${w.id}" placeholder="Biaya tambahan (Rp)" style="max-width:180px"><button class="btn sm ok" data-a="done" data-p="${w.id}">Selesaikan WO</button></div>` : ''}</div>`).join('')
         : `<div class="card">${ui.empty('Belum ada work order.')}</div>`;
       return `<div class="stack">${back}${hlMiss}<div class="grid g4 keep2">${ui.kpi('Permintaan baru', mts.filter((m) => m.status === 'SUBMITTED').length, 'menunggu tinjauan', 'g-gold', 'wrench')}${ui.kpi('WO berjalan', wos.filter((w) => ['OPEN', 'WAITING_PARTS'].includes(w.status)).length, wos.filter((w) => w.status === 'WAITING_PARTS').length + ' menunggu suku cadang', '', 'check')}${ui.kpi('WO selesai', wos.filter((w) => w.status === 'COMPLETED').length, 'riwayat aset diperbarui', '', 'asset')}${ui.kpi('Biaya pemeliharaan', short(U.sum(wos, (w) => w.cost || 0)), 'beban Facility (7P)', 'g-blue', 'finance')}</div>
-        <div class="grid g-2-1"><div>${ui.tabs('t', [['REQ', 'Permintaan', mts.length], ['WO', 'Work order', wos.length]], cur)}<div style="margin-top:10px">${cur === 'REQ' ? `<div class="card">${open ? `<div class="row nv55-open" style="margin-bottom:8px"><span class="badge gold">Filter: Belum selesai (diajukan / disetujui / WO berjalan) · ${mts.length}</span><button class="link small" data-a="allReq">Tampilkan semua</button></div>` : ''}${reqT}</div>` : `<div class="stack">${woT}</div>`}</div></div>
-        <div class="card" style="align-self:start"><h3>${ui.icon('wrench', 16)} Lapor kerusakan</h3>${ctx.can('mt.create') ? reportForm(ctx, assets) : '<p class="small muted">Role ini tidak dapat melapor.</p>'}<p class="tiny muted">Alur: Staff lapor → Supervisor tinjau → Asset PIC buat WO → suku cadang via MRF (rantai approval normal) → selesai → biaya ke beban Facility & riwayat aset. Pembelian darurat lewat NV-37.</p></div></div></div>`;
+        ${fa ? `<div class="row nv55-asset" id="nv55-asset"><span class="badge gold">Filter aset: ${esc(fa)} · ${esc((S.asset(s, fa) || {}).name || '')}</span><button class="link small" data-a="clrAsset">Hapus filter ×</button><button class="btn sm ghost" data-nav="54" data-q='${q({ id: fa, r: 'nv55' })}'>← Kembali ke Asset Detail (NV-54)</button></div>` : ''}<div class="grid g-2-1"><div>${ui.tabs('t', [['REQ', 'Permintaan', mts.length], ['WO', 'Work order', wos.length]], cur)}<div style="margin-top:10px">${cur === 'REQ' ? `<div class="card">${open ? `<div class="row nv55-open" style="margin-bottom:8px"><span class="badge gold">Filter: Belum selesai (diajukan / disetujui / WO berjalan) · ${mts.length}</span><button class="link small" data-a="allReq">Tampilkan semua</button></div>` : ''}${reqT}</div>` : `<div class="stack">${woT}</div>`}</div></div>
+        <div class="card" style="align-self:start"><h3>${ui.icon('wrench', 16)} Lapor kerusakan</h3>${ctx.can('mt.create') ? reportForm(ctx, assets, fa) : '<p class="small muted">Role ini tidak dapat melapor.</p>'}<p class="tiny muted">Alur: Staff lapor → Supervisor tinjau → Asset PIC buat WO → suku cadang via MRF (rantai approval normal) → selesai → biaya ke beban Facility & riwayat aset. Pembelian darurat lewat NV-37.</p></div></div></div>`;
     },
     mount(ctx) {
+      if (ctx.L._rep) { ctx.L._rep = false; const f = document.getElementById('mt-issue'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } }
       const el = document.querySelector('#view .nv55-hl');
       if (el && ctx.L._scrolled !== ctx.L._id) { ctx.L._scrolled = ctx.L._id; el.scrollIntoView({ block: 'center' }); }
     },
     actions: {
       report,
+      clrAsset(el, ctx) {
+        ctx.L.asset = '';
+        ctx.rerender();
+      },
       allReq(el, ctx) {
         ctx.L.open = false;
         ctx.rerender();
@@ -1012,5 +1020,468 @@
   function readLines(o) {
     return o.lines.map((l, i) => (l.unreg ? { physQty: l.physQty, actLocation: l.actLocation, actCond: l.actCond } : { physQty: val('nv53-pq-' + i), actLocation: val('nv53-al-' + i), actCond: val('nv53-ac-' + i) }));
   }
-  HAWK.nv53Asset = { render, renderOutlet, financeCard, acqStatus, ASTATUS, OPST, DST, TRST, APST, APPL, regRows, aopRows, atrRows, aadjRows };
+  HAWK.nv53Asset = { render, renderOutlet, financeCard, acqStatus, acqModal, capJournal, ASTATUS, ACQ, OPST, DST, TRST, APST, APPL, regRows, aopRows, atrRows, aadjRows, valTxt, condTxt };
+})();
+
+/* ======================================================================
+   NV-54 Asset Detail & Lifecycle — NP-HAWK-FINANCE-NV54-001 (Aji "setuju semua" 2026-12-12 11:40 WITA, D1–D20)
+   View-only untuk semua role NV-54 (AST FIN OWN BUM): 3 filter pemilihan, pencarian, header aset terpilih,
+   5 tab (Asset Information, Location History, Opname & Adjustment, Maintenance History, Financial Information)
+   + Asset Lifecycle Timeline (panel modal, bukan tab ke-6). Tidak ada form transaksi; semua aksi = navigasi ke
+   sumbernya (NV-53 / NV-55 / NV-56). Sumber data: Asset Master, NV-53 (transfer/opname/adjustment), NV-55 (MR/WO),
+   S.depreciation (rumus NV-56), jurnal. Data yang tidak ada di model → BLOCKED / Not available, tidak pernah 0.
+   ====================================================================== */
+(function () {
+  'use strict';
+  const HAWK = window.HAWK;
+  const U = HAWK.U;
+  const S = HAWK.selectors;
+  const ui = HAWK.ui;
+  const esc = U.esc;
+  const ACC = S.ACC;
+  const N53 = HAWK.nv53Asset;
+  const q = (o) => esc(JSON.stringify(o));
+  const TABS = { INFO: 'Asset Information', LOC: 'Location History', OA: 'Opname & Adjustment', MT: 'Maintenance History', FIN: 'Financial Information' };
+  const PERIODS = { '': 'Semua periode', MTD: 'Bulan berjalan', PREV: 'Bulan lalu', L3M: '3 bulan terakhir', YTD: 'Tahun berjalan' };
+  const WARRANTY_SOON_DAYS = 30; // D6 (disetujui Owner 2026-12-12)
+  const MTST = { SUBMITTED: ['Submitted', 'warn'], APPROVED: ['Approved', 'info'], IN_PROGRESS: ['In Progress', 'gold'], COMPLETED: ['Completed', 'ok'], REJECTED: ['Rejected', 'bad'] };
+  const MTKIND = { DAMAGE: 'Corrective (laporan kerusakan)', ROUTINE: 'Routine', FACILITY: 'Facility' };
+  const SCH = { SCHEDULED: ['Scheduled', 'ok'], UPCOMING: ['Upcoming Maintenance', 'warn'], DUE: ['Due Today', 'gold'], OVERDUE: ['Overdue Maintenance', 'bad'], NONE: ['Not Scheduled', ''] };
+  const WAR = { ACTIVE: ['Active', 'ok'], SOON: ['Expiring Soon', 'warn'], EXPIRED: ['Expired', 'bad'], NA: ['Not Available', ''] };
+  const CAT = { REG: 'Registration', ACQ: 'Acquisition', AOP: 'Opname', ATR: 'Transfer', AADJ: 'Adjustment', MT: 'Maintenance', FIN: 'Financial' };
+  const dash = '<span class="muted nv54-na">—</span>';
+  const NA = (t) => `<span class="muted nv54-na" ${t ? `title="${esc(t)}"` : ''}>Not available</span>`;
+  const BLK = (t) => `<span class="badge nv54-blk" title="${esc(t)}">BLOCKED</span>`;
+  const bdg = (m, k, cls) => { const x = m[k] || [k, '']; return `<span class="badge ${x[1]} ${cls || ''}" data-st="${esc(k)}">${esc(x[0])}</span>`; };
+  const dd = (v) => (v ? U.date(v) : dash);
+  const dt = (v) => (v ? U.datetime(v) : dash);
+  const who = (s, id) => (id ? esc(id === 'SYSTEM' ? 'Sistem' : S.userName(s, id)) : dash);
+  const rp = (v) => U.rp(v);
+  const days = (a, b) => Math.round((Date.parse(String(a).slice(0, 10)) - Date.parse(String(b).slice(0, 10))) / 864e5);
+  const buName = (s, org) => { const b = S.buOf(s, org); return b ? S.orgName(s, b) : '—'; };
+  const outName = (s, org) => (S.isOutlet(s, org) ? S.orgName(s, org) : `${S.orgName(s, org)} (non-outlet)`);
+  const condC = (c) => { const k = S.condCat(c); return `<span class="badge ${{ GOOD: 'ok', FAIR: 'warn', DAMAGED: 'bad', NI: '' }[k] || ''}" title="${esc(c || 'Belum diperiksa')}">${esc(k ? ACC.COND[k] : c)}</span>`; };
+  const inPeriod = (s, per, d) => {
+    if (!per) return true;
+    if (!d) return false;
+    const t = String(s.meta.demoDate).slice(0, 7);
+    const [y, m] = t.split('-').map(Number);
+    const ym = (k) => new Date(Date.UTC(y, m - 1 - k, 1)).toISOString().slice(0, 7);
+    const x = String(d).slice(0, 7);
+    if (per === 'MTD') return x === t;
+    if (per === 'PREV') return x === ym(1);
+    if (per === 'L3M') return x >= ym(2) && x <= t;
+    if (per === 'YTD') return x.slice(0, 4) === t.slice(0, 4) && x <= t;
+    return true;
+  };
+  const sel = (id, ch, label, all, opts, cur) => `<div class="field"><label for="${id}">${label}</label><select class="inp" id="${id}" data-ch="${ch}">${all !== null ? `<option value="">${esc(all)}</option>` : ''}${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+  const perSel = (id, ch, cur, label) => sel(id, ch, label || 'Periode', null, Object.entries(PERIODS), cur);
+  const kv = (rows, id) => `<dl class="kv nv54-kv" ${id ? `id="${id}"` : ''}>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  const canNav = (ctx, nv) => HAWK.canSee(ctx.role, nv);
+  const navBtn = (ctx, nv, label, qq, id) => (canNav(ctx, nv) ? `<button class="btn sm ghost" ${id ? `id="${id}"` : ''} data-nav="${nv}" data-q='${q(qq)}'>${esc(label)}</button>` : `<button class="btn sm ghost" ${id ? `id="${id}"` : ''} disabled title="Role ini tidak memiliki akses NV-${nv}">${esc(label)}</button>`);
+  /* NV-53 working pages hanya untuk ASSET (Supervisor = proxy outlet); role lain membuka detail read-only di NV-54 */
+  const n53 = (ctx) => ctx.role === 'ASSET';
+
+  /* ---------- model (read-only derivations) ---------- */
+  const assetsIn = (ctx) => ctx.s.assets.filter((a) => ctx.inScope(a.org));
+  const capJ = (s, a) => N53.capJournal(s, a);
+  const capitalized = (a) => a.status !== 'REGISTERED' && a.cost > 0 && a.life > 0 && a.acquired;
+  const warranty = (s, a) => {
+    if (!a.warranty) return { k: 'NA' };
+    const left = days(a.warranty, s.meta.demoDate);
+    return { k: left < 0 ? 'EXPIRED' : left <= WARRANTY_SOON_DAYS ? 'SOON' : 'ACTIVE', left };
+  };
+  const trs = (s, a) => (s.assetTransfers || []).filter((t) => t.asset === a.id);
+  const adjs = (s, a) => (s.assetAdjustments || []).filter((d) => d.asset === a.id);
+  const aopLines = (s, a) => (s.assetOpnames || []).flatMap((o) => o.lines.map((l, i) => ({ o, l, i })).filter((x) => !x.l.unreg && x.l.asset === a.id));
+  const mts = (s, a) => (s.maintenance || []).filter((m) => m.asset === a.id);
+  const woOf = (s, m) => (m.wo ? (s.workOrders || []).find((w) => w.id === m.wo) : null);
+  const wos = (s, a) => (s.workOrders || []).filter((w) => w.asset === a.id);
+  const openWo = (s, a) => wos(s, a).find((w) => ['OPEN', 'WAITING_PARTS'].includes(w.status));
+  const lastWo = (s, a) => wos(s, a).filter((w) => w.status === 'COMPLETED' && w.completedAt).sort((x, y) => (x.completedAt < y.completedAt ? 1 : -1))[0];
+  const woStart = (w) => (w && w.history && w.history[0] ? w.history[0].ts : null);
+  function schedule(s, a) {
+    const next = a.status === 'ACTIVE' ? S.nextService(a) : null;
+    if (!next) return { k: 'NONE', next: null, rem: null };
+    const rem = days(next, s.meta.demoDate);
+    const k = rem < 0 ? 'OVERDUE' : rem === 0 ? 'DUE' : S.serviceState(s, a) === 'UPCOMING' ? 'UPCOMING' : 'SCHEDULED';
+    return { k, next, rem };
+  }
+  /* depresiasi — rumus NV-56 (S.depreciation, garis lurus, residu tidak tercatat → 0). Tidak ada posting → semua "Scheduled". */
+  function depRows(s, a) {
+    if (!capitalized(a)) return [];
+    const monthly = a.cost / a.life;
+    const n = Math.min(a.life, Math.floor(Math.max(0, (Date.parse(s.meta.demoDate) - Date.parse(a.acquired)) / (30.4375 * 864e5))));
+    const out = [];
+    for (let k = 1; k <= n; k++) {
+      const at = new Date(Date.parse(a.acquired) + k * 30.4375 * 864e5).toISOString().slice(0, 10);
+      const open = a.cost - Math.min(a.cost, monthly * (k - 1));
+      const exp = Math.min(monthly, open);
+      out.push({ k, period: at.slice(0, 7), at, open, exp, acc: Math.min(a.cost, monthly * k), close: open - exp, post: 'SCHEDULED' });
+    }
+    return out.reverse();
+  }
+  const depStatus = (s, a) => (a.status === 'DISPOSED' ? 'Disposed' : !capitalized(a) ? 'Not capitalized' : S.depreciation(s, a).book <= 0 ? 'Fully depreciated' : 'Active (scheduled, belum diposting)');
+  /* ---------- lifecycle events (D17) ---------- */
+  function events(s, a) {
+    const ev = [];
+    const add = (o) => ev.push(Object.assign({ status: 'Done' }, o));
+    const docIds = new Set([...trs(s, a).map((t) => t.id), ...adjs(s, a).map((d) => d.id), ...wos(s, a).map((w) => w.id)]);
+    (a.history || []).forEach((h, i) => {
+      if (h.ref && docIds.has(h.ref)) return; // sudah diwakili event dokumen sumbernya (dedupe D17)
+      const e = h.event || h.action || '';
+      const cat = /Registrasi/.test(e) ? 'REG' : /Edit master/.test(e) ? 'REG' : /Kapitalisasi|dilengkapi|Stage 2/.test(e) ? 'ACQ' : /disposal/i.test(e) ? 'FIN' : /Perbaikan|servis/i.test(e) ? 'MT' : 'REG';
+      const name = /Registrasi/.test(e) ? 'Asset Registered' : /Edit master/.test(e) ? 'Asset Master Updated' : /Kapitalisasi/.test(e) ? 'Asset Capitalized' : /dilengkapi/.test(e) ? 'Asset Received (informasi aktual dilengkapi)' : /Usulan disposal/.test(e) ? 'Disposal Proposed' : /Disposal disetujui/.test(e) ? 'Asset Disposed' : 'Asset Event';
+      add({ key: 'H:' + i + ':' + h.ts, ts: h.ts, cat, name, ref: h.ref || '', desc: e, by: h.by });
+    });
+    trs(s, a).forEach((t) => (t.events || []).forEach((x, i) => {
+      const nm = { CREATED: 'Asset Transfer Created', SUBMITTED: 'Asset Transfer Submitted', APPROVED: 'Asset Transfer Approved', RETURNED: 'Asset Transfer Returned', REJECTED: 'Asset Transfer Rejected', CANCELLED: 'Asset Transfer Cancelled', TRANSFER_OUT: 'Transfer Out Confirmed', RECEIVED: 'Transfer Received', LOCATION_UPDATED: 'Asset Transfer Completed — Location Updated' }[x.a] || x.a;
+      add({ key: t.id + ':' + x.a + ':' + i, ts: x.ts, cat: 'ATR', name: nm, ref: t.id, desc: `${S.orgName(s, t.fromOrg)} › ${t.fromLocation} → ${S.orgName(s, t.toOrg)} › ${t.toLocation}${x.note ? ' · ' + x.note : ''}`, by: x.by });
+    }));
+    aopLines(s, a).forEach(({ o, l }) => (o.history || []).filter((h) => ['START', 'SUBMIT', 'REVIEW', 'FINALIZE'].includes(h.action)).forEach((h, i) => {
+      const f = S.aopFindings(l).map((k) => ACC.FINDINGS[k]).join(', ');
+      add({ key: o.id + ':' + h.action + ':' + i, ts: h.ts, cat: 'AOP', name: { START: 'Asset Opname Started (baseline)', SUBMIT: 'Asset Opname Submitted', REVIEW: 'Asset Opname Reviewed', FINALIZE: 'Asset Opname Completed' }[h.action], ref: o.id, desc: h.action === 'START' ? 'Baseline register diambil' : f ? 'Temuan: ' + f : 'Belum diperiksa', by: h.by });
+    }));
+    adjs(s, a).forEach((d) => {
+      if (d.approvedAt) add({ key: d.id + ':APPROVED', ts: d.approvedAt, cat: 'AADJ', name: 'Asset Adjustment Approved', ref: d.id, desc: ACC.ADJ_TYPES[d.type], by: d.approvedBy });
+      if (d.appliedAt) add({ key: d.id + ':APPLIED', ts: d.appliedAt, cat: 'AADJ', name: d.type === 'LOCATION' ? 'Location Correction Applied' : 'Asset Adjustment Applied', ref: d.id, desc: `${ACC.ADJ_TYPES[d.type]}: ${N53.valTxt(d.type, d.before)} → ${N53.valTxt(d.type, d.after)}`, by: d.appliedBy });
+    });
+    mts(s, a).forEach((m) => {
+      add({ key: m.id + ':CREATE', ts: m.date, cat: 'MT', name: 'Maintenance Request Created', ref: m.id, desc: m.issue, by: m.reporter });
+      const w = woOf(s, m);
+      if (w && w.status === 'COMPLETED' && w.completedAt) add({ key: w.id + ':DONE', ts: w.completedAt, cat: 'MT', name: 'Maintenance Completed', ref: w.id, desc: w.notes || '', by: (w.history || []).filter((h) => h.action === 'COMPLETE').map((h) => h.by)[0] || null });
+    });
+    (s.journals || []).filter((j) => j.source === a.id || (j.kind === 'MAINTENANCE_EXPENSE' && wos(s, a).some((w) => w.id === j.source))).forEach((j) => {
+      add({ key: j.id, ts: j.ts, cat: 'FIN', name: { CAPITALIZATION: 'Capitalization Journal Posted', DISPOSAL: 'Disposal Journal Posted', MAINTENANCE_EXPENSE: 'Maintenance Expense Posted' }[j.kind] || j.kind, ref: j.id, desc: j.memo || j.kind, by: j.by || null, status: j.status || 'POSTED' });
+    });
+    const seen = new Set();
+    return ev.filter((e) => (seen.has(e.key) ? false : seen.add(e.key))).sort((x, y) => (x.ts === y.ts ? (x.key < y.key ? 1 : -1) : x.ts < y.ts ? 1 : -1));
+  }
+
+  /* ---------- selection ---------- */
+  function pickList(ctx) {
+    const { s, L } = ctx;
+    const qq = String(L.qs || '').trim().toLowerCase();
+    return assetsIn(ctx).filter((a) => (!L.bu || S.buOf(s, a.org) === L.bu) && (!L.br || a.org === L.br) && (!L.cat || a.cat === L.cat) && (!qq || [a.id, a.name, a.serial].some((v) => String(v || '').toLowerCase().includes(qq))));
+  }
+  function resetAssetState(L) { ['l_per', 'l_st', 'o_per', 'o_st', 'd_per', 'd_st', 'm_per', 'm_st', 'f_per', 'f_post', 'ev_cat', 'f_all'].forEach((k) => delete L[k]); }
+
+  /* ---------- header & filters ---------- */
+  function selector(ctx, list, a) {
+    const { s, L } = ctx;
+    const all = assetsIn(ctx);
+    const bus = U.uniq(all.map((x) => S.buOf(s, x.org)).filter(Boolean)).map((b) => [b, S.orgName(s, b)]);
+    const outs = U.uniq(all.filter((x) => !L.bu || S.buOf(s, x.org) === L.bu).map((x) => x.org)).map((o) => [o, outName(s, o)]);
+    const cats = U.uniq(all.map((x) => x.cat)).sort().map((c) => [c, c]);
+    return `<div class="card nv40-filter nv54-filter"><div class="nv40-fgrid nv54-fgrid">${sel('nv54-bu', 'fBu', 'Business Unit', 'Semua Business Unit', bus, L.bu)}${sel('nv54-br', 'fBr', 'Outlet', 'Semua outlet', outs, L.br)}${sel('nv54-cat', 'fCat', 'Asset Category', 'Semua kategori', cats, L.cat)}</div>
+      <div class="nv54-pick"><input class="inp" id="nv54-q" type="search" value="${esc(L.qs || '')}" placeholder="Cari nama aset, kode, barcode atau serial number..." aria-label="Cari aset" data-ch="fQ">
+      <select class="inp" id="nv54-asset" data-ch="pick" aria-label="Pilih aset">${list.length ? '' : '<option value="">Tidak ada aset yang cocok</option>'}${list.map((x) => `<option value="${esc(x.id)}" ${a && x.id === a.id ? 'selected' : ''}>${esc(x.id)} · ${esc(x.name)}</option>`).join('')}</select>
+      <button class="btn sm ghost" data-a="fReset" id="nv54-reset">↺ Reset Filter</button></div>
+      <p class="tiny muted">Pencarian: nama, kode, serial number. Barcode ${BLK('Data barcode aset belum ada (D3)')} — ${list.length} aset cocok.</p></div>`;
+  }
+  function header(ctx, a) {
+    const { s } = ctx;
+    const ph = (a.photos || [])[0];
+    const cap = capitalized(a);
+    const d = S.depreciation(s, a);
+    return `<div class="card nv54-head" id="nv54-head" data-id="${esc(a.id)}"><div class="nv54-hph">${ph ? `<img src="${ph}" alt="Foto ${esc(a.name)}">` : `<span class="nv54-noph">${ui.icon('asset', 28)}<span class="tiny muted">Tidak ada foto</span></span>`}</div>
+      <div class="nv54-hmain"><div class="row"><b class="mono">${esc(a.id)}</b>${N53 ? bdg(N53.ASTATUS, a.status) : ''}${condC(a.condition)}${bdg(N53.ACQ, N53.acqStatus(s, a))}</div><h3>${esc(a.name)}</h3>
+        <div class="tiny muted">${esc(buName(s, a.org))} · ${esc(outName(s, a.org))} · ${esc(a.location || (a.plannedLocation ? 'Rencana: ' + a.plannedLocation : '—'))}</div></div>
+      <div class="nv54-hval"><div><span class="tiny muted">Acquisition Value</span><b id="nv54-h-cost">${cap ? rp(a.cost) : NA('Belum dikapitalisasi')}</b></div><div><span class="tiny muted">Net Book Value</span><b id="nv54-h-nbv">${cap ? rp(a.status === 'DISPOSED' ? 0 : d.book) : NA('Belum dikapitalisasi')}</b></div>
+        <button class="btn sm" data-a="life" id="nv54-life">${ui.icon('clock', 15)} View Lifecycle</button></div></div>`;
+  }
+
+  /* ---------- TAB 1 — Asset Information ---------- */
+  function infoTab(ctx, a) {
+    const { s } = ctx;
+    const w = warranty(s, a);
+    const cj = capJ(s, a);
+    const reg = a.status === 'REGISTERED';
+    const regEv = (a.history || []).slice().reverse().find((h) => /Registrasi/.test(h.event || ''));
+    const id = kv([['Asset Code', `<span class="mono">${esc(a.id)}</span>`], ['Barcode', `${NA()} ${BLK('Field barcode tidak ada di Asset Master')}`], ['Asset Name', esc(a.name)], ['Asset Category', esc(a.cat || '—')], ['Brand', a.brand ? esc(a.brand) : NA()], ['Model', a.model ? esc(a.model) : NA()], ['Serial Number', a.serial ? `<span class="mono">${esc(a.serial)}</span>` : NA(reg ? 'Diisi setelah barang diterima' : '')], ['Specification', a.spec ? esc(a.spec) : NA()], ['Quantity', String(S.assetQty(a))], ['Unit', esc(S.assetUnit(a))]], 'nv54-id');
+    const loc = kv([['Business Unit', esc(buName(s, a.org))], ['Outlet', esc(outName(s, a.org))], ['Location / Room', reg ? `${NA('Belum ditempatkan')} <span class="tiny muted">Planned: ${esc(a.plannedLocation || '—')} (rencana, bukan penempatan fisik)</span>` : esc(a.location || '—')], ['Location status', reg ? '<span class="badge info">Planned</span>' : '<span class="badge ok">Confirmed (Asset Master)</span>'], ['Asset Condition', condC(a.condition)], ['Asset Status', bdg(N53.ASTATUS, a.status)]], 'nv54-loc');
+    const acq = kv([['Registration Date', regEv ? dd(regEv.ts) : NA('Tidak ada catatan registrasi (aset existing / migrasi)')], ['Acquisition Date', cap(a) ? dd(a.acquired) : NA('Belum dikapitalisasi')], ['Acquisition Status', bdg(N53.ACQ, N53.acqStatus(s, a))], ['Vendor', BLK('Vendor tidak tercatat di aset')], ['PR Reference', BLK('Tidak ada relasi aset ↔ PR')], ['PO Reference', BLK('Tidak ada relasi aset ↔ PO')], ['Receiving Reference', BLK('Tidak ada relasi aset ↔ GRN')], ['Bill Reference', BLK('Tidak ada relasi aset ↔ Bill')], ['Other acquisition source', a.source ? ui.id(a.source) : dash], ['Capitalization Reference', cj ? ui.id(cj) : NA(reg ? 'Belum dikapitalisasi' : 'Tidak ada jurnal kapitalisasi tercatat (aset existing)')]], 'nv54-acq');
+    const war = kv([['Warranty Start Date', NA('Tidak tercatat')], ['Warranty Expiry Date', a.warranty ? dd(a.warranty) : NA()], ['Warranty Provider', NA('Tidak tercatat')], ['Warranty Status', `${bdg(WAR, w.k, 'nv54-war')}${w.k !== 'NA' ? ` <span class="tiny muted">${w.left < 0 ? Math.abs(w.left) + ' hari lalu' : w.left + ' hari lagi'}</span>` : ' <span class="tiny muted">informasi garansi tidak tersedia — bukan berarti tanpa garansi</span>'}`], ['Warranty Notes', NA('Tidak tercatat')]], 'nv54-war-kv');
+    const docs = `<div class="nv54-docs" id="nv54-docs"><div><b class="small">Asset Photo</b><div>${(a.photos || []).length ? `<span class="nv53-thumbs">${a.photos.map((p, i) => `<img src="${p}" alt="Foto ${i + 1}" class="nv53-thumb">`).join('')}</span>` : NA('Belum ada foto')}</div></div>${['Invoice', 'Warranty Card', 'Receiving Evidence', 'Supporting Documents'].map((t) => `<div><b class="small">${t}</b><div>${BLK('Penyimpanan dokumen belum tersedia (D7)')}</div></div>`).join('')}</div><p class="tiny muted">Lihat saja — upload / ubah / hapus dokumen tidak tersedia di NV-54.</p>`;
+    const acts = `<div class="row nv54-acts">${n53(ctx) ? `<button class="btn sm ghost" data-a="acq" data-p="${esc(a.id)}" id="nv54-acqd">Acquisition Detail</button>` : `<button class="btn sm ghost" data-a="acq" data-p="${esc(a.id)}" id="nv54-acqd">Acquisition Detail</button>`}${n53(ctx) && a.status !== 'DISPOSED' ? `<button class="btn sm ghost" data-nav="53" data-q='${q({ tab: 'REG', id: a.id, r: String(Date.now()) })}' id="nv54-edit">Edit Asset Master (NV-53)</button>` : ''}</div>`;
+    return `<div class="grid g2 nv54-grid"><div class="card"><h3>Asset Identity</h3>${id}</div><div class="card"><h3>Location Information</h3>${loc}</div><div class="card"><h3>Acquisition Information</h3>${acq}${acts}</div><div class="card"><h3>Warranty Information</h3>${war}<h3 style="margin-top:12px">Supporting Documents</h3>${docs}</div></div>`;
+  }
+  const cap = capitalized;
+
+  /* ---------- TAB 2 — Location History ---------- */
+  function locTab(ctx, a) {
+    const { s, L } = ctx;
+    const TR = N53.TRST;
+    const all = trs(s, a);
+    const rows = all.filter((t) => inPeriod(s, L.l_per, t.date) && (!L.l_st || t.status === L.l_st));
+    const last = all.filter((t) => t.status === 'COMPLETED').sort((x, y) => ((x.inAt || '') < (y.inAt || '') ? 1 : -1))[0];
+    const cur = all.find((t) => ['PENDING_APPROVAL', 'APPROVED', 'IN_TRANSIT', 'RECEIVED'].includes(t.status));
+    const top = kv([['Current Business Unit', esc(buName(s, a.org))], ['Current Outlet', esc(outName(s, a.org))], ['Current Location / Room', a.status === 'REGISTERED' ? NA('Belum ditempatkan — Planned: ' + (a.plannedLocation || '—')) : esc(a.location || '—')], ['Latest Confirmed Movement', last ? `${ui.id(last.id)} · ${dt(last.inAt)}` : NA('Belum ada transfer selesai')], ['Current Transfer Status', cur ? `${ui.id(cur.id)} ${bdg(TR, cur.status)}${cur.status === 'IN_TRANSIT' ? ' <span class="tiny muted">tujuan belum terkonfirmasi — lokasi master tetap asal</span>' : ''}` : dash]], 'nv54-curloc');
+    const t = ui.table([
+      { h: 'Transfer Reference', f: (x) => `<span class="mono small">${esc(x.id)}</span>` }, { h: 'Transfer Date', f: (x) => dd(x.date) },
+      { h: 'From Business Unit', f: (x) => esc(buName(s, x.fromOrg)) }, { h: 'From Outlet', f: (x) => esc(outName(s, x.fromOrg)) }, { h: 'From Location', f: (x) => esc(x.fromLocation) },
+      { h: 'To Business Unit', f: (x) => esc(buName(s, x.toOrg)) }, { h: 'To Outlet', f: (x) => esc(outName(s, x.toOrg)) }, { h: 'To Location', f: (x) => `${esc(x.toLocation)}${['RECEIVED', 'COMPLETED'].includes(x.status) ? '' : ' <span class="tiny muted">(belum dikonfirmasi)</span>'}` },
+      { h: 'Quantity', f: (x) => `${x.qty} ${esc(x.unit || '')}` }, { h: 'Transfer Reason', f: (x) => esc(x.reason) }, { h: 'Transfer Status', f: (x) => bdg(TR, x.status) },
+      { h: 'Aksi', f: (x) => `<button class="btn sm ghost nv54-trd" data-a="trView" data-p="${esc(x.id)}">View Transfer Detail</button>` },
+    ], rows, { empty: all.length ? 'Tidak ada transfer pada filter ini.' : 'Belum ada Asset Transfer untuk aset ini (dibuat di NV-53).' });
+    /* event lokasi: penempatan awal, transfer selesai, koreksi lokasi — dibedakan (D8) */
+    const init = (a.history || []).slice().reverse().find((h) => /Registrasi|Kapitalisasi/.test(h.event || ''));
+    const lev = [];
+    if (init) lev.push({ ts: init.ts, type: 'Initial Asset Placement', ref: init.ref || '', desc: /Registrasi/.test(init.event) ? 'Registrasi — lokasi rencana: ' + (a.plannedLocation || a.location || '—') : 'Kapitalisasi — lokasi awal tercatat', by: init.by });
+    all.filter((x) => x.status === 'COMPLETED').forEach((x) => lev.push({ ts: x.inAt, type: 'Asset Transfer', ref: x.id, desc: `${S.orgName(s, x.fromOrg)} › ${x.fromLocation} → ${S.orgName(s, x.toOrg)} › ${x.toLocation}`, by: x.inBy }));
+    adjs(s, a).filter((d) => d.type === 'LOCATION' && d.application === 'APPLIED').forEach((d) => lev.push({ ts: d.appliedAt, type: 'Location Correction', ref: d.id, desc: `${N53.valTxt(d.type, d.before)} → ${N53.valTxt(d.type, d.after)} (koreksi data, bukan perpindahan fisik)`, by: d.appliedBy }));
+    lev.sort((x, y) => (x.ts < y.ts ? 1 : -1));
+    const tl = `<div class="card"><h3>Location Timeline</h3>${lev.length ? `<ul class="tl nv54-ltl" id="nv54-ltl">${lev.map((e) => `<li data-type="${esc(e.type)}"><b>${esc(e.type)}</b>${e.ref ? ' ' + ui.id(e.ref) : ''}<div>${esc(e.desc)}</div><div class="t">${dt(e.ts)} · ${who(s, e.by)}</div></li>`).join('')}</ul>` : `<p class="small muted" id="nv54-ltl-empty">Tidak ada catatan penempatan awal / perpindahan (aset existing tanpa riwayat lokasi).</p>`}</div>`;
+    const filt = `<div class="card nv40-filter nv54-hfilter"><div class="nv40-fgrid nv54-fgrid">${perSel('nv54-l-per', 'lPer', L.l_per, 'Periode (Transfer Date)')}${sel('nv54-l-st', 'lSt', 'Transfer Status', 'Semua status', Object.entries(TR).map(([k, v]) => [k, v[0]]), L.l_st)}</div></div>`;
+    return `<div class="card">${top}</div>${filt}<div class="card nv54-tablecard" id="nv54-loc-t">${t}${expBar(rows.length)}</div>${tl}`;
+  }
+
+  /* ---------- TAB 3 — Opname & Adjustment ---------- */
+  function oaTab(ctx, a) {
+    const { s, L } = ctx;
+    const OP = N53.OPST;
+    const all = aopLines(s, a);
+    const rows = all.filter(({ o }) => inPeriod(s, L.o_per, o.date) && (!L.o_st || o.status === L.o_st));
+    const fnd = (l) => { const f = S.aopFindings(l); return f.length ? f.map((k) => `<span class="badge ${k === 'MATCH' ? 'ok' : 'warn'} nv54-fd" data-f="${k}">${esc(ACC.FINDINGS[k])}</span>`).join(' ') : '<span class="badge nv54-fd" data-f="NC">Not checked</span>'; };
+    const base = (o, v, fmt) => (o.status === 'PLANNED' ? '<span class="tiny muted">baseline belum diambil</span>' : fmt(v));
+    const ot = ui.table([
+      { h: 'Opname Reference', f: ({ o }) => `<span class="mono small">${esc(o.id)}</span>` }, { h: 'Opname Date', f: ({ o }) => dd(o.date) }, { h: 'Outlet', f: ({ o }) => esc(outName(s, o.org)) },
+      { h: 'Registered Location', f: ({ o, l }) => base(o, l.regLocation, esc) }, { h: 'Actual Location', f: ({ l }) => (S.aopChecked(l) ? esc(l.actLocation || (l.physQty === 0 ? '—' : '')) : dash) },
+      { h: 'Registered Qty', f: ({ o, l }) => base(o, l.regQty, String) }, { h: 'Physical Qty', f: ({ l }) => (l.physQty === null || l.physQty === undefined ? '<span class="tiny muted">belum dihitung</span>' : String(l.physQty)) + (l.recounts && l.recounts.length ? ` <span class="badge info" title="Hitung ulang">recount ×${l.recounts.length}</span>` : '') },
+      { h: 'Registered Condition', f: ({ o, l }) => base(o, l.regCond, (v) => (v ? condC(v) : condC(''))) }, { h: 'Actual Condition', f: ({ l }) => (l.actCond ? condC(l.actCond) : dash) },
+      { h: 'Finding', f: ({ l }) => fnd(l) }, { h: 'Status', f: ({ o, l }) => `${bdg(OP, o.status)}${l.disc ? ' ' + bdg(N53.DST, l.disc.status) : ''}` },
+      { h: 'Aksi', f: ({ o, i }) => `<button class="btn sm ghost nv54-aopd" data-a="aopView" data-p="${esc(o.id)}#${i}">View Detail</button>` },
+    ], rows, { empty: all.length ? 'Tidak ada Asset Opname pada filter ini.' : 'Belum ada Asset Opname yang mencakup aset ini (dibuat di NV-53).' });
+    const allD = adjs(s, a);
+    const drows = allD.filter((d) => inPeriod(s, L.d_per, d.date) && (!L.d_st || d.type === L.d_st || d.application === L.d_st || d.status === L.d_st));
+    const dtb = ui.table([
+      { h: 'Adjustment Reference', f: (d) => `<span class="mono small">${esc(d.id)}</span>` }, { h: 'Adjustment Date', f: (d) => dd(d.date) }, { h: 'Ref. Asset Opname', f: (d) => (d.aopRef ? `<span class="mono small">${esc(d.aopRef)}</span>` : dash) },
+      { h: 'Adjustment Type', f: (d) => esc(ACC.ADJ_TYPES[d.type]) }, { h: 'Before', f: (d) => esc(N53.valTxt(d.type, d.before)) }, { h: 'After', f: (d) => esc(N53.valTxt(d.type, d.after)) },
+      { h: 'Reason', f: (d) => esc(d.reason) }, { h: 'Approved By', f: (d) => who(s, d.approvedBy) }, { h: 'Applied By', f: (d) => who(s, d.appliedBy) },
+      { h: 'Application Status', f: (d) => `${bdg(N53.APPL, d.application, 'nv54-appl')} <span class="tiny muted">${esc((N53.APST[d.status] || [d.status])[0])}</span>` },
+      { h: 'Aksi', f: (d) => `<button class="btn sm ghost nv54-adjd" data-a="adjView" data-p="${esc(d.id)}">View Detail</button>` },
+    ], drows, { empty: allD.length ? 'Tidak ada Asset Adjustment pada filter ini.' : 'Belum ada Asset Adjustment untuk aset ini (dibuat di NV-53).' });
+    const of = `<div class="nv40-fgrid nv54-fgrid">${perSel('nv54-o-per', 'oPer', L.o_per, 'Periode (Opname Date)')}${sel('nv54-o-st', 'oSt', 'Opname Status', 'Semua status', Object.entries(OP).map(([k, v]) => [k, v[0]]), L.o_st)}</div>`;
+    const df = `<div class="nv40-fgrid nv54-fgrid">${perSel('nv54-d-per', 'dPer', L.d_per, 'Periode (Adjustment Date)')}${sel('nv54-d-st', 'dSt', 'Status / Type', 'Semua', [...Object.entries(ACC.ADJ_TYPES), ['APPLIED', 'Applied'], ['NOT_APPLIED', 'Not Applied'], ['PENDING_APPROVAL', 'Pending Approval'], ['APPROVED', 'Approved']], L.d_st)}</div>`;
+    return `<div class="card nv54-tablecard" id="nv54-aop-t"><h3>Asset Opname History</h3><div class="nv40-filter nv54-hfilter">${of}</div>${ot}<p class="tiny muted">Registered Location / Qty / Condition = baseline yang diambil saat opname dimulai (tidak diganti data master terkini). Aset yang belum diperiksa tampil "Not checked", bukan Not Found.</p></div>
+      <div class="card nv54-tablecard" id="nv54-adj-t"><h3>Asset Adjustment History</h3><div class="nv40-filter nv54-hfilter">${df}</div>${dtb}<p class="tiny muted">Approval (Finance) dan penerapan (Asset PIC) dibedakan; Applied hanya setelah penerapan berhasil.</p>${expBar(rows.length + drows.length)}</div>`;
+  }
+
+  /* ---------- TAB 4 — Maintenance History ---------- */
+  function mtTab(ctx, a) {
+    const { s, L } = ctx;
+    const all = mts(s, a);
+    const rows = all.filter((m) => inPeriod(s, L.m_per, m.date) && (!L.m_st || m.status === L.m_st || m.kind === L.m_st));
+    const done = rows.map((m) => woOf(s, m)).filter((w) => w && w.status === 'COMPLETED');
+    const cost = U.sum(done, (w) => w.cost || 0);
+    const cards = `<div class="nv40-cards nv54-cards" id="nv54-mcards">${[['Total Maintenance Requests', rows.length, 'dokumen request (MR)'], ['Completed Work Orders', done.length, 'WO selesai'], ['Total Maintenance Cost', rp(cost), 'biaya WO selesai (aktual); suku cadang BLOCKED']].map(([l, v, u]) => `<div class="card nv40-card nv54-card"><span class="tiny muted">${esc(l)}</span><b class="nv40-cnum">${v}</b><span class="tiny muted">${esc(u)}</span></div>`).join('')}</div>`;
+    const sc = schedule(s, a);
+    const lw = lastWo(s, a);
+    const ow = openWo(s, a);
+    const w = warranty(s, a);
+    const info = `<div class="card nv54-mi" id="nv54-mi"><h3>Maintenance Information</h3><div class="nv54-mgrid">
+      <div><span class="tiny muted">Last Maintenance Date</span><b id="nv54-mi-last">${a.lastService && a.status !== 'REGISTERED' ? dd(a.lastService) : NA('Belum ada')}</b><span class="tiny muted">anchor jadwal (servis terakhir)${lw && lw.completedAt.slice(0, 10) !== a.lastService ? ` · WO selesai terakhir: ${ui.id(lw.id)} ${dd(lw.completedAt)}` : ''}</span></div>
+      <div><span class="tiny muted">Maintenance Frequency</span><b id="nv54-mi-freq">${a.serviceIntervalDays && a.status !== 'REGISTERED' ? `Setiap ${a.serviceIntervalDays} hari` : NA()}</b><span class="tiny muted">Servis preventif (satu jadwal per aset)</span></div>
+      <div><span class="tiny muted">Next Maintenance Date</span><b id="nv54-mi-next">${sc.next ? dd(sc.next) : NA('Tidak terjadwal')}</b></div>
+      <div><span class="tiny muted">Remaining Days</span><b id="nv54-mi-rem">${sc.rem === null ? NA('Tidak terjadwal') : sc.rem < 0 ? `${Math.abs(sc.rem)} hari terlambat` : sc.rem === 0 ? 'Hari ini' : `${sc.rem} hari`}</b><span class="tiny muted">vs tanggal bisnis ${dd(s.meta.demoDate)}</span></div>
+      <div><span class="tiny muted">Maintenance Status</span><b>${bdg(SCH, sc.k, 'nv54-sch')}</b><span class="tiny muted">Eksekusi: ${ow ? `${bdg(MTST, 'IN_PROGRESS')} ${ui.id(ow.id)}` : lw ? `Completed terakhir ${dd(lw.completedAt)}` : '—'}</span></div>
+      <div><span class="tiny muted">Reminder Status</span><b id="nv54-mi-rem-st"><span class="badge">Not Configured</span></b><span class="tiny muted">Konfigurasi reminder belum ada di NV-55 (NOT VERIFIED)</span></div>
+      <div><span class="tiny muted">Warranty Status</span><b>${bdg(WAR, w.k)}</b></div></div>
+      <p class="tiny muted">Jadwal ganda per aset (cleaning, inspeksi, dll) ${BLK('Model hanya punya satu interval servis per aset')} · Upcoming = jatuh tempo s/d akhir bulan berjalan (aturan NV-03 yang sudah ada).</p>
+      <div class="row nv54-acts">${navBtn(ctx, 55, 'View Maintenance Schedule (NV-55)', { asset: a.id, r: String(Date.now()) }, 'nv54-sched')}${a.status === 'ACTIVE' ? navBtn(ctx, 55, 'Laporkan kerusakan di NV-55', { asset: a.id, report: '1', r: String(Date.now()) }, 'nv54-report') : ''}<span class="tiny muted">Halaman jadwal khusus belum ada di NV-55 ${BLK('Tidak ada route Maintenance Schedule')} — tombol membuka daftar request NV-55 terfilter aset ini.${canNav(ctx, 55) ? '' : ' Role ini tidak memiliki akses NV-55.'}</span></div></div>`;
+    const t = ui.table([
+      { h: 'Maintenance Request Reference', f: (m) => `<span class="mono small">${esc(m.id)}</span>` }, { h: 'Work Order Reference', f: (m) => (m.wo ? `<span class="mono small">${esc(m.wo)}</span>` : dash) },
+      { h: 'Request Date', f: (m) => dd(m.date) }, { h: 'Maintenance Type', f: (m) => (m.kind ? esc(MTKIND[m.kind] || m.kind) : NA('Tidak tercatat')) }, { h: 'Problem Description', f: (m) => esc(m.issue) },
+      { h: 'Reported By', f: (m) => who(s, m.reporter) }, { h: 'Technician / Vendor', f: (m) => { const w = woOf(s, m); return w ? esc(w.assignee) : dash; } },
+      { h: 'Start Date', f: (m) => { const w = woOf(s, m); return w ? (woStart(w) ? dd(woStart(w)) : NA('Tidak tercatat')) : dash; } }, { h: 'Completed Date', f: (m) => { const w = woOf(s, m); return w && w.completedAt ? dd(w.completedAt) : dash; } },
+      { h: 'Spare Part Cost', f: () => BLK('Suku cadang lewat MRF/PO, tidak dibiayakan ke WO (D10)') },
+      { h: 'Service Cost', f: (m) => { const w = woOf(s, m); return !w ? dash : w.status === 'COMPLETED' ? rp(w.cost || 0) : `<span class="muted">Estimasi ${rp(w.cost || 0)}</span>`; } },
+      { h: 'Total Maintenance Cost', f: (m) => { const w = woOf(s, m); return w && w.status === 'COMPLETED' ? `<b>${rp(w.cost || 0)}</b>` : dash; } },
+      { h: 'Status', f: (m) => bdg(MTST, m.status) },
+      { h: 'Aksi', f: (m) => `<button class="btn sm ghost nv54-mtd" data-a="mtView" data-p="${esc(m.id)}">View</button>` },
+    ], rows, { empty: all.length ? 'Tidak ada maintenance pada filter ini.' : 'Belum ada Maintenance Request untuk aset ini.' });
+    const filt = `<div class="card nv40-filter nv54-hfilter"><div class="nv40-fgrid nv54-fgrid">${perSel('nv54-m-per', 'mPer', L.m_per, 'Periode (Request Date)')}${sel('nv54-m-st', 'mSt', 'Status / Maintenance Type', 'Semua', [...Object.entries(MTST).map(([k, v]) => [k, v[0]]), ...Object.entries(MTKIND)], L.m_st)}</div><p class="tiny muted">Filter riwayat tidak mengubah informasi jadwal di atas.</p></div>`;
+    return `${info}${filt}${cards}<div class="card nv54-tablecard" id="nv54-mt-t">${t}<p class="tiny muted">Service Cost = biaya WO saat selesai (termasuk estimasi jasa yang diisi saat WO dibuat — sumber tunggal w.cost). WO belum selesai tampil sebagai estimasi, bukan biaya aktual.</p>${expBar(rows.length)}</div>`;
+  }
+
+  /* ---------- TAB 5 — Financial Information ---------- */
+  function finTab(ctx, a) {
+    const { s, L } = ctx;
+    const c = capitalized(a);
+    const d = S.depreciation(s, a);
+    const cj = capJ(s, a);
+    const dispJ = (s.journals || []).find((j) => j.source === a.id && j.kind === 'DISPOSAL');
+    const v = (x) => (c ? rp(x) : NA('Belum dikapitalisasi'));
+    const cards = `<div class="nv40-cards nv54-cards" id="nv54-fcards">${[['Acquisition Value', v(a.cost)], ['Accumulated Depreciation', v(d.accumulated)], ['Net Book Value', c ? rp(a.status === 'DISPOSED' ? 0 : d.book) : NA('Belum dikapitalisasi')], ['Monthly Depreciation', c ? (d.book > 0 && a.status !== 'DISPOSED' ? rp(d.monthly) : rp(0) + ' <span class="tiny muted">(habis disusutkan)</span>') : NA('Belum dikapitalisasi')]].map(([l, x]) => `<div class="card nv40-card nv54-card"><span class="tiny muted">${esc(l)}</span><b class="nv40-cnum">${x}</b><span class="tiny muted">rumus NV-56 (garis lurus)</span></div>`).join('')}</div>`;
+    const det = kv([['Capitalization Reference', cj ? ui.id(cj) : a.source ? `${ui.id(a.source)} <span class="tiny muted">(sumber proyek)</span>` : NA(c ? 'Aset existing — jurnal kapitalisasi tidak tercatat' : 'Belum dikapitalisasi')], ['Capitalization Date', c ? dd(a.capitalizedAt || a.acquired) : NA()], ['Ready for Use Date', NA('Tidak tercatat di model')], ['Depreciation Method', c ? esc(a.method || '—') : NA()], ['Useful Life', c ? `${a.life} bulan` : NA()], ['Residual Value', `${NA()} <span class="tiny muted">tidak tercatat — rumus NV-56 memakai 0</span>`], ['Financial Asset Category', esc(a.cat || '—') + ' <span class="tiny muted">(kategori aset; kategori finansial terpisah tidak ada)</span>'], ['Depreciation Status', `<span id="nv54-dep-st">${esc(depStatus(s, a))}</span>`], ['Disposal Reference', dispJ ? ui.id(dispJ.id) : a.status === 'PENDING_DISPOSAL' ? '<span class="tiny muted">Usulan disposal — belum disetujui</span>' : dash], ['Disposal Status', a.status === 'DISPOSED' ? '<span class="badge bad">Disposed</span>' : a.status === 'PENDING_DISPOSAL' ? '<span class="badge warn">Pending Disposal</span>' : dash]], 'nv54-fin');
+    let chart = `<p class="small muted" id="nv54-chart-na">Proyeksi tidak tersedia — aset belum dikapitalisasi.</p>`;
+    if (c) {
+      const step = Math.max(1, Math.ceil(a.life / 6));
+      const ks = []; for (let k = 0; k <= a.life; k += step) ks.push(k); if (ks[ks.length - 1] !== a.life) ks.push(a.life);
+      const nowK = Math.min(a.life, Math.floor(Math.max(0, (Date.parse(s.meta.demoDate) - Date.parse(a.acquired)) / (30.4375 * 864e5))));
+      const lab = ks.map((k) => new Date(Date.parse(a.acquired) + k * 30.4375 * 864e5).toISOString().slice(0, 7));
+      chart = `<div id="nv54-chart">${ui.line({ labels: lab, series: [{ name: 'Jadwal penyusutan (proyeksi NV-56, belum diposting)', color: '#b08d3c', dash: true, values: ks.map((k) => Math.round((a.cost - Math.min(a.cost, (a.cost / a.life) * k)) / 1e5) / 10) }], h: 170, fmt: (x) => U.num(x, 1) + ' jt' })}</div><p class="tiny muted">Posisi tanggal bisnis ${dd(s.meta.demoDate)}: bulan ke-${nowK} dari ${a.life}. Seri <b>aktual diposting</b>: ${BLK('Belum ada operasi / jurnal posting penyusutan')} — semua nilai di atas adalah jadwal, bukan transaksi terposting. Nilai tidak dipaksa ke nol kecuali jadwal memang mencapai nol.</p>`;
+    }
+    const all = depRows(s, a);
+    const rows = all.filter((r) => inPeriod(s, L.f_per, r.at) && (!L.f_post || L.f_post === r.post));
+    const shown = L.f_all ? rows : rows.slice(0, 12);
+    const t = ui.table([
+      { h: 'Period', f: (r) => `<span class="mono small">${esc(r.period)}</span>` }, { h: 'Opening Book Value', f: (r) => rp(r.open), num: true }, { h: 'Depreciation Expense', f: (r) => rp(r.exp), num: true },
+      { h: 'Accumulated Depreciation', f: (r) => rp(r.acc), num: true }, { h: 'Other Financial Adjustment', f: () => dash }, { h: 'Closing Book Value', f: (r) => rp(r.close), num: true },
+      { h: 'Journal Reference', f: () => dash }, { h: 'Posting Status', f: () => '<span class="badge nv54-post">Scheduled (not posted)</span>' },
+    ], shown, { empty: c ? 'Tidak ada periode pada filter ini.' : 'Belum dikapitalisasi — tidak ada jadwal penyusutan.' });
+    const filt = `<div class="nv40-fgrid nv54-fgrid">${perSel('nv54-f-per', 'fPer', L.f_per, 'Periode')}${sel('nv54-f-post', 'fPost', 'Posting Status', 'Semua', [['SCHEDULED', 'Scheduled (not posted)'], ['POSTED', 'Posted']], L.f_post)}</div>`;
+    return `${cards}<div class="grid g2 nv54-grid"><div class="card"><h3>Financial Details</h3>${det}<div class="row nv54-acts">${navBtn(ctx, 56, 'View Capitalization Detail (NV-56)', { sec: 'cap', id: a.id }, 'nv54-f-cap')}${navBtn(ctx, 56, 'View Disposal Detail (NV-56)', { sec: 'disp', id: a.id }, 'nv54-f-disp')}</div></div><div class="card"><h3>Asset Depreciation Projection</h3>${chart}</div></div>
+      <div class="card nv54-tablecard" id="nv54-dep-t"><h3>Depreciation History</h3><div class="nv40-filter nv54-hfilter">${filt}</div>${t}${rows.length > 12 ? `<button class="link small" data-a="fAll" id="nv54-f-all">${L.f_all ? 'Tampilkan 12 periode terakhir' : `Tampilkan semua ${rows.length} periode`}</button>` : ''}<p class="tiny muted">Periode dari kapitalisasi s/d tanggal bisnis, terbaru di atas. Jurnal &amp; status posting: tidak ada operasi posting penyusutan di sistem — semua periode "Scheduled (not posted)".</p>${expBar(rows.length)}</div>`;
+  }
+
+  const expBar = (n) => `<div class="row nv40-exp nv54-exp"><span class="tiny muted">Export mengikuti aset, tab &amp; filter aktif.</span><button class="btn sm" data-a="export" id="nv54-export" ${n ? '' : 'disabled'}>${ui.icon('download', 15)} Export Excel</button></div>`;
+
+  /* ---------- modals (read-only) ---------- */
+  function lifeModal(ctx, a) {
+    const { s, L } = ctx;
+    const ev = events(s, a);
+    const rows = ev.filter((e) => !L.ev_cat || e.cat === L.ev_cat);
+    const sc = schedule(s, a);
+    const cats = `<div class="nv54-evcat" role="tablist" id="nv54-evcat">${[['', 'All Events'], ...Object.entries(CAT)].map(([k, l]) => `<button class="chip-btn ${String(L.ev_cat || '') === k ? 'on' : ''}" data-a="evCat" data-v="${k}">${esc(l)} <span class="tiny">(${k ? ev.filter((e) => e.cat === k).length : ev.length})</span></button>`).join('')}</div>`;
+    const body = `<div id="nv54-lifed" data-id="${esc(a.id)}"><p class="small"><b class="mono">${esc(a.id)}</b> · ${esc(a.name)}</p>${cats}
+      ${sc.next ? `<p class="small nv54-future"><span class="badge">Scheduled</span> Next maintenance ${dd(sc.next)} — jadwal mendatang, bukan event historis.</p>` : ''}
+      ${rows.length ? `<ul class="tl nv54-tl" id="nv54-tl">${rows.map((e) => `<li data-cat="${e.cat}" data-key="${esc(e.key)}"><b>${esc(e.name)}</b> <span class="badge">${esc(CAT[e.cat])}</span>${e.ref ? ' ' + ui.id(e.ref) : ''}<div class="small">${esc(e.desc || '')}</div><div class="t">${dt(e.ts)} · ${who(s, e.by)} · ${esc(e.status)}</div></li>`).join('')}</ul>` : '<p class="small muted" id="nv54-tl-empty">Tidak ada event tercatat untuk kategori ini.</p>'}
+      <p class="tiny muted">Hanya event dari catatan sumber (riwayat aset, NV-53, NV-55, jurnal). Event yang muncul di beberapa modul ditampilkan sekali; event berbeda pada dokumen yang sama tetap terpisah. Terbaru di atas.</p></div>`;
+    ui.openModal('Asset Lifecycle Timeline · ' + esc(a.id), body);
+  }
+  function trModalRO(ctx, id) {
+    const { s } = ctx;
+    const t = (s.assetTransfers || []).find((x) => x.id === id);
+    if (!t) return;
+    const ev = (k) => (t.events || []).filter((x) => x.a === k).slice(-1)[0];
+    const steps = [['Transfer Submitted', ev('SUBMITTED')], ['Transfer Approved', ev('APPROVED')], ['Transfer Out', ev('TRANSFER_OUT')], ['Transfer Received', ev('RECEIVED')], ['Location Updated', ev('LOCATION_UPDATED')]];
+    const body = `<div id="nv54-trd" data-id="${esc(t.id)}">${kv([['No. Asset Transfer', `<span class="mono">${esc(t.id)}</span>`], ['Transfer Date', dd(t.date)], ['Asset', `${esc(t.asset)} · ${t.qty} ${esc(t.unit || '')}`], ['From', `${esc(S.orgName(s, t.fromOrg))} › ${esc(t.fromLocation)}`], ['To', `${esc(S.orgName(s, t.toOrg))} › ${esc(t.toLocation)}`], ['Transfer Reason', esc(t.reason)], ['Created By', who(s, t.createdBy)], ['Approved By', who(s, t.approvedBy)], ['Confirmed Out By', who(s, t.outBy)], ['Received By', who(s, t.inBy)], ['Status', bdg(N53.TRST, t.status)]])}
+      <h4>Transfer Journey</h4><ol class="nv54-journey">${steps.map(([l, e]) => `<li class="${e ? 'done' : ''}"><b>${esc(l)}</b><div class="tiny muted">${e ? `${dt(e.ts)} · ${who(s, e.by)}` : 'Belum terjadi'}</div></li>`).join('')}</ol>${t.updateError ? `<p class="small bad">${esc(t.updateError)}</p>` : ''}
+      ${n53(ctx) ? `<button class="btn sm ghost" data-nav="53" data-q='${q({ tab: 'ATR', id: t.id, r: String(Date.now()) })}'>Buka di NV-53</button>` : ''}</div>`;
+    ui.openModal('Asset Transfer · ' + esc(t.id) + ' (read-only)', body);
+  }
+  function aopModalRO(ctx, key) {
+    const { s } = ctx;
+    const [id, li] = key.split('#');
+    const o = (s.assetOpnames || []).find((x) => x.id === id);
+    if (!o) return;
+    const l = o.lines[+li];
+    const orig = l.recounts && l.recounts.length ? l.recounts[0].prev : null;
+    const d = l.disc;
+    const body = `<div id="nv54-aopd" data-id="${esc(o.id)}">${kv([['Opname', `<span class="mono">${esc(o.id)}</span> · ${dd(o.date)} · ${esc(outName(s, o.org))}`], ['Status', bdg(N53.OPST, o.status)], ['Baseline (registered)', o.status === 'PLANNED' ? 'Belum diambil' : `${esc(l.regLocation || '—')} · qty ${l.regQty} · ${esc(l.regCond || 'Not Inspected')}`], ['Hasil pemeriksaan awal', orig ? `${esc(orig.actLocation || '—')} · qty ${orig.physQty} · ${esc(orig.actCond || '—')}` : S.aopChecked(l) ? `${esc(l.actLocation || '—')} · qty ${l.physQty} · ${esc(l.actCond || '—')}` : 'Belum diperiksa'], ['Hasil recount', orig ? `${esc(l.actLocation || '—')} · qty ${l.physQty} · ${esc(l.actCond || '—')} (${l.recounts.length}×)` : dash], ['Finding', S.aopFindings(l).map((k) => esc(ACC.FINDINGS[k])).join(', ') || 'Not checked']])}
+      <h4>Outlet Reason &amp; Evidence</h4>${d && d.responses.length ? d.responses.map((r) => `<div class="small nv54-resp"><b>${esc((ACC.REASONS || {})[r.reason] || r.reason)}</b> — ${esc(r.expl)} <span class="tiny muted">${dt(r.ts)} · ${who(s, r.by)}</span></div>`).join('') : '<p class="small muted">Tidak ada respons outlet.</p>'}
+      <h4>Catatan investigasi Asset PIC</h4>${d && d.notes.length ? d.notes.map((n) => `<div class="small">${esc(n.action)} — ${esc(n.note)} <span class="tiny muted">${dt(n.ts)} · ${who(s, n.by)}</span></div>`).join('') : '<p class="small muted">—</p>'}
+      ${n53(ctx) ? `<button class="btn sm ghost" data-nav="53" data-q='${q({ tab: 'AOP', id: o.id, r: String(Date.now()) })}'>Buka di NV-53</button>` : ''}</div>`;
+    ui.openModal('Asset Opname · ' + esc(o.id) + ' (read-only)', body);
+  }
+  function adjModalRO(ctx, id) {
+    const { s } = ctx;
+    const d = (s.assetAdjustments || []).find((x) => x.id === id);
+    if (!d) return;
+    const body = `<div id="nv54-adjd" data-id="${esc(d.id)}">${kv([['No. Asset Adjustment', `<span class="mono">${esc(d.id)}</span>`], ['Adjustment Date', dd(d.date)], ['Ref. Asset Opname', d.aopRef ? `<span class="mono">${esc(d.aopRef)}</span>` : dash], ['Type', esc(ACC.ADJ_TYPES[d.type])], ['Before (asli)', esc(N53.valTxt(d.type, d.before))], ['After', esc(N53.valTxt(d.type, d.after))], ['Reason', esc(d.reason)], ['Created By', who(s, d.createdBy)], ['Approved By', d.approvedBy ? `${who(s, d.approvedBy)} · ${dt(d.approvedAt)}` : dash], ['Applied By', d.appliedBy ? `${who(s, d.appliedBy)} · ${dt(d.appliedAt)}` : dash], ['Approval Status', bdg(N53.APST, d.status)], ['Application Status', bdg(N53.APPL, d.application)]])}
+      ${n53(ctx) ? `<button class="btn sm ghost" data-nav="53" data-q='${q({ tab: 'AADJ', id: d.id, r: String(Date.now()) })}'>Buka di NV-53</button>` : ''}</div>`;
+    ui.openModal('Asset Adjustment · ' + esc(d.id) + ' (read-only)', body);
+  }
+  function mtModalRO(ctx, id) {
+    const { s } = ctx;
+    const m = (s.maintenance || []).find((x) => x.id === id);
+    if (!m) return;
+    const w = woOf(s, m);
+    const body = `<div id="nv54-mtd" data-id="${esc(m.id)}">${kv([['Maintenance Request', `<span class="mono">${esc(m.id)}</span> · ${dt(m.date)}`], ['Problem', esc(m.issue)], ['Reported By', who(s, m.reporter)], ['Priority', esc(m.priority || '—')], ['Status', bdg(MTST, m.status)], ['Work Order', w ? `<span class="mono">${esc(w.id)}</span> ${ui.status(w.status)}` : dash], ['Technician / Vendor', w ? esc(w.assignee) : dash], ['Biaya WO', w ? (w.status === 'COMPLETED' ? rp(w.cost || 0) + ' (aktual saat selesai)' : 'Estimasi ' + rp(w.cost || 0)) : dash], ['Suku cadang (MRF)', w && w.parts.length ? w.parts.map((p) => `${esc(S.itemName(s, p.item))} × ${p.qty} → ${ui.id(p.mrf)}`).join('<br>') : dash], ['Catatan penyelesaian', w && w.notes ? esc(w.notes) : dash]])}
+      ${navBtn(ctx, 55, 'Buka di NV-55', { id: w ? w.id : m.id, r: String(Date.now()) })}</div>`;
+    ui.openModal('Maintenance · ' + esc(m.id) + ' (read-only)', body);
+  }
+
+  /* ---------- export ---------- */
+  function exportXlsx(ctx) {
+    const { s, L } = ctx;
+    const a = S.asset(s, L.sel);
+    if (!a) return;
+    const T = L.tab || 'INFO';
+    let sheets = [];
+    if (T === 'INFO') {
+      const w = warranty(s, a);
+      sheets = [{ name: 'AssetInformation', rows: [['Field', 'Value'], ['Asset Code', a.id], ['Barcode', 'Not available (BLOCKED)'], ['Asset Name', a.name], ['Asset Category', a.cat], ['Brand', a.brand || ''], ['Model', a.model || ''], ['Serial Number', a.serial || ''], ['Specification', a.spec || ''], ['Quantity', S.assetQty(a)], ['Unit', S.assetUnit(a)], ['Business Unit', buName(s, a.org)], ['Outlet', S.orgName(s, a.org)], ['Location', a.location || ''], ['Planned Location', a.plannedLocation || ''], ['Asset Condition', N53.condTxt(a.condition) || 'Not Inspected'], ['Asset Status', N53.ASTATUS[a.status][0]], ['Acquisition Status', N53.ACQ[N53.acqStatus(s, a)][0]], ['Acquisition Date', capitalized(a) ? a.acquired : ''], ['Capitalization Reference', capJ(s, a) || ''], ['Warranty Expiry', a.warranty || ''], ['Warranty Status', WAR[w.k][0]]] }];
+    } else if (T === 'LOC') {
+      const rows = trs(s, a).filter((t) => inPeriod(s, L.l_per, t.date) && (!L.l_st || t.status === L.l_st));
+      sheets = [{ name: 'LocationHistory', rows: [['Transfer Reference', 'Transfer Date', 'From Business Unit', 'From Outlet', 'From Location', 'To Business Unit', 'To Outlet', 'To Location', 'Quantity', 'Transfer Reason', 'Transfer Status'], ...rows.map((t) => [t.id, t.date, buName(s, t.fromOrg), S.orgName(s, t.fromOrg), t.fromLocation, buName(s, t.toOrg), S.orgName(s, t.toOrg), t.toLocation, t.qty, t.reason, N53.TRST[t.status][0]])] }];
+    } else if (T === 'OA') {
+      const o = aopLines(s, a).filter(({ o: x }) => inPeriod(s, L.o_per, x.date) && (!L.o_st || x.status === L.o_st));
+      const d = adjs(s, a).filter((x) => inPeriod(s, L.d_per, x.date) && (!L.d_st || x.type === L.d_st || x.application === L.d_st || x.status === L.d_st));
+      sheets = [
+        { name: 'AssetOpnameHistory', rows: [['Opname Reference', 'Opname Date', 'Outlet', 'Registered Location', 'Actual Location', 'Registered Qty', 'Physical Qty', 'Registered Condition', 'Actual Condition', 'Finding', 'Status'], ...o.map(({ o: x, l }) => [x.id, x.date, S.orgName(s, x.org), l.regLocation || '', l.actLocation || '', l.regQty === null ? '' : l.regQty, l.physQty === null || l.physQty === undefined ? '' : l.physQty, l.regCond || '', l.actCond || '', S.aopFindings(l).map((k) => ACC.FINDINGS[k]).join(', ') || 'Not checked', N53.OPST[x.status][0]])] },
+        { name: 'AssetAdjustmentHistory', rows: [['Adjustment Reference', 'Adjustment Date', 'Ref. Asset Opname', 'Adjustment Type', 'Before', 'After', 'Reason', 'Approved By', 'Applied By', 'Application Status'], ...d.map((x) => [x.id, x.date, x.aopRef || '', ACC.ADJ_TYPES[x.type], N53.valTxt(x.type, x.before), N53.valTxt(x.type, x.after), x.reason, x.approvedBy ? S.userName(s, x.approvedBy) : '', x.appliedBy ? S.userName(s, x.appliedBy) : '', N53.APPL[x.application][0]])] },
+      ];
+    } else if (T === 'MT') {
+      const rows = mts(s, a).filter((m) => inPeriod(s, L.m_per, m.date) && (!L.m_st || m.status === L.m_st || m.kind === L.m_st));
+      sheets = [{ name: 'MaintenanceHistory', rows: [['Maintenance Request Reference', 'Work Order Reference', 'Request Date', 'Maintenance Type', 'Problem Description', 'Reported By', 'Technician / Vendor', 'Start Date', 'Completed Date', 'Spare Part Cost', 'Service Cost', 'Total Maintenance Cost', 'Status'], ...rows.map((m) => { const w = woOf(s, m); const done = w && w.status === 'COMPLETED'; return [m.id, m.wo || '', String(m.date).slice(0, 10), m.kind ? MTKIND[m.kind] || m.kind : '', m.issue, S.userName(s, m.reporter), w ? w.assignee : '', woStart(w) ? woStart(w).slice(0, 10) : '', w && w.completedAt ? w.completedAt.slice(0, 10) : '', 'BLOCKED', done ? w.cost || 0 : '', done ? w.cost || 0 : '', MTST[m.status] ? MTST[m.status][0] : m.status]; })] }];
+    } else if (T === 'FIN') {
+      const rows = depRows(s, a).filter((r) => inPeriod(s, L.f_per, r.at) && (!L.f_post || L.f_post === r.post));
+      sheets = [{ name: 'DepreciationHistory', rows: [['Period', 'Opening Book Value', 'Depreciation Expense', 'Accumulated Depreciation', 'Other Financial Adjustment', 'Closing Book Value', 'Journal Reference', 'Posting Status'], ...rows.map((r) => [r.period, Math.round(r.open), Math.round(r.exp), Math.round(r.acc), '', Math.round(r.close), '', 'Scheduled (not posted)'])] }];
+    }
+    const file = `HAWK_NV54_${a.id}_${T}_${s.meta.demoDate}.xlsx`;
+    const bytes = HAWK.P7.xlsx(sheets);
+    const n = U.sum(sheets, (x) => x.rows.length - 1);
+    HAWK.lastExport = { name: file, rows: n, sheets: sheets.map((x) => ({ name: x.name, head: x.rows[0], rows: x.rows.length - 1 })), head: sheets[0].rows[0], data: sheets[0].rows.slice(1) };
+    const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const el = document.createElement('a');
+    el.href = URL.createObjectURL(blob);
+    el.download = file;
+    document.body.appendChild(el);
+    el.click();
+    setTimeout(() => { URL.revokeObjectURL(el.href); el.remove(); }, 1500);
+    ui.toast(`Export ${n} baris`, 'ok', file);
+  }
+
+  /* ---------- render ---------- */
+  function render(ctx) {
+    const { s, L } = ctx;
+    if (ctx.q.r && ctx.q.r !== L._r) { L._r = ctx.q.r; L._qid = ctx.q.id || ''; if (ctx.q.id) { ['bu', 'br', 'cat', 'qs'].forEach((k) => delete L[k]); L.sel = ctx.q.id; L.tab = 'INFO'; resetAssetState(L); } }
+    else if (ctx.q.id && !L._r && L._qid !== ctx.q.id) { L._qid = ctx.q.id; L.sel = ctx.q.id; L.tab = 'INFO'; resetAssetState(L); }
+    const all = assetsIn(ctx);
+    const list = pickList(ctx);
+    let miss = '';
+    let a = L.sel ? list.find((x) => x.id === L.sel) : null;
+    if (L.sel && !a) {
+      /* D19: referensi tidak ada / di luar scope / di luar filter → tidak pernah diam-diam memilih aset lain */
+      const exists = S.asset(s, L.sel);
+      const inScope = all.some((x) => x.id === L.sel);
+      miss = `<div class="card nv54-miss" id="nv54-miss">${ui.icon('alert', 16)} Aset <b class="mono">${esc(L.sel)}</b> ${!exists ? 'tidak ditemukan' : !inScope ? 'di luar scope BU / outlet Anda' : 'tidak cocok dengan filter pemilihan'}. Pilih aset dari daftar.</div>`;
+    }
+    if (!L.sel && list.length) a = list[0], (L.sel = a.id);
+    const tab = TABS[L.tab] ? L.tab : 'INFO';
+    L.tab = tab;
+    const head = `<div class="nv54" data-cur="${tab}">`;
+    if (!a) return `${head}${selector(ctx, list, null)}${miss || `<div class="card">${ui.empty(all.length ? 'Tidak ada aset yang cocok dengan filter / pencarian.' : 'Tidak ada aset dalam scope Anda.')}</div>`}</div>`;
+    const tabs = `<div class="tabs nv40-tabs nv54-tabs" role="tablist">${Object.entries(TABS).map(([k, l]) => `<button class="tab ${k === tab ? 'on' : ''}" role="tab" aria-selected="${k === tab}" data-a="tab" data-v="${k}">${esc(l)}</button>`).join('')}</div>`;
+    const body = { INFO: infoTab, LOC: locTab, OA: oaTab, MT: mtTab, FIN: finTab }[tab](ctx, a);
+    return `${head}${selector(ctx, list, a)}${miss}${header(ctx, a)}${tabs}<div class="nv54-body stack">${body}</div><p class="tiny muted nv54-ro">View only — NV-54 tidak membuat, mengubah, menyetujui atau memposting transaksi. Aksi membuka halaman sumber (NV-53 / NV-55 / NV-56) dan tunduk pada hak akses di sana.</p></div>`;
+  }
+  const pickAsset = (ctx, id) => { if (id === ctx.L.sel) return; ctx.L.sel = id; resetAssetState(ctx.L); ui.closeModal && ui.closeModal(); ctx.rerender(); };
+  const setF = (k) => (el, ctx) => { ctx.L[k] = el.value; ctx.rerender(); };
+  const setSelF = (k, clear) => (el, ctx) => { ctx.L[k] = el.value; (clear || []).forEach((x) => delete ctx.L[x]); const l = pickList(ctx); if (!l.some((x) => x.id === ctx.L.sel)) { ctx.L.sel = l.length ? l[0].id : ''; resetAssetState(ctx.L); } ctx.rerender(); };
+  HAWK.views[54] = {
+    render,
+    actions: {
+      tab(el, ctx) { ctx.L.tab = el.dataset.v; ctx.rerender(); },
+      pick(el, ctx) { if (el.value) pickAsset(ctx, el.value); },
+      fBu: setSelF('bu', ['br']),
+      fBr: setSelF('br'),
+      fCat: setSelF('cat'),
+      fQ: setSelF('qs'),
+      fReset(el, ctx) { ['bu', 'br', 'cat', 'qs'].forEach((k) => delete ctx.L[k]); resetAssetState(ctx.L); ctx.rerender(); },
+      lPer: setF('l_per'), lSt: setF('l_st'), oPer: setF('o_per'), oSt: setF('o_st'), dPer: setF('d_per'), dSt: setF('d_st'), mPer: setF('m_per'), mSt: setF('m_st'), fPer: setF('f_per'), fPost: setF('f_post'),
+      fAll(el, ctx) { ctx.L.f_all = !ctx.L.f_all; ctx.rerender(); },
+      life(el, ctx) { const a = S.asset(ctx.s, ctx.L.sel); if (a) lifeModal(ctx, a); },
+      evCat(el, ctx) { ctx.L.ev_cat = el.dataset.v; const a = S.asset(HAWK.store.state, ctx.L.sel); if (a) lifeModal(Object.assign({}, ctx, { s: HAWK.store.state }), a); },
+      acq(el, ctx) { N53.acqModal(ctx, el.dataset.p); },
+      trView(el, ctx) { trModalRO(ctx, el.dataset.p); },
+      aopView(el, ctx) { aopModalRO(ctx, el.dataset.p); },
+      adjView(el, ctx) { adjModalRO(ctx, el.dataset.p); },
+      mtView(el, ctx) { mtModalRO(ctx, el.dataset.p); },
+      export(el, ctx) { exportXlsx(ctx); },
+    },
+  };
+  HAWK.nv54 = { events, schedule, warranty, depRows, WARRANTY_SOON_DAYS };
 })();
