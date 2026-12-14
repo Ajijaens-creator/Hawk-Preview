@@ -101,7 +101,7 @@
     const used = {};
     s.mrfs.filter((m) => m.branch === branch).forEach((m) => m.lines.forEach((l) => (used[l.item] = (used[l.item] || 0) + 1)));
     return s.items
-      .filter((i) => i.routine && i.cat !== 'Bahan Baku Essence' && i.cat !== 'Suku Cadang' && i.cat !== 'Promosi')
+      .filter((i) => i.status !== 'INACTIVE' && i.routine && i.cat !== 'Bahan Baku Essence' && i.cat !== 'Suku Cadang' && i.cat !== 'Promosi')
       .map((it) => {
         const avail = wh ? S.available(s, wh, it.id) : 0;
         const row = wh ? S.stock(s, wh, it.id) : null;

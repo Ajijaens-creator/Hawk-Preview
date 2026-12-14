@@ -1532,6 +1532,28 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   check('Season High: ADU × 1,2 (fixture Juni)', (() => { const x = JSON.parse(JSON.stringify(s())); x.meta.demoDate = '2026-06-15'; x.ledger.push({ id: 'LG-T20-2', ts: '2026-06-01T09:00:00', type: 'ISSUE', wh: 'WH-ESS', item: 'ESS-RM-01', qty: -30, ref: 'T20', cc: 'CC-ESS', by: 'U-WHS', note: 'T20' }); const a = S.aduMM(x, 'WH-ESS', 'ESS-RM-01'); return a.season === 'HIGH' && Math.abs(a.adu - (30 / 30) * 1.2) < 1e-9; })());
 })();
 
+/* ============ T21. READINESS-ADDENDUM-001 (Aji 2026-12-14 16:50 WITA, kelompok 1–6) ============ */
+(function readiness() {
+  console.log('T21 Readiness Addendum 001 — K1 Product Master v2');
+  const { call, s } = fresh();
+  const AST = ['ASSET', 'U-AST'];
+  const n0 = s().items.length;
+  check('P1: item lama tanpa status (tidak otomatis Active)', s().items.every((i) => !i.status));
+  check('P3: hanya ASSET yang dapat registrasi produk', call('item.create', { id: 'T21-01', name: 'Item Uji', cat: 'Linen', unit: 'pcs', p: 'PRODUCT' }, 'FINANCE').error.code === 'FORBIDDEN' && call('item.update', { id: 'BHP-001', changes: { spec: 'x' } }, 'PURCHASING').error.code === 'FORBIDDEN');
+  check('P4: Item Code format & unik', !call('item.create', { id: 'a b', name: 'Item Uji', cat: 'Linen', unit: 'pcs', p: 'PRODUCT' }, ...AST).ok && call('item.create', { id: 'BHP-001', name: 'Item Uji', cat: 'Linen', unit: 'pcs', p: 'PRODUCT' }, ...AST).error.code === 'DUPLICATE');
+  check('P5: barcode unik & 8–14 digit; nama+kategori unik', call('item.create', { id: 'T21-01', name: 'Item Uji', cat: 'Linen', unit: 'pcs', p: 'PRODUCT', barcode: s().items[0].barcode }, ...AST).error.code === 'DUPLICATE' && !call('item.create', { id: 'T21-01', name: 'Item Uji', cat: 'Linen', unit: 'pcs', p: 'PRODUCT', barcode: '12ab' }, ...AST).ok && call('item.create', { id: 'T21-01', name: s().items[0].name, cat: s().items[0].cat, unit: 'pcs', p: 'PRODUCT' }, ...AST).error.code === 'DUPLICATE');
+  check('P1: Conversion wajib bulat 1–9999 bila Purchase Unit diisi; tanpa Purchase Unit tidak boleh diisi', !call('item.create', { id: 'T21-01', name: 'Item Uji', cat: 'Linen', unit: 'pcs', p: 'PRODUCT', purchaseUnit: 'karton' }, ...AST).ok && !call('item.create', { id: 'T21-01', name: 'Item Uji', cat: 'Linen', unit: 'pcs', p: 'PRODUCT', conv: 5 }, ...AST).ok && !call('item.create', { id: 'T21-01', name: 'Item Uji', cat: 'Linen', unit: 'pcs', p: 'PRODUCT', purchaseUnit: 'karton', conv: 0 }, ...AST).ok);
+  const c1 = call('item.create', { id: 't21-01', name: 'Item Uji', cat: 'Linen', unit: 'pcs', p: 'PRODUCT', purchaseUnit: 'karton', conv: '24', spec: 'Uji' }, ...AST);
+  check('item.create: kode huruf besar, default Active, konversi angka, audit + riwayat', c1.ok && c1.data.id === 'T21-01' && c1.data.status === 'ACTIVE' && c1.data.conv === 24 && s().items.length === n0 + 1 && s().audit[0].op === 'item.create' && c1.data.history.length === 1);
+  check('P6: Inventory Unit terkunci bila item sudah dipakai', call('item.update', { id: 'BHP-003', changes: { unit: 'lusin' } }, ...AST).error.code === 'STATE' && call('item.update', { id: 'T21-01', changes: { unit: 'lusin' } }, ...AST).ok);
+  check('item.update: Item Code permanen; tanpa perubahan ditolak', call('item.update', { id: 'T21-01', changes: { id: 'X' } }, ...AST).error.code === 'FORBIDDEN' && call('item.update', { id: 'T21-01', changes: { spec: 'Uji' } }, ...AST).error.code === 'NO_CHANGE');
+  const open = S.itemOpenDocs(s(), 'BHP-003');
+  check('P7: nonaktif ditolak bila ada MRF/PO terbuka', open.length > 0 && call('item.update', { id: 'BHP-003', changes: { status: 'INACTIVE' } }, ...AST).error.code === 'STATE');
+  check('P7: nonaktif tanpa dokumen terbuka → Inactive; MRF / PO darurat baru ditolak', call('item.update', { id: 'T21-01', changes: { status: 'INACTIVE' } }, ...AST).data.status === 'INACTIVE' && call('mrf.create', { lines: [{ item: 'T21-01', qty: 1 }] }, 'SUPERVISOR', 'U-SPV').error.code === 'INACTIVE' && call('po.emergency', { item: 'T21-01', qty: 1, price: 1000, supplier: 'SUP-001', reason: 'Uji darurat item tidak aktif' }, 'PURCHASING').error.code === 'INACTIVE');
+  check('P7: aktif kembali → dapat dipesan', call('item.update', { id: 'T21-01', changes: { status: 'ACTIVE' } }, ...AST).ok && call('mrf.create', { lines: [{ item: 'T21-01', qty: 1 }] }, 'SUPERVISOR', 'U-SPV').ok);
+  check('P8: konversi hanya informasi — stok & ledger tidak berubah', s().ledger.every((l) => l.item !== 'T21-01') && !s().stock.some((x) => x.item === 'T21-01'));
+})();
+
 console.log(`\n${pass} lulus, ${failN} gagal`);
 require('fs').writeFileSync(path.join(__dirname, 'workflow-results.json'), JSON.stringify({ pass, fail: failN, results }, null, 1));
 process.exit(failN ? 1 : 0);

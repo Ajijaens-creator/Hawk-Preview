@@ -67,7 +67,7 @@
       L.cart = L.cart || {};
       const branch = L.branch || homeBranch(ctx);
       const branches = s.org.filter((o) => o.type === 'BRANCH' && o.status === 'ACTIVE' && (['STAFF', 'SUPERVISOR'].includes(ctx.role) ? ctx.user.scope.includes(o.id) : ctx.inScope(o.id)));
-      const items = s.items.filter((i) => i.routine && i.supplier && (S.itemBudget(s, branch, i.id) || L.all));
+      const items = s.items.filter((i) => i.status !== 'INACTIVE' && i.routine && i.supplier && (S.itemBudget(s, branch, i.id) || L.all));
       const lines = Object.entries(L.cart).filter(([, q]) => q > 0).map(([item, qty]) => ({ item, qty, alloc: [] }));
       const draft = { branch, type: 'ROUTINE', lines, status: 'DRAFT', date: s.meta.demoDate + 'T09:00:00' };
       const chk = lines.length ? S.autoOrderCheck(s, draft) : null;

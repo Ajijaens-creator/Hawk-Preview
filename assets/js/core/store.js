@@ -804,6 +804,7 @@
     need(p.branch, 'VALIDATION', 'Unit / lokasi wajib');
     if (['STAFF', 'SUPERVISOR'].includes(ctx.user.role)) need((ctx.user.scope || []).includes(p.branch), 'FORBIDDEN', 'Akun outlet hanya bisa memesan untuk outlet tempat ia ditugaskan');
     lines.forEach((l) => need(Number.isInteger(+l.qty) && +l.qty <= 9999, 'VALIDATION', 'Qty harus bilangan bulat ≤ 9999'));
+    lines.forEach((l) => need(!S.itemUsable || S.itemUsable(s, l.item), 'INACTIVE', `Item ${l.item} tidak aktif / tidak ada di Product Master`)); // P7
     const org = S.org(s, p.branch);
     need(org && org.status === 'ACTIVE', 'VALIDATION', 'Unit tidak aktif');
     const id = U.nextId(s, 'PR'); // HAWK PR numbering: MRF reuses the Purchase Request engine
@@ -825,6 +826,7 @@
   H['mrf.submitDraft'] = (s, p, ctx) => {
     const m = get(s.mrfs, p.id, 'MRF');
     need(['DRAFT', 'REVISION'].includes(m.status), 'STATE', 'MRF bukan draft/revisi');
+    if (p.lines) (p.lines || []).forEach((l) => need(S.itemUsable(s, l.item), 'INACTIVE', `Item ${l.item} tidak aktif / tidak ada di Product Master`)); // P7
     if (p.lines) m.lines = p.lines.map((l) => ({ item: l.item, qty: +l.qty, reason: l.reason || '', alloc: [] }));
     m.status = 'SUBMITTED';
     m.approvals = [];
@@ -1131,6 +1133,7 @@
     need(p.reason && p.reason.length >= 10, 'VALIDATION', 'Alasan darurat minimal 10 karakter');
     const it = S.item(s, p.item);
     need(it && p.qty > 0, 'VALIDATION', 'Item & qty wajib');
+    need(it.status !== 'INACTIVE', 'INACTIVE', 'Item tidak aktif — tidak dapat dibeli (P7)');
     const rule = s.approvalRules.find((r) => r.doc === 'EMERGENCY_PO');
     const total = p.qty * (p.price || it.price) * 1.11;
     need(total <= rule.max, 'LIMIT', `Melebihi batas pembelian darurat ${U.rp(rule.max)} — gunakan PO standar`);
@@ -3808,6 +3811,90 @@
     r.updatedAt = ctx.now;
     log(s, ctx, 'leadtime.upsert', r.id, `${p.item} × ${p.supplier}: ${p.days} hari`);
     return r;
+  };
+  /* ---------- READINESS-ADDENDUM-001 Kelompok 1 — Product Master v2 (P1–P9, Aji 2026-12-14 16:50 WITA) ----------
+     Satu master (s.items). Field baru opsional; item lama tanpa status = NOT AVAILABLE (bukan otomatis Active). */
+  S.PM = {
+    FIELDS: ['name', 'barcode', 'cat', 'unit', 'purchaseUnit', 'conv', 'status', 'spec', 'photos', 'p', 'routine', 'supplier', 'price'],
+    STATUS: { ACTIVE: 'Active', INACTIVE: 'Inactive' },
+    MRF_OPEN: ['DRAFT', 'REVISION', 'SUBMITTED', 'ESCALATED', 'APPROVED', 'IN_FULFILLMENT'],
+    PO_OPEN: ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'SENT', 'PARTIAL'],
+  };
+  S.itemUsed = (s, id) => (s.ledger || []).some((l) => l.item === id) || (s.stock || []).some((x) => x.item === id && (x.onHand || x.reserved)) || (s.mrfs || []).some((m) => m.lines.some((l) => l.item === id)) || (s.pos || []).some((po) => po.lines.some((l) => l.item === id));
+  S.itemOpenDocs = (s, id) => [
+    ...(s.mrfs || []).filter((m) => S.PM.MRF_OPEN.includes(m.status) && m.lines.some((l) => l.item === id)).map((m) => m.id),
+    ...(s.pos || []).filter((po) => S.PM.PO_OPEN.includes(po.status) && po.lines.some((l) => l.item === id)).map((po) => po.id),
+  ];
+  S.itemUsable = (s, id) => { const it = S.item(s, id); return !!it && it.status !== 'INACTIVE'; };
+  const pmNorm = (s, it, k, v) => {
+    if (k === 'photos') return accPhotos(v);
+    if (k === 'routine') return !!v;
+    if (k === 'conv' || k === 'price') return v === '' || v === null || v === undefined ? null : /^\d+$/.test(String(v).trim()) ? +v : v;
+    return String(v === undefined || v === null ? '' : v).trim();
+  };
+  const pmValidate = (s, it, id) => {
+    need(String(it.name || '').length >= 3, 'VALIDATION', 'Item Name minimal 3 karakter');
+    need(it.cat, 'VALIDATION', 'Item Category wajib');
+    need(it.unit, 'VALIDATION', 'Inventory Unit wajib');
+    need(it.p, 'VALIDATION', 'Kategori 7P wajib');
+    const others = s.items.filter((x) => x.id !== id);
+    need(!others.some((x) => String(x.name).trim().toLowerCase() === it.name.toLowerCase() && String(x.cat).trim().toLowerCase() === it.cat.toLowerCase()), 'DUPLICATE', 'Nama + kategori sudah ada di Product Master (cegah master ganda)');
+    if (it.barcode) {
+      need(/^\d{8,14}$/.test(it.barcode), 'VALIDATION', 'Barcode harus 8–14 digit angka');
+      need(!others.some((x) => x.barcode && x.barcode === it.barcode), 'DUPLICATE', 'Barcode sudah dipakai item lain');
+    }
+    if (it.purchaseUnit) {
+      need(/^\d+$/.test(String(it.conv)) && +it.conv >= 1 && +it.conv <= 9999, 'VALIDATION', 'Conversion Qty wajib bilangan bulat 1–9999 bila Purchase Unit diisi');
+      it.conv = +it.conv;
+      if (it.purchaseUnit.toLowerCase() === it.unit.toLowerCase()) need(it.conv === 1, 'VALIDATION', 'Purchase Unit sama dengan Inventory Unit → Conversion Qty harus 1');
+    } else need(it.conv === null || it.conv === undefined || it.conv === '', 'VALIDATION', 'Conversion Qty hanya diisi bila Purchase Unit diisi');
+    if (!it.purchaseUnit) it.conv = null;
+    if (it.status) need(S.PM.STATUS[it.status], 'VALIDATION', 'Status harus Active / Inactive');
+    if (it.supplier) need((s.suppliers || []).some((x) => x.id === it.supplier), 'VALIDATION', 'Supplier utama tidak ada di Supplier Master');
+    if (it.price !== null && it.price !== undefined) { need(/^\d+$/.test(String(it.price)), 'VALIDATION', 'Harga standar harus bilangan bulat ≥ 0'); it.price = +it.price; }
+  };
+  H['item.create'] = (s, p, ctx) => {
+    const id = String(p.id || '').trim().toUpperCase();
+    need(/^[A-Z0-9][A-Z0-9-]{1,19}$/.test(id), 'VALIDATION', 'Item Code 2–20 karakter: huruf besar, angka, tanda -');
+    need(!S.item(s, id), 'DUPLICATE', 'Item Code sudah ada di Product Master');
+    const it = { id };
+    S.PM.FIELDS.forEach((k) => { if (p[k] !== undefined) it[k] = pmNorm(s, it, k, p[k]); });
+    if (!it.status) it.status = 'ACTIVE';
+    if (it.routine === undefined) it.routine = false;
+    if (it.price === undefined) it.price = null;
+    pmValidate(s, it, id);
+    Object.keys(it).forEach((k) => (it[k] === '' || it[k] === null) && k !== 'id' && delete it[k]);
+    it.createdBy = ctx.user.id;
+    it.createdAt = ctx.now;
+    it.history = [{ ts: ctx.now, by: ctx.user.id, event: 'Registrasi produk' }];
+    s.items.push(it);
+    log(s, ctx, 'item.create', id, it.name);
+    return it;
+  };
+  H['item.update'] = (s, p, ctx) => {
+    const it = get(s.items, p.id, 'Item');
+    const keys = Object.keys(p.changes || {});
+    need(keys.length, 'VALIDATION', 'Tidak ada perubahan');
+    const bad = keys.filter((k) => !S.PM.FIELDS.includes(k));
+    need(!bad.length, 'FORBIDDEN', `Field ${bad.join(', ')} tidak dapat diubah (Item Code permanen)`);
+    const nx = { ...it };
+    const ch = {};
+    keys.forEach((k) => {
+      const v = pmNorm(s, it, k, p.changes[k]);
+      const old = it[k] === undefined ? (k === 'photos' ? [] : k === 'conv' || k === 'price' ? null : '') : it[k];
+      if (JSON.stringify(v) !== JSON.stringify(old)) { ch[k] = { before: old, after: v }; nx[k] = v; }
+    });
+    need(Object.keys(ch).length, 'NO_CHANGE', 'Tidak ada perubahan');
+    if (ch.unit) need(!S.itemUsed(s, it.id), 'STATE', 'Inventory Unit terkunci: item sudah punya stok / ledger / MRF / PO');
+    if (ch.status && nx.status === 'INACTIVE') { const od = S.itemOpenDocs(s, it.id); need(!od.length, 'STATE', 'Tidak dapat dinonaktifkan: masih ada dokumen terbuka ' + od.join(', ')); }
+    pmValidate(s, nx, it.id);
+    Object.keys(ch).forEach((k) => { if (k === 'conv') ch[k].after = nx.conv; if (k === 'price') ch[k].after = nx.price; });
+    if (!nx.purchaseUnit && it.conv !== undefined && it.conv !== null) ch.conv = { before: it.conv, after: null };
+    Object.entries(ch).forEach(([k, v]) => { if (v.after === '' || v.after === null) delete it[k]; else it[k] = v.after; });
+    if (!it.purchaseUnit) delete it.conv;
+    (it.history = it.history || []).unshift({ ts: ctx.now, by: ctx.user.id, event: 'Edit: ' + Object.entries(ch).map(([k, v]) => (k === 'photos' ? 'foto' : `${k} "${v.before === null || v.before === undefined || v.before === '' ? '—' : v.before}" → "${v.after === null || v.after === '' ? '—' : v.after}"`)).join('; ') });
+    log(s, ctx, 'item.update', it.id, Object.keys(ch).join(','));
+    return it;
   };
   /* AD8: Inventory PIC menyimpan Min/Max — tanpa approval, riwayat + audit; alasan wajib bila beda dari rekomendasi */
   H['minmax.set'] = (s, p, ctx) => {

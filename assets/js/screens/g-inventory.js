@@ -715,39 +715,44 @@
   }
   const cfgNote = (s) => { const c = S.invCfg(s); return `Parameter (Addendum NV-40, AD6): ADU ${c.aduWindow} hari (min ${c.aduMinDays}), Safety Stock ${c.safetyDays} hari, Target Stock ${c.targetDays} hari, Abnormal |Variance %| > ${c.abnormalPct}%, High Season ${c.highMonths.map((m) => vhMonth(m)).join('–')} × ${String(c.highFactor).replace('.', ',')}, Low Season × ${c.lowFactor}.`; };
   const vhMonth = (m) => ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][m - 1];
-  /* ---------- Tab 1 Product Register (NP-HAWK-FINANCE-NV40-PRODUCT-REGISTER-001) ----------
-     Membaca Product Master yang ada (s.items — satu master, tanpa duplikat). Tidak ada operasi tulis item di sistem
-     (kontrak item.* hanya item.search, read-only) → Register / Edit = PREVIEW VISUAL, tombol simpan BLOCKED.
-     Field yang belum ada di Product Master (Purchase Unit, Conversion Qty, Status, Specification, Photo) = Not available, tidak dikarang. */
+  /* ---------- Tab 1 Product Register (NP-HAWK-FINANCE-NV40-PRODUCT-REGISTER-001 + READINESS-ADDENDUM-001 Kelompok 1) ----------
+     Membaca & menulis Product Master yang sama (s.items — satu master, tanpa duplikat) lewat item.create / item.update (P2, role ASSET, P3).
+     Item lama tanpa status / satuan beli / spec / foto = Not available (tidak dikarang, P1). Inactive tidak dapat dipakai di MRF/PO baru (P7);
+     Purchase Unit + Conversion hanya informasi — PO/GRN tetap satuan inventory (P8). */
   const P_NA = (t) => `<span class="muted tiny nv40-pna" ${t ? `title="${esc(t)}"` : ''}>Not available</span>`;
   const P_BLK = (t) => `<span class="badge nv40-pblk" title="${esc(t)}">BLOCKED</span>`;
-  const P_WRITE_BLK = 'Operasi registrasi / ubah produk (item.create / item.update) belum ada di sistem — perlu approval teknis & bisnis';
+  const P_ST = { ACTIVE: ['Active', 'ok'], INACTIVE: ['Inactive', ''] };
+  const pStatus = (it) => (it.status ? `<span class="badge ${P_ST[it.status][1]} nv40-pst" data-st="${it.status}">${P_ST[it.status][0]}</span>` : P_NA('Status belum diisi untuk item lama — isi lewat Edit'));
+  const pConv = (it) => (it.purchaseUnit && it.conv ? `1 ${esc(it.purchaseUnit)} = ${it.conv} ${esc(it.unit)}` : P_NA());
+  const pStKey = (it) => it.status || 'NA';
   function regRows(ctx) {
     const { s, L } = ctx;
     const q = String(L.p_q || '').trim().toLowerCase();
-    return s.items.filter((it) => (!L.p_cat || it.cat === L.p_cat) && matchQ(q, it.id, it.barcode, it.name)).slice().sort((a, b) => a.id.localeCompare(b.id));
+    return s.items.filter((it) => (!L.p_cat || it.cat === L.p_cat) && (!L.p_st || pStKey(it) === L.p_st) && matchQ(q, it.id, it.barcode, it.name)).slice().sort((a, b) => a.id.localeCompare(b.id));
   }
   function regBody(ctx, cats) {
     const { s, L } = ctx;
     const list = regRows(ctx);
     const pg = pager(L, 'REG', list.length);
     const page = list.slice(pg.from, pg.from + pg.ps);
+    const n = (k) => s.items.filter((it) => pStKey(it) === k).length;
+    const na = n('NA');
     const card = (k, l, v, u) => `<div class="card nv46-vcard nv40-pcard" data-k="${k}"><span class="tiny muted">${esc(l)}</span><b>${v}</b><span class="tiny muted">${u}</span></div>`;
-    const cards = `<div class="nv46-cards3" id="nv40-pcards">${card('ALL', 'Registered Products', s.items.length, 'item di Product Master')}${card('ACTIVE', 'Active Products', '—', `status produk belum ada ${P_BLK('Field status (Active/Inactive) tidak ada di Product Master')}`)}${card('INACTIVE', 'Inactive Products', '—', `status produk belum ada ${P_BLK('Field status (Active/Inactive) tidak ada di Product Master')}`)}</div>`;
-    const filt = `<div class="card nv40-filter"><div class="nv40-fgrid">${sel('nv40-p-cat', 'p_cat', 'Item Category', 'Semua kategori', cats, L.p_cat)}<div class="field"><label for="nv40-p-st">Status</label><select class="inp" id="nv40-p-st" disabled><option>Semua status</option></select><span class="hint">Filter status ${P_BLK('Field status belum ada di Product Master')}</span></div></div>${searchBar('Cari kode / barcode / nama item', L.p_q)}</div>`;
+    const cards = `<div class="nv46-cards3" id="nv40-pcards">${card('ALL', 'Registered Products', s.items.length, 'item di Product Master')}${card('ACTIVE', 'Active Products', n('ACTIVE'), na ? `${na} item status belum diisi` : 'status Active')}${card('INACTIVE', 'Inactive Products', n('INACTIVE'), 'tidak dapat dipakai di MRF / PO baru')}</div>`;
+    const filt = `<div class="card nv40-filter"><div class="nv40-fgrid">${sel('nv40-p-cat', 'p_cat', 'Item Category', 'Semua kategori', cats, L.p_cat)}${sel('nv40-p-st', 'p_st', 'Status', 'Semua status', [['ACTIVE', 'Active'], ['INACTIVE', 'Inactive'], ['NA', 'Status belum diisi']], L.p_st)}</div>${searchBar('Cari kode / barcode / nama item', L.p_q)}</div>`;
     const t = ui.table([
       { h: 'Item Code', f: (it) => `<span class="mono small">${esc(it.id)}</span>` },
       { h: 'Barcode', f: (it) => (it.barcode ? `<span class="mono small">${esc(it.barcode)}</span>` : P_NA()) },
       { h: 'Item Name', f: (it) => `<b>${esc(it.name)}</b>` },
       { h: 'Item Category', f: (it) => esc(it.cat || '—') },
       { h: 'Inventory Unit', f: (it) => esc(it.unit || '—') },
-      { h: 'Purchase Unit', f: () => P_NA('Satuan beli belum ada di Product Master (PO memakai satuan inventory)') },
-      { h: 'Conversion Qty', f: () => P_NA('Konversi satuan belum ada di Product Master') },
-      { h: 'Status', f: () => P_NA('Field status belum ada di Product Master') },
-      { h: 'Aksi', f: (it) => `<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm ghost nv40-pdet" data-a="pdet" data-p="${esc(it.id)}">Detail</button><button class="btn sm ghost nv40-pedit" data-a="pedit" data-p="${esc(it.id)}">Edit</button></div>` },
+      { h: 'Purchase Unit', f: (it) => (it.purchaseUnit ? esc(it.purchaseUnit) : P_NA()) },
+      { h: 'Conversion Qty', f: (it) => (it.purchaseUnit && it.conv ? `<span class="nv40-pconv">${it.conv}</span>` : P_NA()) },
+      { h: 'Status', f: (it) => pStatus(it) },
+      { h: 'Aksi', f: (it) => `<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm ghost nv40-pdet" data-a="pdet" data-p="${esc(it.id)}">Detail</button>${ctx.can('item.update') ? `<button class="btn sm ghost nv40-pedit" data-a="pedit" data-p="${esc(it.id)}">Edit</button>` : ''}</div>` },
     ], page, { rowCls: () => 'nv40-prow', rowAttr: (it) => `data-item="${esc(it.id)}"`, empty: 'Tidak ada produk yang sesuai filter.' });
-    return `${cards}<div class="row nv40-pacts" style="margin:10px 0;gap:10px;align-items:center"><button class="btn" data-a="pnew" id="nv40-p-new">+ Register New Product</button><span class="tiny muted">Registrasi &amp; edit = <b>preview visual</b>; simpan ${P_BLK(P_WRITE_BLK)} sampai operasi Product Master disetujui.</span></div>${filt}
-      <div class="card" id="nv40-body">${t}${pg.html(page.length)}<p class="tiny muted" style="margin:8px 0 0" id="nv40-p-note">Sumber: Product Master yang sudah ada (satu master untuk MRF, PO, gudang &amp; NV-40 — tidak ada master duplikat). Purchase Unit, Conversion Qty, Status, Specification &amp; Product Photo belum ada di Product Master → Not available (bukan nol / bukan dikarang).</p>${exportBar(list.length)}</div>`;
+    return `${cards}<div class="row nv40-pacts" style="margin:10px 0;gap:10px;align-items:center">${ctx.can('item.create') ? `<button class="btn" data-a="pnew" id="nv40-p-new">+ Register New Product</button>` : ''}<span class="tiny muted">Registrasi &amp; edit tersimpan ke Product Master (item.create / item.update ${ui.intBadge ? ui.intBadge('NEW INTEGRATION REQUIRED') : ''}) dengan audit trail. Conversion Qty = informasi; PO &amp; GRN tetap memakai Inventory Unit.</span></div>${filt}
+      <div class="card" id="nv40-body">${t}${pg.html(page.length)}<p class="tiny muted" style="margin:8px 0 0" id="nv40-p-note">Sumber: Product Master (satu master untuk MRF, PO, gudang &amp; NV-40 — tidak ada master duplikat). Field yang belum diisi pada item lama tampil Not available (bukan nol / bukan dikarang). Item Inactive tidak dapat dipakai di MRF / PO baru; dokumen yang sudah berjalan tetap lanjut.</p>${exportBar(list.length)}</div>`;
   }
   function prodDetail(ctx, id) {
     const s = ctx.s;
@@ -755,33 +760,60 @@
     if (!it) return ui.toast('Produk tidak ditemukan', 'bad');
     const sup = it.supplier ? (s.suppliers.find((x) => x.id === it.supplier) || {}).name || it.supplier : '';
     const nStock = s.stock.filter((x) => x.item === it.id).length;
-    const kv = [['Item Code', `<span class="mono">${esc(it.id)}</span>`], ['Barcode', it.barcode ? `<span class="mono">${esc(it.barcode)}</span>` : P_NA()], ['Item Name', esc(it.name)], ['Item Category', esc(it.cat || '—')], ['Inventory Unit', esc(it.unit || '—')], ['Purchase Unit', P_NA('Belum ada di Product Master')], ['Conversion Qty', P_NA('Belum ada di Product Master')], ['Specification', P_NA('Belum ada di Product Master')], ['Product Photo', P_NA('Belum ada di Product Master')], ['Status', P_NA('Belum ada di Product Master')],
+    const ph = (it.photos || []).length ? `<span class="nv40-pphotos">${it.photos.map((p, i) => `<img src="${p}" alt="Foto produk ${i + 1}" style="height:56px;border-radius:6px;margin-right:4px">`).join('')}</span>` : P_NA();
+    const kv = [['Item Code', `<span class="mono">${esc(it.id)}</span>`], ['Barcode', it.barcode ? `<span class="mono">${esc(it.barcode)}</span>` : P_NA()], ['Item Name', esc(it.name)], ['Item Category', esc(it.cat || '—')], ['Inventory Unit', esc(it.unit || '—')], ['Purchase Unit', it.purchaseUnit ? esc(it.purchaseUnit) : P_NA()], ['Conversion Qty', pConv(it)], ['Specification', it.spec ? esc(it.spec) : P_NA()], ['Product Photo', ph], ['Status', pStatus(it)],
       ['Kategori 7P', esc(it.p || '—')], ['Rutin', it.routine ? 'Ya' : 'Tidak'], ['Supplier utama', esc(sup || '—')], ['Harga standar (master)', it.price ? U.rp(it.price) : '—'], ['Saldo di gudang', `${nStock} lokasi`]];
-    ui.openModal('Product Details · ' + esc(it.name), `<div id="nv40-pdetail" data-item="${esc(it.id)}"><dl class="kv">${kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl><p class="tiny muted">View only. Field 7P, rutin, supplier utama &amp; harga adalah field Product Master yang sudah ada (bukan bagian form registrasi usulan).</p></div>`,
-      `<button class="btn ghost" data-close-modal>Tutup</button><button class="btn ghost" data-a="pToItem" data-p="${esc(it.id)}" id="nv40-p-toitem">Lihat Item Details</button><button class="btn" data-a="pedit" data-p="${esc(it.id)}" id="nv40-p-edit">Edit</button>`);
+    const hist = (it.history || []).length ? `<h4 style="margin:12px 0 6px">Riwayat perubahan</h4>${ui.table([{ h: 'Waktu', f: (h) => U.datetime(h.ts) }, { h: 'Oleh', f: (h) => esc(S.userName(s, h.by)) }, { h: 'Perubahan', f: (h) => esc(h.event) }], it.history, { rowCls: () => 'nv40-phist' })}` : '<p class="tiny muted" id="nv40-p-nohist">Belum ada perubahan tercatat (item dari data awal).</p>';
+    ui.openModal('Product Details · ' + esc(it.name), `<div id="nv40-pdetail" data-item="${esc(it.id)}"><dl class="kv">${kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>${hist}</div>`,
+      `<button class="btn ghost" data-close-modal>Tutup</button><button class="btn ghost" data-a="pToItem" data-p="${esc(it.id)}" id="nv40-p-toitem">Lihat Item Details</button>${ctx.can('item.update') ? `<button class="btn" data-a="pedit" data-p="${esc(it.id)}" id="nv40-p-edit">Edit</button>` : ''}`);
   }
+  const pPhotos = (L) => `<div id="nv40-pf-photos" class="row" style="gap:6px;flex-wrap:wrap">${(L.pph || []).map((p, i) => `<span class="nv53-phi"><img src="${p}" alt="Foto ${i + 1}" style="height:56px"><button class="btn sm ghost" data-a="pPhDel" data-i="${i}" aria-label="Hapus foto">✕</button></span>`).join('')}${(L.pph || []).length < 3 ? `<label class="btn sm ghost">📷 Tambah foto<input type="file" accept="image/*" id="nv40-pf-photo" data-ch="pPhFile" hidden></label>` : ''}<span class="tiny muted">Gambar asli, maks 3 (DEMO: disimpan di state browser).</span></div>`;
   function prodForm(ctx, id) {
-    const s = ctx.s;
+    const { s, L } = ctx;
     const it = id ? S.item(s, id) : null;
     if (id && !it) return ui.toast('Produk tidak ditemukan', 'bad');
+    L.pph = it && it.photos ? it.photos.slice() : [];
     const cats = U.uniq(s.items.map((i) => i.cat)).filter(Boolean);
     const units = U.uniq(s.items.map((i) => i.unit)).filter(Boolean);
+    const p7 = U.uniq(s.items.map((i) => i.p)).filter(Boolean);
+    const locked = it && S.itemUsed(s, it.id);
     const f = (lid, label, input, hint) => `<div class="field"><label for="${lid}">${label}</label>${input}${hint ? `<span class="hint">${hint}</span>` : ''}</div>`;
-    const inp = (lid, v, extra) => `<input class="inp" id="${lid}" value="${esc(v || '')}" ${extra || ''}>`;
-    const na = 'Field belum ada di Product Master';
-    const body = `<div id="nv40-pform" data-mode="${it ? 'EDIT' : 'NEW'}"><div class="alert warn" id="nv40-pform-preview">${ui.icon('alert', 16)}<span><b>Preview visual.</b> ${it ? 'Perubahan' : 'Registrasi'} produk belum dapat disimpan — ${esc(P_WRITE_BLK)}. Field bertanda ${P_BLK(na)} belum ada di Product Master. Struktur form masih menunggu konfirmasi PIC.</span></div>
-      <div class="grid g2">${f('nv40-pf-code', 'Item Code', inp('nv40-pf-code', it ? it.id : '', it ? 'disabled' : 'placeholder="mis. BHP-009"'), it ? 'Kode tidak dapat diubah' : 'Aturan penomoran belum ditetapkan')}
-      ${f('nv40-pf-bar', 'Barcode', inp('nv40-pf-bar', it && it.barcode, 'inputmode="numeric"'), 'Unik di Product Master')}
+    const inp = (lid, v, extra) => `<input class="inp" id="${lid}" value="${esc(v === undefined || v === null ? '' : v)}" ${extra || ''}>`;
+    const dl = (lid, list) => `<datalist id="${lid}">${list.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`;
+    const body = `<div id="nv40-pform" data-mode="${it ? 'EDIT' : 'NEW'}"><p class="tiny muted" id="nv40-pform-note">Disimpan ke Product Master yang sama (tanpa master duplikat). Item Code permanen; nama + kategori dan barcode harus unik.</p>
+      <div class="grid g2">${f('nv40-pf-code', 'Item Code', inp('nv40-pf-code', it ? it.id : '', it ? 'disabled' : 'placeholder="mis. BHP-009" style="text-transform:uppercase"'), it ? 'Kode tidak dapat diubah' : 'Huruf besar, angka, tanda - (2–20 karakter)')}
+      ${f('nv40-pf-bar', 'Barcode', inp('nv40-pf-bar', it && it.barcode, 'inputmode="numeric" placeholder="opsional, 8–14 digit"'), 'Unik di Product Master')}
       ${f('nv40-pf-name', 'Item Name', inp('nv40-pf-name', it && it.name))}
-      ${f('nv40-pf-cat', 'Item Category', `<select class="inp" id="nv40-pf-cat">${cats.map((c) => `<option ${it && it.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`)}
-      ${f('nv40-pf-unit', 'Inventory Unit', `<select class="inp" id="nv40-pf-unit">${units.map((u) => `<option ${it && it.unit === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>`)}
-      ${f('nv40-pf-punit', `Purchase Unit ${P_BLK(na)}`, inp('nv40-pf-punit', '', 'placeholder="mis. karton"'))}
-      ${f('nv40-pf-conv', `Conversion Qty ${P_BLK(na)}`, inp('nv40-pf-conv', '', 'inputmode="numeric" placeholder="1 satuan beli = … satuan inventory"'))}
-      ${f('nv40-pf-status', `Status ${P_BLK(na)}`, '<select class="inp" id="nv40-pf-status"><option>Active</option><option>Inactive</option></select>')}</div>
-      ${f('nv40-pf-spec', `Specification ${P_BLK(na)}`, '<textarea class="inp" id="nv40-pf-spec" rows="2"></textarea>')}
-      ${f('nv40-pf-photo', `Product Photo ${P_BLK(na)}`, '<input class="inp" id="nv40-pf-photo" type="file" accept="image/*" disabled>', 'Upload foto produk belum tersedia')}</div>`;
-    ui.openModal(it ? 'Edit Product · ' + esc(it.name) + ' (preview)' : 'Register New Product (preview)', body,
-      `<button class="btn ghost" data-close-modal>Tutup</button><button class="btn" id="nv40-pf-save" disabled title="${esc(P_WRITE_BLK)}">${it ? 'Simpan Perubahan' : 'Register Product'}</button>`);
+      ${f('nv40-pf-cat', 'Item Category', inp('nv40-pf-cat', it && it.cat, 'list="nv40-pf-cats"') + dl('nv40-pf-cats', cats))}
+      ${f('nv40-pf-unit', 'Inventory Unit', inp('nv40-pf-unit', it && it.unit, `list="nv40-pf-units" ${locked ? 'disabled' : ''}`) + dl('nv40-pf-units', units), locked ? 'Terkunci: item sudah punya stok / ledger / MRF / PO' : '')}
+      ${f('nv40-pf-punit', 'Purchase Unit', inp('nv40-pf-punit', it && it.purchaseUnit, 'list="nv40-pf-units" placeholder="opsional, mis. karton"'))}
+      ${f('nv40-pf-conv', 'Conversion Qty', inp('nv40-pf-conv', it && it.conv, 'inputmode="numeric" placeholder="1 satuan beli = … satuan inventory"'), 'Wajib bila Purchase Unit diisi. Informasi saja — PO &amp; GRN tetap satuan inventory')}
+      ${f('nv40-pf-status', 'Status', `<select class="inp" id="nv40-pf-status">${it && !it.status ? '<option value="">— belum diisi —</option>' : ''}<option value="ACTIVE" ${!it || it.status === 'ACTIVE' ? 'selected' : ''}>Active</option><option value="INACTIVE" ${it && it.status === 'INACTIVE' ? 'selected' : ''}>Inactive</option></select>`, 'Inactive: tidak dapat dipakai di MRF / PO baru; ditolak bila ada dokumen terbuka')}
+      ${f('nv40-pf-p7', 'Kategori 7P', `<select class="inp" id="nv40-pf-p7">${p7.map((x) => `<option ${it && it.p === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`)}
+      ${f('nv40-pf-sup', 'Supplier utama', `<select class="inp" id="nv40-pf-sup"><option value="">— tidak ada —</option>${(s.suppliers || []).map((x) => `<option value="${x.id}" ${it && it.supplier === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`)}
+      ${f('nv40-pf-price', 'Harga standar (Rp)', inp('nv40-pf-price', it && it.price, 'inputmode="numeric" placeholder="opsional"'))}
+      ${f('nv40-pf-routine', 'Item rutin', `<label class="small"><input type="checkbox" id="nv40-pf-routine" ${it && it.routine ? 'checked' : ''}> Ya, item rutin</label>`)}</div>
+      ${f('nv40-pf-spec', 'Specification', `<textarea class="inp" id="nv40-pf-spec" rows="2">${esc((it && it.spec) || '')}</textarea>`)}
+      <div class="field"><label>Product Photo</label>${pPhotos(L)}</div></div>`;
+    ui.openModal(it ? 'Edit Product · ' + esc(it.name) : 'Register New Product', body,
+      `<button class="btn ghost" data-close-modal>Batal</button><button class="btn" data-a="pSave" id="nv40-pf-save">${it ? 'Simpan Perubahan' : 'Register Product'}</button>`);
+  }
+  function prodSave(ctx) {
+    const box = document.getElementById('nv40-pform');
+    if (!box) return;
+    const v = ctx.val;
+    const data = { barcode: v('nv40-pf-bar').trim(), name: v('nv40-pf-name').trim(), cat: v('nv40-pf-cat').trim(), purchaseUnit: v('nv40-pf-punit').trim(), conv: v('nv40-pf-conv').trim(), spec: v('nv40-pf-spec').trim(), photos: ctx.L.pph || [], p: v('nv40-pf-p7'), supplier: v('nv40-pf-sup'), price: v('nv40-pf-price').trim(), routine: !!(document.getElementById('nv40-pf-routine') || {}).checked };
+    const st = v('nv40-pf-status');
+    if (st) data.status = st;
+    const unitEl = document.getElementById('nv40-pf-unit');
+    if (unitEl && !unitEl.disabled) data.unit = unitEl.value.trim();
+    if (box.dataset.mode === 'NEW') {
+      const r = ctx.act('item.create', { id: v('nv40-pf-code').trim().toUpperCase(), ...data }, (it) => `${it.id} terdaftar di Product Master`);
+      if (r.ok) { ui.closeModal(); ctx.L.p_q = r.data.id; ctx.L.pg_REG = 1; ctx.rerender(); }
+    } else {
+      const r = ctx.act('item.update', { id: v('nv40-pf-code'), changes: data }, (it) => `${it.id} diperbarui`);
+      if (r.ok) ui.closeModal();
+    }
   }
   function useBody(ctx, cats) {
     const { s, L } = ctx;
@@ -1056,7 +1088,7 @@
     const { s, L } = ctx;
     const rows = track(ctx);
     let head, data, name;
-    if (L.tab === 'REG') { head = ['Item Code', 'Barcode', 'Item Name', 'Item Category', 'Inventory Unit', 'Purchase Unit', 'Conversion Qty', 'Status']; data = regRows(ctx).map((i) => [i.id, i.barcode || '', i.name, i.cat || '', i.unit || '', '', '', '']); name = 'ProductRegister'; }
+    if (L.tab === 'REG') { head = ['Item Code', 'Barcode', 'Item Name', 'Item Category', 'Inventory Unit', 'Purchase Unit', 'Conversion Qty', 'Status']; data = regRows(ctx).map((i) => [i.id, i.barcode || '', i.name, i.cat || '', i.unit || '', i.purchaseUnit || '', i.purchaseUnit && i.conv ? i.conv : '', i.status ? (i.status === 'ACTIVE' ? 'Active' : 'Inactive') : '']); name = 'ProductRegister'; }
     else if (L.tab === 'MOV') { head = ['Gudang', 'Kode', 'Item', 'Bin', 'On hand', 'Reservasi', 'Tersedia', 'Min', 'Max', 'Nilai', 'Stock Status', 'Order Status']; data = movRows(ctx, rows).map((r) => [r.outlet, r.item, r.it.name, r.x.bin || '', r.x.onHand, r.x.reserved, r.x.onHand - r.x.reserved, r.x.min, r.x.max, r.x.onHand * S.avgCost(s, r.item), S.STOCK_STATUS[r.stockSt].label, OST[r.st].l]); name = 'StockMovement'; }
     else if (L.tab === 'LED') { head = ['Date', 'Reference', 'Item', 'Gudang', 'Transaction', 'Stock In', 'Stock Out', 'Balance']; data = ledRows(ctx).map((r) => [r.l.ts, r.l.ref, S.itemName(s, r.l.item), S.whName(s, r.l.wh), LT[r.l.type] || r.l.type, r.l.qty > 0 ? r.l.qty : '', r.l.qty < 0 ? -r.l.qty : '', r.bal]); name = 'StockLedger'; }
     else if (L.tab === 'ITEM') { const id = S.item(s, L.i_item) ? L.i_item : s.items[0].id; head = ['Item', 'Outlet', 'SOH', 'Min', 'Max', 'Stock Value', 'Status']; data = rows.filter((r) => !r.noStock && r.item === id).map((r) => [r.it.name, r.outlet, r.x.onHand, r.x.min, r.x.max, r.x.onHand * S.avgCost(s, r.item), S.STOCK_STATUS[r.stockSt].label]); name = 'ItemDetails_' + id; }
@@ -1085,7 +1117,7 @@
   const prevActs = V40.actions || {};
   const only = (name, fn) => (el, ctx, e) => (ctx.role === 'ASSET' ? fn(el, ctx, e) : prevActs[name] && prevActs[name](el, ctx, e));
   const setF = (k) => only(k, (el, ctx) => { ctx.L[k] = el.value; ctx.L['pg_' + ctx.L.tab] = 1; ctx.rerender(); });
-  const TAB_KEYS = { MOV: ['m_wh', 'm_cat', 'm_st', 'm_ost', 'm_q'], USE: ['u_per', 'u_wh', 'u_cat', 'u_st', 'u_q'], LED: ['l_wh', 'l_item', 'l_type', 'l_q'], MM: ['n_wh', 'n_cat', 'n_st', 'n_q'], REG: ['p_cat', 'p_q'], ITEM: [], ORD: ['o_cat', 'o_st', 'o_ost', 'o_per', 'o_q', 'o_key'] };
+  const TAB_KEYS = { MOV: ['m_wh', 'm_cat', 'm_st', 'm_ost', 'm_q'], USE: ['u_per', 'u_wh', 'u_cat', 'u_st', 'u_q'], LED: ['l_wh', 'l_item', 'l_type', 'l_q'], MM: ['n_wh', 'n_cat', 'n_st', 'n_q'], REG: ['p_cat', 'p_st', 'p_q'], ITEM: [], ORD: ['o_cat', 'o_st', 'o_ost', 'o_per', 'o_q', 'o_key'] };
   V40.actions = Object.assign({}, prevActs, {
     tab: only('tab', (el, ctx) => { ctx.L.tab = el.dataset.v; ctx.rerender(); }),
     m_wh: setF('m_wh'), m_cat: setF('m_cat'), m_st: setF('m_st'), m_ost: setF('m_ost'),
@@ -1115,6 +1147,10 @@
     trk: only('trk', (el, ctx) => { const r = track(ctx).find((x) => x.key === el.dataset.k); if (r) trackingModal(ctx, r); else ui.toast('Data tidak tersedia', 'bad'); }),
     export: only('export', (el, ctx) => exportXlsx(ctx)),
     p_cat: setF('p_cat'),
+    p_st: setF('p_st'),
+    pSave: only('pSave', (el, ctx) => prodSave(ctx)),
+    pPhDel: only('pPhDel', (el, ctx) => { ctx.L.pph.splice(+el.dataset.i, 1); const b = document.getElementById('nv40-pf-photos'); if (b) b.outerHTML = pPhotos(ctx.L); }),
+    pPhFile: only('pPhFile', (el, ctx) => { const file = el.files && el.files[0]; if (!file || !/^image\//.test(file.type)) return ui.toast('Pilih file gambar', 'bad'); const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { const k = Math.min(1, 640 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); (ctx.L.pph = ctx.L.pph || []).push(c.toDataURL('image/jpeg', 0.8)); const b = document.getElementById('nv40-pf-photos'); if (b) b.outerHTML = pPhotos(ctx.L); }; img.src = r.result; }; r.readAsDataURL(file); }),
     pdet: only('pdet', (el, ctx) => prodDetail(ctx, el.dataset.p)),
     pnew: only('pnew', (el, ctx) => prodForm(ctx, null)),
     pedit: only('pedit', (el, ctx) => prodForm(ctx, el.dataset.p)),

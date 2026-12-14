@@ -969,7 +969,7 @@
 
   /* ---------- Quick Actions (D10–D13, D16) ---------- */
   const QA_INV = [
-    { k: 'REG_PRD', l: 'Register Produk', ic: 'plus', nv: 40, q: { tab: 'REG', new: '1' }, note: 'Product Register NV-40 (preview)' },
+    { k: 'REG_PRD', l: 'Register Produk', ic: 'plus', nv: 40, q: { tab: 'REG', new: '1' }, note: 'Product Register NV-40' },
     { k: 'STOCK', l: 'Stock Balance', ic: 'box', nv: 40, q: {} },
     { k: 'OPNAME', l: 'Stock Opname', ic: 'check', nv: 46, q: { tab: 'SO' } },
     { k: 'TRANSFER', l: 'Stock Transfer', ic: 'truck', nv: 44, q: {} },

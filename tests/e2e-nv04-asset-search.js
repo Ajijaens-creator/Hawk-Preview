@@ -211,7 +211,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Stock Balance → NV-40', (await qaNav('STOCK')) === 40);
   ok('Stock Opname → NV-46', (await qaNav('OPNAME')) === 46);
   ok('Stock Adjustment → NV-46', (await qaNav('ADJ')) === 46);
-  ok('Register Produk → NV-40 tab Product Register, form Register (preview) terbuka', (await qaNav('REG_PRD')) === 40 && (await S(() => !!document.getElementById('nv40-pform') && document.getElementById('nv40-pf-save').disabled)));
+  ok('Register Produk → NV-40 tab Product Register, form Register terbuka (tidak mengisi / menyimpan)', (await qaNav('REG_PRD')) === 40 && (await S(() => !!document.getElementById('nv40-pform') && document.getElementById('nv40-pf-code').value === '')));
   await S(() => HAWK.ui.closeModal && HAWK.ui.closeModal());
   ok('Register Aset → NV-53 tab Asset Register, form Register Asset terbuka', (await qaNav('REG_AST')) === 53 && (await S(() => !!document.getElementById('nv53-rg-name'))));
   ok('Register Aset tidak mengisi / mengirim form', await S(() => document.getElementById('nv53-rg-name').value === ''));
