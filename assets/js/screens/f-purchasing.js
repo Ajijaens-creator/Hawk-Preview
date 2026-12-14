@@ -128,6 +128,38 @@
     const e = document.getElementById('sup-empty');
     if (e) e.style.display = rows.length && !n ? '' : 'none';
   };
+  /* ---------- NV-40 Addendum 001 (AD9): master Lead Time Produk × Supplier — diisi Purchasing ---------- */
+  function ltBody(ctx) {
+    const { s, L } = ctx;
+    const can = ctx.can('leadtime.upsert');
+    const rows = (s.leadTimes || []).filter((r) => !L.ltItem || r.item === L.ltItem).slice().sort((a, b) => S.itemName(s, a.item).localeCompare(S.itemName(s, b.item)) || a.supplier.localeCompare(b.supplier));
+    const noMaster = s.items.filter((it) => it.supplier && !(s.leadTimes || []).some((r) => r.item === it.id && r.supplier === it.supplier));
+    return `<div class="card" id="lt-card"><div class="row" style="margin-bottom:10px;align-items:center;gap:8px"><select class="inp" id="lt-fitem" data-ch="ltItem" style="max-width:320px" aria-label="Filter item"><option value="">Semua item</option>${s.items.map((i) => `<option value="${i.id}" ${i.id === L.ltItem ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</select>${can ? '<button class="btn sm" data-a="ltNew" id="lt-new">+ Tambah lead time</button>' : '<span class="tiny muted">Hanya Purchasing yang dapat mengubah.</span>'}</div>
+      ${ui.table([
+        { h: 'Item', f: (r) => `<b>${esc(S.itemName(s, r.item))}</b><div class="tiny muted mono">${esc(r.item)}</div>` },
+        { h: 'Supplier', f: (r) => esc(S.supplierName(s, r.supplier)) + ((S.item(s, r.item) || {}).supplier === r.supplier ? ' <span class="badge gold">Utama</span>' : '') },
+        { h: 'Lead time', num: true, f: (r) => `<b>${r.days} hari</b>` },
+        { h: 'Sumber', f: (r) => (r.source === 'QUOTATION' ? `<span class="badge">Migrasi quotation</span> <span class="mono tiny">${esc(r.ref || '')}</span>` : '<span class="badge info">Manual</span>') },
+        { h: 'Catatan', f: (r) => esc(r.note || '—') },
+        { h: 'Diperbarui', f: (r) => `<span class="small">${r.updatedBy === 'SYSTEM' ? 'Sistem' : esc(S.userName(s, r.updatedBy))}</span><div class="tiny muted">${r.updatedAt ? U.datetime(r.updatedAt) : '—'}</div>` },
+        { h: '', f: (r) => (can ? `<button class="btn sm ghost lt-edit" data-a="ltEdit" data-it="${esc(r.item)}" data-su="${esc(r.supplier)}">Ubah</button>` : '') },
+      ], rows, { rowCls: () => 'lt-row', rowAttr: (r) => `data-lt="${esc(r.id)}"`, empty: 'Belum ada lead time produk untuk filter ini.' })}
+      <p class="small" style="margin:12px 0 4px"><b>Item tanpa lead time produk untuk supplier utama</b> (${noMaster.length}) — Min & Max NV-40 memakai lead time default supplier:</p>
+      <div class="tiny muted" id="lt-nomaster">${noMaster.map((it) => `${esc(it.name)} (${esc(S.supplierName(s, it.supplier))}: ${(S.supplier(s, it.supplier) || {}).leadDays || '—'} hari)`).join(' · ') || '—'}</div>
+      <p class="tiny muted" style="margin:8px 0 0">Lead time per produk × supplier (NV-40 Addendum 001, AD9). Supplier utama = supplier di master item. Dipakai Inventory & Asset PIC untuk rekomendasi Min & Max (NV-40). Kontrak <span class="mono">leadtime.upsert</span> ${ui.intBadge('NEW INTEGRATION REQUIRED')}.</p></div>`;
+  }
+  function ltModal(ctx, item, sup) {
+    const { s } = ctx;
+    const r = (s.leadTimes || []).find((x) => x.item === item && x.supplier === sup);
+    const sups = s.suppliers.filter((x) => x.status === 'ACTIVE');
+    ui.openModal(r ? 'Ubah lead time produk' : 'Tambah lead time produk', `<div id="lt-form"><div class="field"><label for="lt-item">Item</label><select class="inp" id="lt-item" ${r ? 'disabled' : ''}><option value="">Pilih item…</option>${s.items.map((i) => `<option value="${i.id}" ${i.id === item ? 'selected' : ''}>${esc(i.name)} · ${i.id}</option>`).join('')}</select></div>
+      <div class="field"><label for="lt-sup">Supplier</label><select class="inp" id="lt-sup" ${r ? 'disabled' : ''}><option value="">Pilih supplier…</option>${sups.map((x) => `<option value="${x.id}" ${x.id === sup ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="lt-days">Lead time (hari)</label><input class="inp" id="lt-days" inputmode="numeric" value="${r ? r.days : ''}"></div>
+      <div class="field"><label for="lt-note">Catatan</label><input class="inp" id="lt-note" value="${esc(r ? r.note || '' : '')}"></div>
+      ${r && r.history.length ? `<p class="tiny muted">Riwayat: ${r.history.map((h) => `${h.from === null ? '—' : h.from} → ${h.to} hari (${esc(S.userName(s, h.by))}, ${U.datetime(h.ts)})`).join(' · ')}</p>` : ''}</div>`,
+      `<button class="btn ghost" data-close-modal>Batal</button><button class="btn" data-a="ltSave" id="lt-save">Simpan</button>`);
+  }
+
   V[33] = {
     render(ctx) {
       const { s, L } = ctx;
@@ -136,7 +168,7 @@
       const cats = supCats(list);
       if (L.cat && !cats.some(([k]) => k === L.cat)) L.cat = ''; // kategori tersimpan sudah tidak ada → Semua kategori
       const shown = list.filter((x) => supMatch(supRowText(x), supCatKey(x.cat), L)).length;
-      return `${ui.tabs('t', [['list', 'Daftar supplier', list.length], ['perf', 'Kinerja supplier']], cur)}
+      return `${ui.tabs('t', [['list', 'Daftar supplier', list.length], ['perf', 'Kinerja supplier'], ['lt', 'Lead Time Produk', (s.leadTimes || []).length]], cur)}
         ${cur === 'list' ? `<div class="card"><div class="row" style="margin-bottom:10px;align-items:center"><input class="inp" placeholder="Cari supplier / kategori…" data-in="flt" value="${esc(L.q || '')}" style="max-width:360px" aria-label="Cari supplier / kategori"><select class="inp" id="sup-cat" data-ch="supCat" style="max-width:240px" aria-label="Kategori supplier"><option value="">Semua kategori</option>${cats.map(([k, label]) => `<option value="${esc(k)}" ${k === L.cat ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select><button class="btn sm ghost" data-a="supReset" id="sup-reset">Reset</button><span class="small muted" id="sup-count" aria-live="polite" style="margin-left:auto">${supCountText(shown, list.length)}</span></div><div id="sup-list">${ui.table(
           [
             { h: 'Kode', f: (x) => ui.id(x.id) },
@@ -154,6 +186,7 @@
             foot: list.length ? `<td colspan="8" class="empty" id="sup-empty" ${shown ? 'style="display:none"' : ''}>Supplier tidak ditemukan</td>` : '',
           }
         )}</div><p class="tiny muted" style="margin:8px 0 0">Master supplier = <b>Cards</b> di HAWK (kolom CARD) ${ui.intBadge('TO VERIFY')}. Data supplier fiktif (DEMO).</p></div>`
+        : cur === 'lt' ? ltBody(ctx)
         : `<div class="grid g-1-2"><div class="card" style="text-align:center"><h3>Rata-rata kinerja supplier</h3>${ui.gauge(U.sum(list, (x) => x.rating) / list.length / 5, 'skor / 5')}<b style="font-size:24px">${U.num(U.sum(list, (x) => x.rating) / list.length, 1)} / 5</b></div>
           <div class="card"><h3>On-time delivery & rating</h3>${list.map((x) => `<div class="row" style="padding:6px 0;flex-wrap:nowrap"><span class="small" style="width:220px">${esc(x.name)}</span><div style="flex:1">${ui.bar(x.onTime, x.onTime >= 0.9 ? 'ok' : 'warn')}</div><span class="small num" style="width:60px">${U.pct(x.onTime)}</span></div>`).join('')}</div></div>`}`;
     },
@@ -170,6 +203,13 @@
         ctx.L.q = '';
         ctx.L.cat = '';
         ctx.rerender();
+      },
+      ltItem(el, ctx) { ctx.L.ltItem = el.value; ctx.rerender(); },
+      ltEdit(el, ctx) { ltModal(ctx, el.dataset.it, el.dataset.su); },
+      ltNew(el, ctx) { ltModal(ctx, ctx.L.ltItem || '', ''); },
+      ltSave(el, ctx) {
+        const r = ctx.act('leadtime.upsert', { item: ctx.val('lt-item'), supplier: ctx.val('lt-sup'), days: ctx.val('lt-days'), note: ctx.val('lt-note') }, (x) => `Lead time ${S.itemName(ctx.s, x.item)} × ${S.supplierName(ctx.s, x.supplier)}: ${x.days} hari`);
+        if (r.ok) ui.closeModal();
       },
     },
   };

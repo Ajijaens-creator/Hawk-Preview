@@ -974,7 +974,7 @@
     { k: 'OPNAME', l: 'Stock Opname', ic: 'check', nv: 46, q: { tab: 'SO' } },
     { k: 'TRANSFER', l: 'Stock Transfer', ic: 'truck', nv: 44, q: {} },
     { k: 'ADJ', l: 'Stock Adjustment', ic: 'reset', nv: 46, q: { tab: 'ADJ' } },
-    { k: 'MINMAX', l: 'Min & Max Setting', ic: 'filter', blocked: 'Halaman setting belum ada (Min/Max tampil read-only di Stock Balance)' },
+    { k: 'MINMAX', l: 'Min & Max Setting', ic: 'filter', nv: 40, q: { tab: 'MM' }, note: 'NV-40 Addendum 001' },
   ];
   const QA_AST = [
     { k: 'REG_AST', l: 'Register Aset', ic: 'plus', nv: 53, q: { tab: 'REG', new: '1' }, note: 'Form Register Asset (NV-53)' },
