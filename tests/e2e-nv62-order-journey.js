@@ -100,7 +100,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   await go(40);
   await S(() => HAWK.setScope('ALL', 'ALL')); await wait();
   ok('Tab 1: Order Status = tombol Order Journey (toJourney)', await S(() => document.querySelectorAll('.nv40-ostbtn[data-a="toJourney"]').length > 0 && !document.querySelector('.nv40-ostbtn[data-a="toOrd"]')));
-  ok('NV-40 tetap 6 tab (tanpa tab ke-7)', (await S(() => document.querySelectorAll('.nv40-tabs .tab').length)) === 6);
+  ok('NV-40 tanpa tab Order Journey (7 tab: Product Register + 6)', JSON.stringify(await S(() => [...document.querySelectorAll('.nv40-tabs .tab')].map((t) => t.dataset.v))) === JSON.stringify(['REG', 'MOV', 'USE', 'LED', 'MM', 'ITEM', 'ORD']));
   await p.click('.nv40-ostbtn[data-k="WH-UBD|BHP-001"]'); await wait();
   ok('No PR → keadaan No PR, tidak membuka NV-62', (await modalOn()) && (await S(() => (document.getElementById('nv40-jnone') || {}).dataset.state)) === 'No PR' && /#\/nv\/40/.test(await S(() => location.hash)));
   await shot('02-nv40-no-pr-state');
