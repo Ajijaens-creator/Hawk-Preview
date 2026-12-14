@@ -119,13 +119,13 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Ledger read-only (tanpa input/aksi edit)', await S(() => !document.querySelector('#nv40-body input, #nv40-body [data-a="edit"]')));
   await shot('06-stock-ledger');
 
-  console.log('IMP-03/05 — Stock Usage & Min/Max (BLOCKED)');
+  console.log('IMP-03/05 — Stock Usage & Min/Max (NV-40 Addendum 001; detail di e2e-nv40-addendum.js)');
   await tab('USE');
-  ok('Stock Usage: BLOCKED menunggu NB-40, tanpa tabel angka', await S(() => /menunggu baseline NB-40/.test(document.getElementById('nv40-blocked').innerText) && !document.querySelector('#nv40-body table')));
-  await shot('05-stock-usage-blocked');
+  ok('Stock Usage: tabel 10 kolom (Addendum, bukan lagi BLOCKED)', await S(() => !document.getElementById('nv40-blocked') && document.querySelectorAll('#nv40-body table thead th').length === 10));
+  await shot('05-stock-usage');
   await tab('MM');
-  ok('Min & Max: BLOCKED + daftar kebutuhan (formula register, op simpan)', await S(() => { const t = document.getElementById('nv40-blocked').innerText; return /Formula register/.test(t) && /Operasi simpan Min\/Max/.test(t) && !document.querySelector('input[type=number]'); }));
-  await shot('07-minmax-blocked');
+  ok('Min & Max: tabel 11 kolom (Addendum, bukan lagi BLOCKED)', await S(() => !document.getElementById('nv40-blocked') && document.querySelectorAll('#nv40-body table thead th').length === 11));
+  await shot('07-minmax');
 
   console.log('IMP-07 — Stock Order Tracking');
   await tab('ORD');
