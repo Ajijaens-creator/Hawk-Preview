@@ -552,7 +552,7 @@
       { h: 'Transfer Status', f: (t) => bdg(TRST, t.status, 'nv53-tst') }, { h: 'Aksi', f: (t) => `<button class="btn sm ${['DRAFT', 'RETURNED'].includes(t.status) ? '' : 'ghost'} nv53-topen" data-a="trDet" data-p="${esc(t.id)}">${['DRAFT', 'RETURNED'].includes(t.status) ? 'Ajukan' : 'Detail'}</button>` },
     ], page, { empty: 'Belum ada Asset Transfer sesuai filter.', rowCls: () => 'nv53-trow', rowAttr: (t) => `data-id-tr="${esc(t.id)}" data-st="${t.status}"` });
     const create = ctx.can('atr.create') ? `<button class="btn" data-a="trNew" id="nv53-new-tr">+ Asset Transfer</button>` : '';
-    return `${filt}${cards}<div class="row nv53-acts">${create}<span class="tiny muted">Approval: Finance (Asri / Meli). Konfirmasi keluar: Supervisor outlet asal; terima: Supervisor outlet tujuan. Lokasi master diperbarui sistem setelah penerimaan. Transfer non-outlet, lintas BU &amp; sebagian ${BLOCKED('D6/D9/D15')}.</span></div>${L.t_st ? chip('Status: ' + (L.t_st === 'RECV' ? 'Received + Completed' : TRST[L.t_st][0]), 'clrTrSt') : ''}<div class="card nv53-tablecard">${t}${pg.html(page.length)}${exportBar(rows.length)}</div>`;
+    return `${filt}${cards}<div class="row nv53-acts">${create}<span class="tiny muted">Approval: Finance (Asri / Meli). Konfirmasi keluar/terima: Supervisor outlet (asal/tujuan), Asset PIC untuk lokasi non-outlet. Lokasi master diperbarui sistem setelah penerimaan. Transfer sebagian (qty &gt; 1) memecah kode aset — nilai proporsional <span class="badge warn">DEMO</span>. Lintas BU ${BLOCKED('D15')}.</span></div>${L.t_st ? chip('Status: ' + (L.t_st === 'RECV' ? 'Received + Completed' : TRST[L.t_st][0]), 'clrTrSt') : ''}<div class="card nv53-tablecard">${t}${pg.html(page.length)}${exportBar(rows.length)}</div>`;
   }
   function trNewModal(ctx, pre) {
     const { s, L } = ctx;
@@ -560,17 +560,20 @@
     const elig = s.assets.filter((a) => a.status === 'ACTIVE' && ctx.inScope(a.org) && S.userCovers(s, ctx.user, a.org));
     if (!elig.some((a) => a.id === f.asset)) f.asset = (elig[0] || {}).id;
     const a = S.asset(s, f.asset);
-    const dests = a ? s.org.filter((o) => S.isOutlet(s, o.id) && o.status === 'ACTIVE' && S.buOf(s, o.id) === S.buOf(s, a.org)) : [];
+    /* S2: tujuan = outlet atau lokasi non-outlet (BU / divisi) dalam BU yang sama */
+    const dests = a ? s.org.filter((o) => ['BRANCH', 'DIVISION', 'BU', 'OFFICE'].includes(o.type) && o.status === 'ACTIVE' && S.buOf(s, o.id) === S.buOf(s, a.org) && S.userCovers(s, ctx.user, o.id)) : [];
     if (!dests.some((o) => o.id === f.toOrg)) f.toOrg = (dests.find((o) => o.id !== (a && a.org)) || dests[0] || {}).id;
     phStore(L)['tr'] = phStore(L)['tr'] || [];
-    const blocked = a && !S.isOutlet(s, a.org);
+    const blocked = false;
+    const tq = a ? S.assetQty(a) : 1;
     const body = `<div id="nv53-tr-new" class="nv53-form">
       ${f.aopRef ? `<div class="field"><label>Ref. Asset Opname</label><span class="mono">${esc(f.aopRef)}</span></div>` : ''}
       ${sel('nv53-tn-asset', 'tnAsset', 'Asset Code / Asset Name *', null, elig.map((x) => [x.id, `${x.id} · ${x.name} · ${S.orgName(s, x.org)}`]), f.asset)}
-      ${a ? `<dl class="kv nv53-kv"><dt>Quantity</dt><dd>${qtyU(a)} <span class="tiny muted">(seluruh record; transfer sebagian ${BLOCKED('Perlu pemecahan kode aset')})</span></dd><dt>Source Business Unit</dt><dd>${esc(buName(s, a.org))}</dd><dt>Source Outlet</dt><dd>${outletName(s, a.org)}</dd><dt>Source Location</dt><dd>${esc(a.location)}</dd></dl>` : '<p class="small muted">Tidak ada aset Active di scope.</p>'}
-      ${blocked ? `<p class="small" id="nv53-tn-blk">${BLOCKED('D6')} Transfer dari lokasi non-outlet belum dapat dibuat — konfirmasi pengirim belum ditetapkan PIC Operational.</p>` : ''}
+      ${a ? `<dl class="kv nv53-kv"><dt>Quantity tercatat</dt><dd>${qtyU(a)}</dd><dt>Source Business Unit</dt><dd>${esc(buName(s, a.org))}</dd><dt>Source Outlet</dt><dd>${outletName(s, a.org)}</dd><dt>Source Location</dt><dd>${esc(a.location)}</dd></dl>` : '<p class="small muted">Tidak ada aset Active di scope.</p>'}
+      ${a && tq > 1 ? `<div class="field"><label for="nv53-tn-qty">Quantity ditransfer *</label><input class="inp" type="number" min="1" max="${tq}" id="nv53-tn-qty" value="${esc(f.qty || tq)}"><span class="hint" id="nv53-tn-qhint">Kurang dari ${tq} = transfer sebagian: saat diterima sistem membuat kode aset baru, nilai perolehan dibagi proporsional qty <span class="badge warn">kebijakan DEMO — belum dikonfirmasi Accounting</span></span></div>` : ''}
+      ${a ? `<p class="tiny muted" id="nv53-tn-conf">Konfirmasi keluar/terima: Supervisor untuk outlet, Asset PIC untuk lokasi non-outlet (Essence / Office / divisi).</p>` : ''}
       <div class="field"><label>Destination Business Unit</label><input class="inp" value="${a ? esc(buName(s, a.org)) : ''}" disabled><span class="hint">Hanya BU yang sama — transfer lintas BU ${BLOCKED('D15: perpindahan kepemilikan antar entitas perlu review Finance')}</span></div>
-      ${sel('nv53-tn-to', '', 'Destination Outlet *', null, dests.map((o) => [o.id, o.name]), f.toOrg)}
+      ${sel('nv53-tn-to', '', 'Destination Outlet / Lokasi *', null, dests.map((o) => [o.id, o.name + (S.isOutlet(s, o.id) ? '' : ' (non-outlet)')]), f.toOrg)}
       <div class="field"><label for="nv53-tn-loc">Destination Location *</label><input class="inp" id="nv53-tn-loc" value="${esc(f.toLocation || '')}" placeholder="Contoh: JAENS Spa Shanti › Laundry"></div>
       <div class="field"><label for="nv53-tn-date">Transfer Date</label><input class="inp" type="date" id="nv53-tn-date" value="${esc(f.date)}"></div>
       <div class="field"><label for="nv53-tn-why">Transfer Reason *</label><input class="inp" id="nv53-tn-why" value="${esc(f.reason || '')}"></div>
@@ -587,17 +590,19 @@
     const t = (s.assetTransfers || []).find((x) => x.id === id);
     if (!t) return ui.toast('Transfer tidak ditemukan', 'bad');
     const a = S.asset(s, t.asset) || {};
-    const kv = [['No. Asset Transfer', `<span class="mono">${esc(t.id)}</span>`], ['Transfer Date', dd(t.date)], ['Asset', `${esc(a.name)} <span class="mono tiny">${esc(t.asset)}</span>`], ['Quantity', `${t.qty} ${esc(t.unit)}`], ['Dari', `${esc(buName(s, t.fromOrg))} › ${esc(outletTxt(s, t.fromOrg))} › ${esc(t.fromLocation)}`], ['Ke', `${esc(buName(s, t.toOrg))} › ${esc(outletTxt(s, t.toOrg))} › ${esc(t.toLocation)}`],
+    const kv = [['No. Asset Transfer', `<span class="mono">${esc(t.id)}</span>`], ['Transfer Date', dd(t.date)], ['Asset', `${esc(a.name)} <span class="mono tiny">${esc(t.asset)}</span>`], ['Quantity', `${t.qty} ${esc(t.unit)}${t.partial ? ' <span class="badge warn" id="nv53-tr-part">transfer sebagian</span>' : ''}${t.newAsset ? ` → kode baru <span class="mono" id="nv53-tr-newa">${esc(t.newAsset)}</span> <span class="tiny muted">(nilai proporsional — DEMO, konfirmasi Accounting tertunda)</span>` : ''}`], ['Dari', `${esc(buName(s, t.fromOrg))} › ${esc(outletTxt(s, t.fromOrg))} › ${esc(t.fromLocation)}`], ['Ke', `${esc(buName(s, t.toOrg))} › ${esc(outletTxt(s, t.toOrg))} › ${esc(t.toLocation)}`],
       ['Lokasi master saat ini', `${esc(outletTxt(s, a.org))} › ${esc(a.location)}${t.status === 'IN_TRANSIT' ? ' <span class="badge gold">in transit — tujuan belum terkonfirmasi</span>' : ''}`], ['Transfer Reason', esc(t.reason)], ['Evidence', photosHtml(t.photos)], ['Ref. Asset Opname', t.aopRef ? `<span class="mono">${esc(t.aopRef)}</span>` : dash], ['Status', bdg(TRST, t.status, 'nv53-tst')], ['Catatan keputusan', esc(t.decisionNote || '—')], ['Catatan penerimaan', esc(t.receiveNote || '—')]];
     const A = [];
     if (['DRAFT', 'RETURNED'].includes(t.status) && ctx.can('atr.submit')) A.push(`<button class="btn sm" data-a="trSubmit" data-p="${esc(t.id)}" id="nv53-tr-submit">Submit ke Finance</button>`);
     if (['DRAFT', 'PENDING_APPROVAL', 'RETURNED', 'APPROVED'].includes(t.status) && ctx.can('atr.cancel')) A.push(`<input class="inp" id="nv53-tr-cr" placeholder="Alasan pembatalan" style="max-width:200px"><button class="btn sm ghost" data-a="trCancel" data-p="${esc(t.id)}" id="nv53-tr-cancel">Batalkan</button>`);
     if (t.status === 'PENDING_APPROVAL') A.push('<span class="badge warn" id="nv53-tr-wait">Menunggu approval Finance (Asri / Meli)</span>');
-    if (t.status === 'APPROVED') A.push(`<span class="badge info">Menunggu konfirmasi keluar Supervisor ${esc(outletTxt(s, t.fromOrg))}</span>`);
-    if (t.status === 'IN_TRANSIT') A.push(`<span class="badge gold">Menunggu konfirmasi terima Supervisor ${esc(outletTxt(s, t.toOrg))}</span>`);
+    const who = (org) => (S.trConfirmer(s, org) === 'SUPERVISOR' ? 'Supervisor ' : 'Asset PIC · ') + outletTxt(s, org);
+    const may = (org) => user.role === S.trConfirmer(s, org) && S.userCovers(s, user, org);
+    if (t.status === 'APPROVED') A.push(`<span class="badge info">Menunggu konfirmasi keluar ${esc(who(t.fromOrg))}</span>`);
+    if (t.status === 'IN_TRANSIT') A.push(`<span class="badge gold">Menunggu konfirmasi terima ${esc(who(t.toOrg))}</span>`);
     if (t.updateError) A.push(`<div class="alert bad" id="nv53-tr-err">${ui.icon('alert', 16)}<span>${esc(t.updateError)}. Status tetap Received (bukan Completed).</span></div>`);
-    if (user.role === 'SUPERVISOR' && t.status === 'APPROVED' && S.userCovers(s, user, t.fromOrg)) A.push(`<button class="btn sm ok" data-a="trOut" data-p="${esc(t.id)}" id="nv53-tr-out">Konfirmasi barang keluar</button>`);
-    if (user.role === 'SUPERVISOR' && t.status === 'IN_TRANSIT' && S.userCovers(s, user, t.toOrg)) A.push(`<input class="inp" id="nv53-tr-rn" placeholder="Catatan penerimaan (opsional)" style="max-width:220px"><button class="btn sm ok" data-a="trIn" data-p="${esc(t.id)}" id="nv53-tr-in">Konfirmasi diterima</button>`);
+    if (t.status === 'APPROVED' && may(t.fromOrg)) A.push(`<button class="btn sm ok" data-a="trOut" data-p="${esc(t.id)}" id="nv53-tr-out">Konfirmasi barang keluar</button>`);
+    if (t.status === 'IN_TRANSIT' && may(t.toOrg)) A.push(`<input class="inp" id="nv53-tr-rn" placeholder="Catatan penerimaan (opsional)" style="max-width:220px"><button class="btn sm ok" data-a="trIn" data-p="${esc(t.id)}" id="nv53-tr-in">Konfirmasi diterima</button>`);
     const body = `<div id="nv53-trd" data-id="${esc(t.id)}"><dl class="kv nv46-kv nv53-kv">${kv.map(([x, y]) => `<dt>${x}</dt><dd>${y}</dd>`).join('')}</dl><h4>Transfer Journey</h4>${journey(s, t)}<div class="row nv53-acts" style="margin-top:10px">${A.join('')}</div><p class="tiny muted">Gagal setelah dilepas, kembali ke asal, tujuan salah ${BLOCKED('Workflow exception belum disetujui')}</p></div>`;
     ui.openModal('Asset Transfer · ' + t.id, body, `<button class="btn ghost" data-close-modal id="nv53-tr-back">← Kembali</button>`);
   }
@@ -897,7 +902,7 @@
     trNew: only('trNew', (el, ctx) => { delete ctx.L.tf; phStore(ctx.L).tr = []; trNewModal(ctx); }),
     trFrom: only('trFrom', (el, ctx) => { const [id, li] = el.dataset.p.split('#'); const o = aopOf(ctx.s, id); const l = o.lines[+li]; ui.closeModal(); delete ctx.L.tf; phStore(ctx.L).tr = []; setTimeout(() => trNewModal(fresh(ctx), { asset: l.asset, aopRef: el.dataset.p, reason: 'Tindak lanjut ' + el.dataset.p }), 0); }),
     tnAsset: only('tnAsset', (el, ctx) => { Object.assign(ctx.L.tf, { asset: el.value, toOrg: null, toLocation: val('nv53-tn-loc'), reason: val('nv53-tn-why'), date: val('nv53-tn-date') }); trNewModal(ctx); }),
-    trSave: only('trSave', (el, ctx) => { const f = ctx.L.tf || {}; ctx.act('atr.create', { asset: val('nv53-tn-asset'), toOrg: val('nv53-tn-to'), toLocation: val('nv53-tn-loc'), date: val('nv53-tn-date'), reason: val('nv53-tn-why'), photos: phStore(ctx.L).tr || [], aopRef: f.aopRef || undefined }, (t) => `${t.id} dibuat (Draft)`, (t) => { ui.closeModal(); delete ctx.L.tf; phStore(ctx.L).tr = []; ctx.L.tab = 'ATR'; setTimeout(() => trModal(fresh(ctx), t.id), 0); }); }),
+    trSave: only('trSave', (el, ctx) => { const f = ctx.L.tf || {}; ctx.act('atr.create', { asset: val('nv53-tn-asset'), toOrg: val('nv53-tn-to'), toLocation: val('nv53-tn-loc'), date: val('nv53-tn-date'), reason: val('nv53-tn-why'), photos: phStore(ctx.L).tr || [], aopRef: f.aopRef || undefined, qty: document.getElementById('nv53-tn-qty') ? val('nv53-tn-qty') : undefined }, (t) => `${t.id} dibuat (Draft)`, (t) => { ui.closeModal(); delete ctx.L.tf; phStore(ctx.L).tr = []; ctx.L.tab = 'ATR'; setTimeout(() => trModal(fresh(ctx), t.id), 0); }); }),
     trDet: only('trDet', (el, ctx) => trModal(ctx, el.dataset.p)),
     trSubmit: only('trSubmit', (el, ctx) => ctx.act('atr.submit', { id: el.dataset.p }, 'Diajukan ke Finance (Asri / Meli)', reopen(trModal, ctx, el.dataset.p))),
     trCancel: only('trCancel', (el, ctx) => ctx.act('atr.cancel', { id: el.dataset.p, reason: val('nv53-tr-cr') }, 'Transfer dibatalkan', reopen(trModal, ctx, el.dataset.p))),

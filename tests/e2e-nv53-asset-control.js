@@ -4,7 +4,7 @@
    Diana register (Stage 1) → lengkapi info aktual (Stage 2, foto) → kapitalisasi kode sama di NV-56 →
    Mila (Supervisor Ubud) buat Asset Opname → Diana periksa, temuan → Mila isi Reason & Evidence → Diana putuskan →
    Asset Adjustment (Meli return, Asri approve, Diana apply) → Asset Transfer (Asri approve, Dewik keluar, Tina terima, lokasi oleh sistem) →
-   finalize. SoD, BLOCKED (non-outlet, lintas BU, sebagian), export, NV-01/02/03/04/54/56, role lain, responsive.
+   finalize. SoD, transfer non-outlet/sebagian (Readiness K6), lintas BU BLOCKED, export, NV-01/02/03/04/54/56, role lain, responsive.
    Demo mulai tanpa dokumen NV-53 (tanpa seed fabrikasi); semua data dibuat lewat UI di memori browser test.
    Run: node tests/e2e-nv53-asset-control.js [screenshotDir] */
 const { chromium } = require('playwright');
@@ -292,10 +292,10 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Asset Transfer: 3 kartu & 6 filter (Source BU/Outlet, Periode, Destination, Status, Approval)', (await cardVals()).length === 3 && await S(() => ['nv53-bu', 'nv53-br', 'nv53-t-per', 'nv53-t-to', 'nv53-t-st', 'nv53-t-ap'].every((i) => document.getElementById(i)) && document.querySelectorAll('.nv53-fgrid .field').length === 6));
   await click('#nv53-new-tr');
   await setSel('nv53-tn-asset', 'AST-ESS-0001');
-  ok('Transfer dari non-outlet (Essence) BLOCKED di form', await S(() => !!document.getElementById('nv53-tn-blk') && document.getElementById('nv53-tn-save').disabled));
+  ok('S2: transfer dari non-outlet (Essence) dapat dibuat; tujuan hanya lokasi BU Essence; konfirmasi Asset PIC dijelaskan', await S(() => !document.getElementById('nv53-tn-blk') && !document.getElementById('nv53-tn-save').disabled && [...document.querySelectorAll('#nv53-tn-to option')].filter((o) => o.value).every((o) => /ESS/.test(o.value)) && /Asset PIC untuk lokasi non-outlet/.test(document.getElementById('nv53-tn-conf').innerText)));
   ok('Destination hanya outlet BU yang sama (lintas BU BLOCKED)', /lintas BU/.test(await modalTxt()));
   await setSel('nv53-tn-asset', 'AST-TRK-0001');
-  ok('Tujuan hanya outlet JAENS Spa', await S(() => [...document.querySelectorAll('#nv53-tn-to option')].every((o) => /^BR-/.test(o.value))));
+  ok('Tujuan: outlet + lokasi non-outlet JAENS Spa (BU sama)', await S(() => { const v = [...document.querySelectorAll('#nv53-tn-to option')].map((o) => o.value).filter(Boolean); return v.every((x) => /SPA|^BR-/.test(x)) && v.some((x) => /^BR-/.test(x)) && v.includes('DV-SPA-OPS'); }));
   await setSel('nv53-tn-to', 'BR-SHN');
   await fill('nv53-tn-loc', 'JAENS Spa Shanti › Laundry');
   await fill('nv53-tn-why', 'Mesin cadangan untuk Shanti');
@@ -368,8 +368,8 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   }
 
   console.log('BLOCKED & SoD lewat engine');
-  const blocked = await S(() => { const api = HAWK.api, st = HAWK.store.state, u = (id) => st.users.find((x) => x.id === id); return [api.call('atr.create', { asset: 'AST-UBD-0001', toOrg: 'BU-ESS', toLocation: 'Produksi', reason: 'Pinjam produksi' }, u('U-AST')).error.code, api.call('atr.create', { asset: 'AST-UBD-0003', toOrg: 'BR-SHN', toLocation: 'Ruang Nail', reason: 'Bagi dua outlet', qty: 1 }, u('U-AST')).error.code]; });
-  ok('Transfer ke non-outlet & transfer sebagian BLOCKED', JSON.stringify(blocked) === '["BLOCKED","BLOCKED"]', blocked);
+  const blocked = await S(() => { const api = HAWK.api, st = HAWK.store.state, u = (id) => st.users.find((x) => x.id === id); return [api.call('atr.create', { asset: 'AST-UBD-0001', toOrg: 'BU-ESS', toLocation: 'Produksi', reason: 'Pinjam produksi' }, u('U-AST')).error.code, api.call('atr.create', { asset: 'AST-UBD-0003', toOrg: 'BR-SHN', toLocation: 'Ruang Nail', reason: 'Bagi dua outlet', qty: 99 }, u('U-AST')).error.code]; });
+  ok('Transfer lintas BU BLOCKED; qty transfer > qty aset ditolak', JSON.stringify(blocked) === '["BLOCKED","VALIDATION"]', blocked);
   const sod = await S(() => { const api = HAWK.api, st = HAWK.store.state, u = (id) => st.users.find((x) => x.id === id); const d = api.call('aadj.create', { asset: 'AST-SHN-0002', type: 'CATEGORY', after: 'Sauna', reason: 'Kategori salah' }, u('U-AST')).data; api.call('aadj.submit', { id: d.id }, u('U-AST')); st.assetAdjustments.find((x) => x.id === d.id).createdBy = 'U-FIN'; return api.call('aadj.decide', { id: d.id, decision: 'APPROVE' }, u('U-FIN')).error.code; });
   ok('Pembuat tidak dapat menyetujui dokumennya sendiri (SoD)', sod === 'SOD', sod);
   ok('Asset PIC tidak punya kontrak approval', await S(() => !HAWK.api.can('aadj.decide', HAWK.store.state.users.find((u) => u.id === 'U-AST')) && !HAWK.api.can('atr.decide', HAWK.store.state.users.find((u) => u.id === 'U-AST'))));

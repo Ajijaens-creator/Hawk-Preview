@@ -3554,22 +3554,31 @@
   /* ---- Asset Transfer ---- */
   const trGet = (s, id) => get(s.assetTransfers || [], id, 'Asset Transfer');
   const trEv = (t, ctx, a, note) => t.events.push({ a, by: ctx.user.id, ts: ctx.now, note: note || '' });
+  /* S2: outlet → Supervisor outlet tsb; non-outlet → Asset PIC (dalam scope) */
+  const trEndOk = (s, ctx, org, side, what) => {
+    if (S.isOutlet(s, org)) need(ctx.user.role === 'SUPERVISOR' && S.userCovers(s, ctx.user, org), 'FORBIDDEN', `Hanya Supervisor outlet ${side} yang mengonfirmasi ${what}`);
+    else need(ctx.user.role === 'ASSET' && S.userCovers(s, ctx.user, org), 'FORBIDDEN', `Lokasi ${side} non-outlet — konfirmasi ${what} oleh Asset PIC`);
+  };
+  S.trConfirmer = (s, org) => (S.isOutlet(s, org) ? 'SUPERVISOR' : 'ASSET');
   H['atr.create'] = (s, p, ctx) => {
     s.assetTransfers = s.assetTransfers || [];
     const a = get(s.assets, p.asset, 'Aset');
     accScope(s, ctx, a.org);
     need(a.status === 'ACTIVE', 'STATE', 'Hanya aset Active yang dapat ditransfer (Registered/Inactive/Disposed tidak)');
-    need(S.isOutlet(s, a.org) && S.isOutlet(s, p.toOrg), 'BLOCKED', 'Transfer dari/ke lokasi non-outlet (Essence / Office) BLOCKED — konfirmasi pengirim/penerima belum ditetapkan PIC Operational');
+    need(S.org(s, p.toOrg), 'VALIDATION', 'Lokasi tujuan tidak dikenal');
+    /* S2: non-outlet (Essence / Office / divisi) diizinkan dalam BU yang sama — konfirmasi oleh Asset PIC. S3: lintas BU tetap BLOCKED. */
     need(S.buOf(s, a.org) === S.buOf(s, p.toOrg), 'BLOCKED', 'Transfer lintas Business Unit BLOCKED — perpindahan kepemilikan antar entitas perlu review Finance');
     accScope(s, ctx, p.toOrg);
     need(p.toLocation && String(p.toLocation).trim().length >= 3, 'VALIDATION', 'Lokasi tujuan wajib');
     need(!(p.toOrg === a.org && normLoc(p.toLocation) === normLoc(a.location)), 'VALIDATION', 'Tujuan sama dengan lokasi saat ini');
     need(p.reason && p.reason.trim().length >= 5, 'VALIDATION', 'Alasan transfer wajib (min. 5 karakter)');
-    need(!p.qty || +p.qty === S.assetQty(a), 'BLOCKED', 'Transfer sebagian untuk aset grup BLOCKED (perlu pemecahan kode aset)');
+    const qty = p.qty === undefined || p.qty === null || p.qty === '' ? S.assetQty(a) : +p.qty;
+    need(Number.isInteger(qty) && qty >= 1 && qty <= S.assetQty(a), 'VALIDATION', `Qty transfer 1–${S.assetQty(a)}`);
+    /* S4: transfer sebagian (qty > 1) → kode aset baru saat diterima; nilai dibagi proporsional [konfirmasi Accounting tertunda] */
     need(!S.accOpenTransfer(s, a.id), 'DUPLICATE', 'Aset sudah punya transfer yang belum selesai');
     need(!S.accOpenAdj(s, a.id, 'LOCATION'), 'STATE', 'Aset punya Location Correction yang belum selesai');
     const id = U.nextId(s, 'ATR');
-    const t = { id, date: p.date || s.meta.demoDate, asset: a.id, qty: S.assetQty(a), unit: S.assetUnit(a), fromOrg: a.org, fromLocation: a.location, toOrg: p.toOrg, toLocation: String(p.toLocation).trim(), reason: p.reason.trim(), photos: accPhotos(p.photos),
+    const t = { id, date: p.date || s.meta.demoDate, asset: a.id, qty, partial: qty < S.assetQty(a), unit: S.assetUnit(a), fromOrg: a.org, fromLocation: a.location, toOrg: p.toOrg, toLocation: String(p.toLocation).trim(), reason: p.reason.trim(), photos: accPhotos(p.photos),
       aopRef: aopRefOk(s, p.aopRef, a.id, 'TRANSFER'), status: 'DRAFT', createdBy: ctx.user.id, createdAt: ctx.now, approvedBy: null, outBy: null, inBy: null, events: [] };
     trEv(t, ctx, 'CREATED');
     s.assetTransfers.unshift(t);
@@ -3612,7 +3621,7 @@
   H['atr.confirmOut'] = (s, p, ctx) => {
     const t = trGet(s, p.id);
     need(t.status === 'APPROVED', 'STATE', 'Transfer belum disetujui Finance');
-    need(S.userCovers(s, ctx.user, t.fromOrg), 'FORBIDDEN', 'Hanya Supervisor outlet asal yang mengonfirmasi barang keluar');
+    trEndOk(s, ctx, t.fromOrg, 'asal', 'barang keluar');
     const a = S.asset(s, t.asset);
     need(a.org === t.fromOrg && a.location === t.fromLocation && a.status === 'ACTIVE', 'CONFLICT', 'Data aset berubah sejak disetujui — transfer tidak dapat dilepas');
     t.status = 'IN_TRANSIT';
@@ -3626,7 +3635,7 @@
   H['atr.confirmIn'] = (s, p, ctx) => {
     const t = trGet(s, p.id);
     need(t.status === 'IN_TRANSIT', 'STATE', 'Transfer belum dikirim / sudah diterima');
-    need(S.userCovers(s, ctx.user, t.toOrg), 'FORBIDDEN', 'Hanya Supervisor outlet tujuan yang mengonfirmasi penerimaan');
+    trEndOk(s, ctx, t.toOrg, 'tujuan', 'penerimaan');
     t.status = 'RECEIVED';
     t.inBy = ctx.user.id;
     t.inAt = ctx.now;
@@ -3634,7 +3643,23 @@
     t.receiveIssue = !!p.issue;
     trEv(t, ctx, 'RECEIVED', p.note);
     const a = S.asset(s, t.asset);
-    if (a.org === t.fromOrg && a.location === t.fromLocation && a.status === 'ACTIVE') {
+    if (a.org === t.fromOrg && a.location === t.fromLocation && a.status === 'ACTIVE' && t.partial && t.qty < S.assetQty(a)) {
+      /* S4: pecah kode aset — qty & nilai proporsional (kebijakan DEMO, konfirmasi Accounting tertunda) */
+      const tot = S.assetQty(a), q = t.qty, part = (v) => (typeof v === 'number' ? Math.round((v * q) / tot) : v);
+      const nid = S.nextAssetCode(s, t.toOrg);
+      const fin = a.fin ? { ...a.fin, residual: part(a.fin.residual), openingAcc: part(a.fin.openingAcc) } : a.fin;
+      const n = { ...JSON.parse(JSON.stringify(a)), id: nid, org: t.toOrg, location: t.toLocation, qty: q, cost: part(a.cost), fin, splitFrom: a.id, splitRef: t.id, splitPolicy: 'DEMO — pembagian nilai proporsional qty, belum dikonfirmasi Accounting', history: [], photos: (a.photos || []).slice() };
+      delete n.acq; delete n.docs;
+      if (a.fin) a.fin = { ...a.fin, residual: typeof a.fin.residual === 'number' ? a.fin.residual - fin.residual : a.fin.residual, openingAcc: typeof a.fin.openingAcc === 'number' ? a.fin.openingAcc - fin.openingAcc : a.fin.openingAcc };
+      if (typeof a.cost === 'number') a.cost -= n.cost;
+      a.qty = tot - q;
+      s.assets.push(n);
+      accHist(n, ctx, `Dipecah dari ${a.id} (${q}/${tot} ${S.assetUnit(a)}) via transfer sebagian → ${S.orgName(s, t.toOrg)} › ${t.toLocation} [nilai proporsional — DEMO]`, t.id);
+      accHist(a, ctx, `Transfer sebagian ${q} ${S.assetUnit(a)} → kode baru ${nid}; sisa ${a.qty} ${S.assetUnit(a)} [nilai proporsional — DEMO]`, t.id);
+      t.newAsset = nid;
+      t.status = 'COMPLETED';
+      t.events.push({ a: 'ASSET_SPLIT', by: 'SYSTEM', ts: ctx.now, note: `Kode aset baru ${nid} (qty ${q}); nilai dibagi proporsional — DEMO, konfirmasi Accounting tertunda` });
+    } else if (a.org === t.fromOrg && a.location === t.fromLocation && a.status === 'ACTIVE') {
       a.org = t.toOrg;
       a.location = t.toLocation;
       accHist(a, ctx, `Lokasi diperbarui: ${S.orgName(s, t.fromOrg)} › ${t.fromLocation} → ${S.orgName(s, t.toOrg)} › ${t.toLocation}`, t.id);
@@ -4013,6 +4038,29 @@
     (it.history = it.history || []).unshift({ ts: ctx.now, by: ctx.user.id, event: 'Edit: ' + Object.entries(ch).map(([k, v]) => (k === 'photos' ? 'foto' : `${k} "${v.before === null || v.before === undefined || v.before === '' ? '—' : v.before}" → "${v.after === null || v.after === '' ? '—' : v.after}"`)).join('; ') });
     log(s, ctx, 'item.update', it.id, Object.keys(ch).join(','));
     return it;
+  };
+  /* S1 (Readiness K6): SLA per jenis pekerjaan NV-02 — diisi Owner; kosong = No Due Date. Jam kalender (bukan jam kerja). */
+  S.SLA_JOBS = ['MT_APPROVAL', 'WO_CREATE', 'WO_START', 'WO_RESULT', 'WO_VERIFY', 'WO_COMPLETE', 'WO_COSTINFO', 'MRF_REVISION', 'OPNAME', 'DISC', 'ADJ_POST', 'ADJ_REV', 'AOPNAME', 'AOP_REVIEW', 'AADJ_APPLY', 'ASSET_REV', 'CAP_READY', 'CAP_SUBMIT', 'CAP_REV', 'DSP_VERIFY', 'DSP_CONFIRM'];
+  S.slaHours = (s, job) => { const c = (s.slaConfig || {})[job]; return c && Number.isInteger(c.hours) ? c.hours : null; };
+  S.slaDue = (s, job, from) => {
+    const h = S.slaHours(s, job);
+    if (h === null || !from) return null;
+    const base = Date.parse(String(from).length <= 10 ? from + 'T00:00:00Z' : String(from).slice(0, 19) + 'Z');
+    return Number.isNaN(base) ? null : new Date(base + h * 3600000).toISOString().slice(0, 19);
+  };
+  H['sla.set'] = (s, p, ctx) => {
+    need(S.SLA_JOBS.includes(p.job), 'VALIDATION', 'Jenis pekerjaan tidak dikenal');
+    const clear = p.hours === null || p.hours === undefined || p.hours === '';
+    const h = clear ? null : +p.hours;
+    need(clear || (Number.isInteger(h) && h >= 1 && h <= 720), 'VALIDATION', 'SLA dalam jam: bilangan bulat 1–720 (kosongkan untuk No Due Date)');
+    s.slaConfig = s.slaConfig || {};
+    const before = S.slaHours(s, p.job);
+    need(before !== h, 'NO_CHANGE', 'Tidak ada perubahan');
+    if (clear) delete s.slaConfig[p.job];
+    else s.slaConfig[p.job] = { hours: h, by: ctx.user.id, at: ctx.now };
+    (s.slaHistory = s.slaHistory || []).unshift({ job: p.job, before, after: h, by: ctx.user.id, at: ctx.now });
+    log(s, ctx, 'sla.set', p.job, `${before === null ? '—' : before + ' jam'} → ${h === null ? '—' : h + ' jam'}`);
+    return { job: p.job, hours: h };
   };
   /* AD8: Inventory PIC menyimpan Min/Max — tanpa approval, riwayat + audit; alasan wajib bila beda dari rekomendasi */
   H['minmax.set'] = (s, p, ctx) => {

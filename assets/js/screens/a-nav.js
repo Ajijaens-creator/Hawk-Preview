@@ -135,7 +135,8 @@
       const list = cur === 'ALL' ? all : all.filter((t) => t.type === cur);
       const rows = list.map((t, i) => ({ ...t, i }));
       const chip = kind ? `<div class="row nv2-kind" style="margin-bottom:10px"><span class="badge gold">Filter: ${kind === 'approval' ? 'Menunggu persetujuan' : 'Tugas saya (non-approval)'} · ${all.length}</span><button class="link small" data-nav="2">Hapus filter</button></div>` : '';
-      return `<div class="card">${chip}${ui.tabs('t', [['ALL', 'Semua', all.length], ...types.map((t) => [t, t, all.filter((x) => x.type === t).length])], cur)}
+      const slaBtn = ctx.can('sla.set') ? `<div class="row nv2-slarow" style="margin-bottom:10px"><button class="btn sm ghost" data-a="slaCfg" id="nv2-sla">Konfigurasi SLA Inbox Asset PIC</button><span class="tiny muted">Due date tugas Inventory &amp; Asset PIC dihitung dari SLA ini; kosong = No Due Date.</span></div>` : '';
+      return `<div class="card">${slaBtn}${chip}${ui.tabs('t', [['ALL', 'Semua', all.length], ...types.map((t) => [t, t, all.filter((x) => x.type === t).length])], cur)}
         ${ui.table(
           [
             { h: 'No', f: (r, i) => i + 1 },
@@ -435,9 +436,9 @@
   /* D3: HIGH → High, MEDIUM/LOW → Normal; Urgent tidak punya sumber; tanpa prioritas = null (bukan Normal) */
   const PRIO = { URGENT: 'Urgent', HIGH: 'High', NORMAL: 'Normal' };
   const mapPrio = (p) => (p === 'HIGH' ? 'HIGH' : p === 'MEDIUM' || p === 'LOW' ? 'NORMAL' : null);
-  /* D4: tidak ada due date di sumber manapun → semua "No Due Date"; opsi lain disiapkan untuk backend */
+  /* D4 + S1 (Readiness K6): due date = Request Date + SLA (jam kalender) per jenis pekerjaan yang diisi Owner; tanpa SLA → "No Due Date" (tidak ada angka karangan) */
   const DUE = { ONTRACK: 'On Track', TODAY: 'Due Today', OVERDUE: 'Overdue', NONE: 'No Due Date' };
-  const dueStatus = (due, today) => (!due ? 'NONE' : due < today ? 'OVERDUE' : due === today ? 'TODAY' : 'ONTRACK');
+  const dueStatus = (due, today) => { const d = due ? String(due).slice(0, 10) : ''; return !d ? 'NONE' : d < today ? 'OVERDUE' : d === today ? 'TODAY' : 'ONTRACK'; };
   /* D6: Urgent > Overdue > Due Today > High > Normal > tanpa prioritas; dalam level sama Request Date terlama dulu */
   const rank = (r) => (r.prio === 'URGENT' ? 0 : r.dueSt === 'OVERDUE' ? 1 : r.dueSt === 'TODAY' ? 2 : r.prio === 'HIGH' ? 3 : r.prio === 'NORMAL' ? 4 : 5);
   const PAGE_SIZES = [10, 25, 50];
@@ -495,7 +496,7 @@
       const org = t.org || (t.type === 'MRF' ? (s.mrfs.find((x) => x.id === t.ref) || {}).branch : null);
       const o = S.org(s, org) || {};
       const bu = org ? S.buOf(s, org) : null;
-      const due = null;
+      const due = job ? S.slaDue(s, job, date) : null;
       return {
         t, ref: t.ref, nv: t.nv, q, kind: t.kind, appr: t.kind === 'approval',
         job: job || 'OTHER:' + t.type, jobLabel: job ? JOB[job].label : t.type, cat: job ? JOB[job].cat : 'LAIN',
@@ -553,6 +554,7 @@
     const active = ['bu', 'br', 'cat', 'job', 'st', 'pr', 'from', 'to', 'due', 'q'].some((k) => L[k]);
     const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === (cur || '') ? 'selected' : ''}>${esc(l)}</option>`;
     const sel = (id, ch, label, all, items, cur) => `<div class="field"><label for="${id}">${label}</label><select class="inp" id="${id}" data-ch="${ch}">${opt('', all, cur)}${items.map(([v, l]) => opt(v, l, cur)).join('')}</select></div>`;
+    const slaN = S.SLA_JOBS.filter((k) => S.slaHours(s, k) !== null).length;
     const jobs = Object.entries(JOB).filter(([, j]) => !L.cat || j.cat === L.cat).map(([k, j]) => [k, j.label]);
     const filter = `<div class="card nv2-filter" id="nv2-filter"><div class="nv2-search"><input class="inp" id="nv2-q" type="search" value="${esc(L.q || '')}" placeholder="Cari referensi, permintaan, aset, peminta…" aria-label="Cari tugas" data-ch="q"><button class="btn sm ghost" data-a="reset" id="nv2-reset">↺ Reset Filter</button></div>
       <div class="nv2-fgrid">
@@ -565,7 +567,7 @@
       <div class="field"><label for="nv2-from">Start Date</label><input class="inp" type="date" id="nv2-from" value="${esc(L.from || '')}" data-ch="from" aria-describedby="nv2-date-hint"></div>
       <div class="field"><label for="nv2-to">End Date</label><input class="inp" type="date" id="nv2-to" value="${esc(L.to || '')}" data-ch="to"></div>
       ${sel('nv2-due', 'due', 'Due Date Status', 'Semua Due Date', Object.entries(DUE), L.due)}
-      </div><p class="tiny muted" id="nv2-date-hint" style="margin:6px 0 0">Tanggal = Request Date${L.from || L.to ? '' : ' · All Dates'}. Due date & SLA belum tersedia di sumber data — semua tugas berstatus No Due Date.</p>
+      </div><p class="tiny muted" id="nv2-date-hint" style="margin:6px 0 0">Tanggal = Request Date${L.from || L.to ? '' : ' · All Dates'}. ${slaN ? `Due date = Request Date + SLA (jam kalender) untuk ${slaN} jenis pekerjaan yang sudah diisi Owner; jenis lain No Due Date.` : 'SLA belum diisi Owner — semua tugas berstatus No Due Date.'}${ctx.can('sla.set') ? ' <button class="btn sm ghost" data-a="slaCfg" id="nv2-sla">Konfigurasi SLA</button>' : ''}</p>
       ${dateErr ? `<p class="tiny bad-t" id="nv2-date-err" role="alert" style="margin:4px 0 0">${dateErr}</p>` : ''}</div>`;
     const prioB = (p) => (p ? `<span class="badge ${p === 'URGENT' ? 'bad' : p === 'HIGH' ? 'warn' : ''} nv2-prio" data-p="${p}">${PRIO[p]}</span>` : '<span class="muted nv2-prio" data-p="">—</span>');
     const dueB = (r) => (r.due ? `${U.date(r.due)}<div class="tiny"><span class="badge ${r.dueSt === 'OVERDUE' ? 'bad' : r.dueSt === 'TODAY' ? 'warn' : 'ok'}">${DUE[r.dueSt]}</span></div>` : `<span class="tiny muted nv2-due" data-d="${r.dueSt}">${DUE.NONE}</span>`);
@@ -600,7 +602,16 @@
       <p class="tiny muted" style="margin:10px 0 0">Hanya tugas aktif. Keputusan approval dilakukan di dokumen sumber (Review). Urutan: Urgent › Overdue › Due Today › High › Normal, lalu Request Date terlama. Riwayat tugas yang sudah selesai ada di <button class="link tiny" data-nav="3" id="nv2-history">Aktivitas Saya (NV-03)</button>.</p></div></div>`;
   }
 
-  HAWK.nv02Asset = { render, rows };
+  /* S1: tabel SLA — diisi Owner (jam kalender per jenis pekerjaan). Kosong = No Due Date. */
+  function slaModal(ctx) {
+    const { s } = ctx;
+    const rowsH = S.SLA_JOBS.map((k) => { const c = (s.slaConfig || {})[k]; return `<tr class="nv2-slar" data-job="${k}"><td><span class="badge ${JOB[k].cat === 'ASET' ? 'gold' : 'info'}">${esc(CAT[JOB[k].cat])}</span></td><td>${esc(JOB[k].label)}</td><td><input class="inp sm nv2-slah" type="number" min="1" max="720" step="1" id="nv2-sla-${k}" value="${c ? c.hours : ''}" placeholder="—" style="width:90px"></td><td class="tiny muted">${c ? `${esc(S.userName(s, c.by))} · ${esc(U.datetime(c.at))}` : 'No Due Date'}</td></tr>`; }).join('');
+    const body = `<div id="nv2-slaform"><p class="small">Isi target penyelesaian (jam kalender sejak Request Date) per jenis pekerjaan. Kosongkan untuk <b>No Due Date</b>. Sistem tidak mengisi angka default.</p>
+      <div class="table-wrap"><table class="tbl"><thead><tr><th>Kategori</th><th>Jenis Pekerjaan</th><th>SLA (jam)</th><th>Terakhir diubah</th></tr></thead><tbody>${rowsH}</tbody></table></div>
+      <p class="tiny muted">Jam kalender (belum memperhitungkan hari/jam kerja — kalender kerja belum disetujui). Riwayat perubahan tercatat di audit (SLA_SET).</p></div>`;
+    ui.openModal('Konfigurasi SLA — Inbox Inventory & Asset PIC', body, `<button class="btn ghost" data-close-modal>Batal</button><button class="btn" data-a="slaSave" id="nv2-sla-save">Simpan SLA</button>`);
+  }
+  HAWK.nv02Asset = { render, rows, slaModal, JOB };
   const V2 = HAWK.views[2];
   const set = (k) => (el, ctx) => {
     ctx.L[k] = el.value;
@@ -624,6 +635,21 @@
     job: set('job'), st: set('st'), pr: set('pr'), from: set('from'), to: set('to'), due: set('due'), q: set('q'), ps: set('ps'),
     pg(el, ctx) {
       ctx.L.pg = +el.dataset.v || 1;
+      ctx.rerender();
+    },
+    slaCfg(el, ctx) { slaModal(ctx); },
+    slaSave(el, ctx) {
+      const { s } = ctx;
+      const ch = S.SLA_JOBS.map((k) => { const e = document.getElementById('nv2-sla-' + k); const v = e ? String(e.value).trim() : ''; return [k, v === '' ? null : +v]; }).filter(([k, v]) => v !== S.slaHours(s, k));
+      if (!ch.length) return ui.toast('Tidak ada perubahan SLA', 'warn');
+      let n = 0;
+      for (const [job, hours] of ch) {
+        const r = HAWK.api.call('sla.set', { job, hours }, ctx.user);
+        if (!r.ok) return ui.toast(`${JOB[job].label}: ${r.error.message}`, 'bad');
+        n++;
+      }
+      ui.closeModal();
+      ui.toast(`${n} SLA diperbarui`, 'ok');
       ctx.rerender();
     },
     reset(el, ctx) {
@@ -841,7 +867,8 @@
           <div style="margin-top:8px"><button class="btn sm ghost nv3-detail" data-nav="${i.nv}" data-q='${qj(i.q)}'>Lihat Detail ›</button></div></div>`).join('') : `<div class="card"><div class="empty nv3-empty">Tidak ada insight aktif yang sesuai.</div></div>`}</div>
         <p class="tiny muted" id="nv3-blocked" style="margin:8px 0 0">${BLOCKED.length ? `Belum tersedia (data sumber tidak ada): ${BLOCKED.map(esc).join(' · ')}. ` : `Overdue opname dihitung dari deadline dokumen (opname tanpa deadline tidak dihitung); Near Expiry ≤ ${S.nearExpiryDays(ctx.s)} hari dari tanggal kedaluwarsa per penerimaan, indikatif (tanpa lot). `} AI hanya memberi informasi & rekomendasi — tidak membuat transaksi atau approval.</p>${fu58(ctx)}`;
     } else {
-      const jobs = Object.entries(JOB).filter(([, j]) => !L.a_cat || j[0] === L.a_cat).map(([k, j]) => [k, j[1]]);
+      const slaN = S.SLA_JOBS.filter((k) => S.slaHours(s, k) !== null).length;
+    const jobs = Object.entries(JOB).filter(([, j]) => !L.a_cat || j[0] === L.a_cat).map(([k, j]) => [k, j[1]]);
       if (L.a_job && !jobs.some(([k]) => k === L.a_job)) L.a_job = '';
       if (L.a_from && L.a_to && L.a_from > L.a_to) dateErr = 'Start Date tidak boleh setelah End Date.';
       fields = `${locF}${sel('nv3-acat', 'a_cat', 'Kategori', 'Semua', [['PRODUK', 'Produk'], ['ASET', 'Aset']], L.a_cat)}${sel('nv3-ajob', 'a_job', 'Jenis Pekerjaan', 'Semua Jenis', jobs, L.a_job)}${sel('nv3-ast', 'a_st', 'Status Tindakan', 'Semua', Object.entries(AST).map(([k, v]) => [k, v[0]]), L.a_st)}${dateF('nv3-afrom', 'a_from', 'Start Date', L.a_from)}${dateF('nv3-ato', 'a_to', 'End Date', L.a_to)}`;
@@ -979,7 +1006,7 @@
     { k: 'REG_PRD', l: 'Register Produk', ic: 'plus', nv: 40, q: { tab: 'REG', new: '1' }, note: 'Product Register NV-40' },
     { k: 'STOCK', l: 'Stock Balance', ic: 'box', nv: 40, q: {} },
     { k: 'OPNAME', l: 'Stock Opname', ic: 'check', nv: 46, q: { tab: 'SO' } },
-    { k: 'TRANSFER', l: 'Stock Transfer', ic: 'truck', nv: 44, q: {} },
+    { k: 'TRANSFER', l: 'Stock Transfer', ic: 'truck', nv: 44, q: {}, deny: 'Stock Transfer adalah kewenangan Gudang/Supervisor' }, // S5: ASSET tidak mendapat akses NV-44
     { k: 'ADJ', l: 'Stock Adjustment', ic: 'reset', nv: 46, q: { tab: 'ADJ' } },
     { k: 'MINMAX', l: 'Min & Max Setting', ic: 'filter', nv: 40, q: { tab: 'MM' }, note: 'NV-40 Addendum 001' },
   ];
@@ -1095,7 +1122,7 @@
 
   function qaCard(ctx, a) {
     const ok = !a.blocked && HAWK.canSee(ctx.role, a.nv);
-    const reason = a.blocked || (!ok ? 'Tidak ada akses untuk role ini (NV-' + a.nv + ')' : '');
+    const reason = a.blocked || (!ok ? (a.deny ? a.deny + ' (NV-' + a.nv + ')' : 'Tidak ada akses untuk role ini (NV-' + a.nv + ')') : '');
     if (!ok) return `<div class="nv4-qa is-off" data-qa="${a.k}" aria-disabled="true" title="${esc(reason)}"><span class="nv4-qic">${ui.icon(a.ic, 20)}</span><span class="nv4-ql">${esc(a.l)}</span><span class="badge nv4-na">Belum tersedia</span><span class="tiny muted nv4-qn">${esc(reason)}</span></div>`;
     return `<button class="nv4-qa" data-qa="${a.k}" data-nav="${a.nv}" data-q='${qj({ ...a.q, r: String(Date.now()) })}'><span class="nv4-qic">${ui.icon(a.ic, 20)}</span><span class="nv4-ql">${esc(a.l)}</span>${a.note ? `<span class="tiny muted nv4-qn">${esc(a.note)}</span>` : ''}<span class="nv4-chev">${ui.icon('chev', 16)}</span></button>`;
   }

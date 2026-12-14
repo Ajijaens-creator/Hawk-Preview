@@ -1265,9 +1265,9 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   check('Pembuat tidak dapat menyetujui dokumennya sendiri (SoD)', !so.ok && so.error.code === 'SOD');
 
   /* Asset Transfer */
-  check('Transfer ke non-outlet (Essence) BLOCKED', call('atr.create', { asset: 'AST-TRK-0001', toOrg: 'BU-ESS', toLocation: 'Ruang Produksi', reason: 'Kebutuhan produksi' }, ...AST).error.code === 'BLOCKED');
-  check('Transfer dari non-outlet BLOCKED', call('atr.create', { asset: 'AST-ESS-0001', toOrg: 'BR-UBD', toLocation: 'Gudang Ubud', reason: 'Pindah ke outlet' }, ...AST).error.code === 'BLOCKED');
-  check('Transfer sebagian BLOCKED', call('atr.create', { asset: rid, toOrg: 'BR-SHN', toLocation: 'Ruang Nail Shanti', reason: 'Bagi dua outlet', qty: 1 }, ...AST).error.code === 'BLOCKED');
+  check('Transfer lintas BU (Spa → Essence) BLOCKED', call('atr.create', { asset: 'AST-TRK-0001', toOrg: 'BU-ESS', toLocation: 'Ruang Produksi', reason: 'Kebutuhan produksi' }, ...AST).error.code === 'BLOCKED');
+  check('Transfer lintas BU (Essence → outlet Spa) BLOCKED', call('atr.create', { asset: 'AST-ESS-0001', toOrg: 'BR-UBD', toLocation: 'Gudang Ubud', reason: 'Pindah ke outlet' }, ...AST).error.code === 'BLOCKED');
+  check('Qty transfer melebihi qty aset ditolak', call('atr.create', { asset: rid, toOrg: 'BR-SHN', toLocation: 'Ruang Nail Shanti', reason: 'Bagi dua outlet', qty: 99 }, ...AST).error.code === 'VALIDATION');
   check('Transfer aset Inactive ditolak', !call('atr.create', { asset: 'AST-BSM-0001', toOrg: 'BR-UBD', toLocation: 'Gudang', reason: 'Simpan' }, ...AST).ok);
   const tr = call('atr.create', { asset: 'AST-TRK-0001', toOrg: 'BR-SHN', toLocation: 'JAENS Spa Shanti › Laundry', reason: 'Mesin cadangan untuk Shanti', photos: [IMG] }, ...AST);
   check('Buat transfer Triloka → Shanti → DRAFT', tr.ok && tr.data.status === 'DRAFT', tr.error && tr.error.message);
@@ -1552,6 +1552,39 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   check('P7: nonaktif tanpa dokumen terbuka → Inactive; MRF / PO darurat baru ditolak', call('item.update', { id: 'T21-01', changes: { status: 'INACTIVE' } }, ...AST).data.status === 'INACTIVE' && call('mrf.create', { lines: [{ item: 'T21-01', qty: 1 }] }, 'SUPERVISOR', 'U-SPV').error.code === 'INACTIVE' && call('po.emergency', { item: 'T21-01', qty: 1, price: 1000, supplier: 'SUP-001', reason: 'Uji darurat item tidak aktif' }, 'PURCHASING').error.code === 'INACTIVE');
   check('P7: aktif kembali → dapat dipesan', call('item.update', { id: 'T21-01', changes: { status: 'ACTIVE' } }, ...AST).ok && call('mrf.create', { lines: [{ item: 'T21-01', qty: 1 }] }, 'SUPERVISOR', 'U-SPV').ok);
   check('P8: konversi hanya informasi — stok & ledger tidak berubah', s().ledger.every((l) => l.item !== 'T21-01') && !s().stock.some((x) => x.item === 'T21-01'));
+  console.log('T21 — K6 Kebijakan (transfer, SLA, akses)');
+  {
+    const w = fresh();
+    const c = w.call, st = w.s;
+    const AS = (id) => S.asset(st(), id);
+    check('S3: lintas BU tetap BLOCKED', c('atr.create', { asset: 'AST-ESS-0001', toOrg: 'BR-UBD', toLocation: 'Gudang Ubud', reason: 'Pindah ke outlet' }, ...AST).error.code === 'BLOCKED');
+    const ne = c('atr.create', { asset: 'AST-UBD-0002', toOrg: 'DV-SPA-OPS', toLocation: 'Gudang Operasional Spa', reason: 'Simpan cadangan' }, ...AST);
+    check('S2: outlet → non-outlet dalam BU yang sama dapat dibuat', ne.ok && ne.data.status === 'DRAFT', ne.error && ne.error.message);
+    c('atr.submit', { id: ne.data.id }, ...AST);
+    c('atr.decide', { id: ne.data.id, decision: 'APPROVE' }, 'FINANCE', 'U-GAS');
+    check('S2: asal outlet → hanya Supervisor outlet asal (Asset PIC ditolak)', c('atr.confirmOut', { id: ne.data.id }, ...AST).error.code === 'FORBIDDEN' && c('atr.confirmOut', { id: ne.data.id }, 'SUPERVISOR', 'U-SPV').ok);
+    check('S2: tujuan non-outlet → Supervisor ditolak, Asset PIC konfirmasi terima → COMPLETED', c('atr.confirmIn', { id: ne.data.id }, 'SUPERVISOR', 'U-SPV').error.code === 'FORBIDDEN' && c('atr.confirmIn', { id: ne.data.id }, ...AST).data.status === 'COMPLETED' && AS('AST-UBD-0002').org === 'DV-SPA-OPS');
+    /* S4: aset grup qty 4 (fixture terkendali di state uji, bukan seed) */
+    Object.assign(AS('AST-SHN-0001'), { qty: 4, unit: 'unit', fin: { residual: 400000, openingAcc: 2000000 } });
+    const pt = c('atr.create', { asset: 'AST-SHN-0001', toOrg: 'BR-UBD', toLocation: 'Ruang Treatment 2', reason: 'Bagi ke Ubud', qty: 1 }, ...AST);
+    check('S4: transfer sebagian qty 1 dari 4 → DRAFT ditandai sebagian', pt.ok && pt.data.qty === 1 && pt.data.partial === true, pt.error && pt.error.message);
+    check('S4: qty 0 / lebih dari qty aset ditolak', !c('atr.create', { asset: 'AST-SHN-0002', toOrg: 'BR-UBD', toLocation: 'x Ubud', reason: 'Uji qty', qty: 0 }, ...AST).ok && !c('atr.create', { asset: 'AST-SHN-0002', toOrg: 'BR-UBD', toLocation: 'x Ubud', reason: 'Uji qty', qty: 2 }, ...AST).ok);
+    c('atr.submit', { id: pt.data.id }, ...AST);
+    c('atr.decide', { id: pt.data.id, decision: 'APPROVE' }, 'FINANCE', 'U-GAS');
+    c('atr.confirmOut', { id: pt.data.id }, 'SUPERVISOR', 'U-SPV2');
+    const n0 = st().assets.length;
+    const pi = c('atr.confirmIn', { id: pt.data.id }, 'SUPERVISOR', 'U-SPV');
+    const na = pi.ok && AS(pi.data.newAsset);
+    check('S4: diterima → kode aset baru di tujuan, qty 1; asal sisa 3', pi.ok && pi.data.status === 'COMPLETED' && st().assets.length === n0 + 1 && na && na.org === 'BR-UBD' && na.qty === 1 && AS('AST-SHN-0001').qty === 3 && AS('AST-SHN-0001').org === 'BR-SHN', pi.error && pi.error.message);
+    check('S4: nilai dibagi proporsional (cost/residual/akum. awal), total tetap; label DEMO', na && na.cost === 1550000 && AS('AST-SHN-0001').cost === 4650000 && na.fin.residual === 100000 && AS('AST-SHN-0001').fin.residual === 300000 && na.fin.openingAcc === 500000 && /DEMO/.test(na.splitPolicy) && na.splitFrom === 'AST-SHN-0001');
+    check('S4: riwayat di kedua aset + event ASSET_SPLIT', na && /Dipecah dari AST-SHN-0001/.test(na.history[0].event) && /kode baru/.test(AS('AST-SHN-0001').history[0].event) && pi.data.events.some((e) => e.a === 'ASSET_SPLIT'));
+    check('S6: ASSET tidak lagi punya kontrak flow.review', !H.CONTRACTS.find((x) => x.id === 'flow.review').roles.includes('ASSET') && c('flow.review', { id: (st().flowIssues || [{}])[0].id }, ...AST).error.code === 'FORBIDDEN');
+    check('S1: tanpa SLA → tidak ada due date', S.SLA_JOBS.every((k) => S.slaHours(st(), k) === null) && S.slaDue(st(), 'OPNAME', '2026-11-07T09:00:00') === null);
+    check('S1: hanya Owner yang mengisi SLA', w.call('sla.set', { job: 'OPNAME', hours: 48 }, ...AST).error.code === 'FORBIDDEN');
+    check('S1: validasi jam 1–720 & jenis dikenal', !c('sla.set', { job: 'OPNAME', hours: 0 }, 'OWNER', 'U-OWN').ok && !c('sla.set', { job: 'OPNAME', hours: 1.5 }, 'OWNER', 'U-OWN').ok && !c('sla.set', { job: 'XX', hours: 4 }, 'OWNER', 'U-OWN').ok);
+    check('S1: Owner isi 48 jam → due = Request Date + 48 jam; riwayat + audit', c('sla.set', { job: 'OPNAME', hours: 48 }, 'OWNER', 'U-OWN').ok && S.slaDue(st(), 'OPNAME', '2026-11-07T09:00:00') === '2026-11-09T09:00:00' && st().slaHistory[0].after === 48 && st().audit[0].op === 'sla.set');
+    check('S1: kosongkan → kembali No Due Date', c('sla.set', { job: 'OPNAME', hours: null }, 'OWNER', 'U-OWN').ok && S.slaHours(st(), 'OPNAME') === null && c('sla.set', { job: 'OPNAME', hours: null }, 'OWNER', 'U-OWN').error.code === 'NO_CHANGE');
+  }
   console.log('T21 — K4 Deadline opname + Near Expiry');
   const today = s().meta.demoDate;
   check('D1: deadline < tanggal opname ditolak', !call('iac.create', { wh: 'WH-SHN', type: 'MONTHLY', date: '2026-11-05', dueDate: '2026-11-01', pic: 'U-AST' }, ...AST).ok);
