@@ -226,7 +226,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   await go(40);
   const kAsset = await S(() => !!document.querySelector('.nav-mod button[data-mod="K"]'));
   ok('ASSET: menu Control Tower (modul K) tersembunyi di sidebar', !kAsset);
-  ok('ASSET: modul E/H/J tidak ikut disembunyikan (registry navHide)', await S(() => HAWK.SCREENS.filter((x) => ['E', 'H', 'J'].includes(x.mod)).every((x) => !(x.navHide || []).includes('ASSET'))));
+  ok('ASSET: modul E/H/J juga disembunyikan (NP-HAWK-FINANCE-ROLE-VISIBILITY-001)', await S(() => ['E', 'H', 'J'].every((m) => !document.querySelector('.nav-mod button[data-mod="' + m + '"]'))));
   await go(62, '?mrf=PR20261100001');
   ok('ASSET: NV-62 tetap bisa dibuka langsung (akses tidak dihapus)', !!(await S(() => document.getElementById('nv62a-head'))));
   await shot('10-asset-sidebar-without-k');
