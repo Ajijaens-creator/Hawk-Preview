@@ -153,6 +153,9 @@ Role: `OWNER` = Owner / Eksekutif · `BU_MANAGER` = BU Manager · `HEAD_DIV` = H
 | `adj.decide` | tulis |  |  |  |  |  |  |  | E |  |  |
 | `adj.cancel` | tulis |  |  |  |  |  |  |  |  | E |  |
 | `adj.post` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `leadtime.upsert` | tulis |  |  |  |  |  | E |  |  |  |  |
+| `minmax.set` | tulis |  |  |  |  |  |  |  |  | E |  |
+| `usage.reason` | tulis |  |  |  |  |  |  |  |  | E |  |
 | `doc.capture` | tulis |  |  |  |  |  |  |  | E |  |  |
 | `doc.match` | tulis |  |  |  |  |  |  |  | E |  |  |
 | `doc.verify` | tulis |  |  |  |  |  |  |  | E |  |  |

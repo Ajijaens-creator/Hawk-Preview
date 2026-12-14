@@ -852,6 +852,7 @@ Direktori supplier, kinerja & term.
 **Operasi adapter:**
 
 - `supplier.list` — **TO VERIFY** · HAWK: Cards (master supplier/card — kolom CARD di PR) · izin: Owner / Eksekutif, BU Manager, Head of Division, Supervisor Outlet, Staff / Therapist / Housekeeping, Purchasing, Gudang / Receiving, Finance / Accounting, Asset / Facility PIC, System Administrator · input `{ q, category }` → Supplier[] { id, name, term (TRADING TERM), priceLevel } · transisi: Read-only · audit: —
+- `leadtime.upsert` — **NEW INTEGRATION REQUIRED** · HAWK: Item × supplier lead time (Cards / Price Level) — belum terverifikasi · izin: Purchasing · input `{ item, supplier, days 1–365, note? }` → LeadTime { id, item, supplier, days, history } · transisi: — → aktif (upsert, riwayat perubahan) · audit: LEADTIME_UPSERT
 
 ### NV-34 Supplier Quotation & Price Comparison
 
@@ -1032,6 +1033,8 @@ Monitoring persediaan, analisis penggunaan, pengaturan stok dan tracking pengada
 **Operasi adapter:**
 
 - `stock.query` — **TO VERIFY** · HAWK: Inventory + kolom SOURCE SOH / REQUEST SOH di PR entry · izin: Owner / Eksekutif, BU Manager, Head of Division, Supervisor Outlet, Staff / Therapist / Housekeeping, Purchasing, Gudang / Receiving, Finance / Accounting, Asset / Facility PIC, System Administrator · input `{ wh?, item? }` → StockBalance[] { wh, item, onHand, reserved, available, min, max, bin } · transisi: Read-only · audit: —
+- `minmax.set` — **NEW INTEGRATION REQUIRED** · HAWK: Inventory item reorder level (Min/Max) — belum terverifikasi · izin: Asset / Facility PIC · input `{ wh, item, min, max, reason? }` → MinMaxHistory { old → new, rekomendasi, alasan } · transisi: Min/Max lama → baru (tanpa approval, AD8) · audit: MINMAX_SET
+- `usage.reason` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Asset / Facility PIC · input `{ wh, item, period YYYY-MM, code, note? }` → UsageReason · transisi: — → tercatat (informasi, tanpa approval, tanpa perubahan stok) · audit: USAGE_REASON
 
 ### NV-41 Incoming Deliveries / Receiving Queue
 

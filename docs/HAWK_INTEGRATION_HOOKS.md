@@ -11,7 +11,7 @@ Semua aksi tulis melewati satu fungsi: `HAWK.api.call(op, payload, user)` di `as
 | Status | Jumlah |
 |---|---|
 | TO VERIFY | 62 |
-| NEW INTEGRATION REQUIRED | 110 |
+| NEW INTEGRATION REQUIRED | 113 |
 | UI-ONLY SIMULATION | 9 |
 
 | Operasi | Jenis | Modul HAWK existing (perkiraan) | Hook paket Owner (placeholder) | Status | Diuji di engine |
@@ -92,6 +92,9 @@ Semua aksi tulis melewati satu fungsi: `HAWK.api.call(op, payload, user)` di `as
 | `adj.decide` | tulis | Inventory adjustment approval | — | NEW INTEGRATION REQUIRED | ya |
 | `adj.cancel` | tulis | Inventory adjustment | — | NEW INTEGRATION REQUIRED | ya |
 | `adj.post` | tulis | Inventory adjustment posting | — | NEW INTEGRATION REQUIRED | ya |
+| `leadtime.upsert` | tulis | Item × supplier lead time (Cards / Price Level) — belum terverifikasi | — | NEW INTEGRATION REQUIRED | ya |
+| `minmax.set` | tulis | Inventory item reorder level (Min/Max) — belum terverifikasi | — | NEW INTEGRATION REQUIRED | ya |
+| `usage.reason` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
 | `doc.capture` | tulis | — | `invoice.extractDraft` | UI-ONLY SIMULATION | ya |
 | `doc.match` | tulis | Purchases › BILLS ITEM (tagihan) — logika matching belum terlihat | `finance.matchThreeWay` | NEW INTEGRATION REQUIRED | ya |
 | `doc.verify` | tulis | Purchases › BILLS ITEM / BILLS SERVICE | `finance.verifyPayable` | TO VERIFY | ya |

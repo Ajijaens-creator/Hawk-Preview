@@ -514,7 +514,7 @@
 /* ======================================================================
    NV-40 Inventory Control Center — Inventory & Asset PIC (role ASSET). NP-HAWK-FINANCE-NV40-001, keputusan D1–D16
    (Aji, 2026-12-10 12:01 WITA). 6 tab dalam satu halaman. Tab 1/3/5/6 dibangun dari data DEMO yang sudah ada;
-   Tab 2 (Stock Usage) & Tab 4 (Min & Max Setting) = BLOCKED sampai baseline NB-40 tersedia (D1) — tanpa angka buatan.
+   Tab 2 (Stock Usage) & Tab 4 (Min & Max Setting) = NV-40 Addendum 001 (Aji, 2026-12-14, AD1–AD10): formula & parameter disetujui.
    Stock Order Tracking read-only: rantai MRF (PR) → PO (mrfRefs per alokasi) → GRN (terima fisik) → posting ledger.
    Tidak ada transaksi, approval, atau perubahan data dari layar ini. Role lain tetap NV-40 lama.
    ====================================================================== */
@@ -681,6 +681,116 @@
     return rows.filter((r) => (!L.l_wh || r.l.wh === L.l_wh) && (!L.l_item || r.l.item === L.l_item) && (!L.l_type || r.l.type === L.l_type) && matchQ(q, r.l.ref, r.l.id, S.itemName(s, r.l.item)));
   }
 
+  /* ---------- NV-40 Addendum 001: Tab 2 Stock Usage & Tab 4 Min & Max Setting (AD1–AD10) ---------- */
+  const USE_ST = S.INVU.USE_ST;
+  const UST_CLS = { NORMAL: 'ok', ABNORMAL: 'bad', NO_OPNAME: '', NO_DATA: '' };
+  const MM_ST = { BELOW: ['Di bawah rekomendasi', 'warn'], ABOVE: ['Di atas rekomendasi', 'info'], MATCH: ['Sesuai rekomendasi', 'ok'], NO_DATA: ['Belum ada rekomendasi', ''] };
+  const f1 = (v, d = 2) => (v === null || v === undefined ? dash : (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('id-ID'));
+  const seasonB = (k) => `<span class="badge ${k === 'HIGH' ? 'gold' : ''} nv40-season" data-season="${k}">${k === 'HIGH' ? 'High' : 'Low'}</span>`;
+  const stockBase = (ctx) => { const whs = ctx.s.warehouses.filter((w) => ctx.inScope(w.org)).map((w) => w.id); return ctx.s.stock.filter((x) => whs.includes(x.wh)); };
+  function usePeriods(s) {
+    const cur = String(s.meta.demoDate).slice(0, 7);
+    const ms = new Set([cur]);
+    s.ledger.forEach((l) => ms.add(String(l.ts).slice(0, 7)));
+    (s.opnames || []).forEach((o) => o.cutoff && ms.add(String(o.cutoff).slice(0, 7)));
+    for (let k = 1; k <= 2; k++) { const [y, m] = cur.split('-').map(Number); ms.add(new Date(Date.UTC(y, m - 1 - k, 1)).toISOString().slice(0, 7)); }
+    return [...ms].filter((m) => m <= cur).sort().reverse();
+  }
+  function useRows(ctx) {
+    const { s, L } = ctx;
+    const per = usePeriods(s).includes(L.u_per) ? L.u_per : String(s.meta.demoDate).slice(0, 7);
+    const q = String(L.u_q || '').trim().toLowerCase();
+    return stockBase(ctx).map((x) => ({ x, it: S.item(s, x.item), outlet: S.whName(s, x.wh), u: S.usageRow(s, x.wh, x.item, per) }))
+      .filter((r) => (!L.u_wh || r.x.wh === L.u_wh) && (!L.u_cat || r.it.cat === L.u_cat) && (!L.u_st || r.u.st === L.u_st) && matchQ(q, r.it.name, r.it.barcode, r.it.id));
+  }
+  function mmRows(ctx) {
+    const { s, L } = ctx;
+    const q = String(L.n_q || '').trim().toLowerCase();
+    return stockBase(ctx).map((x) => {
+      const rec = S.minMaxRec(s, x.wh, x.item);
+      const st = rec.min === null ? 'NO_DATA' : x.min === rec.min && x.max === rec.max ? 'MATCH' : x.min < rec.min ? 'BELOW' : 'ABOVE';
+      const last = (s.minMaxHistory || []).filter((h) => h.wh === x.wh && h.item === x.item).slice(-1)[0] || null;
+      return { x, it: S.item(s, x.item), outlet: S.whName(s, x.wh), rec, st, last };
+    }).filter((r) => (!L.n_wh || r.x.wh === L.n_wh) && (!L.n_cat || r.it.cat === L.n_cat) && (!L.n_st || r.st === L.n_st) && matchQ(q, r.it.name, r.it.barcode, r.it.id));
+  }
+  const cfgNote = (s) => { const c = S.invCfg(s); return `Parameter (Addendum NV-40, AD6): ADU ${c.aduWindow} hari (min ${c.aduMinDays}), Safety Stock ${c.safetyDays} hari, Target Stock ${c.targetDays} hari, Abnormal |Variance %| > ${c.abnormalPct}%, High Season ${c.highMonths.map((m) => vhMonth(m)).join('–')} × ${String(c.highFactor).replace('.', ',')}, Low Season × ${c.lowFactor}.`; };
+  const vhMonth = (m) => ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][m - 1];
+  function useBody(ctx, cats) {
+    const { s, L } = ctx;
+    const pers = usePeriods(s);
+    const per = pers.includes(L.u_per) ? L.u_per : pers[0];
+    const list = useRows(ctx);
+    const pg = pager(L, 'USE', list.length);
+    const page = list.slice(pg.from, pg.from + pg.ps);
+    const whs = s.warehouses.filter((w) => ctx.inScope(w.org)).map((w) => [w.id, w.name]);
+    const pl = (ym) => { const p = S.invPeriod(s, ym); return `${vhMonth(+ym.slice(5))} ${ym.slice(0, 4)}${p.to < S.monthEnd(p.from) ? ' (s/d ' + U.date(p.to) + ')' : ''}`; };
+    const vtxt = (r) => (r.u.vq === null ? `<span class="muted tiny">${r.u.st === 'NO_OPNAME' ? 'butuh 2 opname' : '—'}</span>` : `<b class="${r.u.vq > 0 ? 'bad-t' : r.u.vq < 0 ? 'ok-t' : ''}">${r.u.vq > 0 ? '+' : ''}${r.u.vq}</b>`);
+    return `<div class="card nv40-filter"><div class="nv40-fgrid">${scopeSel(ctx)}${sel('nv40-u-per', 'u_per', 'Periode', null, pers.map((m) => [m, pl(m)]), per)}${sel('nv40-u-wh', 'u_wh', 'Gudang', 'Semua gudang', whs, L.u_wh)}${sel('nv40-u-cat', 'u_cat', 'Item Category', 'Semua kategori', cats, L.u_cat)}${sel('nv40-u-st', 'u_st', 'Usage Status', 'Semua status', Object.entries(USE_ST), L.u_st)}</div>${searchBar('Cari item / kode / barcode', L.u_q)}</div>
+      <div class="card" id="nv40-body">${ui.table([
+        { h: 'Location', f: (r) => esc(r.outlet) },
+        { h: 'Item', f: (r) => `<b>${esc(r.it.name)}</b><div class="tiny muted mono">${esc(r.it.id)} · ${esc(r.it.unit)}</div>` },
+        { h: 'Season', f: (r) => seasonB(r.u.season) },
+        { h: 'System Usage', num: true, f: (r) => `<b>${r.u.sys}</b>${r.u.sysN ? `<div class="tiny muted">${r.u.sysN} transaksi</div>` : ''}` },
+        { h: 'Real Usage', num: true, f: (r) => (r.u.real === null ? `<span class="muted tiny">${r.u.st === 'NO_OPNAME' || r.u.st === 'NO_DATA' ? 'Belum ada opname' : '—'}</span>` : `<b>${r.u.real}</b><div class="tiny muted" title="Hitung awal ${esc(r.u.ru.open.op)} → hitung akhir ${esc(r.u.ru.close.op)}">${U.date(r.u.ru.open.ts)} → ${U.date(r.u.ru.close.ts)}</div>`) },
+        { h: 'Variance Qty', num: true, f: vtxt },
+        { h: 'Variance %', num: true, f: (r) => (r.u.vq === null ? dash : r.u.vp === null ? '<span class="muted" title="System Usage = 0">N/A</span>' : `${r.u.vp > 0 ? '+' : ''}${f1(r.u.vp, 1)}%`) },
+        { h: 'Avg Daily Usage', num: true, f: (r) => `${f1(r.u.adu)}<div class="tiny muted">/ hari · ${r.u.days} hari</div>` },
+        { h: 'Usage Status', f: (r) => `<span class="badge ${UST_CLS[r.u.st]} nv40-ust" data-ust="${r.u.st}">${esc(USE_ST[r.u.st])}</span>` },
+        { h: 'Reason', f: (r) => (r.u.reason ? `<span class="small">${esc(S.IAC.REASONS[r.u.reason.code])}</span>${r.u.reason.note ? `<div class="tiny muted">${esc(r.u.reason.note)}</div>` : ''}<div class="tiny muted">${esc(S.userName(s, r.u.reason.by))} · ${U.datetime(r.u.reason.ts)}</div>${r.u.st === 'ABNORMAL' ? `<button class="link tiny" data-a="ureason" data-k="${esc(r.x.wh + '|' + r.x.item)}">Ubah</button>` : ''}` : r.u.st === 'ABNORMAL' ? `<button class="btn sm nv40-ureason" data-a="ureason" data-k="${esc(r.x.wh + '|' + r.x.item)}">Isi alasan</button><div class="tiny bad-t">wajib</div>` : dash) },
+      ], page, { rowCls: () => 'nv40-urow', rowAttr: (r) => `data-key="${esc(r.x.wh + '|' + r.x.item)}" data-ust="${r.u.st}"`, empty: 'Tidak ada item yang sesuai filter.' })}${pg.html(page.length)}
+      <p class="tiny muted" style="margin:8px 0 0" id="nv40-u-note">System Usage = Σ ISSUE − Σ RETURN di periode (ledger; transfer & adjustment tidak dihitung). Real Usage = hitung opname awal + (penerimaan + transfer masuk + retur) − transfer keluar − hitung opname akhir; butuh 2 opname final (opname akhir di periode). Variance = Real − System pada jendela hitung yang sama; % terhadap System (N/A bila System = 0). Avg Daily Usage = System Usage ÷ hari kalender periode. ${esc(cfgNote(s))}</p>${exportBar(list.length)}</div>`;
+  }
+  function mmBody(ctx, cats) {
+    const { s, L } = ctx;
+    const list = mmRows(ctx);
+    const pg = pager(L, 'MM', list.length);
+    const page = list.slice(pg.from, pg.from + pg.ps);
+    const whs = s.warehouses.filter((w) => ctx.inScope(w.org)).map((w) => [w.id, w.name]);
+    const can = ctx.can('minmax.set');
+    return `<div class="card nv40-filter"><div class="nv40-fgrid">${scopeSel(ctx)}${sel('nv40-n-wh', 'n_wh', 'Gudang', 'Semua gudang', whs, L.n_wh)}${sel('nv40-n-cat', 'n_cat', 'Item Category', 'Semua kategori', cats, L.n_cat)}${sel('nv40-n-st', 'n_st', 'Status rekomendasi', 'Semua status', Object.entries(MM_ST).map(([k, v]) => [k, v[0]]), L.n_st)}</div>${searchBar('Cari item / kode / barcode', L.n_q)}</div>
+      <div class="card" id="nv40-body">${ui.table([
+        { h: 'Location', f: (r) => esc(r.outlet) },
+        { h: 'Item', f: (r) => `<b>${esc(r.it.name)}</b><div class="tiny muted mono">${esc(r.it.id)} · ${esc(r.it.unit)}</div>` },
+        { h: 'Avg Daily Usage', num: true, f: (r) => (r.rec.adu ? `${f1(r.rec.adu.adu)}<div class="tiny muted">${r.rec.adu.days} hari · ${seasonB(r.rec.adu.season)}</div>` : `<span class="muted tiny">Data usage belum cukup</span>`) },
+        { h: 'Lead Time', num: true, f: (r) => (r.rec.lt ? `${r.rec.lt.days} hari<div class="tiny ${r.rec.lt.source === 'DEFAULT' ? 'muted' : ''}">${esc(r.rec.lt.supplier)}${r.rec.lt.source === 'DEFAULT' ? ' · <span class="badge" title="Belum ada di master Lead Time Produk × Supplier — memakai lead time default supplier">default</span>' : ''}</div>` : `<span class="muted tiny">Belum tersedia</span>`) },
+        { h: 'Safety Stock', num: true, f: (r) => (r.rec.ss === null ? dash : r.rec.ss) },
+        { h: 'Max Coverage', num: true, f: (r) => (r.rec.cov === null ? dash : r.rec.cov) },
+        { h: 'Rec. Min', num: true, f: (r) => (r.rec.min === null ? dash : `<b>${r.rec.min}</b>`) },
+        { h: 'Rec. Max', num: true, f: (r) => (r.rec.max === null ? dash : `<b>${r.rec.max}</b>`) },
+        { h: 'Current Min', num: true, f: (r) => `<b class="${r.st === 'BELOW' ? 'bad-t' : ''}">${num(r.x.min)}</b>` },
+        { h: 'Current Max', num: true, f: (r) => `<b>${num(r.x.max)}</b><div class="tiny"><span class="badge ${MM_ST[r.st][1]} nv40-mmst" data-mmst="${r.st}">${MM_ST[r.st][0]}</span></div>` },
+        { h: 'Last Updated', f: (r) => `${r.last ? `<span class="small">${esc(S.userName(s, r.last.by))}</span><div class="tiny muted">${U.datetime(r.last.ts)}</div>` : '<span class="tiny muted">Nilai awal (belum diubah)</span>'}${can ? `<div><button class="btn sm ghost nv40-mmedit" data-a="mmedit" data-k="${esc(r.x.wh + '|' + r.x.item)}">Ubah Min/Max</button></div>` : ''}` },
+      ], page, { rowCls: () => 'nv40-nrow', rowAttr: (r) => `data-key="${esc(r.x.wh + '|' + r.x.item)}" data-mmst="${r.st}"`, empty: 'Tidak ada item yang sesuai filter.' })}${pg.html(page.length)}
+      <p class="tiny muted" style="margin:8px 0 0" id="nv40-n-note">ADU = System Usage ${S.invCfg(s).aduWindow} hari terakhir ÷ hari (min ${S.invCfg(s).aduMinDays} bila histori lebih pendek) × faktor season bulan berjalan. Safety Stock = ⌈ADU × ${S.invCfg(s).safetyDays}⌉; Max Coverage = ⌈ADU × ${S.invCfg(s).targetDays}⌉; Rec. Min = ⌈ADU × Lead Time⌉ + Safety Stock; Rec. Max = Rec. Min + Max Coverage (dibulatkan ke atas, satuan utuh). Lead time dari master Lead Time Produk × Supplier (Purchasing, NV-33) untuk supplier utama item; bila belum ada memakai default supplier. Simpan Min/Max tanpa approval — riwayat & audit tercatat.</p>${exportBar(list.length)}</div>`;
+  }
+  function ureasonModal(ctx, key) {
+    const { s, L } = ctx;
+    const [wh, item] = key.split('|');
+    const per = usePeriods(s).includes(L.u_per) ? L.u_per : String(s.meta.demoDate).slice(0, 7);
+    const u = S.usageRow(s, wh, item, per);
+    const cur = u.reason || {};
+    ui.openModal('Alasan pemakaian abnormal · ' + esc(S.itemName(s, item)) + ' @ ' + esc(S.whName(s, wh)), `<div id="nv40-ur" data-key="${esc(key)}" data-per="${esc(per)}"><dl class="kv"><dt>Periode</dt><dd>${esc(per)}</dd><dt>System / Real</dt><dd>${u.sysCmp} / ${u.real === null ? '—' : u.real}</dd><dt>Variance</dt><dd>${u.vq === null ? '—' : (u.vq > 0 ? '+' : '') + u.vq} (${u.vp === null ? 'N/A' : f1(u.vp, 1) + '%'})</dd></dl>
+      <div class="field"><label for="nv40-ur-code">Alasan</label><select class="inp" id="nv40-ur-code"><option value="">Pilih alasan…</option>${Object.entries(S.IAC.REASONS).map(([k, v]) => `<option value="${k}" ${cur.code === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
+      <div class="field"><label for="nv40-ur-note">Catatan (wajib untuk Other)</label><textarea class="inp" id="nv40-ur-note" rows="2">${esc(cur.note || '')}</textarea></div><p class="tiny muted">Informasi untuk Finance/Outlet — tidak mengubah stok dan tidak butuh approval.</p></div>`,
+      `<button class="btn ghost" data-close-modal>Batal</button><button class="btn" data-a="ureasonSave" id="nv40-ur-save">Simpan alasan</button>`);
+  }
+  function mmModal(ctx, key) {
+    const { s } = ctx;
+    const [wh, item] = key.split('|');
+    const x = S.stock(s, wh, item);
+    const rec = S.minMaxRec(s, wh, item);
+    const c = S.invCfg(s);
+    const hist = (s.minMaxHistory || []).filter((h) => h.wh === wh && h.item === item).slice().reverse();
+    const pre = (v, d) => (v === null || v === undefined ? d : v);
+    const calc = rec.adu ? `<dl class="kv"><dt>System Usage</dt><dd>${rec.adu.qty} (${U.date(rec.adu.from)} – ${U.date(rec.adu.to)}) ÷ ${rec.adu.days} hari = ${f1(rec.adu.base, 3)}</dd><dt>Season</dt><dd>${rec.adu.season === 'HIGH' ? 'High' : 'Low'} × ${String(rec.adu.factor).replace('.', ',')} → ADU ${f1(rec.adu.adu, 3)}</dd><dt>Lead Time</dt><dd>${rec.lt ? `${rec.lt.days} hari (${esc(rec.lt.supplier)}${rec.lt.source === 'DEFAULT' ? ', default supplier' : ', master'})` : 'Belum tersedia'}</dd><dt>Safety Stock</dt><dd>⌈${f1(rec.adu.adu, 3)} × ${c.safetyDays}⌉ = ${rec.ss}</dd><dt>Max Coverage</dt><dd>⌈${f1(rec.adu.adu, 3)} × ${c.targetDays}⌉ = ${rec.cov}</dd><dt>Rekomendasi</dt><dd><b>Min ${pre(rec.min, '—')} · Max ${pre(rec.max, '—')}</b></dd></dl>` : `<div class="alert warn">${esc(rec.why)} — tidak ada rekomendasi; perubahan manual tetap boleh dengan alasan.</div>`;
+    ui.openModal('Ubah Min/Max · ' + esc(S.itemName(s, item)) + ' @ ' + esc(S.whName(s, wh)), `<div id="nv40-mm" data-key="${esc(key)}">${calc}
+      <div class="grid g2"><div class="field"><label for="nv40-mm-min">Min baru</label><input class="inp" id="nv40-mm-min" inputmode="numeric" value="${pre(rec.min, x.min)}"></div><div class="field"><label for="nv40-mm-max">Max baru</label><input class="inp" id="nv40-mm-max" inputmode="numeric" value="${pre(rec.max, x.max)}"></div></div>
+      <p class="tiny muted">Saat ini: Min ${num(x.min)} · Max ${num(x.max)}. Bilangan bulat ≥ 0, Min ≤ Max.</p>
+      <div class="field"><label for="nv40-mm-reason">Alasan (wajib bila berbeda dari rekomendasi)</label><textarea class="inp" id="nv40-mm-reason" rows="2"></textarea></div>
+      <h4 style="margin:12px 0 6px">Riwayat Min/Max</h4>${hist.length ? ui.table([{ h: 'Waktu', f: (h) => U.datetime(h.ts) }, { h: 'Oleh', f: (h) => esc(S.userName(s, h.by)) }, { h: 'Min', f: (h) => `${h.oldMin} → <b>${h.min}</b>` }, { h: 'Max', f: (h) => `${h.oldMax} → <b>${h.max}</b>` }, { h: 'Rekomendasi', f: (h) => (h.recMin === null ? '—' : `${h.recMin} / ${h.recMax}`) }, { h: 'Alasan', f: (h) => esc(h.reason || '—') }], hist, { rowCls: () => 'nv40-mmh' }) : '<p class="small muted" id="nv40-mm-nohist">Belum ada perubahan — nilai saat ini adalah nilai awal.</p>'}</div>`,
+      `<button class="btn ghost" data-close-modal>Batal</button><button class="btn" data-a="mmSave" id="nv40-mm-save">Simpan Min/Max</button>`);
+  }
+
   /* ---------- render ---------- */
   function render(ctx) {
     const { s, L } = ctx;
@@ -695,7 +805,7 @@
     const tab = L.tab;
     let rows, err = '';
     try { rows = track(ctx); } catch (e) { err = e.message || String(e); rows = null; }
-    const tabs = `<div class="tabs nv40-tabs" role="tablist">${Object.entries(TABS).map(([k, l]) => `<button class="tab ${k === tab ? 'on' : ''}" role="tab" aria-selected="${k === tab}" data-a="tab" data-v="${k}">${esc(l)}${['USE', 'MM'].includes(k) ? ' <span class="nv40-lock" title="Menunggu baseline NB-40">•</span>' : ''}</button>`).join('')}</div>`;
+    const tabs = `<div class="tabs nv40-tabs" role="tablist">${Object.entries(TABS).map(([k, l]) => `<button class="tab ${k === tab ? 'on' : ''}" role="tab" aria-selected="${k === tab}" data-a="tab" data-v="${k}">${esc(l)}</button>`).join('')}</div>`;
     let body = '';
     const cats = U.uniq(s.items.map((i) => i.cat)).map((c) => [c, c]);
     const stOpts = Object.entries(S.STOCK_STATUS).map(([k, v]) => [k, v.label]);
@@ -722,11 +832,10 @@
           { h: 'Order Status', f: (r) => `<button class="nv40-ostbtn" data-a="toJourney" data-k="${esc(r.key)}" title="Buka Order Journey (NV-62)">${badge(r.st)}${r.extra ? ` <span class="badge">+${r.extra}</span>` : ''}</button>` },
         ], page, { rowAttr: (r) => `data-key="${esc(r.key)}"`, rowCls: () => 'nv40-mrow', empty: 'Tidak ada stok yang sesuai filter.' }) + pg.html(page.length) : ''}
         <p class="tiny muted" style="margin:8px 0 0">Tersedia = on hand − reservasi MRF. Order Status dari rantai MRF → PO → GRN → posting (bukan stok fisik). Baseline 12 kolom NB-40 belum tersedia — kolom di atas = kolom yang ada + Min/Max dipisah + Order Status.</p>${exportBar(list.length)}</div>`;
-    } else if (tab === 'USE' || tab === 'MM') {
-      const miss = tab === 'USE'
-        ? ['Definisi 10 kolom baseline Stock Usage (NB-40)', 'Data Real Usage (pemakaian aktual) — tidak ada di sistem', 'Rumus variance & Average Daily Usage yang disetujui', 'Data High/Low Season', 'Mekanisme alasan & validasi pemakaian abnormal']
-        : ['Definisi 11 kolom baseline Min & Max Setting (NB-40)', 'Formula register (Safety Stock, Maximum Coverage, Recommended Min/Max)', 'Data High/Low Season & Average Daily Usage', 'Mapping Lead Time per item (sumber Purchasing: supplier/quotation leadDays tersedia)', 'Operasi simpan Min/Max + audit (belum ada — perubahan API perlu approval)'];
-      body = `<div class="card nv40-blocked" id="nv40-blocked">${ui.icon('alert', 18)} <b>${esc(TABS[tab])} — menunggu baseline NB-40</b><p class="small">Tab ini belum dapat ditampilkan tanpa mengarang formula atau data. Yang dibutuhkan:</p><ul class="small">${miss.map((m) => `<li>${esc(m)}</li>`).join('')}</ul><p class="tiny muted">Min & Max saat ini tetap terlihat (read-only) di Stock Movement & Availability dan Item Details.</p></div>`;
+    } else if (tab === 'USE') {
+      body = useBody(ctx, cats);
+    } else if (tab === 'MM') {
+      body = mmBody(ctx, cats);
     } else if (tab === 'LED') {
       const list = ledRows(ctx);
       const pg = pager(L, 'LED', list.length);
@@ -879,6 +988,8 @@
     if (L.tab === 'MOV') { head = ['Gudang', 'Kode', 'Item', 'Bin', 'On hand', 'Reservasi', 'Tersedia', 'Min', 'Max', 'Nilai', 'Stock Status', 'Order Status']; data = movRows(ctx, rows).map((r) => [r.outlet, r.item, r.it.name, r.x.bin || '', r.x.onHand, r.x.reserved, r.x.onHand - r.x.reserved, r.x.min, r.x.max, r.x.onHand * S.avgCost(s, r.item), S.STOCK_STATUS[r.stockSt].label, OST[r.st].l]); name = 'StockMovement'; }
     else if (L.tab === 'LED') { head = ['Date', 'Reference', 'Item', 'Gudang', 'Transaction', 'Stock In', 'Stock Out', 'Balance']; data = ledRows(ctx).map((r) => [r.l.ts, r.l.ref, S.itemName(s, r.l.item), S.whName(s, r.l.wh), LT[r.l.type] || r.l.type, r.l.qty > 0 ? r.l.qty : '', r.l.qty < 0 ? -r.l.qty : '', r.bal]); name = 'StockLedger'; }
     else if (L.tab === 'ITEM') { const id = S.item(s, L.i_item) ? L.i_item : s.items[0].id; head = ['Item', 'Outlet', 'SOH', 'Min', 'Max', 'Stock Value', 'Status']; data = rows.filter((r) => !r.noStock && r.item === id).map((r) => [r.it.name, r.outlet, r.x.onHand, r.x.min, r.x.max, r.x.onHand * S.avgCost(s, r.item), S.STOCK_STATUS[r.stockSt].label]); name = 'ItemDetails_' + id; }
+    else if (L.tab === 'USE') { head = ['Location', 'Kode', 'Item', 'Unit', 'Season', 'System Usage', 'Real Usage', 'Variance Qty', 'Variance %', 'Avg Daily Usage', 'Usage Status', 'Reason']; data = useRows(ctx).map((r) => [r.outlet, r.it.id, r.it.name, r.it.unit, r.u.season === 'HIGH' ? 'High' : 'Low', r.u.sys, r.u.real === null ? '' : r.u.real, r.u.vq === null ? '' : r.u.vq, r.u.vp === null ? (r.u.vq === null ? '' : 'N/A') : Math.round(r.u.vp * 10) / 10, Math.round(r.u.adu * 100) / 100, USE_ST[r.u.st], r.u.reason ? S.IAC.REASONS[r.u.reason.code] + (r.u.reason.note ? ' — ' + r.u.reason.note : '') : '']); name = 'StockUsage'; }
+    else if (L.tab === 'MM') { head = ['Location', 'Kode', 'Item', 'Unit', 'Avg Daily Usage', 'Lead Time (hari)', 'Lead Time Source', 'Safety Stock', 'Max Coverage', 'Rec. Min', 'Rec. Max', 'Current Min', 'Current Max', 'Last Updated']; data = mmRows(ctx).map((r) => [r.outlet, r.it.id, r.it.name, r.it.unit, r.rec.adu ? Math.round(r.rec.adu.adu * 1000) / 1000 : '', r.rec.lt ? r.rec.lt.days : '', r.rec.lt ? r.rec.lt.source : '', r.rec.ss === null ? '' : r.rec.ss, r.rec.cov === null ? '' : r.rec.cov, r.rec.min === null ? '' : r.rec.min, r.rec.max === null ? '' : r.rec.max, r.x.min, r.x.max, r.last ? r.last.ts + ' ' + S.userName(s, r.last.by) : '']); name = 'MinMaxSetting'; }
     else if (L.tab === 'ORD') { head = ['Item', 'Kode', 'Outlet', 'Unit', 'SOH', 'Min', 'No. PR', 'Qty PR', 'No. PO', 'Qty PO', 'Received', 'Outstanding PO', 'Order Status']; data = ordRows(ctx, rows).map((r) => [r.it.name, r.item, r.outlet, r.it.unit, r.x.onHand, r.x.min, r.actPr.map((p) => p.id).join(', '), r.qtyPr === null ? '' : r.qtyPr, U.uniq(r.actPo.map((p) => p.po)).join(', '), r.qtyPo === null ? '' : r.qtyPo, r.received === null ? '' : r.received, r.outstanding === null ? '' : r.outstanding, OST[r.st].l]); name = 'StockOrderTracking'; }
     else return;
     const file = `HAWK_NV40_${name}_${s.meta.demoDate}.xlsx`;
@@ -902,14 +1013,20 @@
   const prevActs = V40.actions || {};
   const only = (name, fn) => (el, ctx, e) => (ctx.role === 'ASSET' ? fn(el, ctx, e) : prevActs[name] && prevActs[name](el, ctx, e));
   const setF = (k) => only(k, (el, ctx) => { ctx.L[k] = el.value; ctx.L['pg_' + ctx.L.tab] = 1; ctx.rerender(); });
-  const TAB_KEYS = { MOV: ['m_wh', 'm_cat', 'm_st', 'm_ost', 'm_q'], LED: ['l_wh', 'l_item', 'l_type', 'l_q'], ITEM: [], ORD: ['o_cat', 'o_st', 'o_ost', 'o_per', 'o_q', 'o_key'] };
+  const TAB_KEYS = { MOV: ['m_wh', 'm_cat', 'm_st', 'm_ost', 'm_q'], USE: ['u_per', 'u_wh', 'u_cat', 'u_st', 'u_q'], LED: ['l_wh', 'l_item', 'l_type', 'l_q'], MM: ['n_wh', 'n_cat', 'n_st', 'n_q'], ITEM: [], ORD: ['o_cat', 'o_st', 'o_ost', 'o_per', 'o_q', 'o_key'] };
   V40.actions = Object.assign({}, prevActs, {
     tab: only('tab', (el, ctx) => { ctx.L.tab = el.dataset.v; ctx.rerender(); }),
     m_wh: setF('m_wh'), m_cat: setF('m_cat'), m_st: setF('m_st'), m_ost: setF('m_ost'),
     l_wh: setF('l_wh'), l_item: setF('l_item'), l_type: setF('l_type'),
     i_item: setF('i_item'),
     o_cat: setF('o_cat'), o_st: setF('o_st'), o_ost: setF('o_ost'), o_per: setF('o_per'),
-    q: only('q', (el, ctx) => { const k = { MOV: 'm_q', LED: 'l_q', ORD: 'o_q' }[ctx.L.tab]; if (k) ctx.L[k] = el.value; ctx.L['pg_' + ctx.L.tab] = 1; ctx.rerender(); }),
+    u_per: setF('u_per'), u_wh: setF('u_wh'), u_cat: setF('u_cat'), u_st: setF('u_st'),
+    n_wh: setF('n_wh'), n_cat: setF('n_cat'), n_st: setF('n_st'),
+    ureason: only('ureason', (el, ctx) => ureasonModal(ctx, el.dataset.k)),
+    ureasonSave: only('ureasonSave', (el, ctx) => { const box = document.getElementById('nv40-ur'); if (!box) return; const [wh, item] = box.dataset.key.split('|'); const r = ctx.act('usage.reason', { wh, item, period: box.dataset.per, code: ctx.val('nv40-ur-code'), note: ctx.val('nv40-ur-note') }, 'Alasan pemakaian tersimpan'); if (r.ok) ui.closeModal(); }),
+    mmedit: only('mmedit', (el, ctx) => mmModal(ctx, el.dataset.k)),
+    mmSave: only('mmSave', (el, ctx) => { const box = document.getElementById('nv40-mm'); if (!box) return; const [wh, item] = box.dataset.key.split('|'); const r = ctx.act('minmax.set', { wh, item, min: ctx.val('nv40-mm-min'), max: ctx.val('nv40-mm-max'), reason: ctx.val('nv40-mm-reason') }, (h) => `Min/Max ${h.min}/${h.max} tersimpan`); if (r.ok) ui.closeModal(); }),
+    q: only('q', (el, ctx) => { const k = { MOV: 'm_q', USE: 'u_q', LED: 'l_q', MM: 'n_q', ORD: 'o_q' }[ctx.L.tab]; if (k) ctx.L[k] = el.value; ctx.L['pg_' + ctx.L.tab] = 1; ctx.rerender(); }),
     ps: only('ps', (el, ctx) => { ctx.L.ps = el.value; ctx.L['pg_' + ctx.L.tab] = 1; ctx.rerender(); }),
     pg: only('pg', (el, ctx) => { ctx.L['pg_' + ctx.L.tab] = +el.dataset.v || 1; ctx.rerender(); }),
     reset: only('reset', (el, ctx) => { (TAB_KEYS[ctx.L.tab] || []).forEach((k) => delete ctx.L[k]); ctx.L['pg_' + ctx.L.tab] = 1; HAWK.setScope('ALL', 'ALL'); }),
@@ -926,7 +1043,7 @@
     trk: only('trk', (el, ctx) => { const r = track(ctx).find((x) => x.key === el.dataset.k); if (r) trackingModal(ctx, r); else ui.toast('Data tidak tersedia', 'bad'); }),
     export: only('export', (el, ctx) => exportXlsx(ctx)),
   });
-  HAWK.nv40Asset = { track, render, OST, CARDS, ledRows, ordersOf, journeyFor };
+  HAWK.nv40Asset = { track, render, OST, CARDS, ledRows, ordersOf, journeyFor, useRows, mmRows };
 })();
 
 /* ======================================================================

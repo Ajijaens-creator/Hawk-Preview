@@ -138,7 +138,7 @@
       inputs: 'Pilihan baris, supplier', validation: 'Satu Deliver To per PO', status: 'alloc.ref = PO', approval: 'NV-36', exceptions: '—', related: 'NV-34/35', ops: ['po.createFromMrf'], ids: 'PR… → PO…' }),
     n(33, 'F', 'Supplier Master & Directory', 'PUR FIN BUM OWN', 'Direktori supplier, kinerja & term.', {
       components: 'Pencarian, tabel, kartu kinerja', fields: 'Nama, kategori, term, rating, on-time', actions: [['Detail', 'ui:drawer']], filters: 'Kategori', drawers: 'Detail supplier', responsive: DESK,
-      inputs: '—', validation: '—', status: '—', approval: '—', exceptions: '—', related: 'Cards (HAWK)', ops: ['supplier.list'], ids: 'SUP-*' }),
+      inputs: '—', validation: '—', status: '—', approval: '—', exceptions: '—', related: 'Cards (HAWK)', ops: ['supplier.list', 'leadtime.upsert'], ids: 'SUP-*' }),
     n(34, 'F', 'Supplier Quotation & Price Comparison', 'PUR BUM OWN FIN', 'Perbandingan penawaran (harga, lead time, MOQ) & riwayat harga.', {
       components: 'Pilih item, tabel perbandingan, grafik riwayat', fields: 'Supplier, harga, lead, MOQ, berlaku', actions: [['Pilih untuk PO', 'ui:select']], filters: 'Item', drawers: '—', responsive: DESK,
       inputs: '—', validation: '—', status: '—', approval: '—', exceptions: 'Harga terendah ≠ otomatis terpilih', related: 'NV-35', ops: ['quotation.compare'], ids: 'QT-*' }),
@@ -161,7 +161,7 @@
       inputs: 'Kode bin', validation: 'Format KOD-R-NN', status: '—', approval: '—', exceptions: '—', related: 'NV-43', ops: ['bin.add'], ids: 'WH-*, bin' }),
     n(40, 'G', 'Inventory Control Center', 'ALL', 'Monitoring persediaan, analisis penggunaan, pengaturan stok dan tracking pengadaan.', {
       components: 'Cari item, tabel saldo, kartu item, ledger', fields: 'Fisik, reservasi, tersedia, min, max, bin', actions: [['Lihat ledger', 'ui:tab']], filters: 'Item, gudang', drawers: '—', responsive: DESK,
-      inputs: '—', validation: '—', status: 'Read', approval: '—', exceptions: '—', related: 'Semua mutasi', ops: ['stock.query'], ids: 'LG-*' }),
+      inputs: '—', validation: '—', status: 'Read', approval: '—', exceptions: '—', related: 'Semua mutasi', ops: ['stock.query', 'minmax.set', 'usage.reason'], ids: 'LG-*' }),
     n(41, 'G', 'Incoming Deliveries / Receiving Queue', 'WHS PUR SPV OWN', 'PO yang dikirim ke vendor & transfer masuk yang menunggu diterima.', {
       components: 'KPI, tabel antrean, tombol terima', fields: 'PO, supplier, ETA, nilai, status', actions: [['Terima (checklist)', 'nav:42'], ['Terima transfer', 'transfer.receive']], filters: 'Gudang', drawers: '—', responsive: 'Tablet-first',
       inputs: '—', validation: '—', status: 'SENT/PARTIAL', approval: '—', exceptions: 'Terlambat ditandai', related: 'NV-42', ops: ['transfer.receive'], ids: 'PO…, TR…' }),

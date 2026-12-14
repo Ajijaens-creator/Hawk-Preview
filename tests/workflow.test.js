@@ -1481,6 +1481,57 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   check('D19: reversal tidak tersedia (tidak ada kontrak reverse)', !HAWK.CONTRACTS.some((c) => /^(cap|dep|dsp)\.reverse/.test(c.op)));
 })();
 
+/* ============ T20. NV-40 Addendum 001 (Aji 2026-12-14, AD1–AD10) — Stock Usage, Min & Max, Lead Time Produk × Supplier ============ */
+(function nv40add() {
+  console.log('T20 NV-40 Addendum 001');
+  const { call, s } = fresh();
+  const AST = ['ASSET', 'U-AST'], PUR = ['PURCHASING', 'U-PUR'];
+  check('AD10: tanpa seed baru — config & lead time dimigrasikan (7 pasangan dari quotation)', s().invConfig.safetyDays === 3 && s().invConfig.targetDays === 14 && JSON.stringify(s().invConfig.highMonths) === '[5,6,7,8,9]' && s().leadTimes.length === 7 && s().leadTimes.every((r) => r.source === 'QUOTATION'));
+  check('P5: season Mei–Sep High, Okt–Apr Low', S.seasonOf(s(), '2026-05') === 'HIGH' && S.seasonOf(s(), '2026-09') === 'HIGH' && S.seasonOf(s(), '2026-10') === 'LOW' && S.seasonOf(s(), '2026-04') === 'LOW');
+  check('M4: lead time master untuk supplier utama; fallback default supplier', S.leadTimeFor(s(), 'BHP-001').source === 'MASTER' && S.leadTimeFor(s(), 'BHP-001').days === 3 && S.leadTimeFor(s(), 'BHP-003').source === 'DEFAULT' && S.leadTimeFor(s(), 'BHP-003').days === 5);
+  const u0 = S.usageRow(s(), 'WH-SHN', 'BHP-003', '2026-11');
+  check('U4/U8: System Usage Nov = 20 (ISSUE seed), ADU = 20 ÷ 8 hari; tanpa opname → Belum ada opname', u0.sys === 20 && u0.days === 8 && Math.abs(u0.adu - 2.5) < 1e-9 && u0.real === null && u0.st === 'NO_OPNAME');
+  check('U9: tanpa transaksi → Belum ada data', S.usageRow(s(), 'WH-UBD', 'BHP-006', '2026-11').st === 'NO_DATA');
+  const r0 = S.minMaxRec(s(), 'WH-SHN', 'BHP-003');
+  check('M3–M8: ADU 20/30 hari; SS ⌈0,667×3⌉=2; Cov ⌈0,667×14⌉=10; Min ⌈0,667×5⌉+2=6; Max 16', r0.adu.days === 30 && r0.ss === 2 && r0.cov === 10 && r0.min === 6 && r0.max === 16);
+  check('Tanpa usage → tidak ada rekomendasi', S.minMaxRec(s(), 'WH-UBD', 'BHP-006').min === null && S.minMaxRec(s(), 'WH-UBD', 'BHP-006').why === 'Data usage belum cukup');
+  /* System Usage = ISSUE − RETURN */
+  call('stock.issueDirect', { wh: 'WH-UBD', item: 'BHP-006', qty: 6, note: 'Uji T20' }, 'WAREHOUSE');
+  call('stock.return', { wh: 'WH-UBD', item: 'BHP-006', qty: 1 }, 'WAREHOUSE');
+  check('AD2: System Usage = ISSUE − RETURN (6 − 1 = 5)', S.usageRow(s(), 'WH-UBD', 'BHP-006', '2026-11').sys === 5);
+  /* Real Usage via 2 opname final (fixture di memori) */
+  const st = s();
+  const ts = (d) => d + 'T08:00:00';
+  st.opnames = (st.opnames || []).concat([
+    { id: 'OP-T20-1', v2: true, wh: 'WH-UBD', status: 'COMPLETED', cutoff: ts('2026-10-31'), date: '2026-10-31', lines: [{ item: 'BHP-008', system: 10, counted: 10 }] },
+    { id: 'OP-T20-2', v2: true, wh: 'WH-UBD', status: 'NO_ADJUSTMENT', cutoff: ts('2026-11-07'), date: '2026-11-07', lines: [{ item: 'BHP-008', system: 6, counted: 4 }] },
+  ]);
+  st.ledger.push({ id: 'LG-T20-1', ts: '2026-11-03T09:00:00', type: 'ISSUE', wh: 'WH-UBD', item: 'BHP-008', qty: -4, ref: 'T20', cc: 'CC-UBD-OPS', by: 'U-WHS', note: 'T20' });
+  const u1 = S.usageRow(st, 'WH-UBD', 'BHP-008', '2026-11');
+  check('AD3: Real Usage = 10 + 0 − 0 − 4 = 6; Variance = 6 − 4 = +2; % = 50% → Abnormal', u1.real === 6 && u1.vq === 2 && Math.abs(u1.vp - 50) < 1e-9 && u1.st === 'ABNORMAL');
+  check('U10: alasan wajib kode valid; Other wajib catatan', !call('usage.reason', { wh: 'WH-UBD', item: 'BHP-008', period: '2026-11', code: 'XX' }, ...AST).ok && !call('usage.reason', { wh: 'WH-UBD', item: 'BHP-008', period: '2026-11', code: 'OTHER' }, ...AST).ok);
+  check('U10: role lain tidak dapat mengisi alasan', call('usage.reason', { wh: 'WH-UBD', item: 'BHP-008', period: '2026-11', code: 'USAGE' }, 'WAREHOUSE').error.code === 'FORBIDDEN');
+  check('U10: alasan hanya untuk baris Abnormal', !call('usage.reason', { wh: 'WH-SHN', item: 'BHP-003', period: '2026-11', code: 'USAGE' }, ...AST).ok);
+  const ur = call('usage.reason', { wh: 'WH-UBD', item: 'BHP-008', period: '2026-11', code: 'USAGE', note: 'Paket promo' }, ...AST);
+  check('U10: alasan tersimpan + audit, stok tidak berubah', ur.ok && S.usageRow(s(), 'WH-UBD', 'BHP-008', '2026-11').reason.code === 'USAGE' && s().audit[0].op === 'usage.reason' && S.stock(s(), 'WH-UBD', 'BHP-008').onHand === 6);
+  /* Min/Max save */
+  check('AD8: role lain tidak dapat menyimpan Min/Max', call('minmax.set', { wh: 'WH-SHN', item: 'BHP-003', min: 6, max: 16 }, 'WAREHOUSE').error.code === 'FORBIDDEN');
+  check('Validasi: Min > Max / negatif / desimal ditolak', !call('minmax.set', { wh: 'WH-SHN', item: 'BHP-003', min: 20, max: 10 }, ...AST).ok && !call('minmax.set', { wh: 'WH-SHN', item: 'BHP-003', min: -1, max: 10 }, ...AST).ok && !call('minmax.set', { wh: 'WH-SHN', item: 'BHP-003', min: 1.5, max: 10 }, ...AST).ok);
+  check('Beda dari rekomendasi tanpa alasan ditolak', call('minmax.set', { wh: 'WH-SHN', item: 'BHP-003', min: 8, max: 20 }, ...AST).error.code === 'VALIDATION');
+  const h1 = call('minmax.set', { wh: 'WH-SHN', item: 'BHP-003', min: 6, max: 16 }, ...AST);
+  check('Sesuai rekomendasi tanpa alasan → tersimpan, riwayat lama→baru + audit', h1.ok && h1.data.oldMin === 30 && h1.data.oldMax === 150 && h1.data.recMin === 6 && S.stock(s(), 'WH-SHN', 'BHP-003').min === 6 && S.stock(s(), 'WH-SHN', 'BHP-003').max === 16 && s().audit[0].op === 'minmax.set');
+  check('Nilai sama ditolak (NO_CHANGE)', call('minmax.set', { wh: 'WH-SHN', item: 'BHP-003', min: 6, max: 16 }, ...AST).error.code === 'NO_CHANGE');
+  check('Beda dari rekomendasi dengan alasan → tersimpan', call('minmax.set', { wh: 'WH-SHN', item: 'BHP-003', min: 10, max: 40, reason: 'Event akhir tahun' }, ...AST).ok && s().minMaxHistory.length === 2);
+  check('Min/Max baru dipakai status stok (LOW/NORMAL) tanpa ubah ledger', S.stockStatus(S.stock(s(), 'WH-SHN', 'BHP-003')) === 'OVER' && s().ledger.filter((l) => l.type === 'ADJUST').length === 0);
+  /* Lead time master */
+  check('AD9: hanya Purchasing yang mengubah lead time', call('leadtime.upsert', { item: 'BHP-003', supplier: 'SUP-002', days: 4 }, ...AST).error.code === 'FORBIDDEN');
+  check('Lead time harus 1–365 & supplier aktif', !call('leadtime.upsert', { item: 'BHP-003', supplier: 'SUP-002', days: 0 }, ...PUR).ok && !call('leadtime.upsert', { item: 'BHP-003', supplier: 'SUP-999', days: 4 }, ...PUR).ok);
+  const lt = call('leadtime.upsert', { item: 'BHP-003', supplier: 'SUP-002', days: 4, note: 'Konfirmasi vendor' }, ...PUR);
+  check('Tambah lead time produk → master dipakai Min & Max (Min = ⌈0,667×4⌉+2 = 5)', lt.ok && S.leadTimeFor(s(), 'BHP-003').source === 'MASTER' && S.minMaxRec(s(), 'WH-SHN', 'BHP-003').min === 5);
+  check('Ubah lead time → riwayat; tanpa perubahan ditolak', call('leadtime.upsert', { item: 'BHP-003', supplier: 'SUP-002', days: 6, note: 'Konfirmasi vendor' }, ...PUR).data.history.length === 2 && call('leadtime.upsert', { item: 'BHP-003', supplier: 'SUP-002', days: 6, note: 'Konfirmasi vendor' }, ...PUR).error.code === 'NO_CHANGE');
+  check('Season High: ADU × 1,2 (fixture Juni)', (() => { const x = JSON.parse(JSON.stringify(s())); x.meta.demoDate = '2026-06-15'; x.ledger.push({ id: 'LG-T20-2', ts: '2026-06-01T09:00:00', type: 'ISSUE', wh: 'WH-ESS', item: 'ESS-RM-01', qty: -30, ref: 'T20', cc: 'CC-ESS', by: 'U-WHS', note: 'T20' }); const a = S.aduMM(x, 'WH-ESS', 'ESS-RM-01'); return a.season === 'HIGH' && Math.abs(a.adu - (30 / 30) * 1.2) < 1e-9; })());
+})();
+
 console.log(`\n${pass} lulus, ${failN} gagal`);
 require('fs').writeFileSync(path.join(__dirname, 'workflow-results.json'), JSON.stringify({ pass, fail: failN, results }, null, 1));
 process.exit(failN ? 1 : 0);
