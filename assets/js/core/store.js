@@ -2628,7 +2628,8 @@
       ACCRUED: '2130 Biaya Masih Harus Dibayar',
     },
     ACQ: { DIRECT: 'Direct Purchase', PROJECT: 'Construction / Project', MIGRATION: 'Existing Asset Migration', SUBSEQUENT: 'Subsequent Capitalization' },
-    ACQ_BLOCKED: ['SUBSEQUENT'], // D8
+    ACQ_BLOCKED: [], // D8 → Readiness K5 F3: Subsequent Capitalization dibuka (kebijakan DEMO)
+    DEMO_POLICY: 'kebijakan DEMO — belum dikonfirmasi Accounting', // Readiness K5 F6
     METHOD: 'Garis lurus', // D9 — satu-satunya metode existing
     DSP_TYPES: { SALE: 'Sale', WRITE_OFF: 'Write-off', DONATION: 'Donation', SCRAP: 'Scrap' },
     CAP_OPEN: ['PENDING_VERIFICATION', 'RETURNED', 'PENDING_REVIEW', 'PENDING_APPROVAL', 'APPROVED'],
@@ -2658,7 +2659,10 @@
     const monthly = depreciable / a.life;
     const opening = +f.openingAcc || 0;
     const depStart = f.depStart || AFC.FIRST_PERIOD;
-    return { model: f.model || 'MIGRATION', cost: a.cost, residual, depreciable, life: a.life, monthly, perPeriod: Math.round(monthly), opening, depStart, readyForUse: f.readyForUse || null };
+    /* Readiness K5 F3/F4: perubahan prospektif — sisa nilai disusutkan rata atas sisa umur mulai periode `from` */
+    const pr = f.prospect && f.prospect.months > 0 ? f.prospect : null;
+    const m2 = pr ? Math.max(0, depreciable - pr.accAt) / pr.months : monthly;
+    return { model: f.model || 'MIGRATION', cost: a.cost, residual, depreciable, life: a.life, monthly: m2, perPeriod: Math.round(m2), opening, depStart, readyForUse: f.readyForUse || null, prospect: pr };
   };
   S.afcLines = (s, assetId) => (s.depBatches || []).flatMap((b) => b.lines.filter((l) => l.asset === assetId).map((l) => ({ ...l, batch: b })));
   S.afcPostedAcc = (s, a) => { const b = S.afcBasis(s, a); if (!b) return null; return b.opening + U.sum(S.afcLines(s, a.id).filter((l) => l.batch.status === 'POSTED'), (l) => l.amount); };
@@ -2671,7 +2675,7 @@
     if (!b) return { ex: 'Belum dikapitalisasi' };
     if (a.status === 'DISPOSED') return { ex: 'Aset sudah disposed (derecognized)' };
     if (period < b.depStart) return { ex: `Penyusutan mulai ${b.depStart}` };
-    const dup = S.afcLines(s, a.id).find((l) => l.batch.period === period && l.batch.id !== exceptBatch && !['RETURNED', 'CANCELLED'].includes(l.batch.status));
+    const dup = S.afcLines(s, a.id).find((l) => l.batch.period === period && l.batch.id !== exceptBatch && !['RETURNED', 'CANCELLED', 'REVERSED'].includes(l.batch.status));
     if (dup) return { ex: `Sudah ada di batch ${dup.batch.id} (${dup.batch.status})`, dup: dup.batch.id };
     const acc = S.afcPostedAcc(s, a);
     if (acc >= b.depreciable - 0.5) return { ex: 'Fully Depreciated', fully: true };
@@ -2685,8 +2689,9 @@
   /* Jadwal (kalkulasi, belum diposting) untuk aset model NV-56 — dipakai S.depreciation */
   S.afcScheduled = (s, a, asOf) => {
     const b = S.afcBasis(s, a);
-    const n = Math.max(0, S.ymDiff(S.ym(asOf), b.depStart) + (S.ymEnd(S.ym(asOf)) <= asOf ? 1 : 0));
-    const acc = Math.min(b.depreciable, b.monthly * Math.min(n, b.life));
+    const nOf = (from) => Math.max(0, S.ymDiff(S.ym(asOf), from) + (S.ymEnd(S.ym(asOf)) <= asOf ? 1 : 0));
+    const n = nOf(b.depStart);
+    const acc = b.prospect && S.ym(asOf) >= b.prospect.from ? Math.min(b.depreciable, b.prospect.accAt + b.monthly * Math.min(nOf(b.prospect.from), b.prospect.months)) : Math.min(b.depreciable, (b.prospect ? (b.depreciable / a.life) : b.monthly) * Math.min(n, b.life));
     return { monthly: b.monthly, accumulated: acc, book: a.cost - acc, ageRatio: Math.min(1, n / a.life) };
   };
   const afcSpv = (ctx) => need(AFC.SPV.includes(ctx.user.id), 'FORBIDDEN', 'Hanya SPV Accounting (Meli) yang berwenang');
@@ -2739,6 +2744,7 @@
     afcAsset(ctx);
     const a = get(s.assets, p.asset, 'Aset');
     accScope(s, ctx, a.org);
+    if (p.acqType === 'SUBSEQUENT') return capSubmitSub(s, p, ctx, a);
     need(a.status === 'REGISTERED' && a.completedAt, 'STATE', 'Hanya aset Registered dengan informasi aktual lengkap (NV-53 Stage 2)');
     need(a.ready && a.ready.readyForUse, 'STATE', 'Konfirmasi Ready for Use Date terlebih dahulu');
     need(AFC.ACQ[p.acqType], 'VALIDATION', 'Acquisition Type wajib');
@@ -2763,6 +2769,33 @@
     log(s, ctx, 'cap.submit', id, a.id);
     return c;
   };
+  /* Readiness K5 F3: Subsequent Capitalization — aset Active, alur sama dengan kapitalisasi (verify → create → approve SPV → post) */
+  const capSubmitSub = (s, p, ctx, a) => {
+    need(a.status === 'ACTIVE' && S.afcBasis(s, a), 'STATE', 'Subsequent capitalization hanya untuk aset Active yang sudah punya nilai finansial');
+    need(!S.afcDspOpen(s, a.id), 'STATE', 'Aset punya dokumen disposal terbuka');
+    need(isoDate(p.date) && p.date <= s.meta.demoDate, 'VALIDATION', 'Tanggal penambahan / perbaikan wajib (tidak di masa depan)');
+    const ref = String(p.acqRef || '').trim();
+    need(ref.length >= 3, 'VALIDATION', 'Referensi dokumen penambahan wajib (PO / GRN / Bill / dokumen pekerjaan)');
+    need(String(p.notes || '').trim().length >= 5, 'VALIDATION', 'Jelaskan komponen / perbaikan yang menambah manfaat aset (min. 5 karakter)');
+    const open = capOpen(s, a.id);
+    if (open) {
+      need(open.status === 'RETURNED' && open.acqType === 'SUBSEQUENT', 'DUPLICATE', `Aset sudah punya dokumen kapitalisasi terbuka ${open.id}`);
+      Object.assign(open, { acqRef: ref, notes: String(p.notes).trim(), photos: afcPhotos(p.photos), acquired: p.date, readyForUse: p.date, status: 'PENDING_VERIFICATION', submittedBy: ctx.user.id, submittedAt: ctx.now });
+      afcHist(open, ctx, 'RESUBMIT', open.notes);
+      log(s, ctx, 'cap.submit', open.id, 'RESUBMIT');
+      return open;
+    }
+    s.capitalizations = s.capitalizations || [];
+    const id = U.nextId(s, 'CS');
+    const c = { id, ref: null, asset: a.id, org: a.org, entity: S.afcEntity(s, a.org), acqType: 'SUBSEQUENT', acqRef: ref, acquired: p.date, readyForUse: p.date, confirmedBy: ctx.user.id, notes: String(p.notes).trim(), photos: afcPhotos(p.photos), receiving: 'Penambahan pada aset Active (' + a.id + ')', status: 'PENDING_VERIFICATION', postStatus: 'NOT_POSTED', submittedBy: ctx.user.id, submittedAt: ctx.now, policy: AFC.DEMO_POLICY, history: [] };
+    afcHist(c, ctx, 'SUBMIT', `${AFC.ACQ.SUBSEQUENT} · ${ref}`);
+    s.capitalizations.unshift(c);
+    accHist(a, ctx, 'Diajukan subsequent capitalization (' + id + ')', id);
+    log(s, ctx, 'cap.submit', id, a.id + ' SUBSEQUENT');
+    return c;
+  };
+  S.afcNextDep = (s, a) => { const b = S.afcBasis(s, a); if (!b) return null; const last = S.afcLastPosted(s, a); return last ? S.ymAdd(last, 1) : b.depStart; };
+  S.afcInOpenBatch = (s, assetId) => S.afcLines(s, assetId).some((l) => AFC.DEP_OPEN.includes(l.batch.status));
   H['cap.verify'] = (s, p, ctx) => {
     afcAcct(ctx);
     const c = capOf(s, p.id);
@@ -2795,6 +2828,16 @@
     const residual = money(p.residual || 0, 'Residual Value');
     need(residual < c.value.total, 'VALIDATION', 'Residual Value harus < Total Capitalized Value');
     const a = get(s.assets, c.asset, 'Aset');
+    if (c.acqType === 'SUBSEQUENT') {
+      need(a.status === 'ACTIVE', 'STATE', 'Aset tidak Active');
+      const res2 = p.residual === undefined || p.residual === null || p.residual === '' ? +((a.fin || {}).residual || 0) : money(p.residual, 'Residual Value');
+      need(res2 < a.cost + c.value.total - S.afcPostedAcc(s, a), 'VALIDATION', 'Residual Value harus < nilai buku setelah penambahan');
+      if (!c.ref) c.ref = U.nextId(s, 'CAP');
+      Object.assign(c, { capDate: s.meta.demoDate, life, remLife: life, residual: res2, method: AFC.METHOD, category: AFC.ACC.ASSET, depStart: S.afcNextDep(s, a), entity: S.afcEntity(s, a.org), mapping: { dr: AFC.ACC.ASSET, cr: AFC.ACC.AUC }, status: 'PENDING_APPROVAL', createdBy: ctx.user.id, createdAt: ctx.now, approvedBy: null, approvedAt: null });
+      afcHist(c, ctx, 'CREATE', `${c.ref} · subsequent · sisa umur ${life} bln · residu ${U.rp(res2)} (prospektif — ${AFC.DEMO_POLICY})`);
+      log(s, ctx, 'cap.create', c.id, c.ref);
+      return c;
+    }
     need(a.status === 'REGISTERED', 'DUPLICATE', 'Aset sudah dikapitalisasi');
     const entity = S.afcEntity(s, a.org);
     need(entity, 'MAPPING', 'Entitas akuntansi (BU) aset tidak ditemukan');
@@ -2829,6 +2872,7 @@
     need(c.status === 'APPROVED', 'STATE', c.status === 'CAPITALIZED' ? 'Sudah diposting (Already Posted)' : 'Belum disetujui SPV Accounting');
     need(c.approvedBy !== ctx.user.id, 'SOD', 'Approver tidak boleh memposting dokumen yang ia setujui');
     const a = get(s.assets, c.asset, 'Aset');
+    if (c.acqType === 'SUBSEQUENT') return capPostSub(s, ctx, c, a);
     const errs = [];
     if (a.status !== 'REGISTERED') errs.push('Duplicate: aset sudah dikapitalisasi');
     if (!c.entity || c.entity !== S.afcEntity(s, a.org)) errs.push('Entitas akuntansi tidak valid / berubah');
@@ -2842,6 +2886,28 @@
     Object.assign(c, { status: 'CAPITALIZED', postStatus: 'POSTED', postedBy: ctx.user.id, postedAt: ctx.now, postDate: s.meta.demoDate, journal: jv, postError: null });
     afcHist(c, ctx, 'POST', jv);
     accHist(a, ctx, `Kapitalisasi ${c.ref} diposting (${U.rp(c.value.total)}, jurnal ${jv})`, c.ref);
+    log(s, ctx, 'cap.post', c.id, jv);
+    return c;
+  };
+  const capPostSub = (s, ctx, c, a) => {
+    const errs = [];
+    if (a.status !== 'ACTIVE') errs.push('Aset tidak Active');
+    if (S.afcInOpenBatch(s, a.id)) errs.push('Aset ada di batch depresiasi yang belum diposting — selesaikan / batalkan batch dulu');
+    if (!c.entity || c.entity !== S.afcEntity(s, a.org)) errs.push('Entitas akuntansi tidak valid / berubah');
+    if (c.approvedTotal !== c.value.total) errs.push('Nilai berubah setelah approval');
+    if (afcFailOrPost(c, ctx, errs)) { log(s, ctx, 'cap.post', c.id, 'FAILED'); return c; }
+    const cc = S.afcCc(s, a.org);
+    const from = S.afcNextDep(s, a);
+    const accAt = S.afcPostedAcc(s, a);
+    const jv = afcPostJournal(s, ctx, a.id, 'SUBSEQUENT', [{ acc: AFC.ACC.ASSET, cc, dr: c.value.total, cr: 0 }, { acc: AFC.ACC.AUC, cc, dr: 0, cr: c.value.total }], `Subsequent capitalization ${c.ref} ${a.name} [${AFC.DEMO_POLICY}]`, c.entity);
+    const f = a.fin || {};
+    c.prev = { cost: a.cost, residual: f.residual === undefined ? null : f.residual, life: a.life, prospect: f.prospect || null };
+    a.cost += c.value.total;
+    a.fin = { ...f, residual: c.residual, prospect: { from, accAt, months: c.remLife, by: c.id } };
+    a.life = Math.max(0, S.ymDiff(from, f.depStart || AFC.FIRST_PERIOD)) + c.remLife;
+    Object.assign(c, { status: 'CAPITALIZED', postStatus: 'POSTED', postedBy: ctx.user.id, postedAt: ctx.now, postDate: s.meta.demoDate, journal: jv, postError: null, prospectFrom: from });
+    afcHist(c, ctx, 'POST', jv);
+    accHist(a, ctx, `Subsequent capitalization ${c.ref} diposting (+${U.rp(c.value.total)}, jurnal ${jv}); penyusutan prospektif mulai ${from} atas sisa ${c.remLife} bln`, c.ref);
     log(s, ctx, 'cap.post', c.id, jv);
     return c;
   };
@@ -3148,6 +3214,177 @@
     return d;
   };
 
+
+  /* ===== Readiness Addendum 001 · K5 Accounting (DEMO) — Aji "setuju semua" 2026-12-14 16:50 WITA =====
+     Semua mekanisme berlabel "kebijakan DEMO — belum dikonfirmasi Accounting" (F6). Tidak mengubah seed.
+     F1 verifikasi saldo awal migrasi (SPV Accounting Meli): input nilai sumber, sistem hanya menampilkan selisih — tanpa jurnal, nilai aset tidak diubah.
+     F2 reversal jurnal NV-56: diajukan Accounting, disetujui Finance Manager (Asri), SoD; jurnal balik (Dr/Cr ditukar) di periode berjalan, jurnal asal ditandai REVERSED.
+     F4 financial adjustment: hanya umur manfaat / nilai residu, prospektif, tanpa jurnal. Impairment / revaluasi tetap BLOCKED. */
+  S.AFR = { TYPES: { REVERSAL: 'Authorized Reversal', ADJUSTMENT: 'Authorized Financial Adjustment' }, OPEN: ['PENDING_APPROVAL'], REV_KINDS: ['CAPITALIZATION', 'SUBSEQUENT', 'DEPRECIATION', 'DISPOSAL'] };
+  const afrOf = (s, id) => get(s.afcRequests || [], id, 'Permintaan Accounting');
+  S.afrOpen = (s, assetId) => (s.afcRequests || []).filter((r) => S.AFR.OPEN.includes(r.status) && (r.asset === assetId || (r.assets || []).includes(assetId)));
+  /* dokumen sumber jurnal NV-56 → efek reversal */
+  S.afcJournalDoc = (s, jid) => {
+    const j = (s.journals || []).find((x) => x.id === jid);
+    if (!j || j.origin !== 'NV-56') return null;
+    if (j.kind === 'DEPRECIATION') { const b = (s.depBatches || []).find((x) => x.journal === jid); return b && { j, kind: 'DEPRECIATION', doc: b, assets: b.lines.map((l) => l.asset) }; }
+    if (j.kind === 'DISPOSAL') { const d = (s.disposals || []).find((x) => x.journal === jid); return d && { j, kind: 'DISPOSAL', doc: d, assets: [d.asset] }; }
+    if (j.kind === 'CAPITALIZATION' || j.kind === 'SUBSEQUENT') { const c = (s.capitalizations || []).find((x) => x.journal === jid); return c && { j, kind: j.kind, doc: c, assets: [c.asset] }; }
+    return null;
+  };
+  /* syarat reversal (dicek saat diajukan & saat disetujui) — null = boleh */
+  S.afcRevBlock = (s, jid) => {
+    const x = S.afcJournalDoc(s, jid);
+    if (!x) return 'Hanya jurnal NV-56 (kapitalisasi, subsequent, depresiasi, disposal) yang dapat di-reverse di sini';
+    if (x.j.reversed) return `Jurnal sudah di-reverse (${x.j.reversed.journal})`;
+    if (x.doc.status === 'REVERSED') return 'Dokumen sumber sudah REVERSED';
+    const as = x.assets.map((id) => S.asset(s, id));
+    if (as.some((a) => S.afcInOpenBatch(s, a.id))) return 'Ada batch depresiasi terbuka untuk aset ini — selesaikan / batalkan dulu';
+    if (x.kind === 'DEPRECIATION') {
+      if (as.some((a) => a.status === 'DISPOSED')) return 'Aset sudah disposed — reverse disposal terlebih dahulu';
+      if (as.some((a) => S.afcLastPosted(s, a) !== x.doc.period)) return 'Reversal depresiasi harus dari periode terakhir yang diposting (berurutan mundur)';
+      if (as.some((a) => a.fin && a.fin.prospect && a.fin.prospect.from > x.doc.period)) return 'Ada perubahan prospektif setelah periode ini — reverse perubahan tersebut terlebih dahulu';
+    }
+    if (x.kind === 'CAPITALIZATION') {
+      const a = as[0];
+      if (a.status !== 'ACTIVE') return 'Aset tidak Active';
+      if (S.afcLines(s, a.id).some((l) => l.batch.status === 'POSTED')) return 'Sudah ada depresiasi diposting — reverse depresiasi terlebih dahulu (mundur dari periode terakhir)';
+      if ((s.capitalizations || []).some((c) => c.asset === a.id && c.acqType === 'SUBSEQUENT' && c.status === 'CAPITALIZED')) return 'Ada subsequent capitalization — reverse terlebih dahulu';
+      if (S.afcDspOpen(s, a.id)) return 'Aset punya dokumen disposal terbuka';
+    }
+    if (x.kind === 'SUBSEQUENT') {
+      const a = as[0];
+      if (a.status !== 'ACTIVE') return 'Aset tidak Active';
+      if (!(a.fin && a.fin.prospect && a.fin.prospect.by === x.doc.id)) return 'Ada perubahan prospektif yang lebih baru — reverse yang terbaru terlebih dahulu';
+      if (S.afcLines(s, a.id).some((l) => l.batch.status === 'POSTED' && l.batch.period >= x.doc.prospectFrom)) return 'Sudah ada depresiasi diposting setelah penambahan — reverse depresiasi terlebih dahulu';
+    }
+    if (x.kind === 'DISPOSAL' && as[0].status !== 'DISPOSED') return 'Aset tidak berstatus Disposed';
+    return null;
+  };
+  H['afc.verifyOpening'] = (s, p, ctx) => {
+    afcSpv(ctx);
+    const a = get(s.assets, p.asset, 'Aset');
+    need(a.fin && a.fin.model === 'MIGRATION', 'STATE', 'Verifikasi saldo awal hanya untuk aset migrasi');
+    accScope(s, ctx, a.org);
+    const srcCost = money(p.srcCost, 'Nilai perolehan sumber', false);
+    const srcAcc = money(p.srcAcc, 'Akumulasi penyusutan sumber');
+    need(srcAcc <= srcCost, 'VALIDATION', 'Akumulasi sumber tidak boleh > nilai perolehan sumber');
+    const ref = String(p.srcRef || '').trim();
+    need(ref.length >= 3, 'VALIDATION', 'Referensi dokumen sumber (FA register / GL / laporan audit) wajib');
+    const v = { srcCost, srcAcc, srcNbv: srcCost - srcAcc, sysCost: a.cost, sysAcc: a.fin.openingAcc, sysNbv: a.cost - a.fin.openingAcc, cutoff: a.fin.cutoff, srcRef: ref, note: String(p.note || '').trim(), by: ctx.user.id, at: ctx.now, policy: AFC.DEMO_POLICY };
+    v.varCost = v.sysCost - srcCost; v.varAcc = v.sysAcc - srcAcc; v.varNbv = v.sysNbv - v.srcNbv;
+    v.status = v.varCost === 0 && v.varAcc === 0 ? 'VERIFIED' : 'VERIFIED_VARIANCE';
+    need(v.status === 'VERIFIED' || v.note.length >= 5, 'VALIDATION', 'Ada selisih — catatan penjelasan wajib (min. 5 karakter)');
+    (a.fin.openingChecks = a.fin.openingChecks || []).unshift(v);
+    a.fin.openingCheck = v;
+    accHist(a, ctx, `Saldo awal ${a.fin.cutoff} diverifikasi Accounting (${v.status === 'VERIFIED' ? 'sesuai sumber' : 'ada selisih NBV ' + U.rp(v.varNbv)}) — tanpa jurnal [${AFC.DEMO_POLICY}]`, ref);
+    log(s, ctx, 'afc.verifyOpening', a.id, v.status);
+    return v;
+  };
+  H['afc.reverseSubmit'] = (s, p, ctx) => {
+    afcAcct(ctx);
+    need(!AFC.FM.includes(ctx.user.id), 'SOD', 'Finance Manager adalah approver reversal — pengajuan oleh Accounting');
+    const blk = S.afcRevBlock(s, p.journal);
+    need(!blk, 'STATE', blk || '');
+    const x = S.afcJournalDoc(s, p.journal);
+    need(!(s.afcRequests || []).some((r) => r.type === 'REVERSAL' && r.journal === p.journal && S.AFR.OPEN.includes(r.status)), 'DUPLICATE', 'Jurnal ini sudah punya permintaan reversal terbuka');
+    const reason = String(p.reason || '').trim();
+    need(reason.length >= 10, 'VALIDATION', 'Alasan reversal wajib (min. 10 karakter)');
+    s.afcRequests = s.afcRequests || [];
+    const id = U.nextId(s, 'FAR');
+    const r = { id, type: 'REVERSAL', journal: p.journal, kind: x.kind, doc: x.doc.id, asset: x.assets[0], assets: x.assets, entity: x.j.entity, reason, status: 'PENDING_APPROVAL', submittedBy: ctx.user.id, submittedAt: ctx.now, policy: AFC.DEMO_POLICY, history: [] };
+    afcHist(r, ctx, 'SUBMIT', reason);
+    s.afcRequests.unshift(r);
+    log(s, ctx, 'afc.reverseSubmit', id, p.journal);
+    return r;
+  };
+  H['afc.adjustSubmit'] = (s, p, ctx) => {
+    afcAcct(ctx);
+    need(!AFC.FM.includes(ctx.user.id), 'SOD', 'Finance Manager adalah approver — pengajuan oleh Accounting');
+    need(!p.kind || ['LIFE_RESIDUAL'].includes(p.kind), 'BLOCKED', 'Impairment / revaluasi BLOCKED — kebijakan Accounting belum ada');
+    const a = get(s.assets, p.asset, 'Aset');
+    accScope(s, ctx, a.org);
+    need(a.status === 'ACTIVE' && S.afcBasis(s, a), 'STATE', 'Hanya aset Active yang punya nilai finansial');
+    need(!S.afcInOpenBatch(s, a.id), 'STATE', 'Aset ada di batch depresiasi terbuka');
+    need(!S.afrOpen(s, a.id).length, 'DUPLICATE', 'Aset sudah punya permintaan Accounting terbuka');
+    const hasLife = !(p.life === undefined || p.life === null || p.life === '');
+    const hasRes = !(p.residual === undefined || p.residual === null || p.residual === '');
+    need(hasLife || hasRes, 'VALIDATION', 'Isi sisa umur manfaat dan/atau nilai residu baru');
+    const life = hasLife ? +p.life : null;
+    need(!hasLife || (Number.isInteger(life) && life >= 1 && life <= 600), 'VALIDATION', 'Sisa umur manfaat: bilangan bulat 1–600 bulan');
+    const residual = hasRes ? money(p.residual, 'Nilai residu') : null;
+    const nbv = S.afcNbv(s, a);
+    need(!hasRes || residual < nbv, 'VALIDATION', `Nilai residu harus < nilai buku saat ini (${U.rp(nbv)})`);
+    const reason = String(p.reason || '').trim();
+    need(reason.length >= 10, 'VALIDATION', 'Dasar perubahan estimasi wajib (min. 10 karakter)');
+    const b = S.afcBasis(s, a);
+    const consumed = Math.max(0, S.ymDiff(S.afcNextDep(s, a), b.depStart));
+    const curRem = b.prospect ? Math.max(0, b.prospect.months - Math.max(0, S.ymDiff(S.afcNextDep(s, a), b.prospect.from))) : Math.max(0, a.life - consumed);
+    s.afcRequests = s.afcRequests || [];
+    const id = U.nextId(s, 'FAR');
+    const r = { id, type: 'ADJUSTMENT', kind: 'LIFE_RESIDUAL', asset: a.id, assets: [a.id], entity: S.afcEntity(s, a.org), before: { remLife: curRem, residual: b.residual, life: a.life }, after: { remLife: hasLife ? life : curRem, residual: hasRes ? residual : b.residual }, reason, status: 'PENDING_APPROVAL', submittedBy: ctx.user.id, submittedAt: ctx.now, policy: AFC.DEMO_POLICY, history: [] };
+    need(r.after.remLife > 0, 'VALIDATION', 'Sisa umur manfaat sudah 0 — isi sisa umur baru');
+    need(r.after.remLife !== r.before.remLife || r.after.residual !== r.before.residual, 'NO_CHANGE', 'Tidak ada perubahan estimasi');
+    afcHist(r, ctx, 'SUBMIT', reason);
+    s.afcRequests.unshift(r);
+    log(s, ctx, 'afc.adjustSubmit', id, a.id);
+    return r;
+  };
+  H['afc.decide'] = (s, p, ctx) => {
+    afcFm(ctx);
+    const r = afrOf(s, p.id);
+    need(r.status === 'PENDING_APPROVAL', 'STATE', 'Permintaan tidak menunggu approval');
+    need(r.submittedBy !== ctx.user.id, 'SOD', 'Pengaju tidak boleh menyetujui permintaannya sendiri');
+    const note = String(p.note || '').trim();
+    need(['APPROVE', 'REJECT'].includes(p.decision), 'VALIDATION', 'Keputusan tidak dikenal');
+    if (p.decision === 'REJECT') {
+      need(note.length >= 5, 'VALIDATION', 'Catatan wajib untuk Reject');
+      Object.assign(r, { status: 'REJECTED', decidedBy: ctx.user.id, decidedAt: ctx.now, decisionNote: note });
+      afcHist(r, ctx, 'REJECT', note);
+      log(s, ctx, 'afc.decide', r.id, 'REJECT');
+      return r;
+    }
+    if (r.type === 'REVERSAL') {
+      const blk = S.afcRevBlock(s, r.journal);
+      need(!blk, 'STATE', blk || '');
+      const x = S.afcJournalDoc(s, r.journal);
+      const lines = x.j.lines.map((l) => ({ ...l, dr: l.cr, cr: l.dr }));
+      const jv = afcPostJournal(s, ctx, r.id, 'REVERSAL', lines, `Reversal ${x.j.id} (${x.kind}) — ${r.reason} [${AFC.DEMO_POLICY}]`, x.j.entity);
+      x.j.reversed = { journal: jv, req: r.id, by: ctx.user.id, at: ctx.now };
+      const d = x.doc;
+      const prevSt = d.status;
+      d.status = 'REVERSED';
+      Object.assign(d, { reversedBy: ctx.user.id, reversedAt: ctx.now, reversalJournal: jv, reversalReq: r.id, statusBeforeReversal: prevSt });
+      afcHist(d, ctx, 'REVERSE', `${jv} · ${r.id}`);
+      if (x.kind === 'DEPRECIATION') d.lines.forEach((l) => accHist(S.asset(s, l.asset), ctx, `Penyusutan ${d.period} di-reverse (${jv}) — periode dapat di-generate ulang`, r.id));
+      if (x.kind === 'DISPOSAL') { const a = S.asset(s, d.asset); a.status = 'ACTIVE'; delete a.disposedAt; delete a.disposalDoc; accHist(a, ctx, `Disposal ${d.id} di-reverse (${jv}) — aset kembali Active; penyusutan dilanjutkan dari periode berikutnya yang belum diposting`, r.id); }
+      if (x.kind === 'CAPITALIZATION') { const a = S.asset(s, d.asset); a.status = 'REGISTERED'; a.capReversed = { journal: jv, cap: d.ref, at: ctx.now }; delete a.capJournal; delete a.capRef; delete a.fin; accHist(a, ctx, `Kapitalisasi ${d.ref} di-reverse (${jv}) — aset kembali Registered, dapat diajukan ulang`, r.id); }
+      if (x.kind === 'SUBSEQUENT') { const a = S.asset(s, d.asset); a.cost = d.prev.cost; a.life = d.prev.life; a.fin = { ...a.fin, residual: d.prev.residual === null ? 0 : d.prev.residual, prospect: d.prev.prospect }; if (!a.fin.prospect) delete a.fin.prospect; accHist(a, ctx, `Subsequent capitalization ${d.ref} di-reverse (${jv}) — nilai & estimasi kembali seperti sebelum penambahan`, r.id); }
+      Object.assign(r, { status: 'APPROVED', decidedBy: ctx.user.id, decidedAt: ctx.now, decisionNote: note, reversalJournal: jv });
+      afcHist(r, ctx, 'APPROVE', jv);
+      log(s, ctx, 'afc.decide', r.id, 'APPROVE ' + jv);
+      return r;
+    }
+    /* ADJUSTMENT: prospektif mulai periode berikutnya yang belum diposting; tanpa jurnal */
+    const a = get(s.assets, r.asset, 'Aset');
+    need(a.status === 'ACTIVE' && !S.afcInOpenBatch(s, a.id), 'STATE', 'Aset tidak Active / ada di batch depresiasi terbuka');
+    need(r.after.residual < S.afcNbv(s, a), 'VALIDATION', 'Nilai residu ≥ nilai buku saat ini');
+    const from = S.afcNextDep(s, a);
+    const f = a.fin || {};
+    r.prev = { residual: f.residual === undefined ? null : f.residual, life: a.life, prospect: f.prospect || null };
+    a.fin = { ...f, residual: r.after.residual, prospect: { from, accAt: S.afcPostedAcc(s, a), months: r.after.remLife, by: r.id } };
+    a.life = Math.max(0, S.ymDiff(from, f.depStart || AFC.FIRST_PERIOD)) + r.after.remLife;
+    Object.assign(r, { status: 'APPROVED', decidedBy: ctx.user.id, decidedAt: ctx.now, decisionNote: note, effectiveFrom: from });
+    afcHist(r, ctx, 'APPROVE', `Prospektif mulai ${from}`);
+    accHist(a, ctx, `Financial adjustment ${r.id}: sisa umur ${r.before.remLife} → ${r.after.remLife} bln, residu ${U.rp(r.before.residual)} → ${U.rp(r.after.residual)} (prospektif mulai ${from}, tanpa jurnal) [${AFC.DEMO_POLICY}]`, r.id);
+    log(s, ctx, 'afc.decide', r.id, 'APPROVE');
+    return r;
+  };
+  /* F5: proyek ↔ aset — angka tidak diubah; hanya ditandai perlu rekonsiliasi Accounting */
+  S.afcProjectRecon = (s) => (s.projects || []).map((pj) => {
+    const linked = s.assets.filter((a) => a.source === pj.id || (a.acq && a.acq.project === pj.id) || (s.capitalizations || []).some((c) => c.asset === a.id && c.acqType === 'PROJECT' && c.acqRef === pj.id && c.status === 'CAPITALIZED') || (a.history || []).some((h) => String(h.event || '').includes(pj.id)));
+    return { project: pj, assets: linked.map((a) => a.id), assetCost: linked.length ? U.sum(linked, (a) => +a.cost || 0) : null };
+  }).filter((r) => r.assets.length);
   /* ===== NV-53 Asset Control Center — NP-HAWK-FINANCE-NV53-001 (Aji "setuju semua" 2026-12-12, D1–D20) =====
      DEMO engine; semua kontrak TO VERIFY / NEW INTEGRATION REQUIRED dan wajib ditegakkan backend.
      Registrasi 2 tahap (REGISTERED tanpa nilai/jurnal), edit master terbatas, Asset Opname, Asset Transfer, Asset Adjustment.

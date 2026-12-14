@@ -1387,7 +1387,7 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   check('D5: Ready for Use sebelum Acquisition ditolak; masa depan ditolak', !call('cap.ready', { asset: rid, acquired: '2026-10-05', readyForUse: '2026-10-01' }, ...AST).ok && !call('cap.ready', { asset: rid, acquired: '2026-10-01', readyForUse: '2026-12-01' }, ...AST).ok);
   check('Finance tidak dapat konfirmasi Ready for Use (ASSET)', !call('cap.ready', { asset: rid, acquired: '2026-10-01', readyForUse: '2026-10-05' }, ...IDHA).ok);
   check('Ready for Use dikonfirmasi Asset PIC', call('cap.ready', { asset: rid, acquired: '2026-10-01', readyForUse: '2026-10-05' }, ...AST).ok);
-  check('D8: Subsequent Capitalization BLOCKED', call('cap.submit', { asset: rid, acqType: 'SUBSEQUENT', acqRef: 'X-1' }, ...AST).error.code === 'BLOCKED');
+  check('K5 F3: Subsequent Capitalization hanya untuk aset Active (Registered ditolak)', call('cap.submit', { asset: rid, acqType: 'SUBSEQUENT', acqRef: 'X-1', date: '2026-11-01', notes: 'Tambah komponen' }, ...AST).error.code === 'STATE');
   check('Acquisition Reference wajib', !call('cap.submit', { asset: rid, acqType: 'DIRECT', acqRef: '' }, ...AST).ok);
   const cs = call('cap.submit', { asset: rid, acqType: 'DIRECT', acqRef: 'PO20261000009', photos: [IMG] }, ...AST).data;
   check('Submit → dokumen CS PENDING_VERIFICATION, aset tetap REGISTERED, tanpa jurnal', cs && cs.status === 'PENDING_VERIFICATION' && A(rid).status === 'REGISTERED' && !s().journals.some((j) => j.source === rid));
@@ -1478,7 +1478,7 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   const e = call('dsp.create', { asset: 'AST-UBD-0002', type: 'DONATION', reason: 'Donasi ke yayasan' }, ...AST).data;
   call('dsp.verify', { id: e.id, condition: 'Baik', note: 'Kondisi baik', photos: [IMG] }, ...AST);
   check('Cancel disposal wajib alasan → aset kembali ACTIVE', !call('dsp.cancel', { id: e.id }, ...AST).ok && call('dsp.cancel', { id: e.id, reason: 'Yayasan batal menerima' }, ...AST).data.status === 'CANCELLED' && A('AST-UBD-0002').status === 'ACTIVE');
-  check('D19: reversal tidak tersedia (tidak ada kontrak reverse)', !HAWK.CONTRACTS.some((c) => /^(cap|dep|dsp)\.reverse/.test(c.op)));
+  check('K5 F2: reversal tersedia lewat afc.reverseSubmit / afc.decide (DEMO), bukan edit dokumen', ['afc.reverseSubmit', 'afc.decide'].every((k) => HAWK.CONTRACTS.some((c) => c.id === k)) && !HAWK.CONTRACTS.some((c) => /^(cap|dep|dsp)\.reverse/.test(c.id)));
 })();
 
 /* ============ T20. NV-40 Addendum 001 (Aji 2026-12-14, AD1–AD10) — Stock Usage, Min & Max, Lead Time Produk × Supplier ============ */
@@ -1552,6 +1552,60 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   check('P7: nonaktif tanpa dokumen terbuka → Inactive; MRF / PO darurat baru ditolak', call('item.update', { id: 'T21-01', changes: { status: 'INACTIVE' } }, ...AST).data.status === 'INACTIVE' && call('mrf.create', { lines: [{ item: 'T21-01', qty: 1 }] }, 'SUPERVISOR', 'U-SPV').error.code === 'INACTIVE' && call('po.emergency', { item: 'T21-01', qty: 1, price: 1000, supplier: 'SUP-001', reason: 'Uji darurat item tidak aktif' }, 'PURCHASING').error.code === 'INACTIVE');
   check('P7: aktif kembali → dapat dipesan', call('item.update', { id: 'T21-01', changes: { status: 'ACTIVE' } }, ...AST).ok && call('mrf.create', { lines: [{ item: 'T21-01', qty: 1 }] }, 'SUPERVISOR', 'U-SPV').ok);
   check('P8: konversi hanya informasi — stok & ledger tidak berubah', s().ledger.every((l) => l.item !== 'T21-01') && !s().stock.some((x) => x.item === 'T21-01'));
+  console.log('T21 — K5 Accounting DEMO (NV-56)');
+  {
+    const w = fresh();
+    const c = w.call, st = w.s;
+    const AS = (id) => S.asset(st(), id);
+    const MELI = ['FINANCE', 'U-GAS'], ASRI = ['FINANCE', 'U-FIN'], IDHA = ['FINANCE', 'U-TAX'];
+    const m0 = AS('AST-SHN-0002');
+    const sysNbv = m0.cost - m0.fin.openingAcc;
+    check('F1: hanya SPV Accounting (Meli) memverifikasi saldo awal', w.call('afc.verifyOpening', { asset: 'AST-SHN-0002', srcCost: m0.cost, srcAcc: m0.fin.openingAcc, srcRef: 'FA-REG-2026-10' }, ...IDHA).error.code === 'FORBIDDEN');
+    check('F1: nilai sama → VERIFIED; nilai aset & jurnal tidak berubah', (() => { const j0 = st().journals.length; const r = c('afc.verifyOpening', { asset: 'AST-SHN-0002', srcCost: m0.cost, srcAcc: m0.fin.openingAcc, srcRef: 'FA-REG-2026-10' }, ...MELI); return r.ok && r.data.status === 'VERIFIED' && st().journals.length === j0 && AS('AST-SHN-0002').cost === m0.cost; })());
+    check('F1: selisih tanpa catatan ditolak; dengan catatan → VERIFIED_VARIANCE + selisih NBV', !c('afc.verifyOpening', { asset: 'AST-SHN-0002', srcCost: m0.cost, srcAcc: m0.fin.openingAcc + 100000, srcRef: 'FA-REG-2026-10' }, ...MELI).ok && (() => { const r = c('afc.verifyOpening', { asset: 'AST-SHN-0002', srcCost: m0.cost, srcAcc: m0.fin.openingAcc + 100000, srcRef: 'FA-REG-2026-10', note: 'Beda pembulatan register' }, ...MELI); return r.ok && r.data.status === 'VERIFIED_VARIANCE' && r.data.varNbv === sysNbv - (m0.cost - m0.fin.openingAcc - 100000) && r.data.varAcc === -100000; })());
+    check('F1: hanya aset migrasi', (() => { const rid2 = c('asset.register', { name: 'Uji K5 Kursi', cat: 'Furnitur', org: 'BR-UBD', plannedLocation: 'Ruang 1', qty: 1, unit: 'unit', spec: 'Uji', regDate: '2026-11-08' }, ...AST).data.id; return c('afc.verifyOpening', { asset: rid2, srcCost: 1, srcAcc: 0, srcRef: 'xxx' }, ...MELI).error.code === 'STATE'; })());
+    /* depresiasi 2026-11 BU-SPA → reversal */
+    const g = c('dep.generate', { entity: 'BU-SPA', period: '2026-11' }, ...IDHA).data;
+    c('dep.review', { id: g.id, decision: 'REVIEW' }, ...MELI); c('dep.approve', { id: g.id, decision: 'APPROVE' }, ...MELI);
+    const dp = c('dep.post', { id: g.id }, ...IDHA).data;
+    const acc1 = S.afcPostedAcc(st(), AS('AST-SHN-0002'));
+    check('F2: Finance Manager tidak mengajukan reversal (SoD)', w.call('afc.reverseSubmit', { journal: dp.journal, reason: 'Salah periode posting' }, ...ASRI).error.code === 'SOD');
+    check('F2: hanya jurnal NV-56', c('afc.reverseSubmit', { journal: 'JV-XXXX', reason: 'Salah periode posting' }, ...IDHA).error.code === 'STATE');
+    const rv = c('afc.reverseSubmit', { journal: dp.journal, reason: 'Salah periode posting' }, ...IDHA);
+    check('F2: pengajuan reversal → PENDING_APPROVAL; duplikat ditolak', rv.ok && rv.data.status === 'PENDING_APPROVAL' && c('afc.reverseSubmit', { journal: dp.journal, reason: 'Salah periode posting' }, ...IDHA).error.code === 'DUPLICATE');
+    check('F2: hanya Asri yang menyetujui (Meli ditolak)', w.call('afc.decide', { id: rv.data.id, decision: 'APPROVE' }, ...MELI).error.code === 'FORBIDDEN');
+    const ap = c('afc.decide', { id: rv.data.id, decision: 'APPROVE', note: 'OK' }, ...ASRI);
+    const j0 = st().journals.find((j) => j.id === dp.journal), jr = ap.ok && st().journals.find((j) => j.id === ap.data.reversalJournal);
+    check('F2: approve → jurnal REVERSAL POSTED dengan Dr/Cr ditukar, jurnal asal ditandai reversed', ap.ok && jr && jr.kind === 'REVERSAL' && jr.status === 'POSTED' && jr.lines.every((l, i) => l.dr === j0.lines[i].cr && l.cr === j0.lines[i].dr) && j0.reversed.journal === jr.id);
+    check('F2: batch REVERSED → akumulasi kembali; periode 2026-11 dapat di-generate ulang', st().depBatches.find((b) => b.id === g.id).status === 'REVERSED' && S.afcPostedAcc(st(), AS('AST-SHN-0002')) === acc1 - g.lines.find((l) => l.asset === 'AST-SHN-0002').amount && c('dep.generate', { entity: 'BU-SPA', period: '2026-11' }, ...IDHA).ok);
+    check('F2: jurnal yang sudah di-reverse tidak dapat di-reverse lagi', c('afc.reverseSubmit', { journal: dp.journal, reason: 'Salah periode posting' }, ...IDHA).error.code === 'STATE');
+    const g2 = st().depBatches[0];
+    c('dep.cancel', { id: g2.id, reason: 'Uji adjustment' }, ...IDHA);
+    /* F4 financial adjustment */
+    const a2 = AS('AST-SHN-0002');
+    check('F4: impairment / revaluasi BLOCKED', w.call('afc.adjustSubmit', { asset: a2.id, kind: 'IMPAIRMENT', reason: 'Penurunan nilai pasar' }, ...IDHA).error.code === 'BLOCKED');
+    check('F4: residu ≥ nilai buku ditolak', !c('afc.adjustSubmit', { asset: a2.id, residual: S.afcNbv(st(), a2), reason: 'Estimasi baru teknisi' }, ...IDHA).ok);
+    const ad = c('afc.adjustSubmit', { asset: a2.id, life: 24, residual: 1000000, reason: 'Estimasi teknis baru vendor' }, ...IDHA);
+    check('F4: pengajuan adjustment umur/residu → PENDING_APPROVAL', ad.ok && ad.data.after.remLife === 24 && ad.data.after.residual === 1000000, ad.error && ad.error.message);
+    const nbv0 = S.afcNbv(st(), a2), jn = st().journals.length;
+    check('F4: Asri approve → prospektif mulai periode berikutnya, tanpa jurnal; nilai buku saat ini tetap', c('afc.decide', { id: ad.data.id, decision: 'APPROVE' }, ...ASRI).ok && st().journals.length === jn && S.afcNbv(st(), AS(a2.id)) === nbv0 && AS(a2.id).fin.prospect.months === 24 && AS(a2.id).fin.residual === 1000000);
+    check('F4: depresiasi bulan berikut = (nilai buku − residu) / 24', S.afcDepFor(st(), AS(a2.id), '2026-11').amount === Math.round((nbv0 - 1000000) / 24));
+    /* F3 subsequent capitalization */
+    const sb = c('cap.submit', { asset: 'AST-UBD-0002', acqType: 'SUBSEQUENT', acqRef: 'PO-UJI-K5', date: '2026-11-05', notes: 'Penggantian motor utama' }, ...AST);
+    check('F3: subsequent diajukan Asset PIC untuk aset Active', sb.ok && sb.data.acqType === 'SUBSEQUENT' && sb.data.status === 'PENDING_VERIFICATION', sb.error && sb.error.message);
+    c('cap.verify', { id: sb.data.id, decision: 'VERIFY', purchase: 2400000 }, ...IDHA);
+    c('cap.create', { id: sb.data.id, life: 48 }, ...IDHA);
+    c('cap.approve', { id: sb.data.id, decision: 'APPROVE' }, ...MELI);
+    const u0 = AS('AST-UBD-0002'), cost0 = u0.cost, accU = S.afcPostedAcc(st(), u0);
+    const sp = c('cap.post', { id: sb.data.id }, ...IDHA);
+    const jS = sp.ok && st().journals.find((j) => j.id === sp.data.journal);
+    check('F3: post → jurnal SUBSEQUENT Dr 1510 / Cr 1590; nilai perolehan bertambah; prospektif 48 bln', sp.ok && sp.data.status === 'CAPITALIZED' && jS.kind === 'SUBSEQUENT' && /^1510/.test(jS.lines[0].acc) && /^1590/.test(jS.lines[1].acc) && AS('AST-UBD-0002').cost === cost0 + 2400000 && AS('AST-UBD-0002').fin.prospect.months === 48 && AS('AST-UBD-0002').fin.prospect.accAt === accU, sp.error && sp.error.message);
+    const rs = c('afc.reverseSubmit', { journal: sp.data.journal, reason: 'Komponen ternyata beban perbaikan' }, ...IDHA);
+    check('F2+F3: reversal subsequent → nilai & estimasi kembali', rs.ok && c('afc.decide', { id: rs.data.id, decision: 'APPROVE' }, ...ASRI).ok && AS('AST-UBD-0002').cost === cost0 && !AS('AST-UBD-0002').fin.prospect && st().capitalizations.find((x) => x.id === sb.data.id).status === 'REVERSED');
+    check('F2: reject wajib catatan', (() => { const r = c('afc.adjustSubmit', { asset: 'AST-UBD-0002', life: 30, reason: 'Estimasi teknis baru vendor' }, ...IDHA).data; return !c('afc.decide', { id: r.id, decision: 'REJECT' }, ...ASRI).ok && c('afc.decide', { id: r.id, decision: 'REJECT', note: 'Belum ada dasar' }, ...ASRI).data.status === 'REJECTED'; })());
+    check('F5: PRJ-2026-03 tertaut AST-UBD-0001 (capex vs nilai aset, angka tidak diubah)', (() => { const r = S.afcProjectRecon(st()).find((x) => x.project.id === 'PRJ-2026-03'); return r && r.assets.includes('AST-UBD-0001') && r.assetCost === AS('AST-UBD-0001').cost && r.project.capex === 145000000; })());
+    check('F6: dokumen & jurnal berlabel kebijakan DEMO', /kebijakan DEMO/.test(st().afcRequests[0].policy) && /kebijakan DEMO/.test(jr.memo));
+  }
   console.log('T21 — K6 Kebijakan (transfer, SLA, akses)');
   {
     const w = fresh();
