@@ -159,9 +159,9 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
 
   console.log('Asset Information (IMP-03/04)');
   await pick(NEW); await tab('INFO');
-  ok('Identitas 10 field (Barcode Not available + BLOCKED)', (await S(() => document.querySelectorAll('#nv54-id dt').length)) === 10 && /Barcode\s*Not available\s*BLOCKED/.test(await txt('#nv54-id')));
+  ok('Identitas 10 field (Barcode kosong = Not available, field ada sejak Readiness K2)', (await S(() => document.querySelectorAll('#nv54-id dt').length)) === 10 && /Barcode\s*Not available/.test(await txt('#nv54-id')) && !/Barcode\s*Not available\s*BLOCKED/.test(await txt('#nv54-id')));
   ok('Brand / Model / Serial dari Stage 2', /Beautex/.test(await txt('#nv54-id')) && /FS-750/.test(await txt('#nv54-id')) && /SN-NV54-0001/.test(await txt('#nv54-id')));
-  ok('Akuisisi: PR/PO/Receiving/Bill/Vendor BLOCKED, Registration Date tercatat, cap ref jurnal', (await S(() => document.querySelectorAll('#nv54-acq .nv54-blk').length)) === 5 && !/Registration Date\s*Not available/.test(await txt('#nv54-acq')) && /JV/.test(await txt('#nv54-acq')));
+  ok('Akuisisi: PR/PO/Receiving/Bill BLOCKED, Vendor Not available (field ada, K2), Registration Date tercatat, cap ref jurnal', (await S(() => document.querySelectorAll('#nv54-acq .nv54-blk').length)) === 4 && /Vendor\s*Not available/.test(await txt('#nv54-acq')) && !/Registration Date\s*Not available/.test(await txt('#nv54-acq')) && /JV/.test(await txt('#nv54-acq')));
   ok('Garansi ≤30 hari → Expiring Soon', /Expiring Soon/.test(await txt('#nv54-war-kv')));
   ok('Dokumen: invoice / kartu garansi / bukti terima BLOCKED, tanpa upload', (await S(() => document.querySelectorAll('#nv54-docs .nv54-blk').length)) === 4 && !(await has('#nv54-docs input[type="file"]')));
   ok('ASSET-AUDIT-001: Registration Date = field regDate (tanggal registrasi user, bukan timestamp event)', (await S(() => document.getElementById('nv54-acq').innerText)).includes(await S((id) => HAWK.U.date(HAWK.store.state.assets.find((x) => x.id === id).regDate), NEW)));

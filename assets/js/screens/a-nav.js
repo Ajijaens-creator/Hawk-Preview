@@ -1016,7 +1016,7 @@
     });
     s.assets.forEach((a) => {
       if (!(has(a.name) || has(a.id) || has(a.serial)) || !ctx.inScope(a.org)) return; // NV53-001 D18: serial number (barcode aset belum ada)
-      add({ cat: 'AST', id: a.id, title: a.name, r: rank(a.id, a.serial, a.name), a, org: a.org, nav: { nv: 54, q: { id: a.id, r: String(Date.now()) } } });
+      add({ cat: 'AST', id: a.id, title: a.name, r: rank(a.id, a.serial || a.barcode, a.name), a, org: a.org, nav: { nv: 54, q: { id: a.id, r: String(Date.now()) } } });
     });
     /* NV-53 dokumen aset: Asset Opname / Transfer / Adjustment → tab NV-53 */
     const aName = (id) => (S.asset(s, id) || {}).name || '';

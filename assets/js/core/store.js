@@ -3159,7 +3159,7 @@
     REASONS: { MOVED: 'Dipindahkan tanpa dokumen transfer', DAMAGED_USE: 'Rusak saat pemakaian', LOST: 'Hilang / tidak ditemukan', RECORD: 'Kesalahan pencatatan', REPAIR: 'Sedang diperbaiki / dipinjam', NEW_ITEM: 'Barang baru belum terdaftar', OTHER: 'Lainnya' },
     ADJ_TYPES: { IDENTITY: 'Identity Correction', CONDITION: 'Condition Adjustment', LOCATION: 'Location Correction', QUANTITY: 'Quantity Correction', CATEGORY: 'Category Correction' },
     IDENTITY_FIELDS: ['name', 'brand', 'model', 'serial'],
-    MASTER_FIELDS: ['name', 'spec', 'brand', 'model', 'serial', 'warranty', 'photos', 'plannedLocation'],
+    MASTER_FIELDS: ['name', 'spec', 'brand', 'model', 'serial', 'warranty', 'photos', 'plannedLocation', 'barcode', 'vendor', 'warrantyStart', 'warrantyProvider', 'warrantyNotes'], // + Readiness K2 (A1–A3)
     AOP_OPEN: ['PLANNED', 'COUNTING', 'SUBMITTED', 'INVESTIGATION'],
     TR_OPEN: ['DRAFT', 'PENDING_APPROVAL', 'RETURNED', 'APPROVED', 'IN_TRANSIT', 'RECEIVED'],
     ADJ_OPEN: ['DRAFT', 'PENDING_APPROVAL', 'RETURNED', 'APPROVED'],
@@ -3255,6 +3255,11 @@
     log(s, ctx, 'asset.complete', a.id, JSON.stringify(before));
     return a;
   };
+  S.assetVendor = (s, a) => { // A2: vendor dari Supplier Master atau teks bebas (di luar master)
+    if (!a || !a.vendor) return null;
+    const su = (s.suppliers || []).find((x) => x.id === a.vendor);
+    return su ? { id: su.id, name: su.name, master: true } : { id: null, name: a.vendor, master: false };
+  };
   H['asset.updateMaster'] = (s, p, ctx) => {
     const a = get(s.assets, p.id, 'Aset');
     accScope(s, ctx, a.org);
@@ -3266,6 +3271,14 @@
     if (keys.includes('plannedLocation')) need(a.status === 'REGISTERED', 'FORBIDDEN', 'Lokasi rencana hanya dapat diubah sebelum aset diterima');
     if (keys.includes('name')) need(String(p.changes.name).trim().length >= 3, 'VALIDATION', 'Nama aset min. 3 karakter');
     if (keys.includes('serial')) serialFree(s, p.changes.serial, a.id);
+    if (keys.includes('barcode') && String(p.changes.barcode || '').trim()) { // A1: opsional, unik
+      const bc = String(p.changes.barcode).trim();
+      need(/^[A-Za-z0-9-]{4,32}$/.test(bc), 'VALIDATION', 'Barcode aset 4–32 karakter (huruf, angka, -)');
+      need(!s.assets.some((x) => x.id !== a.id && x.barcode === bc), 'DUPLICATE', 'Barcode sudah dipakai aset lain');
+    }
+    const wS = keys.includes('warrantyStart') ? String(p.changes.warrantyStart || '').trim() : a.warrantyStart || '';
+    const wE = keys.includes('warranty') ? String(p.changes.warranty || '').trim() : a.warranty || '';
+    if (wS && wE) need(wS <= wE, 'VALIDATION', 'Warranty Start harus ≤ Warranty Expiry'); // A3
     const ch = {};
     keys.forEach((k) => {
       const v = k === 'photos' ? accPhotos(p.changes.photos) : String(p.changes[k] || '').trim();

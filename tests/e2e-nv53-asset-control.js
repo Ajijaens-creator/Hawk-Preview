@@ -72,7 +72,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Register: 6 filter (BU, Outlet, Category, Condition, Status, Acquisition Period) + search + reset', await S(() => ['nv53-bu', 'nv53-br', 'nv53-r-cat', 'nv53-r-cond', 'nv53-r-st', 'nv53-r-per', 'nv53-q', 'nv53-reset'].every((i) => document.getElementById(i)) && document.querySelectorAll('.nv53-fgrid .field').length === 6));
   ok('Kondisi ditampilkan sebagai Good/Fair/Damaged (teks asli di tooltip)', await S(() => { const t = [...document.querySelectorAll('.nv53-cond')].map((x) => x.innerText); return t.includes('Good Condition') && t.includes('Fair Condition') && t.includes('Damaged'); }));
   ok('Acquisition Status existing: Capitalized (proyek) / Migrated — tidak pernah "No PR"', await S(() => { const t = document.querySelector('.nv53-tablecard').innerText; return /Capitalized/.test(t) && /Migrated/.test(t) && !/No PR/.test(t); }));
-  ok('Pencarian barcode dinyatakan BLOCKED (data tidak ada)', /Pencarian barcode belum tersedia/.test(await viewTxt()));
+  ok('Pencarian mencakup barcode (Readiness K2 A1)', /Pencarian: kode, nama, serial, brand, model, barcode/.test(await viewTxt()));
   await shot('01-register');
 
   console.log('Register Asset (Stage 1) → Stage 2 → NV-56');
