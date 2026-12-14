@@ -3762,12 +3762,14 @@
     const from = S.addDays(to, -(cfg.aduWindow - 1));
     const su = S.sysUsage(s, wh, item, from, to);
     if (!su.n || su.qty <= 0) return null;
+    /* Pembagi dinamis (Aji 14 Des 2026): jumlah hari periode data = sejak pemakaian (ISSUE) pertama s.d. hari ini, maks. jendela 90 hari.
+       aduMinDays tidak lagi menjadi batas bawah pembagi — hanya ambang tanda "histori pendek / indikatif". */
     const first = s.ledger.filter((l) => l.wh === wh && l.item === item && l.type === 'ISSUE').map((l) => dOf(l.ts)).sort()[0];
-    const span = first ? Math.round((Date.parse(to) - Date.parse(first)) / 864e5) + 1 : cfg.aduWindow;
-    const days = Math.min(cfg.aduWindow, Math.max(cfg.aduMinDays, span));
+    const dataFrom = first && first > from ? first : from;
+    const days = Math.min(cfg.aduWindow, Math.max(1, Math.round((Date.parse(to) - Date.parse(dataFrom)) / 864e5) + 1));
     const season = S.seasonOf(s, to.slice(0, 7));
     const factor = season === 'HIGH' ? cfg.highFactor : cfg.lowFactor;
-    return { base: su.qty / days, adu: (su.qty / days) * factor, qty: su.qty, days, season, factor, from, to };
+    return { base: su.qty / days, adu: (su.qty / days) * factor, qty: su.qty, n: su.n, days, short: days < cfg.aduMinDays, season, factor, from: dataFrom, window: from, to };
   };
   /* M5–M8 (AD7): dibulatkan ke atas ke satuan utuh */
   S.minMaxRec = (s, wh, item) => {
