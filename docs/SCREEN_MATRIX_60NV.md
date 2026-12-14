@@ -12,7 +12,7 @@ _Dibuat otomatis oleh `node tools/gen-docs.js`. Status uji dihitung dari isi fil
 
 Semua layar yang memiliki view juga lulus `browser-all.js` (12 pengguna × 62 NV, 0 error, 0 tombol tanpa handler) dan `responsive.js` (1440/834/390 px).
 
-**Ringkasan:** 62 layar · E2E 29 · Engine 16 · Sebagian 1 · Render 14 · BELUM 2
+**Ringkasan:** 62 layar · E2E 29 · Engine 18 · Sebagian 1 · Render 12 · BELUM 2
 
 ## Modul A — Navigation & Role Workspace
 
@@ -75,7 +75,7 @@ Semua layar yang memiliki view juga lulus `browser-all.js` (12 pengguna × 62 NV
 |---|---|---|---|---|---|---|
 | NV-31 | F | Purchasing Dashboard / Workbench | Purchasing, BU Manager, Owner / Eksekutif | — (baca) | — | E2E |
 | NV-32 | F | Consolidated MRF & Purchasing Planning | Purchasing | `po.createFromMrf` | TO VERIFY | E2E |
-| NV-33 | F | Supplier Master & Directory | Purchasing, Finance / Accounting, BU Manager, Owner / Eksekutif | — (baca) | TO VERIFY | Render |
+| NV-33 | F | Supplier Master & Directory | Purchasing, Finance / Accounting, BU Manager, Owner / Eksekutif | `leadtime.upsert` | NEW INTEGRATION REQUIRED | Engine |
 | NV-34 | F | Supplier Quotation & Price Comparison | Purchasing, BU Manager, Owner / Eksekutif, Finance / Accounting | — (baca) | NEW INTEGRATION REQUIRED | Render |
 | NV-35 | F | Purchase Order Creation & Editing | Purchasing | `po.update`, `po.submit` | TO VERIFY | E2E |
 | NV-36 | F | PO Register, Detail & Approval | Purchasing, BU Manager, Owner / Eksekutif, Gudang / Receiving, Finance / Accounting, Head of Division | `po.decide`, `po.send` | TO VERIFY | E2E |
@@ -87,7 +87,7 @@ Semua layar yang memiliki view juga lulus `browser-all.js` (12 pengguna × 62 NV
 |---|---|---|---|---|---|---|
 | NV-38 | G | Inventory Control Dashboard | Gudang / Receiving, Purchasing, Finance / Accounting, BU Manager, Owner / Eksekutif, Supervisor Outlet, Head of Division | — (baca) | TO VERIFY | E2E |
 | NV-39 | G | Warehouse, Storage, Rack & Bin Management | Gudang / Receiving, System Administrator, Owner / Eksekutif | `bin.add` | NEW INTEGRATION REQUIRED | Engine |
-| NV-40 | G | Inventory Control Center | Owner / Eksekutif, BU Manager, Head of Division, Supervisor Outlet, Staff / Therapist / Housekeeping, Purchasing, Gudang / Receiving, Finance / Accounting, Asset / Facility PIC, System Administrator | — (baca) | TO VERIFY | Render |
+| NV-40 | G | Inventory Control Center | Owner / Eksekutif, BU Manager, Head of Division, Supervisor Outlet, Staff / Therapist / Housekeeping, Purchasing, Gudang / Receiving, Finance / Accounting, Asset / Facility PIC, System Administrator | `minmax.set`, `usage.reason` | NEW INTEGRATION REQUIRED | Engine |
 | NV-41 | G | Incoming Deliveries / Receiving Queue | Gudang / Receiving, Purchasing, Supervisor Outlet, Owner / Eksekutif | `transfer.receive` | TO VERIFY | E2E |
 | NV-42 | G | PO Receiving, Item Checklist & Document Scan | Gudang / Receiving, Owner / Eksekutif | `grn.receive`, `grn.post` | TO VERIFY | E2E |
 | NV-43 | G | Put-Away / QR Storage Confirmation | Gudang / Receiving | `grn.putaway` | NEW INTEGRATION REQUIRED | E2E |

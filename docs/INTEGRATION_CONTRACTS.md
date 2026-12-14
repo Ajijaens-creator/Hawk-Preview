@@ -8,7 +8,7 @@ _Dibuat otomatis oleh `node tools/gen-docs.js` dari `assets/js/core/contracts.js
 |---|---|---|
 | CONFIRMED EXISTING | 0 | Hanya dengan dokumentasi/verifikasi engine — belum ada |
 | TO VERIFY | 62 | UI HAWK v2.11.6 menunjukkan kemampuan terkait (screenshot 7 Nov 2026), API belum terdokumentasi |
-| NEW INTEGRATION REQUIRED | 110 | Tidak ada bukti di engine; butuh pekerjaan backend/konfigurasi |
+| NEW INTEGRATION REQUIRED | 113 | Tidak ada bukti di engine; butuh pekerjaan backend/konfigurasi |
 | UI-ONLY SIMULATION | 9 | Hanya prototipe (AI/OCR/skenario); tidak boleh disajikan sebagai live |
 
 Setiap operasi yang diimplementasikan wajib punya: endpoint/method terverifikasi, skema request/response, permission di server, state workflow, audit event, **idempotency key** untuk operasi tulis, error terstruktur (`code`, `message`, `retryable`), dan bukti tes.
@@ -154,6 +154,8 @@ Setiap operasi yang diimplementasikan wajib punya: endpoint/method terverifikasi
 | `adj.update` | — | Inventory adjustment | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, reason?, notes? }` | Adjustment | DRAFT/RETURNED | Qty tidak dapat diubah | STOCK_ADJ_EDIT |
 | `adj.submit` | — | Inventory adjustment | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id }` | Adjustment PENDING_APPROVAL | DRAFT/RETURNED → PENDING_APPROVAL | Qty = selisih terakhir | STOCK_ADJ_SUBMIT |
 | `adj.cancel` | — | Inventory adjustment | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id, reason }` | Adjustment CANCELLED | DRAFT/RETURNED → CANCELLED | Alasan wajib | STOCK_ADJ_CANCEL |
+| `minmax.set` | — | Inventory item reorder level (Min/Max) — belum terverifikasi | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ wh, item, min, max, reason? }` | MinMaxHistory { old → new, rekomendasi, alasan } | Min/Max lama → baru (tanpa approval, AD8) | Bulat ≥ 0; Min ≤ Max; berubah; alasan wajib bila beda dari rekomendasi | MINMAX_SET |
+| `usage.reason` | — | — | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ wh, item, period YYYY-MM, code, note? }` | UsageReason | — → tercatat (informasi, tanpa approval, tanpa perubahan stok) | Hanya baris Abnormal; kode dari daftar alasan opname; Other wajib catatan | USAGE_REASON |
 
 ## Modul G/H
 
@@ -163,6 +165,12 @@ Setiap operasi yang diimplementasikan wajib punya: endpoint/method terverifikasi
 | `adj.decide` | — | Inventory adjustment approval | **NEW INTEGRATION REQUIRED** | Finance / Accounting | `{ id, decision APPROVE\|RETURN\|REJECT, note }` | Adjustment APPROVED \| RETURNED \| REJECTED | PENDING_APPROVAL → … | Hanya Finance Manager (Asri) & GA Supervisor (Meli) — keputusan Owner; bukan pembuat/pengaju; catatan wajib untuk return/reject | STOCK_ADJ_APPROVAL |
 | `adj.post` | — | Inventory adjustment posting | **NEW INTEGRATION REQUIRED** | Asset / Facility PIC | `{ id }` | Ledger ADJUST + Journal STOCK_ADJUSTMENT (PENDING_REVIEW → NV-51) | APPROVED · NOT_POSTED → POSTED | Sudah approved; sekali posting; stok ≥ reservasi; qty = selisih terakhir | STOCK_ADJ_POSTED |
 | `spend.receive` | — | Inventory receiving (TO VERIFY) | **TO VERIFY** | Gudang / Receiving | `{ id, qty[] }` | SpendMoney GOODS_CONFIRMED + StockLedger RECEIPT | APPROVED → GOODS_CONFIRMED | Hanya jenis Persediaan; qty fisik = nota | GOODS_CONFIRMED |
+
+## Modul F/G
+
+| Operasi | Hook paket Owner | Modul HAWK existing | Status | Role | Input | Output | Transisi | Validasi | Audit |
+|---|---|---|---|---|---|---|---|---|---|
+| `leadtime.upsert` | — | Item × supplier lead time (Cards / Price Level) — belum terverifikasi | **NEW INTEGRATION REQUIRED** | Purchasing | `{ item, supplier, days 1–365, note? }` | LeadTime { id, item, supplier, days, history } | — → aktif (upsert, riwayat perubahan) | Item ada; supplier ACTIVE; bilangan bulat 1–365; tanpa perubahan ditolak | LEADTIME_UPSERT |
 
 ## Modul I
 

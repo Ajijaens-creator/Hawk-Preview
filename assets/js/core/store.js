@@ -2100,6 +2100,7 @@
   };
   /* D21: normalisasi data lama (tanpa seed baru) — MT/WO sebelum NV55-001 + migrasi jadwal (D13) */
   S.mntMigrate = (s) => {
+    if (S.invMigrate) S.invMigrate(s); // NV-40 Addendum 001
     if (!s.mschedules) s.mschedules = S.msMigrate(s);
     (s.maintenance || []).forEach((m) => {
       if (m.costHistory) return;
@@ -3654,6 +3655,196 @@
     s.insightState[p.id] = { status: p.action, by: ctx.user.id, ts: ctx.now, note: p.note || '', owner: p.owner || null };
     log(s, ctx, 'insight.act', p.id, p.action + (p.note ? ' — ' + p.note : ''));
     return s.insightState[p.id];
+  };
+
+
+  /* ======================= NV-40 Addendum 001 (Aji, 2026-12-14 "setuju semua" AD1–AD10) =======================
+     Stock Usage & Min & Max Setting (Inventory & Asset PIC) + master Lead Time Produk × Supplier (Purchasing).
+     Read-only di atas ledger & opname; tidak mengubah ledger, nilai stok, opname/adjustment, atau jurnal.
+     Data demo: tidak ada seed baru (AD10) — config & lead time dimigrasikan dari data existing (quotation). */
+  S.INVU = {
+    CFG: { aduWindow: 90, aduMinDays: 30, safetyDays: 3, targetDays: 14, abnormalPct: 10, highMonths: [5, 6, 7, 8, 9], highFactor: 1.2, lowFactor: 1 }, // P1–P6; P5 Aji 13:36 WITA
+    FINAL: ['NO_ADJUSTMENT', 'COMPLETED', 'APPROVED'], // opname yang hitungannya final (APPROVED = alur lama)
+    USE_ST: { NORMAL: 'Normal', ABNORMAL: 'Abnormal', NO_OPNAME: 'Belum ada opname', NO_DATA: 'Belum ada data' },
+  };
+  S.invMigrate = (s) => {
+    if (!s.invConfig) s.invConfig = { ...S.INVU.CFG, highMonths: [...S.INVU.CFG.highMonths], source: 'NV-40 Addendum 001 (AD6, P5 Aji 2026-12-14)' };
+    if (!s.leadTimes) {
+      let n = 0;
+      const seen = {};
+      s.leadTimes = (s.quotations || []).filter((q) => q.item && q.supplier && +q.leadDays > 0).sort((a, b) => String(b.validUntil || '').localeCompare(String(a.validUntil || ''))).filter((q) => (seen[q.item + '|' + q.supplier] ? false : (seen[q.item + '|' + q.supplier] = true)))
+        .map((q) => ({ id: 'LT-' + String(++n).padStart(4, '0'), item: q.item, supplier: q.supplier, days: +q.leadDays, note: 'Migrasi dari quotation ' + q.id, source: 'QUOTATION', ref: q.id, updatedBy: 'SYSTEM', updatedAt: (s.meta && s.meta.demoDate ? s.meta.demoDate + 'T00:00:00' : null), history: [] }));
+    }
+    if (!s.minMaxHistory) s.minMaxHistory = [];
+    if (!s.usageReasons) s.usageReasons = [];
+  };
+  S.invCfg = (s) => s.invConfig || S.INVU.CFG;
+  S.seasonOf = (s, ym) => (S.invCfg(s).highMonths.includes(+String(ym).slice(5, 7)) ? 'HIGH' : 'LOW');
+  /* M4: lead time item untuk supplier utama (items.supplier); fallback default supplier (leadDays) */
+  S.leadTimeFor = (s, item, supplier) => {
+    const it = S.item(s, item);
+    const sup = supplier || (it && it.supplier);
+    if (!sup) return null;
+    const row = (s.leadTimes || []).find((x) => x.item === item && x.supplier === sup);
+    if (row) return { days: row.days, supplier: sup, source: 'MASTER', id: row.id };
+    const su = (s.suppliers || []).find((x) => x.id === sup);
+    return su && +su.leadDays > 0 ? { days: +su.leadDays, supplier: sup, source: 'DEFAULT', id: null } : null;
+  };
+  const dOf = (ts) => String(ts || '').slice(0, 10);
+  /* U4: System Usage = Σ ISSUE (absolut) − Σ RETURN, rentang tanggal inklusif [from, to] (AD2) */
+  S.sysUsage = (s, wh, item, from, to) => {
+    let q = 0, n = 0;
+    s.ledger.forEach((l) => {
+      if (l.wh !== wh || l.item !== item || !['ISSUE', 'RETURN'].includes(l.type)) return;
+      const d = dOf(l.ts);
+      if (d < from || d > to) return;
+      n++;
+      q -= l.qty; // ISSUE qty negatif → +pemakaian; RETURN qty positif → −pemakaian
+    });
+    return { qty: q, n };
+  };
+  /* hitungan fisik final per gudang×item (opname selesai), urut waktu */
+  S.invCounts = (s, wh, item) => {
+    const out = [];
+    (s.opnames || []).forEach((o) => {
+      if (o.wh !== wh || !S.INVU.FINAL.includes(o.status)) return;
+      (o.lines || []).forEach((l) => { if (l.item === item && l.counted !== null && l.counted !== undefined) out.push({ op: o.id, ts: l.snapAt || o.cutoff || o.date, counted: +l.counted }); });
+    });
+    return out.filter((c) => c.ts).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+  };
+  /* U5 (AD3): Real Usage = hitung awal + (RECEIPT + TRANSFER_IN + RETURN) − TRANSFER_OUT − hitung akhir.
+     Hitung akhir = opname final terakhir di periode; hitung awal = opname final sebelumnya. Jendela (awal, akhir]. */
+  S.realUsage = (s, wh, item, from, to) => {
+    const cs = S.invCounts(s, wh, item);
+    const close = cs.filter((c) => dOf(c.ts) >= from && dOf(c.ts) <= to).pop();
+    if (!close) return null;
+    const open = cs.filter((c) => String(c.ts) < String(close.ts)).pop();
+    if (!open) return null;
+    let inQ = 0, outQ = 0, sys = 0;
+    s.ledger.forEach((l) => {
+      if (l.wh !== wh || l.item !== item || !(String(l.ts) > String(open.ts) && String(l.ts) <= String(close.ts))) return;
+      if (['RECEIPT', 'TRANSFER_IN', 'RETURN'].includes(l.type)) inQ += l.qty;
+      if (l.type === 'TRANSFER_OUT') outQ += -l.qty;
+      if (l.type === 'ISSUE') sys += -l.qty;
+      if (l.type === 'RETURN') sys -= l.qty;
+    });
+    return { qty: open.counted + inQ - outQ - close.counted, open, close, sysWindow: sys };
+  };
+  /* periode bulan: [awal bulan, akhir bulan atau tanggal bisnis bila bulan berjalan] */
+  S.invPeriod = (s, ym) => {
+    const today = s.meta.demoDate;
+    const from = ym + '-01';
+    const end = S.monthEnd(from);
+    const to = end > today ? today : end;
+    const days = Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1);
+    return { ym, from, to, days };
+  };
+  /* Tab 2 baris (U3–U10) */
+  S.usageRow = (s, wh, item, ym) => {
+    const cfg = S.invCfg(s);
+    const per = S.invPeriod(s, ym);
+    const su = S.sysUsage(s, wh, item, per.from, per.to);
+    const ru = S.realUsage(s, wh, item, per.from, per.to);
+    const sysCmp = ru ? ru.sysWindow : su.qty; // AD4: variance dibanding System Usage di jendela hitung yang sama
+    const vq = ru ? ru.qty - sysCmp : null;
+    const vp = ru ? (sysCmp === 0 ? null : (vq / sysCmp) * 100) : null;
+    let st;
+    if (!ru) st = su.n ? 'NO_OPNAME' : 'NO_DATA';
+    else if (vq === 0) st = 'NORMAL';
+    else st = sysCmp === 0 || Math.abs(vp) > cfg.abnormalPct ? 'ABNORMAL' : 'NORMAL'; // System 0 & Real ≠ 0 = pemakaian tidak tercatat
+    const reason = (s.usageReasons || []).find((r) => r.wh === wh && r.item === item && r.period === ym) || null;
+    return { wh, item, ym, season: S.seasonOf(s, ym), sys: su.qty, sysN: su.n, real: ru ? ru.qty : null, ru, sysCmp, vq, vp, adu: su.qty / per.days, days: per.days, st, reason };
+  };
+  /* M3 (AD5): ADU = System Usage 90 hari ÷ hari (min 30 bila histori lebih pendek) × faktor season bulan berjalan */
+  S.aduMM = (s, wh, item) => {
+    const cfg = S.invCfg(s);
+    const to = s.meta.demoDate;
+    const from = S.addDays(to, -(cfg.aduWindow - 1));
+    const su = S.sysUsage(s, wh, item, from, to);
+    if (!su.n || su.qty <= 0) return null;
+    const first = s.ledger.filter((l) => l.wh === wh && l.item === item && l.type === 'ISSUE').map((l) => dOf(l.ts)).sort()[0];
+    const span = first ? Math.round((Date.parse(to) - Date.parse(first)) / 864e5) + 1 : cfg.aduWindow;
+    const days = Math.min(cfg.aduWindow, Math.max(cfg.aduMinDays, span));
+    const season = S.seasonOf(s, to.slice(0, 7));
+    const factor = season === 'HIGH' ? cfg.highFactor : cfg.lowFactor;
+    return { base: su.qty / days, adu: (su.qty / days) * factor, qty: su.qty, days, season, factor, from, to };
+  };
+  /* M5–M8 (AD7): dibulatkan ke atas ke satuan utuh */
+  S.minMaxRec = (s, wh, item) => {
+    const cfg = S.invCfg(s);
+    const a = S.aduMM(s, wh, item);
+    const lt = S.leadTimeFor(s, item);
+    if (!a) return { adu: null, lt, ss: null, cov: null, min: null, max: null, why: 'Data usage belum cukup' };
+    const ss = Math.ceil(a.adu * cfg.safetyDays - 1e-9);
+    const cov = Math.ceil(a.adu * cfg.targetDays - 1e-9);
+    if (!lt) return { adu: a, lt, ss, cov, min: null, max: null, why: 'Lead time belum tersedia' };
+    const min = Math.ceil(a.adu * lt.days - 1e-9) + ss;
+    return { adu: a, lt, ss, cov, min, max: min + cov, why: null };
+  };
+
+  const intN = (v, lo) => /^\d+$/.test(String(v).trim()) && +v >= lo;
+  /* AD9: master lead time produk × supplier — Purchasing */
+  H['leadtime.upsert'] = (s, p, ctx) => {
+    S.invMigrate(s);
+    const it = S.item(s, p.item);
+    need(it, 'NOT_FOUND', 'Item tidak ditemukan');
+    const su = (s.suppliers || []).find((x) => x.id === p.supplier);
+    need(su && su.status === 'ACTIVE', 'VALIDATION', 'Supplier tidak ditemukan / tidak aktif');
+    need(intN(p.days, 1) && +p.days <= 365, 'VALIDATION', 'Lead time harus bilangan bulat 1–365 hari');
+    let r = s.leadTimes.find((x) => x.item === p.item && x.supplier === p.supplier);
+    const note = String(p.note || '').trim();
+    if (r) {
+      need(+p.days !== r.days || note !== (r.note || ''), 'NO_CHANGE', 'Tidak ada perubahan');
+      r.history.push({ ts: ctx.now, by: ctx.user.id, from: r.days, to: +p.days, note });
+      r.days = +p.days;
+      r.note = note;
+      r.source = 'MANUAL';
+    } else {
+      const max = s.leadTimes.reduce((m, x) => Math.max(m, +x.id.slice(3) || 0), 0);
+      r = { id: 'LT-' + String(max + 1).padStart(4, '0'), item: p.item, supplier: p.supplier, days: +p.days, note, source: 'MANUAL', ref: null, history: [{ ts: ctx.now, by: ctx.user.id, from: null, to: +p.days, note }] };
+      s.leadTimes.push(r);
+    }
+    r.updatedBy = ctx.user.id;
+    r.updatedAt = ctx.now;
+    log(s, ctx, 'leadtime.upsert', r.id, `${p.item} × ${p.supplier}: ${p.days} hari`);
+    return r;
+  };
+  /* AD8: Inventory PIC menyimpan Min/Max — tanpa approval, riwayat + audit; alasan wajib bila beda dari rekomendasi */
+  H['minmax.set'] = (s, p, ctx) => {
+    S.invMigrate(s);
+    const r = S.stock(s, p.wh, p.item);
+    need(r, 'NOT_FOUND', 'Baris stok gudang × item tidak ditemukan');
+    need(intN(p.min, 0) && intN(p.max, 0), 'VALIDATION', 'Min dan Max harus bilangan bulat ≥ 0');
+    const mn = +p.min, mx = +p.max;
+    need(mn <= mx, 'VALIDATION', 'Min tidak boleh lebih besar dari Max');
+    need(mn !== r.min || mx !== r.max, 'NO_CHANGE', 'Nilai sama dengan Min/Max saat ini');
+    const rec = S.minMaxRec(s, p.wh, p.item);
+    const reason = String(p.reason || '').trim();
+    const differs = rec.min === null || mn !== rec.min || mx !== rec.max;
+    need(!differs || reason, 'VALIDATION', 'Alasan wajib bila Min/Max berbeda dari rekomendasi');
+    const max = s.minMaxHistory.reduce((m, x) => Math.max(m, +x.id.slice(4) || 0), 0);
+    const h = { id: 'MMH-' + String(max + 1).padStart(4, '0'), wh: p.wh, item: p.item, oldMin: r.min, oldMax: r.max, min: mn, max: mx, recMin: rec.min, recMax: rec.max, adu: rec.adu ? Math.round(rec.adu.adu * 1000) / 1000 : null, lead: rec.lt ? rec.lt.days : null, reason, by: ctx.user.id, ts: ctx.now };
+    s.minMaxHistory.push(h);
+    r.min = mn;
+    r.max = mx;
+    log(s, ctx, 'minmax.set', h.id, `${p.wh} ${p.item}: Min ${h.oldMin}→${mn}, Max ${h.oldMax}→${mx}${reason ? ' — ' + reason : ''}`);
+    return h;
+  };
+  /* U10: alasan pemakaian abnormal — informasi, tanpa approval & tanpa perubahan stok */
+  H['usage.reason'] = (s, p, ctx) => {
+    S.invMigrate(s);
+    need(/^\d{4}-\d{2}$/.test(String(p.period || '')), 'VALIDATION', 'Periode tidak valid');
+    need(S.stock(s, p.wh, p.item), 'NOT_FOUND', 'Baris stok gudang × item tidak ditemukan');
+    need(S.IAC.REASONS[p.code], 'VALIDATION', 'Pilih alasan dari daftar');
+    const note = String(p.note || '').trim();
+    need(p.code !== 'OTHER' || note, 'VALIDATION', 'Catatan wajib untuk alasan Other');
+    need(S.usageRow(s, p.wh, p.item, p.period).st === 'ABNORMAL', 'STATE', 'Alasan hanya untuk pemakaian berstatus Abnormal');
+    let r = s.usageReasons.find((x) => x.wh === p.wh && x.item === p.item && x.period === p.period);
+    if (!r) { r = { id: 'UR-' + String(s.usageReasons.length + 1).padStart(4, '0'), wh: p.wh, item: p.item, period: p.period, history: [] }; s.usageReasons.push(r); }
+    else r.history.push({ ts: r.ts, by: r.by, code: r.code, note: r.note });
+    Object.assign(r, { code: p.code, note, by: ctx.user.id, ts: ctx.now });
+    log(s, ctx, 'usage.reason', r.id, `${p.wh} ${p.item} ${p.period}: ${S.IAC.REASONS[p.code]}${note ? ' — ' + note : ''}`);
+    return r;
   };
 
   HAWK.selectors = S;
