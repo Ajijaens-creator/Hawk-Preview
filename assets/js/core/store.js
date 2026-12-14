@@ -3255,6 +3255,87 @@
     log(s, ctx, 'asset.complete', a.id, JSON.stringify(before));
     return a;
   };
+  /* ---------- READINESS-ADDENDUM-001 Kelompok 3 — relasi aset ↔ PR/PO/GRN/Bill (R1–R5) + dokumen aset DEMO (R6–R7) ---------- */
+  S.ACQL = { PO_OK: ['APPROVED', 'SENT', 'PARTIAL', 'RECEIVED'], DOC_TYPES: { INVOICE: 'Invoice', WARRANTY: 'Warranty Card', RECEIVING: 'Receiving Evidence', SUPPORT: 'Supporting Documents' }, MAX_FILES: 3, MAX_BYTES: 1024 * 1024 };
+  S.assetAcq = (s, a) => (a && a.acq) || null;
+  S.assetsOnPoLine = (s, po, line, except) => s.assets.filter((x) => x.id !== except && x.acq && x.acq.po === po && x.acq.line === line).length;
+  H['asset.linkAcquisition'] = (s, p, ctx) => {
+    const a = get(s.assets, p.id, 'Aset');
+    accScope(s, ctx, a.org);
+    need(a.status === 'REGISTERED', 'STATE', 'Tautan pengadaan hanya dapat diubah sebelum aset dikapitalisasi (R5); aset existing/migrasi tetap Not available');
+    if (p.unlink) {
+      need(a.acq, 'NO_CHANGE', 'Aset belum punya tautan pengadaan');
+      const old = a.acq;
+      delete a.acq;
+      accHist(a, ctx, `Tautan pengadaan dilepas (${old.po || old.project})`);
+      log(s, ctx, 'asset.linkAcquisition', a.id, 'unlink');
+      return a;
+    }
+    const acq = {};
+    if (p.project) {
+      const prj = (s.projects || []).find((x) => x.id === p.project);
+      need(prj, 'NOT_FOUND', 'Proyek tidak ditemukan');
+      acq.project = prj.id;
+    }
+    if (p.po) {
+      const po = get(s.pos, p.po, 'PO');
+      need(S.ACQL.PO_OK.includes(po.status), 'STATE', 'PO harus sudah disetujui (APPROVED / SENT / PARTIAL / RECEIVED)');
+      const line = p.line === undefined || p.line === '' ? (po.lines.length === 1 ? 0 : -1) : +p.line;
+      need(line >= 0 && po.lines[line], 'VALIDATION', 'Pilih baris PO');
+      need(S.assetsOnPoLine(s, po.id, line, a.id) + 1 <= po.lines[line].qty, 'LIMIT', `Jumlah aset pada baris PO melebihi qty baris (${po.lines[line].qty})`);
+      acq.po = po.id;
+      acq.line = line;
+      acq.item = po.lines[line].item;
+      if (p.pr) {
+        need((po.lines[line].mrfRefs || []).some((r) => r.mrf === p.pr) || po.lines.some((l) => (l.mrfRefs || []).some((r) => r.mrf === p.pr)), 'VALIDATION', 'PR bukan sumber PO ini (mrfRefs)');
+        acq.pr = p.pr;
+      }
+      if (p.grn) {
+        const g = get(s.grns, p.grn, 'GRN');
+        need(g.po === po.id, 'VALIDATION', 'GRN bukan milik PO ini');
+        acq.grn = g.id;
+      }
+      if (p.bill) {
+        const b = get(s.bills, p.bill, 'Bill');
+        need(b.po === po.id || (acq.grn && b.grn === acq.grn), 'VALIDATION', 'Bill bukan milik PO / GRN ini');
+        acq.bill = b.id;
+      }
+      if (!a.vendor) a.vendor = po.supplier; // R2: vendor dari supplier PO
+    } else need(acq.project, 'VALIDATION', 'Pilih PO (wajib) atau proyek sumber');
+    need(!p.pr || acq.po, 'VALIDATION', 'PR hanya dapat ditautkan bersama PO');
+    acq.by = ctx.user.id;
+    acq.at = ctx.now;
+    need(JSON.stringify({ ...acq, by: 0, at: 0 }) !== JSON.stringify({ ...(a.acq || {}), by: 0, at: 0 }), 'NO_CHANGE', 'Tidak ada perubahan');
+    a.acq = acq;
+    if (acq.project && !a.source) a.source = acq.project;
+    accHist(a, ctx, 'Tautan pengadaan: ' + ['project', 'pr', 'po', 'grn', 'bill'].filter((k) => acq[k]).map((k) => `${k.toUpperCase()} ${acq[k]}`).join(' · '), acq.po || acq.project);
+    log(s, ctx, 'asset.linkAcquisition', a.id, acq.po || acq.project);
+    return a;
+  };
+  H['asset.attachDoc'] = (s, p, ctx) => {
+    const a = get(s.assets, p.id, 'Aset');
+    accScope(s, ctx, a.org);
+    need(a.status !== 'DISPOSED', 'STATE', 'Aset disposed tidak dapat diubah');
+    need(S.ACQL.DOC_TYPES[p.type], 'VALIDATION', 'Jenis dokumen tidak dikenal');
+    a.docs = a.docs || {};
+    const cur = a.docs[p.type] || [];
+    if (p.remove !== undefined) {
+      need(cur[+p.remove], 'NOT_FOUND', 'Dokumen tidak ditemukan');
+      const [d] = cur.splice(+p.remove, 1);
+      accHist(a, ctx, `Dokumen dihapus: ${S.ACQL.DOC_TYPES[p.type]} — ${d.name}`);
+      log(s, ctx, 'asset.attachDoc', a.id, 'remove ' + p.type);
+      return a;
+    }
+    const f = p.file || {};
+    need(typeof f.data === 'string' && /^data:(image\/[a-z+.-]+|application\/pdf);base64,/.test(f.data), 'VALIDATION', 'File harus gambar atau PDF asli (bukan nama file saja)');
+    need(Math.floor((f.data.length - f.data.indexOf(',') - 1) * 3 / 4) <= S.ACQL.MAX_BYTES, 'LIMIT', 'Ukuran file maks. 1 MB (penyimpanan DEMO di browser)');
+    need(cur.length < S.ACQL.MAX_FILES, 'LIMIT', `Maks. ${S.ACQL.MAX_FILES} file per jenis dokumen`);
+    const d = { name: String(f.name || 'dokumen').slice(0, 80), mime: f.data.slice(5, f.data.indexOf(';')), data: f.data, by: ctx.user.id, ts: ctx.now };
+    a.docs[p.type] = [...cur, d];
+    accHist(a, ctx, `Dokumen ditambahkan: ${S.ACQL.DOC_TYPES[p.type]} — ${d.name}`);
+    log(s, ctx, 'asset.attachDoc', a.id, p.type);
+    return { id: a.id, type: p.type, name: d.name, n: a.docs[p.type].length };
+  };
   S.assetVendor = (s, a) => { // A2: vendor dari Supplier Master atau teks bebas (di luar master)
     if (!a || !a.vendor) return null;
     const su = (s.suppliers || []).find((x) => x.id === a.vendor);

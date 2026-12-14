@@ -96,7 +96,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Kartu Pending Acquisition 1, Total 8 record (qty dipisah)', cv[5] === 'Pending Acquisition=1' && cv[0] === 'Total Registered Assets=8', cv);
   ok('Baris Registered: nilai n/a (bukan 0), kondisi Not Inspected, status Registered, Pending Acquisition', await S(() => { const r = document.querySelector('tr[data-asset="AST-UBD-0003"]'); const t = r.innerText; return /n\/a/.test(t) && /Not Inspected/.test(t) && /Registered/.test(t) && /Pending Acquisition/.test(t) && !/Rp 0/.test(t); }));
   await click('tr[data-asset="AST-UBD-0003"] .nv53-acq');
-  ok('Acquisition Tracking: 6 section, PR/PO/Receiving BLOCKED, tanpa No PR', await S(() => { const t = document.getElementById('nv53-acqd').innerText; return ['1 · Asset Information', '2 · Purchase Request', '3 · Purchase Order', '4 · Receiving', '5 · Financial Reference', '6 · Navigation'].every((h) => t.includes(h)) && (t.match(/BLOCKED/g) || []).length >= 4 && !/No PR/.test(t); }));
+  ok('Acquisition Tracking: 7 section, PR/PO/Receiving Not available (belum ditautkan, Readiness K3), tanpa No PR', await S(() => { const t = document.getElementById('nv53-acqd').innerText; return ['1 · Asset Information', '2 · Purchase Request', '3 · Purchase Order', '4 · Receiving', '5 · Financial Reference', '6 · Dokumen aset', '7 · Navigation'].every((h) => t.includes(h)) && document.querySelectorAll('#nv53-acqd .nv53-acq-na').length >= 3 && !/No PR/.test(t); }));
   await shot('02-acq-tracking');
   await closeModal();
   await click('tr[data-asset="AST-UBD-0003"] .nv53-cmp');
