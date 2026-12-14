@@ -44,7 +44,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   console.log('Tab 2 — Stock Usage');
   await S(() => { HAWK.ui.local[40] = { ps: '50' }; });
   await go(40, '?tab=USE&r=1');
-  ok('6 tab NV-40 tetap ada, tanpa penanda "menunggu baseline"', await S(() => document.querySelectorAll('.nv40-tabs .tab').length === 6 && !document.querySelector('.nv40-lock') && !document.getElementById('nv40-blocked')));
+  ok('7 tab NV-40 (Product Register + 6 tab), tanpa penanda "menunggu baseline"', await S(() => document.querySelectorAll('.nv40-tabs .tab').length === 7 && !document.querySelector('.nv40-lock') && !document.getElementById('nv40-blocked')));
   ok('Stock Usage: 10 kolom sesuai Addendum', JSON.stringify(await heads()) === JSON.stringify(['Location', 'Item', 'Season', 'System Usage', 'Real Usage', 'Variance Qty', 'Variance %', 'Avg Daily Usage', 'Usage Status', 'Reason']), await heads());
   const shn = await row('nv40-urow', 'WH-SHN|BHP-003');
   ok('Seed: Handuk @ Shanti System Usage 20, ADU 2,5/hari (8 hari), Belum ada opname, season Low (Nov)', shn && /^20/.test(shn[3]) && /Belum ada opname/.test(shn[4]) && /^2,5/.test(shn[7]) && /8 hari/.test(shn[7]) && /Belum ada opname/.test(shn[8]) && shn[2] === 'Low', shn);

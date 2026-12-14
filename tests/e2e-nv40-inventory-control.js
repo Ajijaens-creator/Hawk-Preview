@@ -70,7 +70,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Subtitle sesuai NP', await S(() => document.querySelector('#view').innerText.includes('Monitoring persediaan, analisis penggunaan, pengaturan stok dan tracking pengadaan.')));
   ok('Sidebar: NV-40 Inventory Control Center di Gudang & Inventory', await S(() => [...document.querySelectorAll('nav a, aside a, .sb a, [data-nav="40"]')].some((a) => /Inventory Control Center/.test(a.innerText))));
   const tabsL = await S(() => [...document.querySelectorAll('.nv40-tabs .tab')].map((t) => t.dataset.v));
-  ok('6 tab horizontal berurutan', JSON.stringify(tabsL) === JSON.stringify(['MOV', 'USE', 'LED', 'MM', 'ITEM', 'ORD']), tabsL);
+  ok('7 tab horizontal berurutan (Product Register pertama)', JSON.stringify(tabsL) === JSON.stringify(['REG', 'MOV', 'USE', 'LED', 'MM', 'ITEM', 'ORD']), tabsL);
   ok('Default tab Stock Movement & Availability (aktif gold)', await S(() => document.querySelector('.nv40-tabs .tab.on').dataset.v === 'MOV'));
   await shot('01-header-tabs');
 
