@@ -2736,7 +2736,7 @@
     need(a.status === 'REGISTERED' && a.completedAt, 'STATE', 'Hanya aset Registered dengan informasi aktual lengkap (NV-53 Stage 2)');
     need(a.ready && a.ready.readyForUse, 'STATE', 'Konfirmasi Ready for Use Date terlebih dahulu');
     need(AFC.ACQ[p.acqType], 'VALIDATION', 'Acquisition Type wajib');
-    need(!AFC.ACQ_BLOCKED.includes(p.acqType) && p.acqType !== 'MIGRATION', 'BLOCKED', `${AFC.ACQ[p.acqType]} belum didukung (D8) — tidak ada mekanisme sumber yang terverifikasi`);
+    need(!AFC.ACQ_BLOCKED.includes(p.acqType) && p.acqType !== 'MIGRATION', 'BLOCKED', `${AFC.ACQ[p.acqType]} belum tersedia — menunggu kebijakan & mekanisme Accounting`);
     const ref = String(p.acqRef || '').trim();
     need(ref.length >= 3, 'VALIDATION', 'Acquisition Reference wajib (nomor PR / PO / GRN / Bill / dokumen perolehan, atau kode proyek)');
     if (p.acqType === 'PROJECT') need(s.projects.some((x) => x.id === ref), 'VALIDATION', 'Kode proyek tidak ditemukan');

@@ -164,6 +164,14 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Akuisisi: PR/PO/Receiving/Bill/Vendor BLOCKED, Registration Date tercatat, cap ref jurnal', (await S(() => document.querySelectorAll('#nv54-acq .nv54-blk').length)) === 5 && !/Registration Date\s*Not available/.test(await txt('#nv54-acq')) && /JV/.test(await txt('#nv54-acq')));
   ok('Garansi ≤30 hari → Expiring Soon', /Expiring Soon/.test(await txt('#nv54-war-kv')));
   ok('Dokumen: invoice / kartu garansi / bukti terima BLOCKED, tanpa upload', (await S(() => document.querySelectorAll('#nv54-docs .nv54-blk').length)) === 4 && !(await has('#nv54-docs input[type="file"]')));
+  ok('ASSET-AUDIT-001: Registration Date = field regDate (tanggal registrasi user, bukan timestamp event)', (await S(() => document.getElementById('nv54-acq').innerText)).includes(await S((id) => HAWK.U.date(HAWK.store.state.assets.find((x) => x.id === id).regDate), NEW)));
+  await pick('AST-UBD-0001');
+  ok('ASSET-AUDIT-001: aset migrasi → Capitalization Reference = Saldo awal migrasi OPEN-…, bukan Not available', /Saldo awal migrasi\s*OPEN-AST-UBD-0001/.test(await txt('#nv54-acq')) && /PRJ-2026-03 \(tanpa jurnal\)/.test(await txt('#nv54-acq')) && (await has('#nv54-migref')));
+  ok('ASSET-AUDIT-001: aset migrasi tanpa catatan registrasi → teks migrasi', /tanggal registrasi tidak tercatat/.test(await S(() => document.getElementById('nv54-acq').innerHTML)));
+  await p.click('#nv54-migref'); await wait(300);
+  ok('ASSET-AUDIT-001: tautan OPEN-… → NV-56 Financial History difilter aset', (await S(() => location.hash)).startsWith('#/nv/56') && (await S(() => (document.querySelector('.nv56-tabs .tab.on') || {}).dataset.v)) === 'HIS' && (await S(() => [...document.querySelectorAll('[data-his]')].every((r) => r.dataset.his.includes('AST-UBD-0001')))));
+  ok('ASSET-AUDIT-001: NV-56 saldo awal berlabel dihitung, belum diverifikasi; teks D8 diganti', /dihitung · belum diverifikasi/.test(await txt('#nv56-his')) && /belum diverifikasi Accounting/.test(await txt('#nv56-his')) && !/\(D8\)/.test(await txt('#nv56-his')));
+  await go(54); await tab('INFO');
   await pick('AST-TRK-0001');
   ok('Garansi tidak tercatat → Not Available (bukan tanpa garansi)', /Not Available/.test(await txt('#nv54-war-kv')) && /bukan berarti tanpa garansi/.test(await txt('#nv54-war-kv')));
   await p.click('#nv54-acqd'); await wait();
@@ -280,7 +288,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Export maintenance mengikuti filter aktif (reset per aset)', (await S(() => HAWK.lastExport.rows)) === 2);
   await tab('FIN');
   await p.click('#nv54-export'); await wait(300);
-  ok('Export depresiasi: Posting Status Opening / Scheduled / Posted', (await S(() => HAWK.lastExport.data.every((r) => ['Opening balance (migrasi)', 'Scheduled (not posted)', 'Posted'].includes(r[7])))));
+  ok('Export depresiasi: Posting Status Opening / Scheduled / Posted', (await S(() => HAWK.lastExport.data.every((r) => ['Opening balance (migrasi, dihitung — belum diverifikasi Accounting)', 'Scheduled (not posted)', 'Posted'].includes(r[7])))));
 
   console.log('Other roles & regression');
   for (const u of ['U-FIN', 'U-OWN', 'U-BUM']) {
