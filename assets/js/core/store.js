@@ -1165,7 +1165,9 @@
       const damaged = +inp.damaged || 0;
       need(received >= 0 && damaged >= 0 && damaged <= received, 'VALIDATION', 'Qty rusak tidak boleh melebihi qty diterima');
       need(received <= outstanding, 'VALIDATION', `Qty diterima ${S.itemName(s, l.item)} melebihi sisa PO (${outstanding})`);
-      return { item: l.item, expected: outstanding, received, damaged, accepted: received - damaged, bin: null, note: inp.note || '' };
+      const exp = String(inp.expiry || '').trim(); // Readiness K4 D3: expiry per baris GRN (item yang dilacak)
+      if (exp) need(/^\d{4}-\d{2}-\d{2}$/.test(exp), 'VALIDATION', 'Tanggal kedaluwarsa tidak valid');
+      return { item: l.item, expected: outstanding, received, damaged, accepted: received - damaged, bin: null, note: inp.note || '', ...(exp ? { expiry: exp } : {}) };
     });
     need(U.sum(lines, (l) => l.received) > 0, 'VALIDATION', 'Tidak ada barang yang diterima');
     const id = U.nextId(s, 'GR');
@@ -1351,6 +1353,7 @@
     if (ctx.user.role === 'SUPERVISOR') need(wh.org && S.org(s, wh.org) && S.org(s, wh.org).type === 'BRANCH', 'FORBIDDEN', 'Outlet hanya membuat opname untuk gudang cabangnya');
     need(S.IAC.TYPES[p.type], 'VALIDATION', 'Jenis stock opname wajib');
     need(/^\d{4}-\d{2}-\d{2}$/.test(p.date || ''), 'VALIDATION', 'Tanggal stock opname wajib');
+    if (p.dueDate) need(/^\d{4}-\d{2}-\d{2}$/.test(p.dueDate) && p.dueDate >= p.date, 'VALIDATION', 'Deadline harus tanggal ≥ tanggal opname'); // Readiness K4 D1
     let rows = s.stock.filter((x) => x.wh === p.wh);
     if (p.type === 'PARTIAL') { need(p.cat, 'VALIDATION', 'Kategori item wajib untuk Partial Stock Opname'); rows = rows.filter((x) => (S.item(s, x.item) || {}).cat === p.cat); }
     if (p.type === 'SPECIAL') { need((p.items || []).length, 'VALIDATION', 'Pilih minimal satu item untuk Special Stock Opname'); rows = rows.filter((x) => p.items.includes(x.item)); }
@@ -1361,7 +1364,7 @@
     const pic = S.user(s, p.pic || ctx.user.id);
     need(pic && ['ASSET', 'WAREHOUSE'].includes(pic.role), 'VALIDATION', 'PIC harus Inventory PIC atau Gudang');
     const id = `OP-${p.wh.slice(3)}-${String(s.opnames.length + 1).padStart(3, '0')}`;
-    const o = { id, v2: true, wh: p.wh, type: p.type, cat: p.type === 'PARTIAL' ? p.cat : null, date: p.date, cutoff: null, pic: pic.id, note: p.note || '', createdBy: ctx.user.id, createdAt: ctx.now, status: 'PLANNED', lines: items.map((item) => ({ item, system: null, counted: null, recounts: [] })), history: [] };
+    const o = { id, v2: true, wh: p.wh, type: p.type, cat: p.type === 'PARTIAL' ? p.cat : null, date: p.date, dueDate: p.dueDate || null, cutoff: null, pic: pic.id, note: p.note || '', createdBy: ctx.user.id, createdAt: ctx.now, status: 'PLANNED', lines: items.map((item) => ({ item, system: null, counted: null, recounts: [] })), history: [] };
     hist(o, ctx, 'CREATE', S.IAC.TYPES[p.type]);
     s.opnames.unshift(o);
     log(s, ctx, 'iac.create', id, `${wh.name} · ${items.length} item`);
@@ -3382,12 +3385,14 @@
     if (ctx.user.role === 'SUPERVISOR') need(S.isOutlet(s, p.org), 'FORBIDDEN', 'Outlet hanya membuat Asset Opname untuk cabangnya');
     const pic = s.users.find((u) => u.id === p.pic);
     need(pic && pic.role === 'ASSET', 'VALIDATION', 'PIC harus Asset PIC (pemeriksa fisik)');
+    const aDate = p.date || s.meta.demoDate;
+    if (p.dueDate) need(/^\d{4}-\d{2}-\d{2}$/.test(p.dueDate) && p.dueDate >= aDate, 'VALIDATION', 'Deadline harus tanggal ≥ tanggal opname'); // Readiness K4 D2
     const pop = s.assets.filter((a) => a.org === p.org && ['ACTIVE', 'PENDING_DISPOSAL'].includes(a.status) && (!p.cat || a.cat === p.cat));
     need(pop.length, 'VALIDATION', 'Tidak ada aset fisik (Active / Inactive) untuk diperiksa di lokasi ini');
     const clash = pop.find((a) => S.accOpenAop(s, a.id));
     need(!clash, 'DUPLICATE', `Aset ${clash && clash.id} sudah ada di Asset Opname lain yang belum selesai`);
     const id = U.nextId(s, 'AOP');
-    const o = { id, org: p.org, date: p.date || s.meta.demoDate, cat: p.cat || '', pic: pic.id, note: p.note || '', status: 'PLANNED', createdBy: ctx.user.id, createdAt: ctx.now, cutoff: null,
+    const o = { id, org: p.org, date: p.date || s.meta.demoDate, dueDate: p.dueDate || null, cat: p.cat || '', pic: pic.id, note: p.note || '', status: 'PLANNED', createdBy: ctx.user.id, createdAt: ctx.now, cutoff: null,
       lines: pop.map((a) => ({ asset: a.id, regLocation: null, regQty: null, regCond: null, actLocation: '', physQty: null, actCond: '', recounts: [], disc: null })), history: [] };
     hist(o, ctx, 'CREATE', `${o.lines.length} aset`);
     s.assetOpnames.unshift(o);
@@ -3909,7 +3914,7 @@
   /* ---------- READINESS-ADDENDUM-001 Kelompok 1 — Product Master v2 (P1–P9, Aji 2026-12-14 16:50 WITA) ----------
      Satu master (s.items). Field baru opsional; item lama tanpa status = NOT AVAILABLE (bukan otomatis Active). */
   S.PM = {
-    FIELDS: ['name', 'barcode', 'cat', 'unit', 'purchaseUnit', 'conv', 'status', 'spec', 'photos', 'p', 'routine', 'supplier', 'price'],
+    FIELDS: ['name', 'barcode', 'cat', 'unit', 'purchaseUnit', 'conv', 'status', 'spec', 'photos', 'p', 'routine', 'supplier', 'price', 'expiryTracked'],
     STATUS: { ACTIVE: 'Active', INACTIVE: 'Inactive' },
     MRF_OPEN: ['DRAFT', 'REVISION', 'SUBMITTED', 'ESCALATED', 'APPROVED', 'IN_FULFILLMENT'],
     PO_OPEN: ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'SENT', 'PARTIAL'],
@@ -3919,10 +3924,29 @@
     ...(s.mrfs || []).filter((m) => S.PM.MRF_OPEN.includes(m.status) && m.lines.some((l) => l.item === id)).map((m) => m.id),
     ...(s.pos || []).filter((po) => S.PM.PO_OPEN.includes(po.status) && po.lines.some((l) => l.item === id)).map((po) => po.id),
   ];
+  /* Readiness K4: overdue opname (D1–D2) + Near Expiry indikatif (D3–D4, tanpa lot) */
+  S.K4 = { NEAR_DAYS: 30, AOP_FINAL: ['COMPLETED', 'NO_ADJUSTMENT', 'CANCELLED'] };
+  S.nearExpiryDays = (s) => (s.invConfig && s.invConfig.nearExpiryDays) || S.K4.NEAR_DAYS;
+  S.overdueOpnames = (s, today) => (s.opnames || []).filter((o) => o.v2 && o.dueDate && o.dueDate < today && !S.IAC.FINAL.includes(o.status));
+  S.overdueAssetOpnames = (s, today) => (s.assetOpnames || []).filter((o) => o.dueDate && o.dueDate < today && !S.K4.AOP_FINAL.includes(o.status));
+  S.nearExpiry = (s, today) => {
+    const lim = S.nearExpiryDays(s);
+    const out = [];
+    (s.grns || []).forEach((g) => g.lines.forEach((l) => {
+      if (!l.expiry || !l.accepted) return;
+      const it = S.item(s, l.item);
+      if (!it || !it.expiryTracked) return;
+      const st = S.stock(s, g.wh, l.item);
+      if (!st || st.onHand <= 0) return;
+      const days = Math.round((new Date(l.expiry + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000);
+      if (days <= lim) out.push({ grn: g.id, wh: g.wh, item: l.item, expiry: l.expiry, days, qty: l.accepted, onHand: st.onHand, expired: days < 0 });
+    }));
+    return out.sort((a, b) => a.days - b.days);
+  };
   S.itemUsable = (s, id) => { const it = S.item(s, id); return !!it && it.status !== 'INACTIVE'; };
   const pmNorm = (s, it, k, v) => {
     if (k === 'photos') return accPhotos(v);
-    if (k === 'routine') return !!v;
+    if (k === 'routine' || k === 'expiryTracked') return !!v;
     if (k === 'conv' || k === 'price') return v === '' || v === null || v === undefined ? null : /^\d+$/.test(String(v).trim()) ? +v : v;
     return String(v === undefined || v === null ? '' : v).trim();
   };

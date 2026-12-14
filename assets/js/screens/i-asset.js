@@ -434,7 +434,7 @@
       <div class="field"><label>Asset Opname Number</label><input class="inp" value="Otomatis (AOP…)" disabled></div>
       ${sel('nv53-on-bu', 'onBu', 'Business Unit', null, bus.map((b) => [b, S.orgName(s, b)]), f.bu)}
       ${sel('nv53-on-org', 'onOrg', 'Outlet / Lokasi', null, inBu.map((o) => [o.id, o.name]), f.org)}
-      <div class="field"><label for="nv53-on-date">Opname Date</label><input class="inp" type="date" id="nv53-on-date" value="${esc(f.date)}"></div>
+      <div class="field"><label for="nv53-on-date">Opname Date</label><input class="inp" type="date" id="nv53-on-date" value="${esc(f.date)}"></div><div class="field"><label for="nv53-on-due">Deadline (opsional)</label><input class="inp" type="date" id="nv53-on-due"><span class="hint">Lewat deadline & belum selesai → insight Overdue Asset Opname</span></div>
       ${sel('nv53-on-cat', 'onCat', 'Asset Category', 'Semua kategori di lokasi ini', U.uniq(pop.map((a) => a.cat)).map((c) => [c, c]), f.cat)}
       ${sel('nv53-on-pic', '', 'PIC (pemeriksa fisik)', 'Pilih PIC', pics.map((u) => [u.id, `${u.name} — ${HAWK.ROLE_LABEL[u.role]}`]), f.pic)}
       <div class="field"><label for="nv53-on-note">Notes</label><input class="inp" id="nv53-on-note" value="${esc(f.note || '')}"></div>
@@ -878,7 +878,7 @@
     onBu: only('onBu', (el, ctx) => { Object.assign(ctx.L.of, { bu: el.value, org: null, cat: '', pic: val('nv53-on-pic'), note: val('nv53-on-note'), date: val('nv53-on-date') }); aopNewModal(ctx); }),
     onOrg: only('onOrg', (el, ctx) => { Object.assign(ctx.L.of, { org: el.value, cat: '', pic: val('nv53-on-pic'), note: val('nv53-on-note'), date: val('nv53-on-date') }); aopNewModal(ctx); }),
     onCat: only('onCat', (el, ctx) => { Object.assign(ctx.L.of, { cat: el.value, pic: val('nv53-on-pic'), note: val('nv53-on-note'), date: val('nv53-on-date') }); aopNewModal(ctx); }),
-    aopSave: only('aopSave', (el, ctx) => { const f = ctx.L.of || {}; ctx.act('aop.create', { org: f.org, date: val('nv53-on-date'), cat: f.cat || undefined, pic: val('nv53-on-pic'), note: val('nv53-on-note') }, (o) => `${o.id} dibuat — Not Started (${o.lines.length} aset)`, (o) => { ui.closeModal(); delete ctx.L.of; if (ctx.role === 'ASSET') { ctx.L.tab = 'AOP'; ctx.L.o_id = o.id; } }); }),
+    aopSave: only('aopSave', (el, ctx) => { const f = ctx.L.of || {}; ctx.act('aop.create', { org: f.org, date: val('nv53-on-date'), dueDate: val('nv53-on-due') || undefined, cat: f.cat || undefined, pic: val('nv53-on-pic'), note: val('nv53-on-note') }, (o) => `${o.id} dibuat — Not Started (${o.lines.length} aset)`, (o) => { ui.closeModal(); delete ctx.L.of; if (ctx.role === 'ASSET') { ctx.L.tab = 'AOP'; ctx.L.o_id = o.id; } }); }),
     openAop: only('openAop', (el, ctx) => { ctx.L.tab = 'AOP'; ctx.L.o_id = el.dataset.p; ctx.rerender(); }),
     aopBack: only('aopBack', (el, ctx) => { delete ctx.L.o_id; ctx.rerender(); }),
     aopStart: only('aopStart', (el, ctx) => ctx.act('aop.start', { id: el.dataset.p }, (o) => `${o.id}: baseline register diambil — mulai pemeriksaan`)),

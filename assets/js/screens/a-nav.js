@@ -661,15 +661,18 @@
     OUT: { cat: 'INV', label: 'Out of Stock', prio: 'HIGH', unit: 'item-lokasi', desc: 'Saldo stok = 0', rec: 'Pastikan kebutuhan layanan; ajukan MRF replenishment atau transfer antar gudang sesuai prosedur.', nv: 40, q: { st: 'OUT' } },
     LOW: { cat: 'INV', label: 'Low Stock', prio: 'NORMAL', unit: 'item-lokasi', desc: 'Saldo positif ≤ stok minimum', rec: 'Tinjau kebutuhan pemakaian; rencanakan replenishment sampai stok maksimum melalui MRF / transfer.', nv: 40, q: { st: 'LOW' } },
     OVER: { cat: 'INV', label: 'Overstock', prio: 'NORMAL', unit: 'item-lokasi', desc: 'Saldo di atas stok maksimum', rec: 'Tahan pembelian item ini; pertimbangkan transfer ke gudang yang kekurangan.', nv: 40, q: { st: 'OVER' } },
+    OSO: { cat: 'INV', label: 'Overdue Stock Opname', prio: 'HIGH', unit: 'dokumen', desc: 'Stock opname belum final melewati deadline', rec: 'Selesaikan hitung & review opname di NV-46; konfirmasi kendala ke Outlet / Gudang.', nv: 46, q: { status: 'open' } },
+    NEX: { cat: 'INV', label: 'Near Expiry', prio: 'NORMAL', unit: 'penerimaan', desc: 'Penerimaan (GRN) dengan tanggal kedaluwarsa ≤ batas hari dan stok item di gudang masih ada — indikatif, tanpa lot', rec: 'Prioritaskan pemakaian (FEFO) atau transfer; cek fisik sisa batch sebelum kedaluwarsa.', nv: 40, q: { tab: 'MOV' } },
     OPV: { cat: 'INV', label: 'Stock Opname Variance', prio: 'NORMAL', unit: 'baris selisih', desc: 'Selisih hitung fisik vs sistem pada opname yang menunggu persetujuan (belum disesuaikan)', rec: 'Periksa penjelasan selisih pada dokumen opname sebelum penyesuaian disetujui Finance / BU Manager.', nv: 46, q: { status: 'open' } },
     SVO: { cat: 'AST', label: 'Overdue Maintenance', prio: 'HIGH', unit: 'aset', desc: 'Servis preventif melewati jadwal (servis terakhir + interval)', rec: 'Jadwalkan perbaikan/servis lewat request maintenance & work order (NV-55).', nv: 53, q: { svc: 'OVERDUE' } },
     SVU: { cat: 'AST', label: 'Upcoming Maintenance', prio: 'NORMAL', unit: 'aset', desc: 'Servis preventif jatuh tempo s/d akhir bulan berjalan', rec: 'Rencanakan jadwal servis dengan outlet agar tidak mengganggu layanan.', nv: 53, q: { svc: 'UPCOMING' } },
     DMG: { cat: 'AST', label: 'Damaged Asset', prio: 'HIGH', unit: 'aset', desc: 'Kondisi aset aktif tercatat Rusak / Perlu perbaikan', rec: 'Pastikan sudah ada request maintenance; bila belum, laporkan lewat NV-55.', nv: 53, q: { cond: 'DAMAGED' } },
+    OAO: { cat: 'AST', label: 'Overdue Asset Opname', prio: 'HIGH', unit: 'dokumen', desc: 'Asset Opname belum selesai melewati deadline', rec: 'Selesaikan pemeriksaan & review di NV-53 Asset Opname.', nv: 53, q: { tab: 'AOP' } },
     AOV: { cat: 'AST', label: 'Asset Opname Variance', prio: 'HIGH', unit: 'aset', desc: 'Temuan Asset Opname (lokasi / qty / kondisi / belum terdaftar) yang belum diputuskan', rec: 'Review temuan di NV-53 Asset Opname; minta Reason & Evidence ke Outlet bila perlu.', nv: 53, q: { tab: 'AOP' } },
     INA: { cat: 'AST', label: 'Inactive Asset', prio: 'NORMAL', unit: 'aset', desc: 'Aset menunggu proses disposal (review Accounting, approval Finance Manager)', rec: 'Pantau keputusan disposal; aset tidak dipakai untuk layanan sampai diputuskan.', nv: 53, q: { cond: 'INACTIVE' } },
   };
   /* D10: tipe referensi yang belum punya data sumber — tidak ditampilkan sebagai kartu */
-  const BLOCKED = ['Overdue Stock Opname (opname tanpa deadline)', 'Near Expiry (tidak ada data kedaluwarsa)', 'Overdue Asset Opname (Asset Opname tanpa deadline)'];
+  const BLOCKED = []; // Readiness K4: ketiga tipe kini punya sumber (deadline opname, expiry GRN)
   /* D12: aksi riwayat = jenis pekerjaan NV-02 */
   const JOB = { MT_APPROVAL: ['ASET', 'Review Maintenance Request'], WO_CREATE: ['ASET', 'Buat Work Order'], WO_VERIFY: ['ASET', 'Verifikasi Hasil Maintenance'], WO_COMPLETE: ['ASET', 'Selesaikan Work Order'], MRF_REVISION: ['PRODUK', 'Revisi MRF'], AOPNAME: ['ASET', 'Asset Opname'], AADJ_APPLY: ['ASET', 'Apply Asset Adjustment'] };
   const AST = { APPROVED: ['Approved', 'ok'], REJECTED: ['Rejected', 'bad'], RETURNED: ['Returned', 'warn'], COMPLETED: ['Completed', 'ok'] };
@@ -701,6 +704,10 @@
       if (c === 'DAMAGED') add('DMG', 1);
       if (a.status === 'PENDING_DISPOSAL') add('INA', 1);
     });
+    const today = s.meta.demoDate;
+    S.overdueOpnames(s, today).filter((o) => whs.includes(o.wh)).forEach(() => add('OSO', 1));
+    S.nearExpiry(s, today).filter((r) => whs.includes(r.wh)).forEach(() => add('NEX', 1));
+    S.overdueAssetOpnames(s, today).filter((o) => ctx.inScope(o.org)).forEach(() => add('OAO', 1));
     (s.assetOpnames || []).filter((o) => o.status === 'INVESTIGATION' && ctx.inScope(o.org)).forEach((o) => add('AOV', o.lines.filter((l) => l.disc && !['RESOLVED', 'FOLLOW_UP'].includes(l.disc.status)).length)); // NV-53
     const scopeTxt = `${ctx.scope.bu === 'ALL' ? 'All Business Units' : S.orgName(s, ctx.scope.bu)} · ${ctx.scope.branch === 'ALL' ? 'All Outlets' : S.orgName(s, ctx.scope.branch)}`;
     return Object.entries(ITYPE)
@@ -832,7 +839,7 @@
           <div class="nv3-cnt"><b class="nv3-num">${U.num(i.count)}</b> <span class="small muted">${esc(i.unit)} terdampak</span></div>
           <p class="small" style="margin:4px 0">${esc(i.desc)}.</p><p class="small muted" style="margin:0"><span class="kind k-rec">Rekomendasi</span> ${esc(i.rec)}</p>
           <div style="margin-top:8px"><button class="btn sm ghost nv3-detail" data-nav="${i.nv}" data-q='${qj(i.q)}'>Lihat Detail ›</button></div></div>`).join('') : `<div class="card"><div class="empty nv3-empty">Tidak ada insight aktif yang sesuai.</div></div>`}</div>
-        <p class="tiny muted" id="nv3-blocked" style="margin:8px 0 0">Belum tersedia (data sumber tidak ada): ${BLOCKED.map(esc).join(' · ')}. AI hanya memberi informasi & rekomendasi — tidak membuat transaksi atau approval.</p>${fu58(ctx)}`;
+        <p class="tiny muted" id="nv3-blocked" style="margin:8px 0 0">${BLOCKED.length ? `Belum tersedia (data sumber tidak ada): ${BLOCKED.map(esc).join(' · ')}. ` : `Overdue opname dihitung dari deadline dokumen (opname tanpa deadline tidak dihitung); Near Expiry ≤ ${S.nearExpiryDays(ctx.s)} hari dari tanggal kedaluwarsa per penerimaan, indikatif (tanpa lot). `} AI hanya memberi informasi & rekomendasi — tidak membuat transaksi atau approval.</p>${fu58(ctx)}`;
     } else {
       const jobs = Object.entries(JOB).filter(([, j]) => !L.a_cat || j[0] === L.a_cat).map(([k, j]) => [k, j[1]]);
       if (L.a_job && !jobs.some(([k]) => k === L.a_job)) L.a_job = '';

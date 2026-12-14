@@ -242,6 +242,7 @@
             { h: 'Sisa', num: true, f: (r) => `<b>${r.out}</b>` },
             { h: 'Qty datang', num: true, f: (r) => `<input class="qty" type="number" min="0" max="${r.out}" id="rc-q-${r.i}" value="${r.out}" aria-label="Qty datang">` },
             { h: 'Rusak', num: true, f: (r) => `<input class="qty" type="number" min="0" id="rc-d-${r.i}" value="0" aria-label="Qty rusak">` },
+            { h: 'Kedaluwarsa', f: (r) => (S.item(s, r.l.item).expiryTracked ? `<input class="inp" type="date" id="rc-e-${r.i}" aria-label="Tanggal kedaluwarsa">` : '<span class="tiny muted">tidak dilacak</span>') },
             { h: 'Catatan', f: (r) => `<input class="inp" id="rc-n-${r.i}" placeholder="opsional" style="min-width:120px">` },
           ],
           rows,
@@ -272,7 +273,7 @@
         const po = s.pos.find((p) => p.id === (ctx.L.po || ctx.q.po)) || open[0];
         const lines = po.lines.map((l, i) => {
           if (l.qty - l.received <= 0) return { received: 0 };
-          return { received: +ctx.val('rc-q-' + i), damaged: +ctx.val('rc-d-' + i) || 0, note: ctx.val('rc-n-' + i) };
+          return { received: +ctx.val('rc-q-' + i), damaged: +ctx.val('rc-d-' + i) || 0, note: ctx.val('rc-n-' + i), expiry: ctx.val('rc-e-' + i) || undefined };
         });
         const docs = ctx.L.scanned ? [`surat_jalan_${po.id}.jpg (scan simulasi)`] : ['Surat jalan (belum difoto)'];
         const r = ctx.act('grn.receive', { po: po.id, lines, docs }, (g) => `${g.id}: penerimaan fisik dicatat — lanjut posting`);
@@ -792,7 +793,8 @@
       ${f('nv40-pf-p7', 'Kategori 7P', `<select class="inp" id="nv40-pf-p7">${p7.map((x) => `<option ${it && it.p === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`)}
       ${f('nv40-pf-sup', 'Supplier utama', `<select class="inp" id="nv40-pf-sup"><option value="">— tidak ada —</option>${(s.suppliers || []).map((x) => `<option value="${x.id}" ${it && it.supplier === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`)}
       ${f('nv40-pf-price', 'Harga standar (Rp)', inp('nv40-pf-price', it && it.price, 'inputmode="numeric" placeholder="opsional"'))}
-      ${f('nv40-pf-routine', 'Item rutin', `<label class="small"><input type="checkbox" id="nv40-pf-routine" ${it && it.routine ? 'checked' : ''}> Ya, item rutin</label>`)}</div>
+      ${f('nv40-pf-routine', 'Item rutin', `<label class="small"><input type="checkbox" id="nv40-pf-routine" ${it && it.routine ? 'checked' : ''}> Ya, item rutin</label>`)}
+      ${f('nv40-pf-exp', 'Lacak kedaluwarsa', `<label class="small"><input type="checkbox" id="nv40-pf-exp" ${it && it.expiryTracked ? 'checked' : ''}> Catat tanggal kedaluwarsa saat penerimaan (GRN)</label>`)}</div>
       ${f('nv40-pf-spec', 'Specification', `<textarea class="inp" id="nv40-pf-spec" rows="2">${esc((it && it.spec) || '')}</textarea>`)}
       <div class="field"><label>Product Photo</label>${pPhotos(L)}</div></div>`;
     ui.openModal(it ? 'Edit Product · ' + esc(it.name) : 'Register New Product', body,
@@ -802,7 +804,7 @@
     const box = document.getElementById('nv40-pform');
     if (!box) return;
     const v = ctx.val;
-    const data = { barcode: v('nv40-pf-bar').trim(), name: v('nv40-pf-name').trim(), cat: v('nv40-pf-cat').trim(), purchaseUnit: v('nv40-pf-punit').trim(), conv: v('nv40-pf-conv').trim(), spec: v('nv40-pf-spec').trim(), photos: ctx.L.pph || [], p: v('nv40-pf-p7'), supplier: v('nv40-pf-sup'), price: v('nv40-pf-price').trim(), routine: !!(document.getElementById('nv40-pf-routine') || {}).checked };
+    const data = { barcode: v('nv40-pf-bar').trim(), name: v('nv40-pf-name').trim(), cat: v('nv40-pf-cat').trim(), purchaseUnit: v('nv40-pf-punit').trim(), conv: v('nv40-pf-conv').trim(), spec: v('nv40-pf-spec').trim(), photos: ctx.L.pph || [], p: v('nv40-pf-p7'), supplier: v('nv40-pf-sup'), price: v('nv40-pf-price').trim(), routine: !!(document.getElementById('nv40-pf-routine') || {}).checked, expiryTracked: !!(document.getElementById('nv40-pf-exp') || {}).checked };
     const st = v('nv40-pf-status');
     if (st) data.status = st;
     const unitEl = document.getElementById('nv40-pf-unit');
@@ -1540,7 +1542,7 @@
       ${sel('nv46-c-bu', 'cBu', 'Business Unit', null, bus.map((b) => [b, S.orgName(s, b)]), f.bu)}
       ${sel('nv46-c-wh', 'cWh', 'Outlet / Gudang', null, whIn.map((w) => [w.id, w.name]), f.wh)}
       ${sel('nv46-c-type', 'cType', 'Stock Opname Type', null, typeOpts, f.type)}
-      <div class="field"><label for="nv46-c-date">Stock Opname Date</label><input class="inp" type="date" id="nv46-c-date" value="${esc(f.date)}" data-ch="cDate"></div>
+      <div class="field"><label for="nv46-c-date">Stock Opname Date</label><input class="inp" type="date" id="nv46-c-date" value="${esc(f.date)}" data-ch="cDate"></div><div class="field"><label for="nv46-c-due">Deadline (opsional)</label><input class="inp" type="date" id="nv46-c-due" value="${esc(f.dueDate || '')}"><span class="hint">Lewat deadline & belum final → insight Overdue Stock Opname</span></div>
       <div class="field"><label>Stock Cut-off</label><input class="inp" value="Otomatis = waktu snapshot saat Start Counting" disabled><span class="hint">Cut-off mundur belum didukung (saldo historis belum terverifikasi).</span></div>
       ${f.type === 'PARTIAL' ? sel('nv46-c-cat', 'cCat', 'Item Category', 'Pilih kategori', cats.map((c) => [c, c]), f.cat) : ''}
       ${f.type === 'SPECIAL' ? `<div class="field"><label>Item (Special)</label><div class="nv46-items">${items.map((i) => `<label class="small"><input type="checkbox" class="nv46-c-item" value="${esc(i.id)}" ${(f.items || []).includes(i.id) ? 'checked' : ''} data-ch="cItem"> ${esc(i.name)}</label>`).join('')}</div></div>` : ''}
@@ -1730,7 +1732,7 @@
     cPic: only('cPic', (el, ctx) => { ctx.L.cf.pic = el.value; }),
     cNote: only('cNote', (el, ctx) => { ctx.L.cf.note = el.value; }),
     cItem: only('cItem', (el, ctx) => { ctx.L.cf.items = [...document.querySelectorAll('.nv46-c-item:checked')].map((x) => x.value); }),
-    cSave: only('cSave', (el, ctx) => { const f = ctx.L.cf || {}; f.note = val('nv46-c-note'); f.date = val('nv46-c-date') || f.date; ctx.act('iac.create', { wh: f.wh, type: f.type, date: f.date, cat: f.cat, items: f.items, pic: f.pic, note: f.note }, (o) => `${o.id} dibuat — Not Started`, (o) => { ui.closeModal(); delete ctx.L.cf; if (ctx.role === 'ASSET') { ctx.L.tab = 'SO'; ctx.L.so_id = o.id; } }); }),
+    cSave: only('cSave', (el, ctx) => { const f = ctx.L.cf || {}; f.note = val('nv46-c-note'); f.date = val('nv46-c-date') || f.date; ctx.act('iac.create', { wh: f.wh, type: f.type, date: f.date, dueDate: val('nv46-c-due') || undefined, cat: f.cat, items: f.items, pic: f.pic, note: f.note }, (o) => `${o.id} dibuat — Not Started`, (o) => { ui.closeModal(); delete ctx.L.cf; if (ctx.role === 'ASSET') { ctx.L.tab = 'SO'; ctx.L.so_id = o.id; } }); }),
     /* outlet */
     oResp: only('oResp', (el, ctx) => outletRespModal(ctx, el.dataset.p)),
     oSend: only('oSend', (el, ctx) => { const { id, li } = keyOf(el.dataset.p); ctx.act('iac.outletResponse', { id, li, reason: val('nv46-or-rs'), expl: val('nv46-or-ex'), recount: !!(document.getElementById('nv46-or-rc') || {}).checked }, 'Reason & Evidence terkirim ke Inventory', () => ui.closeModal()); }),
