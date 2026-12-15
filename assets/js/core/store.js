@@ -4209,7 +4209,8 @@
   const pmNorm = (s, it, k, v) => {
     if (k === 'photos') return accPhotos(v);
     if (k === 'routine' || k === 'expiryTracked') return !!v;
-    if (k === 'conv' || k === 'price') return v === '' || v === null || v === undefined ? null : /^\d+$/.test(String(v).trim()) ? +v : v;
+    if (k === 'conv') { if (v === '' || v === null || v === undefined) return null; const t = String(v).trim().replace(',', '.'); return /^\d+(\.\d{1,2})?$/.test(t) ? +t : v; } // PF3: maks. 2 desimal
+    if (k === 'price') return v === '' || v === null || v === undefined ? null : /^\d+$/.test(String(v).trim()) ? +v : v;
     return String(v === undefined || v === null ? '' : v).trim();
   };
   const pmValidate = (s, it, id) => {
@@ -4222,9 +4223,10 @@
     if (it.barcode) {
       need(/^\d{8,14}$/.test(it.barcode), 'VALIDATION', 'Barcode harus 8–14 digit angka');
       need(!others.some((x) => x.barcode && x.barcode === it.barcode), 'DUPLICATE', 'Barcode sudah dipakai item lain');
+      if (/^20\d{11}$/.test(it.barcode)) need(S.ean13Check(it.barcode.slice(0, 12)) === +it.barcode[12], 'VALIDATION', 'Barcode internal (prefix 20) harus EAN-13 dengan check digit valid — gunakan tombol Buat barcode internal');
     }
     if (it.purchaseUnit) {
-      need(/^\d+$/.test(String(it.conv)) && +it.conv >= 1 && +it.conv <= 9999, 'VALIDATION', 'Conversion Qty wajib bilangan bulat 1–9999 bila Purchase Unit diisi');
+      need(typeof it.conv === 'number' && /^\d+(\.\d{1,2})?$/.test(String(it.conv)) && it.conv > 0 && it.conv <= 9999, 'VALIDATION', 'Conversion Qty wajib > 0 (maks. 9999, maks. 2 angka desimal) bila Purchase Unit diisi');
       it.conv = +it.conv;
       if (it.purchaseUnit.toLowerCase() === it.unit.toLowerCase()) need(it.conv === 1, 'VALIDATION', 'Purchase Unit sama dengan Inventory Unit → Conversion Qty harus 1');
     } else need(it.conv === null || it.conv === undefined || it.conv === '', 'VALIDATION', 'Conversion Qty hanya diisi bila Purchase Unit diisi');
@@ -4233,6 +4235,48 @@
     if (it.supplier) need((s.suppliers || []).some((x) => x.id === it.supplier), 'VALIDATION', 'Supplier utama tidak ada di Supplier Master');
     if (it.price !== null && it.price !== undefined) { need(/^\d+$/.test(String(it.price)), 'VALIDATION', 'Harga standar harus bilangan bulat ≥ 0'); it.price = +it.price; }
   };
+  /* PF1–PF7 (NP-HAWK-FINANCE-NV40-PRODUCT-REGISTER-FUNCTIONAL-001, Aji 15 Des 12:24 WITA "ikut rekomendasi") */
+  S.ean13Check = (d12) => { const sum = String(d12).split('').reduce((a, c, i) => a + +c * (i % 2 ? 3 : 1), 0); return (10 - (sum % 10)) % 10; };
+  // PF2: EAN-13 internal, prefix GS1 "20" (restricted circulation / internal) + 10 digit urut + check digit
+  S.pmNextBarcode = (s) => {
+    const used = new Set(s.items.map((x) => x.barcode).filter(Boolean));
+    let n = s.items.reduce((m, x) => (/^20\d{11}$/.test(x.barcode || '') ? Math.max(m, +x.barcode.slice(2, 12)) : m), 0);
+    let code;
+    do { n += 1; const d12 = '20' + String(n).padStart(10, '0'); code = d12 + S.ean13Check(d12); } while (used.has(code));
+    return code;
+  };
+  // PF1: usulan Item Code = prefix yang sudah dipakai di kategori yang sama + nomor berikutnya (bukan konvensi baru)
+  S.pmSuggestCode = (s, cat) => {
+    const c = String(cat || '').trim().toLowerCase();
+    const rows = s.items.filter((x) => String(x.cat || '').trim().toLowerCase() === c).map((x) => /^(.*?)(\d+)$/.exec(x.id)).filter(Boolean);
+    if (!rows.length) return null;
+    const cnt = {};
+    rows.forEach((m) => (cnt[m[1]] = (cnt[m[1]] || 0) + 1));
+    const pre = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a.localeCompare(b))[0];
+    const same = rows.filter((m) => m[1] === pre);
+    const w = Math.max(...same.map((m) => m[2].length));
+    let n = Math.max(...same.map((m) => +m[2]));
+    let id;
+    do { n += 1; id = pre + String(n).padStart(w, '0'); } while (S.item(s, id));
+    return id;
+  };
+  // PF7: produk mirip (peringatan, tidak memblokir, tanpa merge otomatis)
+  S.pmNorm = (t) => String(t || '').toLowerCase().replace(/\d+([.,]\d+)?\s*(ml|l|lt|liter|g|gr|gram|kg|pcs|lembar|lbr|cm|mm|m)\b/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  S.pmSimilar = (s, name, exceptId) => {
+    const a = S.pmNorm(name);
+    if (a.length < 3) return [];
+    const ta = new Set(a.split(' '));
+    return s.items.filter((x) => x.id !== exceptId).filter((x) => {
+      const b = S.pmNorm(x.name);
+      if (!b) return false;
+      if (a === b || (b.length >= 4 && a.includes(b)) || (a.length >= 4 && b.includes(a))) return true;
+      const tb = new Set(b.split(' '));
+      const inter = [...ta].filter((w) => tb.has(w)).length;
+      return inter / new Set([...ta, ...tb]).size >= 0.6;
+    }).map((x) => ({ id: x.id, name: x.name, cat: x.cat }));
+  };
+  // PF6: alasan wajib untuk field sensitif
+  S.PM.REASON_FIELDS = ['status', 'unit', 'purchaseUnit', 'conv', 'barcode'];
   H['item.create'] = (s, p, ctx) => {
     const id = String(p.id || '').trim().toUpperCase();
     need(/^[A-Z0-9][A-Z0-9-]{1,19}$/.test(id), 'VALIDATION', 'Item Code 2–20 karakter: huruf besar, angka, tanda -');
@@ -4243,10 +4287,12 @@
     if (it.routine === undefined) it.routine = false;
     if (it.price === undefined) it.price = null;
     pmValidate(s, it, id);
+    const sim = S.pmSimilar(s, it.name, id);
+    need(!sim.length || p.confirmSimilar === true, 'SIMILAR', 'Produk mirip sudah ada: ' + sim.map((x) => `${x.id} ${x.name}`).join('; ') + '. Periksa dulu; centang "Tetap daftarkan" bila memang produk berbeda');
     Object.keys(it).forEach((k) => (it[k] === '' || it[k] === null) && k !== 'id' && delete it[k]);
     it.createdBy = ctx.user.id;
     it.createdAt = ctx.now;
-    it.history = [{ ts: ctx.now, by: ctx.user.id, event: 'Registrasi produk' }];
+    it.history = [{ ts: ctx.now, by: ctx.user.id, event: 'Registrasi produk' + (sim.length ? ' (dikonfirmasi berbeda dari: ' + sim.map((x) => x.id).join(', ') + ')' : '') }];
     s.items.push(it);
     log(s, ctx, 'item.create', id, it.name);
     return it;
@@ -4270,10 +4316,13 @@
     pmValidate(s, nx, it.id);
     Object.keys(ch).forEach((k) => { if (k === 'conv') ch[k].after = nx.conv; if (k === 'price') ch[k].after = nx.price; });
     if (!nx.purchaseUnit && it.conv !== undefined && it.conv !== null) ch.conv = { before: it.conv, after: null };
+    const reason = String(p.reason || '').trim();
+    const sens = Object.keys(ch).filter((k) => S.PM.REASON_FIELDS.includes(k));
+    need(!sens.length || reason.length >= 5, 'VALIDATION', 'Alasan perubahan wajib (min. 5 karakter) untuk: ' + sens.join(', '));
     Object.entries(ch).forEach(([k, v]) => { if (v.after === '' || v.after === null) delete it[k]; else it[k] = v.after; });
     if (!it.purchaseUnit) delete it.conv;
-    (it.history = it.history || []).unshift({ ts: ctx.now, by: ctx.user.id, event: 'Edit: ' + Object.entries(ch).map(([k, v]) => (k === 'photos' ? 'foto' : `${k} "${v.before === null || v.before === undefined || v.before === '' ? '—' : v.before}" → "${v.after === null || v.after === '' ? '—' : v.after}"`)).join('; ') });
-    log(s, ctx, 'item.update', it.id, Object.keys(ch).join(','));
+    (it.history = it.history || []).unshift({ ts: ctx.now, by: ctx.user.id, reason: reason || null, changes: Object.entries(ch).map(([k, v]) => ({ field: k, before: k === 'photos' ? (v.before || []).length + ' foto' : v.before === undefined ? null : v.before, after: k === 'photos' ? (v.after || []).length + ' foto' : v.after })), event: 'Edit: ' + Object.entries(ch).map(([k, v]) => (k === 'photos' ? 'foto' : `${k} "${v.before === null || v.before === undefined || v.before === '' ? '—' : v.before}" → "${v.after === null || v.after === '' ? '—' : v.after}"`)).join('; ') });
+    log(s, ctx, 'item.update', it.id, Object.keys(ch).join(',') + (reason ? ' · alasan: ' + reason : ''));
     return it;
   };
   /* S1 (Readiness K6): SLA per jenis pekerjaan NV-02 — diisi Owner; kosong = No Due Date. Jam kalender (bukan jam kerja). */
