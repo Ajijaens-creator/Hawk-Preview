@@ -1537,3 +1537,25 @@ button.nv4-qa:hover,button.nv4-qa:focus-visible{border-color:#d9b75a;box-shadow:
 .nv62a-demo { background: #f4efe1; color: #7a5c12; font-size: 10px; }
 .nv62a-err { border-left: 4px solid var(--bad); }
 @media (max-width: 640px) { .nv62a-kv { grid-template-columns: 1fr; } .nv62a-cards { grid-template-columns: 1fr; } .nv62a-tl { grid-template-columns: 1fr !important; } .nv62a-tl .ft-step { flex-direction: row; text-align: left; } .nv62a-tl .ft-step::before { display: none; } }
+
+/* NV53-ASSET-IDENTIFICATION-001 — barcode, label 50×30 mm, scan notice */
+.nv53-bcbar .nv53-bcind{border:1px solid var(--line,#ddd);background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
+.nv53-bcbar .nv53-bcind.on{border-color:#b8902f;background:#fbf4e2}
+.nv53-bcng{background:#f1ede4;color:#6b6455}
+.nv53-sc-notice{border:1px solid #ddd;border-left:4px solid #999;border-radius:8px;padding:10px 12px;margin:10px 0;background:#fff}
+.nv53-sc-notice.ok{border-left-color:#2e8b57}.nv53-sc-notice.bad{border-left-color:#c0392b}.nv53-sc-notice.warn{border-left-color:#d98e04}.nv53-sc-notice.gold{border-left-color:#b8902f}.nv53-sc-notice.info{border-left-color:#2f6fb8}
+.nv53-sc-notice .nv53-sc-lbl{letter-spacing:.04em}
+.nv53-lbls{display:flex;flex-wrap:wrap;gap:10px}
+.nv53-lbl{width:50mm;height:30mm;box-sizing:border-box;padding:1.5mm 2.5mm;border:1px dashed #bbb;background:#fff;color:#000;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;font-family:Arial,Helvetica,sans-serif}
+.nv53-lbl .c128{display:block;width:100%}
+.nv53-lbl-co{font-size:6.5pt;font-weight:700;letter-spacing:.08em}
+.nv53-lbl-id{font-size:8pt;font-weight:700}
+.nv53-lbl-nm{font-size:6pt;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nv53-lbl-ac{font-size:5.5pt;color:#333}
+#hawk-print{display:none}
+@media print{
+  @page{size:50mm 30mm;margin:0}
+  body>*:not(#hawk-print){display:none!important}
+  #hawk-print{display:block!important}
+  #hawk-print .nv53-lbl{border:0;page-break-after:always;break-after:page}
+}

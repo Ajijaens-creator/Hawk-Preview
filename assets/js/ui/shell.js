@@ -219,9 +219,9 @@
         const T = { PLANNED: 'Mulai pemeriksaan Asset Opname', COUNTING: 'Input pemeriksaan fisik aset', SUBMITTED: 'Review hasil Asset Opname' }[o.status];
         if (T) add({ type: 'ASSET OPNAME', ref: o.id, unit: S.orgName(s, o.org), org: o.org, title: T, status: o.status, nv: 53, kind: 'aopname' });
         if (o.status === 'INVESTIGATION') {
-          const n = o.lines.filter((l) => l.disc && ['PENDING_INVESTIGATION', 'RESPONSE_RECEIVED', 'UNDER_REVIEW'].includes(l.disc.status)).length;
+          const n = o.lines.filter((l) => l.disc && ['PENDING_INVESTIGATION', 'RESPONSE_RECEIVED', 'UNDER_REVIEW'].includes(l.disc.status)).length + S.scanOpen(o).length;
           if (n) add({ type: 'ASSET OPNAME', ref: o.id, unit: S.orgName(s, o.org), org: o.org, title: `Review ${n} temuan Asset Opname`, status: o.status, nv: 53, kind: 'aopinv' });
-        }
+        } else if (['COUNTING', 'SUBMITTED'].includes(o.status) && S.scanOpen(o).length) add({ type: 'ASSET OPNAME', ref: o.id, unit: S.orgName(s, o.org), org: o.org, title: `Investigasi ${S.scanOpen(o).length} Location Discrepancy (scan barcode)`, status: o.status, nv: 53, kind: 'aopinv' }); // NV53-ASSET-IDENTIFICATION-001: 1 tugas per opname, tidak bertambah karena scan ulang
       });
       (s.assetAdjustments || []).filter((x) => (x.status === 'APPROVED' && x.application === 'NOT_APPLIED') || x.status === 'RETURNED').forEach((x) => add({ type: 'ASSET ADJUSTMENT', ref: x.id, unit: S.orgName(s, x.org), org: x.org, title: x.status === 'RETURNED' ? 'Asset Adjustment dikembalikan — perbaiki & ajukan ulang' : 'Apply Asset Adjustment ke master', status: x.status, nv: 53, kind: x.status === 'RETURNED' ? 'arevision' : 'aapply' }));
       (s.assetTransfers || []).filter((x) => x.status === 'RETURNED' || (x.status === 'RECEIVED' && x.updateError)).forEach((x) => add({ type: 'ASSET TRANSFER', ref: x.id, unit: `${S.orgName(s, x.fromOrg)} → ${S.orgName(s, x.toOrg)}`, org: x.fromOrg, title: x.status === 'RETURNED' ? 'Asset Transfer dikembalikan — perbaiki & ajukan ulang' : 'Review lokasi aset setelah transfer diterima', status: x.status, nv: 53, kind: 'arevision' }));

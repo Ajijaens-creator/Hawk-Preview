@@ -3479,6 +3479,7 @@
     accHist(a, ctx, 'Registrasi aset (pra-pengadaan) — belum diterima, belum dikapitalisasi', p.aopRef || null);
     s.assets.push(a);
     log(s, ctx, 'asset.register', id, name);
+    S._bcAssign(s, a, ctx, 'REGISTER'); // NV53-ASSET-IDENTIFICATION-001 D5: barcode otomatis bila kode BU & kategori sudah ada
     return a;
   };
   H['asset.complete'] = (s, p, ctx) => {
@@ -3587,6 +3588,8 @@
     need(a.status !== 'DISPOSED', 'STATE', 'Aset disposed tidak dapat diubah');
     const keys = Object.keys(p.changes || {});
     need(keys.length, 'VALIDATION', 'Tidak ada perubahan');
+    need(!keys.includes('barcode') || String(p.changes.barcode || '') === String(a.barcode || ''), 'FORBIDDEN', 'Barcode dibuat otomatis oleh sistem dan permanen — tidak dapat diketik / diubah (NV53-ASSET-IDENTIFICATION-001 D7)');
+    if (keys.includes('barcode')) { delete p.changes.barcode; keys.splice(keys.indexOf('barcode'), 1); need(keys.length, 'VALIDATION', 'Tidak ada perubahan'); }
     const bad = keys.filter((k) => !S.ACC.MASTER_FIELDS.includes(k));
     need(!bad.length, 'FORBIDDEN', `Field ${bad.join(', ')} hanya dapat diubah lewat Asset Transfer / Asset Adjustment / NV-56`);
     if (keys.includes('plannedLocation')) need(a.status === 'REGISTERED', 'FORBIDDEN', 'Lokasi rencana hanya dapat diubah sebelum aset diterima');
@@ -3615,6 +3618,127 @@
   /* ---- Asset Opname ---- */
   const aopGet = (s, id) => get(s.assetOpnames || [], id, 'Asset Opname');
   const aopLine = (o, li) => { const l = o.lines[+li]; need(l, 'NOT_FOUND', 'Baris opname tidak ditemukan'); return l; };
+  /* ---- NV53-ASSET-IDENTIFICATION-001: barcode aset permanen (D1–D14, Aji 15 Des 14:02 WITA) ----
+     Format KODEBU-KODEKATEGORI-NNNN. Kode BU & kategori diisi manual oleh Asset PIC (BU default = kode master org).
+     Barcode selalu otomatis (tidak diketik); nomor urut per BU×kategori tidak pernah dipakai ulang; kode diganti → barcode terbit tetap. */
+  S.BC = { CODE_RE: /^[A-Z0-9]{2,6}$/, STATUS: { AVAILABLE: 'Available', NOT_GENERATED: 'Not Generated', BLOCKED: 'Blocked' } };
+  S.bcCodes = (s) => {
+    const c = s.barcodeCodes || {};
+    const bu = {};
+    s.org.filter((o) => (o.type === 'BU' || o.type === 'OFFICE') && o.scope !== 'OUT').forEach((o) => { bu[o.id] = (c.bu && c.bu[o.id]) || o.code; });
+    return { bu, cat: { ...(c.cat || {}) } };
+  };
+  S.assetCats = (s) => U.uniq(s.assets.map((a) => a.cat).concat(Object.keys((s.barcodeCodes || {}).cat || {}))).filter(Boolean).sort();
+  S.bcPrefix = (s, a) => { const c = S.bcCodes(s); const bu = c.bu[S.buOf(s, a.org)]; const cat = c.cat[a.cat]; return bu && cat ? `${bu}-${cat}` : null; };
+  S.bcStatus = (s, a) => (a.barcode ? 'AVAILABLE' : 'NOT_GENERATED');
+  S.bcWhyNot = (s, a) => { if (a.barcode) return ''; if (a.status === 'DISPOSED') return 'Aset disposed — tidak diberi barcode'; const c = S.bcCodes(s); if (!c.bu[S.buOf(s, a.org)]) return 'Kode Business Unit belum diisi'; if (!c.cat[a.cat]) return `Kode kategori "${a.cat}" belum diisi`; return 'Belum di-generate'; };
+  S.assetByCode = (s, code) => { const k = String(code || '').trim().toUpperCase(); if (!k) return null; return s.assets.find((a) => String(a.barcode || '').toUpperCase() === k) || s.assets.find((a) => a.id.toUpperCase() === k) || null; };
+  const bcAssign = (s, a, ctx, src) => {
+    const prefix = S.bcPrefix(s, a);
+    if (!prefix || a.barcode || a.status === 'DISPOSED') return null;
+    s.barcodeSeq = s.barcodeSeq || {};
+    const used = new Set(s.assets.map((x) => String(x.barcode || '').toUpperCase()).filter(Boolean));
+    const re = new RegExp('^' + prefix.replace(/[-]/g, '\\-') + '-(\\d{4,})$');
+    let n = Math.max(s.barcodeSeq[prefix] || 0, ...s.assets.map((x) => { const m = re.exec(String(x.barcode || '')); return m ? +m[1] : 0; }));
+    let code;
+    do { n += 1; code = `${prefix}-${String(n).padStart(4, '0')}`; } while (used.has(code));
+    s.barcodeSeq[prefix] = n;
+    const [buCode, catCode] = prefix.split('-');
+    a.barcode = code;
+    a.barcodeCtx = { bu: S.buOf(s, a.org), cat: a.cat, buCode, catCode, at: ctx.now, by: ctx.user.id, src };
+    accHist(a, ctx, `Barcode ${code} diterbitkan (${src === 'REGISTER' ? 'otomatis saat registrasi' : src === 'SPLIT' ? 'kode aset hasil pecah transfer' : 'generate aset existing'}) — konteks ${buCode} × ${a.cat}`, code);
+    log(s, ctx, 'asset.barcode', a.id, code);
+    return code;
+  };
+  S._bcAssign = bcAssign;
+  H['bc.setCode'] = (s, p, ctx) => {
+    need(['BU', 'CAT'].includes(p.kind), 'VALIDATION', 'Jenis kode harus BU atau CAT');
+    const code = String(p.code || '').trim().toUpperCase();
+    need(S.BC.CODE_RE.test(code), 'VALIDATION', 'Kode 2–6 huruf kapital / angka, tanpa spasi atau tanda baca');
+    const cur = S.bcCodes(s);
+    const key = String(p.key || '').trim();
+    if (p.kind === 'BU') need(Object.prototype.hasOwnProperty.call(cur.bu, key), 'VALIDATION', 'Business Unit tidak dikenal');
+    else need(key.length >= 2 && S.assetCats(s).includes(key), 'VALIDATION', 'Kategori aset tidak dikenal (ambil dari kategori yang dipakai aset)');
+    const map = p.kind === 'BU' ? cur.bu : cur.cat;
+    need(!Object.entries(map).some(([k, v]) => k !== key && v === code), 'DUPLICATE', `Kode ${code} sudah dipakai ${p.kind === 'BU' ? 'Business Unit' : 'kategori'} lain`);
+    need(map[key] !== code, 'NO_CHANGE', 'Kode sama dengan sebelumnya');
+    const before = map[key] || null;
+    s.barcodeCodes = s.barcodeCodes || { bu: {}, cat: {} };
+    s.barcodeCodes[p.kind === 'BU' ? 'bu' : 'cat'] = { ...(s.barcodeCodes[p.kind === 'BU' ? 'bu' : 'cat'] || {}), [key]: code };
+    (s.barcodeCodeHist = s.barcodeCodeHist || []).unshift({ ts: ctx.now, by: ctx.user.id, kind: p.kind, key, before, after: code, note: String(p.note || '').trim() });
+    log(s, ctx, 'bc.setCode', key, `${p.kind} ${before || '—'} → ${code}`);
+    return { kind: p.kind, key, before, after: code };
+  };
+  H['asset.genBarcode'] = (s, p, ctx) => {
+    const ids = p.ids ? [].concat(p.ids) : [p.id];
+    need(ids.length && ids.every(Boolean), 'VALIDATION', 'Pilih aset');
+    const single = !p.ids;
+    const generated = [], skipped = [];
+    ids.forEach((id) => {
+      const a = get(s.assets, id, 'Aset');
+      if (!S.userCovers(s, ctx.user, a.org)) return skipped.push({ id, why: 'Di luar scope akun' });
+      if (a.barcode) return skipped.push({ id, why: 'Sudah punya barcode ' + a.barcode });
+      if (a.status === 'DISPOSED') return skipped.push({ id, why: 'Aset disposed' });
+      const why = S.bcWhyNot(s, a);
+      if (!S.bcPrefix(s, a)) return skipped.push({ id, why });
+      generated.push({ id, barcode: bcAssign(s, a, ctx, 'GENERATE') });
+    });
+    if (single) need(generated.length, skipped[0] && /Sudah punya/.test(skipped[0].why) ? 'DUPLICATE' : 'VALIDATION', (skipped[0] || {}).why || 'Barcode tidak dapat dibuat');
+    else need(generated.length, 'NO_CHANGE', 'Tidak ada aset yang memenuhi syarat (semua sudah punya barcode / kode belum diisi / disposed)');
+    return { generated, skipped };
+  };
+  /* Scan barcode di Asset Opname (D12): menyimpan log scan; tidak mengisi qty/kondisi, tidak mengubah lokasi, tidak membuat transaksi */
+  S.SCAN = { MATCH: ['Location Match', 'ok'], DISCREPANCY: ['Location Discrepancy', 'bad'], IN_TRANSIT: ['In Transit', 'gold'], PENDING_CONFIRMATION: ['Pending Transfer Confirmation', 'warn'], PENDING_APPROVAL: ['Pending Transfer Approval', 'warn'], APPROVED: ['Approved Transfer', 'info'], EXCEPTION: ['Transfer Exception', 'bad'], NOT_FOUND: ['Asset Not Found', 'bad'], DUPLICATE: ['Duplicate Scan', 'warn'], INACTIVE: ['Inactive Asset', 'warn'], DISPOSED: ['Disposed Asset', 'bad'], NOT_RECEIVED: ['Registered — belum diterima', 'warn'] };
+  /* Validasi lokasi murni (dipakai scan lookup NV-53 & opname): bandingkan lokasi terdaftar (Asset Master) dengan konteks inspeksi */
+  S.scanEval = (s, a, org, room) => {
+    if (!a) return { result: 'NOT_FOUND' };
+    const t = S.accOpenTransfer(s, a.id);
+    const base = { asset: a.id, regOrg: a.org, regLocation: a.location || a.plannedLocation || '', transfer: t ? t.id : null, trStatus: t ? t.status : null };
+    if (a.status === 'DISPOSED') return { ...base, result: 'DISPOSED' };
+    if (a.status === 'REGISTERED') return { ...base, result: 'NOT_RECEIVED' };
+    const roomDiff = !!(room && String(room).trim() && a.org === org && normLoc(room) !== normLoc(a.location));
+    let result;
+    if (t && t.status === 'IN_TRANSIT') result = org === t.toOrg ? 'PENDING_CONFIRMATION' : org === t.fromOrg ? 'IN_TRANSIT' : 'EXCEPTION';
+    else if (t && t.status === 'RECEIVED') result = org === t.toOrg ? 'PENDING_CONFIRMATION' : 'EXCEPTION';
+    else if (t && ['PENDING_APPROVAL', 'APPROVED'].includes(t.status)) result = org === a.org ? t.status : org === t.toOrg ? 'EXCEPTION' : 'DISCREPANCY';
+    else result = org === a.org ? 'MATCH' : 'DISCREPANCY';
+    if (a.status === 'PENDING_DISPOSAL' && result === 'MATCH') result = 'INACTIVE';
+    return { ...base, result, roomDiff, inactive: a.status === 'PENDING_DISPOSAL' };
+  };
+  S.scanOpen = (o) => (o.scans || []).filter((x) => x.disc && x.disc.status === 'OPEN');
+  H['aop.scan'] = (s, p, ctx) => {
+    const o = aopGet(s, p.id);
+    accScope(s, ctx, o.org);
+    need(o.status === 'COUNTING', 'STATE', 'Scan hanya saat Asset Opname In Progress');
+    const code = String(p.code || '').trim();
+    need(code, 'VALIDATION', 'Scan / ketik barcode');
+    o.scans = o.scans || [];
+    const a = S.assetByCode(s, code);
+    const dup = o.scans.find((x) => (a ? x.asset === a.id : !x.asset && x.code.toUpperCase() === code.toUpperCase()));
+    if (dup) return { result: 'DUPLICATE', code, asset: a ? a.id : null, prev: dup, opname: o.id };
+    const ev = S.scanEval(s, a, o.org, p.room);
+    const li = a ? o.lines.findIndex((l) => l.asset === a.id) : -1;
+    const rec = { code, ts: ctx.now, by: ctx.user.id, room: String(p.room || '').trim(), inScope: li >= 0, li: li >= 0 ? li : null, ...ev, disc: ['DISCREPANCY', 'EXCEPTION'].includes(ev.result) ? { status: 'OPEN', notes: [] } : null };
+    o.scans.push(rec);
+    hist(o, ctx, 'SCAN', `${code} → ${S.SCAN[ev.result][0]}`);
+    log(s, ctx, 'aop.scan', o.id, `${code} ${ev.result}`);
+    return { ...rec, opname: o.id };
+  };
+  H['aop.resolveScan'] = (s, p, ctx) => {
+    const o = aopGet(s, p.id);
+    accScope(s, ctx, o.org);
+    need(['COUNTING', 'SUBMITTED', 'INVESTIGATION'].includes(o.status), 'STATE', 'Opname sudah selesai / dibatalkan');
+    const x = (o.scans || [])[+p.idx];
+    need(x && x.disc, 'NOT_FOUND', 'Temuan scan tidak ditemukan');
+    need(x.disc.status === 'OPEN', 'STATE', 'Temuan scan sudah diputuskan');
+    need(['RESOLVED', 'FOLLOW_UP_TRANSFER'].includes(p.decision), 'VALIDATION', 'Keputusan tidak dikenal');
+    need(p.reason && p.reason.trim().length >= 5, 'VALIDATION', 'Reason wajib (min. 5 karakter)');
+    if (p.decision === 'FOLLOW_UP_TRANSFER' && p.ref) { const t = (s.assetTransfers || []).find((y) => y.id === p.ref); need(t && t.asset === x.asset, 'VALIDATION', 'Ref. Asset Transfer bukan untuk aset ini'); }
+    x.disc = { ...x.disc, status: p.decision, reason: p.reason.trim(), evidence: accPhotos(p.photos), ref: p.ref || null, by: ctx.user.id, at: ctx.now };
+    hist(o, ctx, 'SCAN_RESOLVE', `${x.code}: ${p.decision}`);
+    log(s, ctx, 'aop.resolveScan', o.id, `${x.code} ${p.decision}`);
+    return o;
+  };
   H['aop.create'] = (s, p, ctx) => {
     s.assetOpnames = s.assetOpnames || [];
     need(p.org && S.org(s, p.org), 'VALIDATION', 'Outlet wajib');
@@ -3697,7 +3821,7 @@
     d.forEach((l) => (l.disc = { status: 'PENDING_INVESTIGATION', requests: [], responses: [], notes: [], action: null, ref: null }));
     o.reviewedBy = ctx.user.id;
     o.reviewedAt = ctx.now;
-    if (d.length) o.status = 'INVESTIGATION';
+    if (d.length || S.scanOpen(o).length) o.status = 'INVESTIGATION';
     else { o.status = 'NO_ADJUSTMENT'; o.completedBy = ctx.user.id; o.completedAt = ctx.now; }
     hist(o, ctx, 'REVIEW', d.length ? `${d.length} temuan → investigasi` : 'Semua Match');
     log(s, ctx, 'aop.review', o.id, String(d.length));
@@ -3772,6 +3896,7 @@
     need(o.status === 'INVESTIGATION', 'STATE', 'Opname tidak dalam investigasi');
     const open = o.lines.map((l, i) => i).filter((i) => !S.aopLineResolved(s, o, i));
     need(!open.length, 'STATE', `${open.length} temuan belum selesai (termasuk tindak lanjut yang belum diterapkan)`);
+    need(!S.scanOpen(o).length, 'STATE', `${S.scanOpen(o).length} temuan scan (Location Discrepancy / Transfer Exception) belum diputuskan`);
     o.status = o.lines.some((l) => l.disc && l.disc.status === 'FOLLOW_UP') ? 'COMPLETED' : 'NO_ADJUSTMENT';
     o.completedBy = ctx.user.id;
     o.completedAt = ctx.now;
@@ -3886,13 +4011,14 @@
       const nid = S.nextAssetCode(s, t.toOrg);
       const fin = a.fin ? { ...a.fin, residual: part(a.fin.residual), openingAcc: part(a.fin.openingAcc) } : a.fin;
       const n = { ...JSON.parse(JSON.stringify(a)), id: nid, org: t.toOrg, location: t.toLocation, qty: q, cost: part(a.cost), fin, splitFrom: a.id, splitRef: t.id, splitPolicy: 'DEMO — pembagian nilai proporsional qty, belum dikonfirmasi Accounting', history: [], photos: (a.photos || []).slice() };
-      delete n.acq; delete n.docs;
+      delete n.acq; delete n.docs; delete n.barcode; delete n.barcodeCtx; // D9: barcode tidak ikut disalin (permanen milik kode asal)
       if (a.fin) a.fin = { ...a.fin, residual: typeof a.fin.residual === 'number' ? a.fin.residual - fin.residual : a.fin.residual, openingAcc: typeof a.fin.openingAcc === 'number' ? a.fin.openingAcc - fin.openingAcc : a.fin.openingAcc };
       if (typeof a.cost === 'number') a.cost -= n.cost;
       a.qty = tot - q;
       s.assets.push(n);
       accHist(n, ctx, `Dipecah dari ${a.id} (${q}/${tot} ${S.assetUnit(a)}) via transfer sebagian → ${S.orgName(s, t.toOrg)} › ${t.toLocation} [nilai proporsional — DEMO]`, t.id);
       accHist(a, ctx, `Transfer sebagian ${q} ${S.assetUnit(a)} → kode baru ${nid}; sisa ${a.qty} ${S.assetUnit(a)} [nilai proporsional — DEMO]`, t.id);
+      S._bcAssign(s, n, ctx, 'SPLIT');
       t.newAsset = nid;
       t.status = 'COMPLETED';
       t.events.push({ a: 'ASSET_SPLIT', by: 'SYSTEM', ts: ctx.now, note: `Kode aset baru ${nid} (qty ${q}); nilai dibagi proporsional — DEMO, konfirmasi Accounting tertunda` });
