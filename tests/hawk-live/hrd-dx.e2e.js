@@ -26,7 +26,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('Login role hanya tim HRD: Made Gunarsa, Harja, Ayu, Putu Dewi D', pills.length === 4 && ['Made Gunarsa', 'Harja', 'Ayu', 'Putu Dewi D'].every(n => pills.some(x => x.includes(n))), pills.join(' | '));
   ok('Divisi lain tidak punya tombol login (Eni, Mila, Asri)', !pills.some(x => /Eni|Mila|Asri/.test(x)));
   ok('Pilihan perangkat Desktop, iPad, Mobile', (await p.locator('#dxl-labhead [data-dxl="dev"]').allInnerTexts()).join() === 'Desktop,iPad,Mobile');
-  ok('Smart Tutor & 5 skenario', (await p.locator('#dxl-sc option').count()) === 5 && /HAWK SMART TUTOR/.test(await p.locator('#dxl-tutor').innerText()));
+  ok('Smart Tutor & 6 skenario (+ contoh Slip Gaji NV05)', (await p.locator('#dxl-sc option').count()) === 6 && /HAWK SMART TUTOR/.test(await p.locator('#dxl-tutor').innerText()));
 
   await p.click('#dxl-labhead [data-dxl="as"]:has-text("Harja")'); await p.waitForTimeout(900);
   const lf = await frameOf('.dx-cell[data-cell="lab"] iframe');
@@ -50,12 +50,14 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
     }
     return null;
   };
-  for (const [sc, n] of [['rekrut', 13], ['reception', 5], ['kinerja', 5], ['payroll', 6], ['reflection', 5]]) {
+  for (const [sc, n] of [['rekrut', 13], ['reception', 5], ['kinerja', 5], ['payroll', 6], ['reflection', 5], ['payslip', 5]]) {
     const err = await runAll(sc, n);
     const r = (await S()).dxlab?.HRD?.runs?.[sc];
     ok(`Skenario ${sc}: semua ${n} langkah selesai lewat Smart Tutor`, !err && r && r.done.length === n, err || (r ? `${r.done.length}/${n}` : 'tanpa run'));
     await shot(`DX-${sc}`);
   }
+  const nv5 = (await S()).hr.f7.nv04.batches.filter(b => b.key === '2611' && b.le).map(b => `${b.le}:${b.status}:${Object.values(b.payments || {}).map(x => x.status[0]).sort().join('')}`).sort().join(' ');
+  ok('N4 contoh data Slip Gaji NV05: Shanti Locked (6 Sudah Bayar · 1 Sebagian · 1 Gagal), Bisma Approved, Triloka Draft', nv5 === 'LE-BSM:Approved: LE-SHT:Locked:GSSSSSSS LE-TRL:Draft:', nv5);
   const st = await S(), h = st.hr, c = st.dxlab.HRD.runs.rekrut.ctx;
   ok('Rekrutmen: karyawan baru, penempatan Spa Ubud terjadwal', h.placements.some(pl => pl.emp === c.emp && pl.location === 'OUT-UBD'));
   ok('Audit atas nama persona (Harja, Ayu, Made)', ['Harja (Koordinator Rekrutmen)', 'Ayu (Admin HRD)', 'Made Gunarsa (Manager HRD)'].every(n => h.audit.some(a => a.by === n)));

@@ -443,6 +443,78 @@ const HR7 = (() => {
       comps, rows, totals, sig, file: (ext) => nv04ExportName(leName, b.key, fst, ext)
     };
   }
+  /* ---------- NV05 v1.0 · Slip Gaji per Legal Entity & Payslip (DEMO · NP F7-NV05 v1.0, T1 Owner 2026-12-15) ----------
+     Sumber: batch NV04 (Legal Entity × periode 26–25 × Batch ID; snapshot bila Locked). Tidak menghitung ulang payroll.
+     Status bayar batch NV04 memakai mekanisme pay-mark existing (Manager HRD, hanya Locked, referensi BANK-…), disimpan di b.payments.
+     Batch lama kalender (PAY-YYMM-01) tetap utuh di #hrd-pay-slip?view=legacy. */
+  const NV05_PAY = ['Belum Siap', 'Siap Bayar', 'Sudah Bayar', 'Sebagian', 'Gagal'];
+  const nv05PayOf = (b, emp) => b.status !== 'Locked' ? 'Belum Siap' : ((b.payments || {})[emp]?.status || 'Siap Bayar');
+  const nv05Need = (role) => { if (role !== 'hrd') throw new Error(`Akses ditolak: ${H.roleDef(role).label} tidak dapat membuka slip gaji karyawan. Khusus Manager HRD.`); };
+  /* daftar slip dalam cakupan periode + Business Unit + Legal Entity (Status Bayar & Search diterapkan di tampilan) */
+  function nv05List(hr, role, f = {}) {
+    nv05Need(role);
+    const st = nv04State(hr), m = +f.month, y = +f.year, P = payrollRange(m, y);
+    const les = st.le.filter(l => (!f.bu || l.bu === f.bu) && (!f.le || l.id === f.le));
+    const rows = [], scope = [];
+    for (const le of les) {
+      const r = nv04LeRow(hr, le, P), b = r.batch;
+      scope.push({ le, status: r.status, relevant: r.relevant, batch: b ? b.id : null, bStatus: b ? b.status : null });
+      if (!b) continue;
+      const snap = b.status === 'Locked' ? b.snapshot : null;
+      for (const l of nv04Lines(hr, b)) rows.push({ emp: l.emp, name: l.name, pos: l.pos, loc: l.loc, status: l.status, le: le.id, leName: snap ? snap.le.name : (b.leName || le.name), bu: b.bu, batch: b.id, bStatus: b.status, final: b.status === 'Locked' && !!snap, gross: l.gross, dedT: l.dedT, thp: l.thp, pay: nv05PayOf(b, l.emp), payInfo: (b.payments || {})[l.emp] || null });
+    }
+    const seen = new Set(); for (const r of rows) { const k = r.emp + '|' + r.batch; if (seen.has(k)) throw new Error(`Data slip ganda (${r.emp} di ${r.batch}).`); seen.add(k); }
+    const count = (s) => rows.filter(r => r.pay === s).length;
+    const cards = { total: rows.length, belum: count('Belum Siap'), siap: count('Siap Bayar') + count('Sebagian') + count('Gagal'), sudah: count('Sudah Bayar'), sebagian: count('Sebagian'), gagal: count('Gagal') };
+    return { period: P, rows, scope, cards };
+  }
+  /* satu payslip: validasi akses, identitas (Employee ID, Legal Entity ID, periode, Batch ID), snapshot bila Locked, konsistensi */
+  function nv05Payslip(hr, role, input = {}) {
+    nv05Need(role);
+    const le = leOf(hr, String(input.le || ''));
+    if (!le) throw new Error('Legal Entity tidak valid.');
+    const m = +input.month, y = +input.year;
+    if (!(m >= 1 && m <= 12) || !(y >= 2000 && y <= 2100)) throw new Error('Periode payroll tidak valid.');
+    const P = payrollRange(m, y), b = nv04Batch(hr, le.id, m, y);
+    if (!b) throw new Error(`Payroll ${le.name} periode ${P.label} belum dibuat.`);
+    if (input.batch !== undefined && String(input.batch) !== b.id) throw new Error('Batch payroll tidak ditemukan untuk Legal Entity dan periode ini.');
+    if (b.le !== le.id || b.key !== P.key) throw new Error('Identitas batch tidak sesuai dengan Legal Entity/periode.');
+    const emp = String(input.emp || '');
+    if (!/^EMP-\d{4}$/.test(emp)) throw new Error('Employee ID tidak valid.');
+    const final = b.status === 'Locked';
+    if (final && !(b.snapshot && Array.isArray(b.snapshot.lines))) throw new Error('Snapshot payroll Locked tidak tersedia. Payslip final tidak diterbitkan.');
+    if (input.final && !final) throw new Error('Payslip final dapat didownload setelah payroll dikunci oleh HR Manager.');
+    const snap = final ? b.snapshot : null, ls = snap ? snap.lines : nv04Lines(hr, b);
+    const l = ls.find(x => x.emp === emp);
+    if (!l || (!snap && !b.emps.includes(emp))) throw new Error(`Slip ${emp} tidak ditemukan pada batch ${b.id}.`);
+    const g = l.earn.reduce((s, c) => s + c.amount, 0), d = l.ded.reduce((s, c) => s + c.amount, 0);
+    if (g !== l.gross || d !== l.dedT || l.gross - l.dedT !== l.thp) throw new Error(`Nominal payroll ${emp} tidak konsisten (komponen ≠ total). Penerbitan payslip dihentikan.`);
+    const st = nv04State(hr), bu = st.bu.find(x => x.id === b.bu);
+    const leName = snap ? snap.le.name : (b.leName || le.name);
+    const clean = (s) => String(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    const ym = `20${b.key.slice(0, 2)}-${b.key.slice(2)}`;
+    return {
+      emp, name: l.name, pos: l.pos, loc: l.loc, status: l.status, active: l.active, days: l.days, pro: l.pro,
+      le: { id: le.id, name: leName, legal: snap ? snap.le.legal : (b.legal || le.legal) }, bu: { id: b.bu, name: snap ? snap.bu.name : (bu ? bu.name : b.buName) },
+      batch: b.id, key: b.key, label: P.label, range: P.text, payrollStatus: b.status, final, snapshotAt: snap ? snap.at : null,
+      pay: nv05PayOf(b, emp), earn: l.earn.map(c => ({ id: c.id, name: c.name, amount: c.amount, unavailable: !!c.unavailable, src: c.src })), ded: l.ded.map(c => ({ id: c.id, name: c.name, amount: c.amount, unavailable: !!c.unavailable, src: c.src })),
+      gross: l.gross, dedT: l.dedT, thp: l.thp,
+      file: `Payslip_${clean(l.name) || 'Karyawan'}_${emp}_${ym}.pdf`, zip: `Payslip_${clean(leName) || 'Legal_Entity'}_${ym}.zip`
+    };
+  }
+  /* Download Massal: seluruh slip final dalam batch LE terpilih (tidak mengikuti Search/Status Bayar) */
+  function nv05Bulk(hr, role, input = {}) {
+    nv05Need(role);
+    if (!input.le) throw new Error('Pilih satu Legal Entity secara spesifik untuk Download Massal.');
+    const le = leOf(hr, String(input.le)); if (!le) throw new Error('Legal Entity tidak valid.');
+    const m = +input.month, y = +input.year, P = payrollRange(m, y), b = nv04Batch(hr, le.id, m, y);
+    if (!b) throw new Error(`Payroll ${le.name} periode ${P.label} belum dibuat.`);
+    if (input.batch !== undefined && String(input.batch) !== b.id) throw new Error('Batch payroll tidak ditemukan untuk Legal Entity dan periode ini.');
+    const ls = nv04Lines(hr, b), final = b.status === 'Locked';
+    const slips = final ? ls.map(l => nv05Payslip(hr, role, { emp: l.emp, le: le.id, month: m, year: y, batch: b.id, final: true })) : [];
+    const names = new Set(slips.map(s => s.file)); if (names.size !== slips.length) throw new Error('Nama file payslip bertabrakan. Download Massal dihentikan.');
+    return { le: { id: le.id, name: b.snapshot ? b.snapshot.le.name : (b.leName || le.name) }, batch: b.id, status: b.status, label: P.label, range: P.text, slips, pending: final ? 0 : ls.length, zip: slips[0] ? slips[0].zip : null };
+  }
   function nv04Sources(hr, b) {
     const P = payrollRange(b.month, b.year), ls = nv04Lines(hr, b), bu = nv04State(hr).bu.find(x => x.id === b.bu), le = leOf(hr, b.le), T = H.TODAY;
     const bad = ls.filter(l => employerOf(hr, l.emp, P) !== b.le || employersIn(hr, l.emp, P).length > 1).length;
@@ -661,6 +733,14 @@ const HR7 = (() => {
         audit(hr, by, 'Export payroll Legal Entity (demo)', `${x.batch} · ${x.le.id} · periode ${x.key} · ${x.status} · ${fmt.toUpperCase()} · ${x.totals.n} karyawan`, { object: 'Payroll', ref: x.batch, format: fmt, le: x.le.id, period: x.key, payrollStatus: x.status });
         return x.batch;
       }
+      /* NV05: catat aktivitas lihat/download payslip (tanpa nominal); validasi ulang akses & identitas; status payroll/bayar tidak berubah */
+      case 'nv05-log': {
+        mgr(); const fmt = String(input.format || ''); if (!['view', 'pdf', 'zip'].includes(fmt)) throw new Error('Format tidak dikenal.');
+        if (fmt === 'zip') { const x = nv05Bulk(hr, role, input); audit(hr, by, 'Download massal payslip (demo)', `${x.batch} · ${x.le.id} · ${x.slips.length} slip · ZIP`, { object: 'Payroll', ref: x.batch, format: fmt }); return x.batch; }
+        const x = nv05Payslip(hr, role, { ...input, final: fmt === 'pdf' });
+        audit(hr, by, fmt === 'pdf' ? 'Download payslip (demo)' : 'Lihat payslip (demo)', `${x.emp} · ${x.batch} · ${x.le.id} · periode ${x.key} · ${x.payrollStatus}${fmt === 'pdf' ? ' · PDF' : ''}`, { object: 'Payroll', ref: x.batch, format: fmt });
+        return x.batch;
+      }
       /* simulasi perubahan Master BU & siklus kerja (hanya Demo Center/uji; tidak ada tombol di menu Payroll) */
       case 'nv04-bu-sim': {
         mgr(); const st = nv04State(hr), op = input.op, id = String(input.id || '').trim();
@@ -718,6 +798,20 @@ const HR7 = (() => {
         b.status = 'Draf'; b.version++; b.history.push([now(), `Reset draf v${b.version}`]); audit(hr, by, 'Reset draf payroll', b.id, { object: 'Payroll', ref: b.id }); return b.id;
       }
       case 'pay-mark': {
+        /* NV05 v1.0: batch NV04 per Legal Entity memakai aturan pencatatan yang sama (Manager HRD, hanya Locked, bukti BANK-…) */
+        if (input.le) {
+          mgr(); const b = nv04Batch(hr, String(input.le), input.month, input.year); if (!b) throw new Error('Batch payroll tidak ditemukan.');
+          if (b.status !== 'Locked' || !b.snapshot) throw new Error('Status pembayaran hanya untuk payroll Locked (Siap Bayar).');
+          const st = { paid: 'Sudah Bayar', failed: 'Gagal', partial: 'Sebagian' }[input.status] || 'Sudah Bayar';
+          const ref = String(input.ref || '').trim(); if (!/^BANK-/.test(ref)) throw new Error('Status pembayaran memerlukan referensi bukti bank (BANK-…).');
+          const all = b.snapshot.lines.map(l => l.emp); if (input.emp && !all.includes(input.emp)) throw new Error('Karyawan tidak ada di batch ini.');
+          b.payments = b.payments || {};
+          const emps = input.emp ? [input.emp] : all.filter(e => !b.payments[e] || b.payments[e].status !== 'Sudah Bayar');
+          for (const e of emps) b.payments[e] = { status: st, ref, note: input.note || '', at: now(), by };
+          b.history.push([now(), `Status pembayaran ${emps.length} slip → ${st} · ${ref} (${by})`]);
+          audit(hr, by, 'Status pembayaran', `${b.id} · ${emps.length} slip → ${st} · ${ref}`, { object: 'Payroll', ref: b.id });
+          return `${emps.length}`;
+        }
         mgr(); const b = batchOf(hr, input.period || '2611'); if (!b || b.status !== 'Dikunci') throw new Error('Status pembayaran hanya untuk batch terkunci (Siap Bayar).');
         const st = { paid: 'Sudah Bayar', failed: 'Gagal', partial: 'Sebagian' }[input.status] || 'Sudah Bayar';
         const ref = String(input.ref || '').trim(); if (!/^BANK-/.test(ref)) throw new Error('Status pembayaran memerlukan referensi bukti bank (BANK-…).');
@@ -801,6 +895,6 @@ const HR7 = (() => {
     const t = totals(ls); const debit = t.gross + t.employer, credit = t.thp + t.pph + t.bpjs + t.employer + t.ksb;
     return { id: `JRN-${batchId(period)}`, centers: Object.values(by), debit, credit, lines: [['2101', 'Utang Gaji (THP)', t.thp], ['2102', 'Utang PPh 21', t.pph], ['2103', 'Utang BPJS (karyawan + perusahaan)', t.bpjs + t.employer], ['1104', 'Piutang Karyawan (cicilan kasbon)', t.ksb]], balanced: Math.abs(debit - credit) < 1 };
   }
-  return { PERIODS, MONTHS, SEASON, REPORTS, COA, ensure, ruleAt, pphRate, slip, batchOf, batchLines, excluded, totals, anomalies, sources, adjustments, unpaidOf, nextPeriod, commissionLines, activity, baseOf, ledger, budgetYear, ratios, journal, batchId, components, componentSummary, nextComponentId, thrDemo, NV02_HIDDEN, NV02_LOCKED, FLEX, commissionRange, gradeOf, recon, nv03Lines, NV03_RATE_B, MONTHS_ID, payrollRange, nv04State, nv04Eligible, nv04Batch, nv04BatchId, nv04Line, nv04Lines, nv04Totals, nv04Sources, nv04Anomalies, nv04Summary, NV04_FLEX, NV04_STATUS, NV04_LIFE, nv04LeRow, nv04Unmapped, nv04ExportData, NV04_FILE_STATUS, employerOf, employersIn };
+  return { PERIODS, MONTHS, SEASON, REPORTS, COA, ensure, ruleAt, pphRate, slip, batchOf, batchLines, excluded, totals, anomalies, sources, adjustments, unpaidOf, nextPeriod, commissionLines, activity, baseOf, ledger, budgetYear, ratios, journal, batchId, components, componentSummary, nextComponentId, thrDemo, NV02_HIDDEN, NV02_LOCKED, FLEX, commissionRange, gradeOf, recon, nv03Lines, NV03_RATE_B, MONTHS_ID, payrollRange, nv04State, nv04Eligible, nv04Batch, nv04BatchId, nv04Line, nv04Lines, nv04Totals, nv04Sources, nv04Anomalies, nv04Summary, NV04_FLEX, NV04_STATUS, NV04_LIFE, nv04LeRow, nv04Unmapped, nv04ExportData, NV04_FILE_STATUS, nv05List, nv05Payslip, nv05Bulk, NV05_PAY, employerOf, employersIn };
 })();
 if (typeof module !== 'undefined') module.exports = HR7;

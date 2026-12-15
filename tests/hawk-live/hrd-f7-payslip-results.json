@@ -1,0 +1,292 @@
+[
+ {
+  "name": "TC-01 Halaman Slip Gaji & Status Pembayaran: judul, subtitle, label Demo Mode & Data Demo, filter [Bulan][Tahun][Business Unit][Legal Entity][Status Bayar][Search][Reset]",
+  "ok": true,
+  "info": "Bulan|Tahun|Business Unit|Legal Entity|Status Bayar|Search"
+ },
+ {
+  "name": "TC-01b Kolom tabel: Nama Karyawan · Legal Entity · Bruto · Potongan · Take-home Pay · Status Bayar · Aksi (Employee ID di bawah nama)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-02 Bulan/Tahun → periode 26–25 (Nov 2026 = 26 Oktober 2026 – 25 November 2026; Jan 2026 = 26 Desember 2025 – 25 Januari 2026)",
+  "ok": true,
+  "info": "Periode payroll: 26 Desember 2025 – 25 Januari 2026 (26 bulan sebelumnya s.d. 25, inklusif) / Periode payroll: 26 Oktober 2026 – 25 November 2026 (26 bulan sebelumnya s.d. 25, inklusif)"
+ },
+ {
+  "name": "TC-03 Business Unit Jaens Spa → Legal Entity: All Legal Entity (Jaens Spa), Ubud, Shanti, Triloka, Bisma; Jaens Spa tetap satu BU; Jaens Academy tanpa payroll disembunyikan",
+  "ok": true,
+  "info": "All Legal Entity · Jaens Spa|Jaens Spa Ubud|Jaens Spa Shanti|Jaens Spa Triloka|Jaens Spa Bisma / Semua Business Unit|Jaens Spa|Care Estate|J Fresh|Jaens Production|Corporate"
+ },
+ {
+  "name": "TC-04 Legal Entity Jaens Spa Shanti → hanya slip Shanti (30 slip, batch PAY-SHT-2611-01)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-05 Legal Entity Jaens Spa Ubud → hanya slip Ubud (29 slip, batch PAY-UBD-2611-01)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-06 Legal Entity Jaens Spa Triloka → hanya slip Triloka (30 slip, batch PAY-TRL-2611-01)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-07 Legal Entity Jaens Spa Bisma → hanya slip Bisma (30 slip, batch PAY-BSM-2611-01)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-08 Filter Status Bayar → hanya baris berstatus tsb. (Belum Siap 3 LE Draft, Siap Bayar 22, Sudah Bayar 6, Sebagian 1, Gagal 1)",
+  "ok": true,
+  "info": "{\"Belum Siap\":{\"n\":89,\"chips\":[\"Belum Siap\"]},\"Siap Bayar\":{\"n\":22,\"chips\":[\"Siap Bayar\"]},\"Sudah Bayar\":{\"n\":6,\"chips\":[\"Sudah Bayar\"]},\"Sebagian\":{\"n\":1,\"chips\":[\"Sebagian\"]},\"Gagal\":{\"n\":1,\"chips\":[\"Gagal\"]}}"
+ },
+ {
+  "name": "TC-09 Search nama (huruf kecil, otomatis saat mengetik) → karyawan yang sesuai",
+  "ok": true,
+  "info": "EMP-0031"
+ },
+ {
+  "name": "TC-10 Search Employee ID → karyawan yang sesuai; fokus tetap di Search",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-11 Reset → Bulan/Tahun default (November 2026), BU/LE/Status/Search kosong",
+  "ok": true,
+  "info": "11|2026||||"
+ },
+ {
+  "name": "TC-12 Summary: Total = jumlah slip batch (bukan master karyawan); Belum Siap + Siap Bayar (termasuk Sebagian/Gagal) + Sudah Bayar = Total; tidak ada slip ganda",
+  "ok": true,
+  "info": "[{\"Total Slip\":119,\"Belum Siap\":89,\"Siap Bayar\":24,\"Sudah Bayar\":6},{\"Total Slip\":30,\"Belum Siap\":0,\"Siap Bayar\":24,\"Sudah Bayar\":6}]"
+ },
+ {
+  "name": "TC-12b Summary mengikuti periode/BU/LE, tidak berubah oleh Search & Status Bayar; catatan Sebagian/Gagal di kartu Siap Bayar",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-13 Klik nama → Detail Administrasi Payroll (identitas, jabatan, outlet, LE, Batch ID, komponen + sumber, versi aturan, total, status payroll & bayar)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-14 Aksi ⋮ → tepat dua pilihan: Lihat Payslip (ikon mata) & Download Payslip (ikon unduh); tanpa Edit/Delete/Approval/ubah status",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-15 Lihat Payslip → preview payslip formal karyawan yang dipilih (identitas, LE pemberi kerja, periode, pendapatan, potongan, THP, footer), tanpa watermark (Locked)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-15b Tutup preview → kembali ke Daftar Slip Gaji",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-16 Preview payroll Draft → watermark \"PREVIEW — BUKAN SLIP GAJI FINAL\", Download nonaktif + pesan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-17 Preview payroll Reviewed → watermark tampil, Download nonaktif",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-18 Preview payroll Approved → watermark tampil, Download nonaktif",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-19 Download sebelum Locked ditolak: tombol (menu & Download Massal) nonaktif + pesan, klik paksa tanpa file, model menolak",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-20 Download payroll Locked → PDF valid (pdfinfo: 1 halaman, A4 595.28 × 841.89, PDF 1.4)",
+  "ok": true,
+  "info": "{\"p\":\"1\",\"s\":\"595.28 x 841.89 pts (A4)\"}"
+ },
+ {
+  "name": "TC-21 Isi PDF = preview final (identitas, setiap komponen & nominal, total, THP, footer)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-22 Nama file Payslip_[Nama]_[EmployeeID]_[YYYY-MM].pdf",
+  "ok": true,
+  "info": "Payslip_Putu_Candra_EMP-0031_2026-11.pdf"
+ },
+ {
+  "name": "TC-23 Identitas perusahaan = Legal Entity batch (Jaens Spa Shanti, badan hukum placeholder) tanpa LE lain",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-24 Pendapatan PDF = snapshot Locked (per komponen + Total Pendapatan)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-25 Potongan PDF = snapshot Locked (per komponen + Total Potongan)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-26 THP PDF = snapshot = Total Bruto − Total Potongan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-27 Komponen dinamis mengikuti batch/snapshot (komponen baru di snapshot ikut tampil; Komisi Therapist ≠ Commission; BPJS TK & Kesehatan terpisah)",
+  "ok": true,
+  "info": "{\"has\":true,\"n\":11,\"gross\":2758345}"
+ },
+ {
+  "name": "TC-28 BPJS porsi perusahaan tidak menjadi potongan karyawan (7 potongan karyawan saja; tidak ada komponen employer di PDF)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-29 Prorata = pengali (hari aktif/hari periode), bukan pendapatan tambahan: tanpa komponen Prorata, Σ pendapatan = Bruto",
+  "ok": true,
+  "info": "19/31"
+ },
+ {
+  "name": "TC-30 Download Massal Shanti → ZIP valid hanya berisi PDF Shanti (1 PDF per karyawan, tanpa duplikat, tanpa LE/periode lain)",
+  "ok": true,
+  "info": "30 file"
+ },
+ {
+  "name": "TC-30b Konfirmasi sebelum download: Legal Entity, periode, Batch ID, jumlah slip, jumlah tidak memenuhi syarat",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-31 Download Massal tanpa Legal Entity spesifik → nonaktif, diminta memilih Legal Entity; model menolak",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-32 LE belum Locked (Triloka Draft) → tidak ada slip final dalam ZIP; tombol nonaktif",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-33 Karyawan resign dalam batch (EMP-0016) tetap tampil, dapat dilihat & diunduh (status Resign di payslip)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-34 Lintas outlet: EMP-0007 (pemberi kerja Ubud, bekerja di outlet lain) → payslip LE Ubud; tidak ada di Shanti",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-35 Master Data berubah setelah Lock (nama LE & nama karyawan) → payslip historis tetap dari snapshot",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-36 Snapshot Locked tidak tersedia → Download nonaktif + alasan, Lihat Payslip ditolak dengan pesan, model menolak (tidak memakai data terkini)",
+  "ok": true,
+  "info": "Snapshot payroll Locked tidak tersedia. Payslip final tidak diterbitkan."
+ },
+ {
+  "name": "TC-37 Role tanpa izin (Admin HRD, Finance Manager, Owner, Therapist/ESS) → halaman, payslip, log & status bayar ditolak; tanpa nominal",
+  "ok": true,
+  "info": "{\"hrd-ops\":{\"ui\":true,\"model\":true,\"log\":true,\"pay\":true},\"finance-manager\":{\"ui\":true,\"model\":true,\"log\":true,\"pay\":true},\"owner\":{\"ui\":true,\"model\":true,\"log\":true,\"pay\":true},\"therapist\":{\"ui\":true,\"model\":true,\"log\":true,\"pay\":true}}"
+ },
+ {
+  "name": "TC-38 Manipulasi Employee ID (tidak ada / milik LE lain / format salah, juga lewat URL) → slip tidak tersedia",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-39 Manipulasi Legal Entity ID → ditolak (LE tidak valid / data lintas entitas / ZIP LE lain dengan batch Shanti)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-40 Manipulasi Batch ID / periode → batch tidak sah ditolak",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-41 Nominal tidak konsisten (THP ≠ Bruto − Potongan / komponen ≠ total) → penerbitan payslip & ZIP dihentikan dengan pesan",
+  "ok": true,
+  "info": "Nominal payroll EMP-0033 tidak konsisten (komponen ≠ total). Penerbitan payslip dihentikan."
+ },
+ {
+  "name": "TC-42 Download berulang (3× PDF + 1× ZIP) → data, status, pembayaran, snapshot & histori payroll tidak berubah",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "Log aktivitas Lihat/Download (user, Employee ID, Batch ID, LE ID, periode, format) tanpa nominal gaji",
+  "ok": true,
+  "info": "4 log"
+ },
+ {
+  "name": "TC-43 Payroll Locked belum dibayar (Ubud) → Siap Bayar, tidak otomatis Sudah Bayar",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-44 Lihat/Download setelah Sudah Bayar → status pembayaran tetap (ref & waktu sama)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "N2 Catat status bayar NV04 di Detail Administrasi: tanpa referensi BANK- ditolak; dengan BANK- → Sudah Bayar (Manager HRD); status payroll tetap Locked",
+  "ok": true,
+  "info": "{\"hasForm\":1,\"bad\":\"Status pembayaran memerlukan referensi bukti bank (BANK-…).\",\"stillSiap\":null,\"pm\":{\"status\":\"Sudah Bayar\",\"ref\":\"BANK-DEMO-2611-010\",\"note\":\"\",\"at\":\"2026-11-13 09:07\",\"by\":\"Made Gunarsa (Manager HRD)\"}}"
+ },
+ {
+  "name": "TC-45 Slip tidak tetap existing (Insentif pelatih Hot Stone · SLP-NT-2611-01) tetap tampil di halaman baru & lama; tidak masuk payslip reguler/ZIP",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-46 F7-NV04 Proses Payroll tetap berfungsi: status batch tidak berubah oleh NV05 (Shanti/Ubud Locked, Triloka/Bisma Draft), detail & export tampil",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-47 Handoff Finance existing tetap tampil (batch kalender PAY-2610-01)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-49 Histori payroll terjaga: halaman lama (?view=legacy, ?period=, ?emp=&period=) tetap membaca batch kalender PAY-2610-01; histori batch NV04 tidak berkurang",
+  "ok": true,
+  "info": "{\"legacy\":[\"PAY-2610-01\",null],\"sht\":14}"
+ },
+ {
+  "name": "TC-48 JAENS Mobile / ESS tidak berubah (tidak ada file mobile di diff; slip tetap tidak tampil di ESS)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TC-50 Environment safety: tanpa request jaringan non-GET/eksternal (file dibuat di browser; tanpa URL publik), tanpa perubahan Production",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "Responsif 390 px: halaman tidak melebar, dialog payslip di dalam layar",
+  "ok": true,
+  "info": "scrollWidth 390"
+ },
+ {
+  "name": "Tanpa error JavaScript",
+  "ok": true,
+  "info": ""
+ }
+]

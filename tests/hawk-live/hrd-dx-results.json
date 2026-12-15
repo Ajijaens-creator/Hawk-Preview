@@ -1,5 +1,5 @@
 {
- "pass": 27,
+ "pass": 29,
  "fail": 0,
  "out": [
   {
@@ -18,7 +18,7 @@
    "info": ""
   },
   {
-   "name": "Smart Tutor & 5 skenario",
+   "name": "Smart Tutor & 6 skenario (+ contoh Slip Gaji NV05)",
    "ok": true,
    "info": ""
   },
@@ -66,6 +66,16 @@
    "name": "Skenario reflection: semua 5 langkah selesai lewat Smart Tutor",
    "ok": true,
    "info": "5/5"
+  },
+  {
+   "name": "Skenario payslip: semua 5 langkah selesai lewat Smart Tutor",
+   "ok": true,
+   "info": "5/5"
+  },
+  {
+   "name": "N4 contoh data Slip Gaji NV05: Shanti Locked (6 Sudah Bayar · 1 Sebagian · 1 Gagal), Bisma Approved, Triloka Draft",
+   "ok": true,
+   "info": "LE-BSM:Approved: LE-SHT:Locked:GSSSSSSS LE-TRL:Draft:"
   },
   {
    "name": "Rekrutmen: karyawan baru, penempatan Spa Ubud terjadwal",

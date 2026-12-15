@@ -32,6 +32,18 @@ H.HOOKS.actor = () => { const p = curPersona(); return p ? actorOf(p) : (prevAct
 /* ---------- skenario ---------- */
 const CAND = (n) => ({ name: `Ni Komang Demo ${n}`, email: `demo${n}@example.invalid`, phone: '0812-0' + n, consent: '1', docs: 'cv.pdf', techniques: 'Balinese, hot stone', years: '3', cert: 'LSP 2023', sessions: '6', lang: 'Inggris', shiftReady: 'Pagi', situational: 'tanya kenyamanan tamu', submitKey: `DX-${n}` });
 const view = (msg = 'dilihat') => () => msg;
+/* NV05 contoh data: jalankan alur NV04 asli sampai status target (tidak membuat ulang batch yang sudah ada) */
+const PAYFLOW = (U, h, le, target) => {
+  const A = { le, month: 11, year: 2026 }, cur = () => HR7.nv04Batch(h, le, 11, 2026);
+  if (!cur()) U('nv04-generate', A);
+  const steps = [['Sumber Ditarik', 'nv04-pull'], ['Validated', 'nv04-validate'], ['Reviewed', 'nv04-review'], ['Approved', 'nv04-approve'], ['Locked', 'nv04-lock']], order = HR7.NV04_STATUS;
+  for (const [st, a] of steps) {
+    if (order.indexOf(cur().status) >= order.indexOf(target)) break;
+    if (order.indexOf(cur().status) >= order.indexOf(st)) continue;
+    const r = U(a, A); if (cur().status !== st) throw new Error(typeof r === 'string' && r ? r : `${a} tidak berhasil`);
+  }
+  return `${cur().id} · ${cur().status}`;
+};
 const SC = [
   { id: 'rekrut', name: 'Kebutuhan → penempatan therapist Spa Ubud', why: 'Utility Ubud di atas 100%: Supervisor mengajukan kebutuhan, OM & HRD menyetujui, rekrutmen berjalan sampai penempatan dan coaching.', steps: [
     { who: 'eni', title: 'Lihat utility Spa Ubud di atas kapasitas', route: () => 'hrd-mp-utility?outlet=OUT-UBD', run: view() },
@@ -69,6 +81,14 @@ const SC = [
     { who: 'made', title: 'Kirim jurnal agregat ke Finance', route: () => 'hrd-pay-handoff?period=2611', run: (U) => U('fin-handoff', { period: '2611' }) },
     { who: 'asri', title: 'Finance Manager menerima jurnal (selisih 0)', route: () => 'hrd-pay-handoff?period=2611', run: (U) => U('fin-ack', { period: '2611', variance: '0' }) },
     { who: 'owner', title: 'Owner melihat rasio biaya tenaga kerja (agregat)', route: () => 'hrd-budget', run: view() }
+  ] },
+  /* N4 · NP F7-NV05 v1.0: contoh data Slip Gaji per Legal Entity (opsional; data default tidak berubah) */
+  { id: 'payslip', name: 'Slip gaji & payslip November 2026', why: 'Contoh data NV05: payroll Jaens Spa Shanti dikunci lalu sebagian dibayar, Jaens Spa Bisma Approved (preview ber-watermark), Jaens Spa Triloka masih Draft.', steps: [
+    { who: 'made', title: 'Proses & kunci payroll Jaens Spa Shanti (November 2026)', route: () => 'hrd-pay-process?m=11&y=2026&le=LE-SHT', run: (U, c, h) => PAYFLOW(U, h, 'LE-SHT', 'Locked') },
+    { who: 'made', title: 'Catat status bayar slip Shanti (BANK-DEMO)', route: () => 'hrd-pay-slip?m=11&y=2026&le=LE-SHT', run: (U, c, h) => { const b = HR7.nv04Batch(h, 'LE-SHT', 11, 2026), e = b.snapshot.lines.map(l => l.emp), A = { le: 'LE-SHT', month: 11, year: 2026 }; e.slice(0, 6).forEach(emp => U('pay-mark', { ...A, emp, status: 'paid', ref: 'BANK-DEMO-2611-001' })); U('pay-mark', { ...A, emp: e[6], status: 'partial', ref: 'BANK-DEMO-2611-002', note: 'Sisa ditransfer susulan' }); U('pay-mark', { ...A, emp: e[7], status: 'failed', ref: 'BANK-DEMO-2611-003', note: 'Rekening ditolak bank' }); return `${b.id} · status bayar 8 slip dicatat (6 Sudah Bayar, 1 Sebagian, 1 ditolak bank)`; } },
+    { who: 'made', title: 'Proses payroll Jaens Spa Bisma sampai Approved', route: () => 'hrd-pay-process?m=11&y=2026&le=LE-BSM', run: (U, c, h) => PAYFLOW(U, h, 'LE-BSM', 'Approved') },
+    { who: 'made', title: 'Generate draf payroll Jaens Spa Triloka', route: () => 'hrd-pay-process?m=11&y=2026&le=LE-TRL', run: (U, c, h) => PAYFLOW(U, h, 'LE-TRL', 'Draft') },
+    { who: 'made', title: 'Lihat Slip Gaji & unduh payslip final Shanti', route: () => 'hrd-pay-slip?m=11&y=2026&le=LE-SHT', run: view() }
   ] },
   { id: 'reflection', name: 'Monthly Reflection → STRACON', why: 'Temuan kapasitas Ubud dibahas di Reflection, diputuskan di STRACON, dijalankan sebagai Workplan dan dipresentasikan di e-Deck.', steps: [
     { who: 'eni', title: 'Baca Monthly Reflection November', route: () => 'hrd-race-reflection', run: view() },
