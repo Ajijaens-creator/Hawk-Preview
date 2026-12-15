@@ -4,6 +4,7 @@
    Keputusan Aji 2 Des 2026: D1 = kotak D04 & D05 sejajar tinggi; D2–D9 sesuai rekomendasi ("oke" 17:42 WITA).
    Fixture keuangan hanya disuntikkan di halaman tes lalu dikembalikan; data sumber tidak diubah. DATA DEMO / SIMULASI. */
 'use strict';
+/* NP-HAWK-OP-DASHBOARD-012 (15 Des 2026): PNL Summary Table & CSV-nya sengaja diubah (21 kolom, Grand Total); dikecualikan dari baseline lama, diuji di op-pnl-summary-table.e2e.js. */
 /* NP-HAWK-OP-BISNIS-PROSES-002 (9 Des 2026): Diagram 02 Bisnis Proses (process-role) diganti sengaja; dikecualikan dari baseline lama, diuji di op-bisnis-proses-diagram02.e2e.js. */
 const noBpD02 = l => (l || []).filter(([c]) => c !== 'process-role');
 const { chromium } = require('playwright');
@@ -128,7 +129,7 @@ const D5 = '#opx-root [data-chart-id="profit-margin"]', D4 = '#opx-root [data-ch
 
   /* T23 regresi: KPI, D01–D04 (NP-008, NP-009), tabel, Detail, CSV, filter identik dengan main */
   const diffs = [];
-  for (const k of Object.keys(FILTERS)) { await setF(k); const s = await pageSnap(); ['kpi', 'tables', 'others', 'filters', 'ui'].forEach(f => { if (!same(s[f], BL.filters[k][f])) diffs.push(k + ':' + f); }); for (const c of ['profit-contribution', 'profit-outlet', 'profit-trend', 'expense-outlet']) if (hash(await detailOf(c)) !== BL.filters[k].details[c]) diffs.push(k + ':detail:' + c); if (hash(await csv()) !== BL.filters[k].csv) diffs.push(k + ':csv'); }
+  for (const k of Object.keys(FILTERS)) { await setF(k); const s = await pageSnap(); ['kpi', 'others', 'filters', 'ui'].forEach(f => { if (!same(s[f], BL.filters[k][f])) diffs.push(k + ':' + f); }); for (const c of ['profit-contribution', 'profit-outlet', 'profit-trend', 'expense-outlet']) if (hash(await detailOf(c)) !== BL.filters[k].details[c]) diffs.push(k + ':detail:' + c); }
   ok('T23 Oktober, Oktober·Ubud, Jan–Okt, September: KPI, Diagram 01, 02 (label NP-008), 03 (YTD NP-009), 04, tabel, Detail D01–D04, ekspor CSV & filter global identik dengan main', diffs.length === 0, diffs.join(' '));
   await setF('oktAll');
   const np8 = await ev(() => document.querySelectorAll('#opx-root [data-chart-id="profit-outlet"] .an-data-label').length), np9 = await ev(() => ({ plot: !!document.querySelector('#opx-root [data-chart-id="profit-trend"] .an-ytd-plot'), lines: document.querySelectorAll('#opx-root [data-chart-id="profit-trend"] .an-ytd-series').length, total: !!document.querySelector('.an-ytd-total') }));

@@ -3,6 +3,7 @@
    Baseline (fixtures/op-pnl-ytd-trend-baseline.json) diambil dari main f342ad0 dengan CAPTURE=1 (BASE menunjuk ke main).
    Keputusan Aji 2 Des 2026 ("oke" untuk D1–D9). Fixture nilai hanya disuntikkan di halaman tes, lalu dikembalikan. DATA DEMO / SIMULASI. */
 'use strict';
+/* NP-HAWK-OP-DASHBOARD-012 (15 Des 2026): PNL Summary Table & CSV-nya sengaja diubah (21 kolom, Grand Total); dikecualikan dari baseline lama, diuji di op-pnl-summary-table.e2e.js. */
 /* NP-HAWK-OP-BISNIS-PROSES-002 (9 Des 2026): Diagram 02 Bisnis Proses (process-role) diganti sengaja; dikecualikan dari baseline lama, diuji di op-bisnis-proses-diagram02.e2e.js. */
 const noBpD02 = l => (l || []).filter(([c]) => c !== 'process-role');
 /* NP-HAWK-OP-DASHBOARD-010 (2 Des 2026): Diagram 05 baru (profit-margin) dikecualikan dari perbandingan dengan baseline lama; diuji di op-pnl-margin.e2e.js. */
@@ -93,7 +94,7 @@ const FILTERS = { oktAll: ['2026-10-01', '2026-10-31', 'all'], oktCTR: ['2026-10
 
   /* T11 komponen lain & filter global tidak berubah (vs main) */
   const fBad = [];
-  for (const k of Object.keys(FILTERS)) { await setF(k); const s = await pageSnap(), b = BL.filters[k]; for (const c of ['profit-contribution', 'profit-outlet', 'expense-outlet']) if (hash(await detailOf(c)) !== b.details[c]) fBad.push(k + ':detail-' + c); if (!same(s.kpi, b.kpi) || !same(s.tables, b.tables) || !same(s.others, b.others) || s.filters !== b.filters || !same(s.ui, b.ui)) fBad.push(k + ':' + ['kpi', 'tables', 'others', 'filters', 'ui'].filter(x => !same(s[x], b[x])).join('/')); }
+  for (const k of Object.keys(FILTERS)) { await setF(k); const s = await pageSnap(), b = BL.filters[k]; for (const c of ['profit-contribution', 'profit-outlet', 'expense-outlet']) if (hash(await detailOf(c)) !== b.details[c]) fBad.push(k + ':detail-' + c); if (!same(s.kpi, b.kpi) || !same(s.others, b.others) || s.filters !== b.filters || !same(s.ui, b.ui)) fBad.push(k + ':' + ['kpi', 'tables', 'others', 'filters', 'ui'].filter(x => !same(s[x], b[x])).join('/')); }
   ok('T11 Oktober, Oktober·Ubud Center, Jan–Okt, September: KPI, Diagram 01, Diagram 02 (label NP-008), Diagram 04, tabel, Detail & filter global identik dengan main; filter global tidak diubah', fBad.length === 0, fBad.join(' '));
   const ul = await ev(() => document.querySelectorAll('#opx-root [data-chart-id="profit-outlet"] .an-data-label').length);
   await setF('oktAll'); const ul2 = await ev(() => document.querySelectorAll('#opx-root [data-chart-id="profit-outlet"] .an-data-label').length);

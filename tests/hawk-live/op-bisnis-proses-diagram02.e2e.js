@@ -67,7 +67,7 @@ const dumpModels = () => {
   const gov = await ev(() => ({ n: OPX.analytics.governanceApprovedCount(OPX.analytics.GOVERNANCE_SIMULATION, '2026-10-01', '2026-10-31'), list: OPX.analytics.GOVERNANCE_SIMULATION }));
   ok('T03 Data & fungsi Tata Kelola tetap ada dan identik dengan main (tidak dihapus)', gov.n === main.gov && JSON.stringify(gov.list) === JSON.stringify(main.govList), 'hitungan Okt ' + gov.n);
   const models = await ev(dumpModels);
-  const diffs = []; let n = 0; for (const k in main.hash) for (const d in main.hash[k]) { n++; if (sha(models[k]?.[d]) !== main.hash[k][d]) diffs.push(k + ':' + d); }
+  const diffs = []; let n = 0; for (const k in main.hash) for (const d in main.hash[k]) { if (d === 'pnl') continue; /* NP-HAWK-OP-DASHBOARD-012 (15 Des 2026): model pnl dikecualikan karena tabel PNL Summary sengaja diubah; kartu & Diagram 01–05 pnl tetap dibandingkan dengan main di op-pnl-data-labels/op-pnl-ytd-trend/op-pnl-margin, tabel di op-pnl-summary-table. */ n++; if (sha(models[k]?.[d]) !== main.hash[k][d]) diffs.push(k + ':' + d); }
   ok('T04 Formula & nilai 3 kartu, Diagram 01 dan tabel pendukung Bisnis Proses identik dengan main (6 lingkup)', !diffs.some(x => x.endsWith(':process')), diffs.filter(x => x.endsWith(':process')).join(','));
   ok('T05 Regresi: model semua dashboard lain (Tata Kelola/Grooming, Customer Review, Handling Complain, dst.) identik dengan main', n > 60 && !diffs.length, diffs.join(',') || n + ' model');
   const v = await cards();

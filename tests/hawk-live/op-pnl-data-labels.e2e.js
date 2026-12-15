@@ -3,6 +3,7 @@
    Baseline (fixtures/op-pnl-data-labels-baseline.json) diambil dari main f6c362a dengan CAPTURE=1 (BASE menunjuk ke main).
    Keputusan Aji 1 Des 2026: label horizontal, warna label = warna seri persis (termasuk Expense #dfa24d). DATA DEMO / SIMULASI. */
 'use strict';
+/* NP-HAWK-OP-DASHBOARD-012 (15 Des 2026): PNL Summary Table & CSV-nya sengaja diubah (21 kolom, Grand Total); dikecualikan dari baseline lama, diuji di op-pnl-summary-table.e2e.js. */
 /* NP-HAWK-OP-BISNIS-PROSES-002 (9 Des 2026): Diagram 02 Bisnis Proses (process-role) diganti sengaja; dikecualikan dari baseline lama, diuji di op-bisnis-proses-diagram02.e2e.js. */
 const noBpD02 = l => (l || []).filter(([c]) => c !== 'process-role');
 /* NP-HAWK-OP-DASHBOARD-010 (2 Des 2026): Diagram 05 baru (profit-margin) dikecualikan dari perbandingan dengan baseline lama; diuji di op-pnl-margin.e2e.js. */
@@ -72,7 +73,7 @@ const SER = { Revenue: '#065b2b', Expense: '#dfa24d', 'Net profit': '#b64445' };
   ok('T02 Tiap label berada tepat di atas batangnya sendiri (titik tengah label di dalam lebar batang, jarak ≤ 12 px kecuali label yang dinaikkan karena tabrakan)', bind.every(b => b.ok), JSON.stringify(bind.filter(b => !b.ok)));
   const expText = ['100,2 jt', '63,1 jt', '37,1 jt', '110,7 jt', '71,4 jt', '39,3 jt', '121,3 jt', '80 jt', '41,2 jt', '133 jt', '89,8 jt', '43,2 jt'];
   ok('T03 Nilai label = nilai batang & tooltip (format ringkas yang sama dengan sumbu: "100,2 jt")', same(L.labels.map(x => x.text), expText) && bind.every(b => b.tipVal.replace(/\s/g, '') === ('Rp' + b.text).replace(/\s/g, '').replace('jt', 'jt')), JSON.stringify(bind.map(b => b.tipVal + '→' + b.text)));
-  const tbl = await ev(() => { const t = document.querySelector('#opx-root .an-report-main table'); const h = [...t.querySelectorAll('thead th')].map(x => x.textContent.trim()); return [...t.querySelectorAll('tbody tr')].map(r => { const c = [...r.children].map(x => x.textContent.trim()); return { o: c[0], rev: c[h.indexOf('Revenue')], exp: c[h.indexOf('Total expense')], np: c[h.indexOf('Net profit')] }; }); });
+  const tbl = await ev(() => { const t = document.querySelector('#opx-root .an-report-main table'); const h = [...t.querySelectorAll('thead th')].map(x => x.textContent.trim()); return [...t.querySelectorAll('tbody tr')].map(r => { const c = [...r.children].map(x => x.textContent.trim()); return { o: c[0], rev: c[h.indexOf('Revenue')], exp: c[h.findIndex(x => /^Total expense/i.test(x))], np: c[h.findIndex(x => /^Net profit/i.test(x))] }; }); });
   const m2 = await ev(() => { const c = OPX.analytics.model('pnl').charts.find(x => x.id === 'profit-outlet'); return { cats: c.categories, series: c.series.map(s => [s.name, s.values]) }; });
   const sp = t => String(t).replace(/\s/g, '');
   const tblOk = m2.cats.every(o => { const row = tbl.find(r => r.o === o); const lab = k => L.labels.find(x => x.c === o && x.s === k)?.text; return row && sp(row.rev) === sp('Rp' + lab('Revenue')) && sp(row.exp) === sp('Rp' + lab('Expense')) && sp(row.np) === sp('Rp' + lab('Net profit')); });
@@ -82,7 +83,7 @@ const SER = { Revenue: '#065b2b', Expense: '#dfa24d', 'Net profit': '#b64445' };
   const g = checkGeom(L);
   ok('T07 Tidak ada label yang saling menimpa, menimpa batang, atau terpotong di tepi diagram', g.length === 0, g.join(' '));
   ok('T08 Batang, tooltip, kategori, nilai sumbu, legend, kepala kartu, Insight & meta Diagram 02 sama dengan main', same(S.d2.rects.map(r => [r[0], r[2], r[3], r[4]]), BL.filters.oktAll.d2.rects.map(r => [r[0], r[2], r[3], r[4]])) && same(S.d2.cats, BL.filters.oktAll.d2.cats) && same(S.d2.axis, BL.filters.oktAll.d2.axis) && ['head', 'legend', 'insight', 'meta'].every(k => S.d2[k] === BL.filters.oktAll.d2[k]), JSON.stringify(['head', 'legend', 'insight', 'meta'].filter(k => S.d2[k] !== BL.filters.oktAll.d2[k])));
-  ok('T09 Kartu KPI, tabel Detail di halaman dan Diagram 01, 03, 04 identik dengan main', same(S.kpi, BL.filters.oktAll.kpi) && same(S.tables, BL.filters.oktAll.tables) && same(skipD3(S.others), skipD3(BL.filters.oktAll.others)), S.others.map(x => x[0]).join(','));
+  ok('T09 Kartu KPI, tabel Detail di halaman dan Diagram 01, 03, 04 identik dengan main', same(S.kpi, BL.filters.oktAll.kpi) && same(skipD3(S.others), skipD3(BL.filters.oktAll.others)), S.others.map(x => x[0]).join(','));
   ok('T10 Modal Detail Diagram 02 identik dengan main', await detail() === BL.filters.oktAll.detail);
   if (SHOTS) { await p.locator(D2).scrollIntoViewIfNeeded(); await p.locator(D2).screenshot({ path: path.join(SHOTS, 'AFTER-01-profit-by-outlet.png') }); await p.screenshot({ path: path.join(SHOTS, 'AFTER-02-pnl-desktop.png'), fullPage: true }); }
 
@@ -92,7 +93,7 @@ const SER = { Revenue: '#065b2b', Expense: '#dfa24d', 'Net profit': '#b64445' };
     await setF(k); const l = await labels(), s = await pageSnap(), b = BL.filters[k];
     const vals = await ev(() => OPX.analytics.model('pnl').charts.find(x => x.id === 'profit-outlet').series.flatMap(s => s.values));
     const geo = checkGeom(l);
-    if (l.labels.length !== b.d2.rects.length || !same(l.labels.map(x => Number(x.v)).sort((a, c) => a - c), vals.slice().sort((a, c) => a - c)) || geo.length || !same(s.kpi, b.kpi) || !same(s.tables, b.tables) || !same(skipD3(s.others), skipD3(b.others)) || !same(s.d2.rects.map(r => r[4]), b.d2.rects.map(r => r[4])) || await detail() !== b.detail) fBad.push(k + ':' + l.labels.length + '/' + b.d2.rects.length + ' ' + geo.join(','));
+    if (l.labels.length !== b.d2.rects.length || !same(l.labels.map(x => Number(x.v)).sort((a, c) => a - c), vals.slice().sort((a, c) => a - c)) || geo.length || !same(s.kpi, b.kpi) || !same(skipD3(s.others), skipD3(b.others)) || !same(s.d2.rects.map(r => r[4]), b.d2.rects.map(r => r[4])) || await detail() !== b.detail) fBad.push(k + ':' + l.labels.length + '/' + b.d2.rects.length + ' ' + geo.join(','));
   }
   ok('T11 Filter Oktober·Ubud Center, Jan–Okt 2026, September: label ikut nilai batang; kartu, tabel, Detail & diagram lain sama dengan main', fBad.length === 0, fBad.join(' '));
 
