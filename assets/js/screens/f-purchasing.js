@@ -274,7 +274,7 @@
             { h: 'ORDER', num: true, f: (l) => l.qty },
             { h: 'RECEIVED', num: true, f: (l) => l.received },
             { h: 'BACKORDER', num: true, f: (l) => l.qty - l.received },
-            { h: 'UNIT', f: (l) => esc(S.item(s, l.item).unit) },
+            { h: 'UNIT', f: (l) => { const it = S.item(s, l.item); return esc(it.unit) + (it.purchaseUnit && it.conv ? `<div class="tiny muted po-conv">1 ${esc(it.purchaseUnit)} = ${it.conv} ${esc(it.unit)}</div>` : ''); } }, // P8: info konversi, qty PO tetap satuan inventory
             { h: 'PRICE', num: true, f: (l, i) => (edit ? `<input class="qty" style="width:100px" type="number" id="po-price-${i}" value="${l.price}">` : U.rp(l.price)) },
             { h: 'DISC', num: true, f: (l) => U.pct(l.disc || 0) },
             { h: 'TOTAL', num: true, f: (l) => U.rp(l.qty * l.price * (1 - (l.disc || 0))) },
@@ -366,7 +366,7 @@
       const list = s.pos.filter((p) => p.emergency);
       const whs = s.warehouses.filter((w) => ctx.inScope(w.org));
       return `<div class="stack"><div class="alert bad">${ui.icon('alert', 16)}<span><b>Pembelian darurat</b> hanya untuk kebutuhan operasional mendesak (mis. AC rusak saat tamu di ruang). Batas ${U.rp(rule.max)} termasuk PPN · dibuat oleh ${rule.chain.map((r) => HAWK.ROLE_LABEL[r]).join('/')}/Purchasing · <b>approval susulan ${HAWK.ROLE_LABEL[rule.postApproval]} ≤ ${rule.slaHours} jam</b> (AR-08, dapat diubah di NV-09).</span></div>
-        <div class="grid g2"><div class="card"><h3>Buat PO darurat</h3>${ctx.can('po.emergency') ? `<div class="stack"><div class="field"><label>Item</label><select class="inp" id="em-item">${s.items.map((i) => `<option value="${i.id}" ${i.id === 'SP-001' ? 'selected' : ''}>${esc(i.name)} — ${U.rp(i.price)}</option>`).join('')}</select></div>
+        <div class="grid g2"><div class="card"><h3>Buat PO darurat</h3>${ctx.can('po.emergency') ? `<div class="stack"><div class="field"><label>Item</label><select class="inp" id="em-item">${s.items.filter((i) => i.status !== 'INACTIVE').map((i) => `<option value="${i.id}" ${i.id === 'SP-001' ? 'selected' : ''}>${esc(i.name)} — ${U.rp(i.price)}</option>`).join('')}</select></div>
           <div class="grid g2"><div class="field"><label>Qty</label><input class="inp" id="em-qty" type="number" value="2" min="1"></div><div class="field"><label>Lokasi kirim</label><select class="inp" id="em-wh">${whs.map((w) => `<option value="${w.id}">${esc(w.name)}</option>`).join('')}</select></div></div>
           <div class="field"><label>Supplier</label><select class="inp" id="em-sup">${s.suppliers.map((x) => `<option value="${x.id}" ${x.id === 'SUP-004' ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
           <div class="field"><label>Alasan darurat (min. 10 karakter)</label><textarea class="inp" id="em-reason" rows="2">AC Ruang Treatment 3 mati saat ada tamu</textarea></div>

@@ -60,7 +60,7 @@
       const wh = S.whOfOrg(s, branch);
       const cat = L.cat || 'ALL';
       const cats = [...new Set(s.items.map((i) => i.cat))];
-      const items = s.items.filter((i) => cat === 'ALL' || i.cat === cat);
+      const items = s.items.filter((i) => i.status !== 'INACTIVE' && (cat === 'ALL' || i.cat === cat)); // P7: Inactive tidak dapat dipesan
       return `<div class="grid g-2-1"><div class="stack"><div class="card"><div class="row" style="flex-wrap:nowrap"><input class="inp" id="cq" placeholder="Cari nama, kode, atau barcode…" data-in="filter" aria-label="Cari item"><button class="btn dark" data-a="scan">${ui.icon('scan')} Scan</button></div>
         <div style="margin-top:10px">${ui.tabs('cat', [['ALL', 'Semua'], ...cats.map((c) => [c, c])], cat)}</div></div>
         <div class="grid g3" id="cat-grid">${items
@@ -99,6 +99,7 @@
         const code = el.dataset.code || ctx.val('scan-code').trim();
         const it = ctx.s.items.find((i) => i.barcode === code);
         if (!it) return ui.toast('Barcode tidak dikenal: ' + (code || '(kosong)'), 'bad');
+        if (it.status === 'INACTIVE') return ui.toast(it.name + ' tidak aktif — tidak dapat dipesan', 'bad');
         addToCart(it.id, 1);
         ui.closeModal();
         ui.toast('Terdeteksi: ' + it.name, 'ok', 'Ditambahkan ke keranjang MRF');
@@ -146,7 +147,7 @@
         const worst = bcs.includes('OVER') ? 'OVER' : bcs.includes('EXCEPTION') ? 'EXCEPTION' : bcs.includes('WARN') ? 'WARN' : 'OK';
         const msg = { OK: ['ok', 'Budget mencukupi untuk semua item.'], WARN: ['warn', 'Mendekati batas budget item bulanan (≥ 90%). Supervisor akan melihat peringatan ini.'], OVER: ['bad', 'Melebihi budget item bulanan → BU Manager otomatis ditambahkan ke rantai approval.'], EXCEPTION: ['violet', 'Item non-rutin → dilacak di budget non-rutin & rantai pengecualian.'] }[worst];
         return `<div class="card" style="max-width:1100px">${steps}
-          <div class="row" style="flex-wrap:nowrap"><select class="inp" id="add-item" aria-label="Pilih item">${s.items.map((i) => `<option value="${i.id}">${esc(i.name)} (${i.id})</option>`).join('')}</select><input class="inp" id="add-qty" type="number" min="1" value="1" style="width:90px" aria-label="Qty"><button class="btn" data-a="addLine">+ Tambah item</button><button class="btn ghost" data-nav="25">${ui.icon('scan')} Katalog / scan</button></div>
+          <div class="row" style="flex-wrap:nowrap"><select class="inp" id="add-item" aria-label="Pilih item">${s.items.filter((i) => i.status !== 'INACTIVE').map((i) => `<option value="${i.id}">${esc(i.name)} (${i.id})</option>`).join('')}</select><input class="inp" id="add-qty" type="number" min="1" value="1" style="width:90px" aria-label="Qty"><button class="btn" data-a="addLine">+ Tambah item</button><button class="btn ghost" data-nav="25">${ui.icon('scan')} Katalog / scan</button></div>
           <div style="margin-top:12px">${ui.table(
             [
               { h: 'Item', f: (x) => `${vh.thumb(S.item(s, x.item))} ${esc(S.itemName(s, x.item))}<div class="tiny muted">${x.item} · ${ui.p7(S.item(s, x.item).p)}</div>` },

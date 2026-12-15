@@ -60,7 +60,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   await go(56);
   ok('Judul "Asset Financial Center" + NV-56', /Asset Financial Center/.test(await txt('.page-head')) && /NV-56/.test(await txt('.page-head')));
   ok('Subtitle Capitalization, Depreciation & Disposal Management.', /Capitalization, Depreciation & Disposal Management\./.test(await txt('.page-head')));
-  ok('4 tab, default Asset Capitalization', JSON.stringify(await S(() => [...document.querySelectorAll('.nv56-tabs .tab')].map((t) => t.innerText.trim()))) === JSON.stringify(['Asset Capitalization', 'Asset Depreciation', 'Asset Disposal', 'Financial History']) && (await S(() => document.querySelector('.nv56').dataset.cur)) === 'CAP');
+  ok('5 tab (+ Kontrol Accounting DEMO, Readiness K5), default Asset Capitalization', JSON.stringify(await S(() => [...document.querySelectorAll('.nv56-tabs .tab')].map((t) => t.innerText.trim()))) === JSON.stringify(['Asset Capitalization', 'Asset Depreciation', 'Asset Disposal', 'Financial History', 'Kontrol Accounting (DEMO)']) && (await S(() => document.querySelector('.nv56').dataset.cur)) === 'CAP');
   ok('D1: role NV-56 = FIN AST OWN SPV; BU Manager tanpa akses', await S(() => ['FINANCE', 'ASSET', 'OWNER', 'SUPERVISOR'].every((r) => HAWK.canSee(r, 56)) && !HAWK.canSee('BU_MANAGER', 56) && !HAWK.canSee('STAFF', 56)));
   ok('D21: kontrak lama asset.capitalize / asset.dispose dihapus', await S(() => !HAWK.CONTRACTS.some((c) => ['asset.capitalize', 'asset.dispose'].includes(c.op))));
   const cols = {};

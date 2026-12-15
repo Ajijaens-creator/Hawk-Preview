@@ -4,7 +4,7 @@
    Diana register (Stage 1) → lengkapi info aktual (Stage 2, foto) → kapitalisasi kode sama di NV-56 →
    Mila (Supervisor Ubud) buat Asset Opname → Diana periksa, temuan → Mila isi Reason & Evidence → Diana putuskan →
    Asset Adjustment (Meli return, Asri approve, Diana apply) → Asset Transfer (Asri approve, Dewik keluar, Tina terima, lokasi oleh sistem) →
-   finalize. SoD, BLOCKED (non-outlet, lintas BU, sebagian), export, NV-01/02/03/04/54/56, role lain, responsive.
+   finalize. SoD, transfer non-outlet/sebagian (Readiness K6), lintas BU BLOCKED, export, NV-01/02/03/04/54/56, role lain, responsive.
    Demo mulai tanpa dokumen NV-53 (tanpa seed fabrikasi); semua data dibuat lewat UI di memori browser test.
    Run: node tests/e2e-nv53-asset-control.js [screenshotDir] */
 const { chromium } = require('playwright');
@@ -72,7 +72,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Register: 6 filter (BU, Outlet, Category, Condition, Status, Acquisition Period) + search + reset', await S(() => ['nv53-bu', 'nv53-br', 'nv53-r-cat', 'nv53-r-cond', 'nv53-r-st', 'nv53-r-per', 'nv53-q', 'nv53-reset'].every((i) => document.getElementById(i)) && document.querySelectorAll('.nv53-fgrid .field').length === 6));
   ok('Kondisi ditampilkan sebagai Good/Fair/Damaged (teks asli di tooltip)', await S(() => { const t = [...document.querySelectorAll('.nv53-cond')].map((x) => x.innerText); return t.includes('Good Condition') && t.includes('Fair Condition') && t.includes('Damaged'); }));
   ok('Acquisition Status existing: Capitalized (proyek) / Migrated — tidak pernah "No PR"', await S(() => { const t = document.querySelector('.nv53-tablecard').innerText; return /Capitalized/.test(t) && /Migrated/.test(t) && !/No PR/.test(t); }));
-  ok('Pencarian barcode dinyatakan BLOCKED (data tidak ada)', /Pencarian barcode belum tersedia/.test(await viewTxt()));
+  ok('Pencarian mencakup barcode (Readiness K2 A1)', /Pencarian: kode, nama, serial, brand, model, barcode/.test(await viewTxt()));
   await shot('01-register');
 
   console.log('Register Asset (Stage 1) → Stage 2 → NV-56');
@@ -96,7 +96,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Kartu Pending Acquisition 1, Total 8 record (qty dipisah)', cv[5] === 'Pending Acquisition=1' && cv[0] === 'Total Registered Assets=8', cv);
   ok('Baris Registered: nilai n/a (bukan 0), kondisi Not Inspected, status Registered, Pending Acquisition', await S(() => { const r = document.querySelector('tr[data-asset="AST-UBD-0003"]'); const t = r.innerText; return /n\/a/.test(t) && /Not Inspected/.test(t) && /Registered/.test(t) && /Pending Acquisition/.test(t) && !/Rp 0/.test(t); }));
   await click('tr[data-asset="AST-UBD-0003"] .nv53-acq');
-  ok('Acquisition Tracking: 6 section, PR/PO/Receiving BLOCKED, tanpa No PR', await S(() => { const t = document.getElementById('nv53-acqd').innerText; return ['1 · Asset Information', '2 · Purchase Request', '3 · Purchase Order', '4 · Receiving', '5 · Financial Reference', '6 · Navigation'].every((h) => t.includes(h)) && (t.match(/BLOCKED/g) || []).length >= 4 && !/No PR/.test(t); }));
+  ok('Acquisition Tracking: 7 section, PR/PO/Receiving Not available (belum ditautkan, Readiness K3), tanpa No PR', await S(() => { const t = document.getElementById('nv53-acqd').innerText; return ['1 · Asset Information', '2 · Purchase Request', '3 · Purchase Order', '4 · Receiving', '5 · Financial Reference', '6 · Dokumen aset', '7 · Navigation'].every((h) => t.includes(h)) && document.querySelectorAll('#nv53-acqd .nv53-acq-na').length >= 3 && !/No PR/.test(t); }));
   await shot('02-acq-tracking');
   await closeModal();
   await click('tr[data-asset="AST-UBD-0003"] .nv53-cmp');
@@ -292,10 +292,10 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Asset Transfer: 3 kartu & 6 filter (Source BU/Outlet, Periode, Destination, Status, Approval)', (await cardVals()).length === 3 && await S(() => ['nv53-bu', 'nv53-br', 'nv53-t-per', 'nv53-t-to', 'nv53-t-st', 'nv53-t-ap'].every((i) => document.getElementById(i)) && document.querySelectorAll('.nv53-fgrid .field').length === 6));
   await click('#nv53-new-tr');
   await setSel('nv53-tn-asset', 'AST-ESS-0001');
-  ok('Transfer dari non-outlet (Essence) BLOCKED di form', await S(() => !!document.getElementById('nv53-tn-blk') && document.getElementById('nv53-tn-save').disabled));
+  ok('S2: transfer dari non-outlet (Essence) dapat dibuat; tujuan hanya lokasi BU Essence; konfirmasi Asset PIC dijelaskan', await S(() => !document.getElementById('nv53-tn-blk') && !document.getElementById('nv53-tn-save').disabled && [...document.querySelectorAll('#nv53-tn-to option')].filter((o) => o.value).every((o) => /ESS/.test(o.value)) && /Asset PIC untuk lokasi non-outlet/.test(document.getElementById('nv53-tn-conf').innerText)));
   ok('Destination hanya outlet BU yang sama (lintas BU BLOCKED)', /lintas BU/.test(await modalTxt()));
   await setSel('nv53-tn-asset', 'AST-TRK-0001');
-  ok('Tujuan hanya outlet JAENS Spa', await S(() => [...document.querySelectorAll('#nv53-tn-to option')].every((o) => /^BR-/.test(o.value))));
+  ok('Tujuan: outlet + lokasi non-outlet JAENS Spa (BU sama)', await S(() => { const v = [...document.querySelectorAll('#nv53-tn-to option')].map((o) => o.value).filter(Boolean); return v.every((x) => /SPA|^BR-/.test(x)) && v.some((x) => /^BR-/.test(x)) && v.includes('DV-SPA-OPS'); }));
   await setSel('nv53-tn-to', 'BR-SHN');
   await fill('nv53-tn-loc', 'JAENS Spa Shanti › Laundry');
   await fill('nv53-tn-why', 'Mesin cadangan untuk Shanti');
@@ -368,8 +368,8 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   }
 
   console.log('BLOCKED & SoD lewat engine');
-  const blocked = await S(() => { const api = HAWK.api, st = HAWK.store.state, u = (id) => st.users.find((x) => x.id === id); return [api.call('atr.create', { asset: 'AST-UBD-0001', toOrg: 'BU-ESS', toLocation: 'Produksi', reason: 'Pinjam produksi' }, u('U-AST')).error.code, api.call('atr.create', { asset: 'AST-UBD-0003', toOrg: 'BR-SHN', toLocation: 'Ruang Nail', reason: 'Bagi dua outlet', qty: 1 }, u('U-AST')).error.code]; });
-  ok('Transfer ke non-outlet & transfer sebagian BLOCKED', JSON.stringify(blocked) === '["BLOCKED","BLOCKED"]', blocked);
+  const blocked = await S(() => { const api = HAWK.api, st = HAWK.store.state, u = (id) => st.users.find((x) => x.id === id); return [api.call('atr.create', { asset: 'AST-UBD-0001', toOrg: 'BU-ESS', toLocation: 'Produksi', reason: 'Pinjam produksi' }, u('U-AST')).error.code, api.call('atr.create', { asset: 'AST-UBD-0003', toOrg: 'BR-SHN', toLocation: 'Ruang Nail', reason: 'Bagi dua outlet', qty: 99 }, u('U-AST')).error.code]; });
+  ok('Transfer lintas BU BLOCKED; qty transfer > qty aset ditolak', JSON.stringify(blocked) === '["BLOCKED","VALIDATION"]', blocked);
   const sod = await S(() => { const api = HAWK.api, st = HAWK.store.state, u = (id) => st.users.find((x) => x.id === id); const d = api.call('aadj.create', { asset: 'AST-SHN-0002', type: 'CATEGORY', after: 'Sauna', reason: 'Kategori salah' }, u('U-AST')).data; api.call('aadj.submit', { id: d.id }, u('U-AST')); st.assetAdjustments.find((x) => x.id === d.id).createdBy = 'U-FIN'; return api.call('aadj.decide', { id: d.id, decision: 'APPROVE' }, u('U-FIN')).error.code; });
   ok('Pembuat tidak dapat menyetujui dokumennya sendiri (SoD)', sod === 'SOD', sod);
   ok('Asset PIC tidak punya kontrak approval', await S(() => !HAWK.api.can('aadj.decide', HAWK.store.state.users.find((u) => u.id === 'U-AST')) && !HAWK.api.can('atr.decide', HAWK.store.state.users.find((u) => u.id === 'U-AST'))));
