@@ -1234,6 +1234,13 @@
   const adjOpen = (a) => !['REJECTED', 'CANCELLED'].includes(a.status) && a.posting !== 'POSTED';
   const allAdj = (ctx) => (ctx.s.adjustments || []).filter((a) => ctx.inScope((S.wh(ctx.s, a.wh) || {}).org));
   const opOf = (s, id) => (s.opnames || []).find((o) => o.id === id);
+  // Status & variance per baris (dipakai render dan pembaruan langsung saat mengetik). Presisi: bilangan bulat ≥ 0 (aturan engine iac.saveCount).
+  const cntBadge = (raw, system) => {
+    if (raw === '' || raw === null || raw === undefined) return '<span class="badge nv46-cst" data-st="NC">Not Counted</span>';
+    if (!/^\d+$/.test(String(raw))) return '<span class="badge bad nv46-cst" data-st="INV">Invalid</span>';
+    return +raw === system ? '<span class="badge ok nv46-cst" data-st="MATCH">Match</span>' : '<span class="badge warn nv46-cst" data-st="DISC">Discrepancy</span>';
+  };
+  const cntVar = (raw, system) => (raw === '' || raw === null || raw === undefined || !/^\d+$/.test(String(raw)) || system === null ? null : +raw - system);
   function discRows(ctx) {
     const { s } = ctx;
     const out = [];
@@ -1366,19 +1373,16 @@
     return `<div class="row nv46-acts">${create}</div>${filt}<div class="card nv46-tablecard">${t}${pg.html(page.length)}${exportBar(rows.length)}</div>`;
   }
 
+  /* NP-HAWK-FINANCE-NV46-STOCK-COUNT-001: kontainer memakai data-op-id / data-adj-id, BUKAN data-id — data-id dipakai shell.js
+     sebagai pemicu drawer dokumen (JSON + audit) untuk klik di mana pun di dalamnya, termasuk input Physical Stock. */
   function soDetail(ctx, o) {
     const { s, L } = ctx;
     const w = whOf(s, o);
     const draft = (L.cnt && L.cnt[o.id]) || {};
     const dirty = Object.keys(draft).some((i) => String(draft[i]) !== String(o.lines[i].counted === null ? '' : o.lines[i].counted));
     const valOf = (l, i) => (draft[i] !== undefined ? draft[i] : l.counted === null ? '' : l.counted);
-    const lineSt = (l, i) => {
-      const raw = o.status === 'COUNTING' ? valOf(l, i) : l.counted;
-      if (raw === '' || raw === null || raw === undefined) return '<span class="badge nv46-cst" data-st="NC">Not Counted</span>';
-      if (!/^\d+$/.test(String(raw))) return '<span class="badge bad nv46-cst" data-st="INV">Invalid</span>';
-      return +raw === l.system ? '<span class="badge ok nv46-cst" data-st="MATCH">Match</span>' : '<span class="badge warn nv46-cst" data-st="DISC">Discrepancy</span>';
-    };
-    const varOf = (l, i) => { const raw = o.status === 'COUNTING' ? valOf(l, i) : l.counted; return raw === '' || raw === null || !/^\d+$/.test(String(raw)) || l.system === null ? null : +raw - l.system; };
+    const lineSt = (l, i) => cntBadge(o.status === 'COUNTING' ? valOf(l, i) : l.counted, l.system);
+    const varOf = (l, i) => cntVar(o.status === 'COUNTING' ? valOf(l, i) : l.counted, l.system);
     const detail = ui.table([
       { h: 'No', num: true, f: (l, i) => i + 1 }, { h: 'Barcode', f: (l) => `<span class="mono tiny">${esc((S.item(s, l.item) || {}).barcode || '')}</span>` },
       { h: 'Item', f: (l) => esc(S.itemName(s, l.item)) }, { h: 'Unit', f: (l) => esc((S.item(s, l.item) || {}).unit || '') },
@@ -1401,7 +1405,7 @@
       if (['INVESTIGATION', 'ADJUSTMENT'].includes(o.status)) acts = `<button class="btn ghost" data-a="toDisc" data-p="${esc(o.id)}" id="nv46-to-disc">Buka Stock Discrepancy (${open} terbuka)</button><button class="btn" data-a="soFinal" data-p="${esc(o.id)}" id="nv46-final" ${open ? 'disabled title="Masih ada selisih yang belum selesai"' : ''}>Finalize</button>`;
     }
     const histList = (o.history || []).map((h) => `<li><span class="mono tiny">${esc(U.datetime(h.ts))}</span> · ${esc(h.action)} · ${who(s, h.by)}${h.note ? ` — ${esc(h.note)}` : ''}</li>`).join('');
-    return `<div class="card nv46-detail" id="nv46-so-detail" data-id="${esc(o.id)}"><div class="card-head"><button class="link small" data-a="soBack" id="nv46-back">← Kembali ke daftar Stock Opname</button>${dirty ? '<span class="badge warn" id="nv46-dirty">Perubahan belum disimpan</span>' : ''}</div>
+    return `<div class="card nv46-detail" id="nv46-so-detail" data-op-id="${esc(o.id)}"><div class="card-head"><button class="link small" data-a="soBack" id="nv46-back">← Kembali ke daftar Stock Opname</button>${dirty ? '<span class="badge warn" id="nv46-dirty">Perubahan belum disimpan</span>' : ''}</div>
       <dl class="kv nv46-kv">${kv.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${review}
       <h4 style="margin:14px 0 6px">Stock Count Detail</h4>${detail}
       ${o.status === 'COUNTING' ? '<p class="tiny muted">Physical Stock: bilangan bulat ≥ 0 (satuan item tidak pecahan). Kosong = Not Counted; 0 = hitungan sah. Submit memerlukan semua item terhitung.</p>' : ''}
@@ -1499,7 +1503,7 @@
     if (a.status === 'APPROVED' && a.posting === 'NOT_POSTED' && ctx.can('adj.post')) A.push(`<button class="btn ok" data-a="adjPost" data-p="${esc(a.id)}" id="nv46-post">Post Adjustment</button><span class="tiny muted">Approved / Not Posted — stok belum berubah sampai diposting.</span>`);
     if (a.posting === 'POSTED') A.push('<span class="badge ok" id="nv46-locked">Posted / Locked — tidak dapat diedit; koreksi lewat dokumen baru</span>');
     const histList = (a.history || []).map((h) => `<li><span class="mono tiny">${esc(U.datetime(h.ts))}</span> · ${esc(h.action)} · ${who(s, h.by)}${h.note ? ` — ${esc(h.note)}` : ''}</li>`).join('');
-    const body = `<div id="nv46-adjd" data-id="${esc(a.id)}"><dl class="kv nv46-kv">${kv.map(([x, y]) => `<dt>${x}</dt><dd>${y}</dd>`).join('')}</dl><div class="row nv46-acts" style="margin-top:10px">${A.join('')}</div><details class="nv46-hist" open><summary class="small">Riwayat approval & posting</summary><ul class="tiny">${histList}</ul></details>${o ? '' : ''}</div>`;
+    const body = `<div id="nv46-adjd" data-adj-id="${esc(a.id)}"><dl class="kv nv46-kv">${kv.map(([x, y]) => `<dt>${x}</dt><dd>${y}</dd>`).join('')}</dl><div class="row nv46-acts" style="margin-top:10px">${A.join('')}</div><details class="nv46-hist" open><summary class="small">Riwayat approval & posting</summary><ul class="tiny">${histList}</ul></details>${o ? '' : ''}</div>`;
     ui.openModal('Stock Adjustment · ' + a.id, body, `<button class="btn ghost" data-close-modal id="nv46-adj-back">← Kembali</button>`);
   }
 
@@ -1709,7 +1713,15 @@
     }),
     openSo: only('openSo', (el, ctx) => { ctx.L.tab = 'SO'; ctx.L.so_id = el.dataset.p; ctx.rerender(); }),
     soBack: only('soBack', (el, ctx) => { delete ctx.L.so_id; ctx.rerender(); }),
-    cnt: only('cnt', (el, ctx) => { const L = ctx.L; L.cnt = L.cnt || {}; L.cnt[el.dataset.op] = L.cnt[el.dataset.op] || {}; L.cnt[el.dataset.op][el.dataset.k] = el.value; }),
+    cnt: only('cnt', (el, ctx) => {
+      const L = ctx.L; L.cnt = L.cnt || {}; L.cnt[el.dataset.op] = L.cnt[el.dataset.op] || {}; L.cnt[el.dataset.op][el.dataset.k] = el.value;
+      // IMP-04/05: Variance & Status diperbarui langsung tanpa render ulang (fokus & navigasi keyboard tetap)
+      const o = opOf(ctx.s, el.dataset.op); const l = o && o.lines[+el.dataset.k]; const tr = el.closest('tr');
+      if (!l || !tr) return;
+      const td = tr.children;
+      if (td[6]) td[6].innerHTML = sgn(cntVar(el.value, l.system));
+      if (td[7]) td[7].innerHTML = cntBadge(el.value, l.system);
+    }),
     soStart: only('soStart', (el, ctx) => ctx.act('iac.start', { id: el.dataset.p }, (o) => `${o.id}: snapshot diambil — mulai hitung`)),
     soSave: only('soSave', (el, ctx) => { const o = opOf(ctx.s, el.dataset.p); const counts = o.lines.map((l, i) => val('nv46-c-' + i)); ctx.act('iac.saveCount', { id: o.id, counts }, 'Draft hitung tersimpan', () => { delete (ctx.L.cnt || {})[o.id]; }); }),
     soSubmit: only('soSubmit', (el, ctx) => { const o = opOf(ctx.s, el.dataset.p); const counts = o.lines.map((l, i) => val('nv46-c-' + i)); ctx.act('iac.submit', { id: o.id, counts }, (x) => `${x.id} diajukan untuk review`, () => { delete (ctx.L.cnt || {})[o.id]; }); }),
