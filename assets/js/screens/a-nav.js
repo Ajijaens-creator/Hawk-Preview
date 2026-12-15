@@ -1049,8 +1049,8 @@
       add({ cat: 'PRD', id: i.id, title: i.name, r: rank(i.id, i.barcode, i.name), it: i, nav: { nv: 40, q: { q: i.id, r: String(Date.now()) } } });
     });
     s.assets.forEach((a) => {
-      if (!(has(a.name) || has(a.id) || has(a.serial)) || !ctx.inScope(a.org)) return; // NV53-001 D18: serial number (barcode aset belum ada)
-      add({ cat: 'AST', id: a.id, title: a.name, r: rank(a.id, a.serial || a.barcode, a.name), a, org: a.org, nav: { nv: 54, q: { id: a.id, r: String(Date.now()) } } });
+      if (!(has(a.name) || has(a.id) || has(a.serial) || has(a.barcode)) || !ctx.inScope(a.org)) return; // NV54-INTEGRATION-001: barcode aset (Readiness K2, NV-53 Edit master) ikut dicari
+      add({ cat: 'AST', id: a.id, title: a.name, r: rank(a.id, a.serial, a.barcode, a.name), a, org: a.org, nav: { nv: 54, q: { id: a.id, r: String(Date.now()) } } });
     });
     /* NV-53 dokumen aset: Asset Opname / Transfer / Adjustment → tab NV-53 */
     const aName = (id) => (S.asset(s, id) || {}).name || '';
@@ -1111,7 +1111,7 @@
     } else if (h.cat === 'AST') {
       const a = h.a;
       const c = S.assetCondition(s, a);
-      meta = [field('Kode', `<span class="mono">${esc(a.id)}</span>`), field('Lokasi', esc(a.location || S.orgName(s, a.org))), field('Kondisi', `<span class="badge ${COND[c] || ''}">${esc(a.condition || '—')}</span>`), ui.status(a.status)].join('');
+      meta = [field('Kode', `<span class="mono">${esc(a.id)}</span>`), ...(a.barcode ? [field('Barcode', `<span class="mono">${esc(a.barcode)}</span>`)] : []), field('Lokasi', esc(a.location || S.orgName(s, a.org))), field('Kondisi', `<span class="badge ${COND[c] || ''}">${esc(a.condition || '—')}</span>`), ui.status(a.status)].join('');
     } else {
       meta = [field('Ref', `<span class="mono">${esc(h.id)}</span>`), field('Jenis', esc(DTYPES[h.cat][h.dt])), field('BU', esc(buOf(s, h.org))), field('Lokasi', esc(h.loc || '—')), field('Tanggal', fmtDate(h.date)), ui.status(h.status)].join('');
     }
