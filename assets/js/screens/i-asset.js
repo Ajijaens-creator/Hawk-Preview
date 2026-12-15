@@ -326,7 +326,7 @@
     const a = S.asset(s, id);
     if (!a) return;
     phStore(L)['cmp'] = phStore(L)['cmp'] || (a.photos || []).slice();
-    const body = `<div id="nv53-cmp" class="nv53-form" data-id="${esc(a.id)}"><p class="small"><b class="mono">${esc(a.id)}</b> · ${esc(a.name)} · ${qtyU(a)} · rencana: ${esc(a.plannedLocation || '—')}</p><p class="tiny muted">Stage 2 — setelah barang diterima. Kode aset tetap sama (tidak dibuat kode baru).</p>
+    const body = `<div id="nv53-cmp" class="nv53-form" data-rec="${esc(a.id)}"><p class="small"><b class="mono">${esc(a.id)}</b> · ${esc(a.name)} · ${qtyU(a)} · rencana: ${esc(a.plannedLocation || '—')}</p><p class="tiny muted">Stage 2 — setelah barang diterima. Kode aset tetap sama (tidak dibuat kode baru).</p>
       <div class="grid g3"><div class="field"><label for="nv53-c-brand">Brand</label><input class="inp" id="nv53-c-brand" value="${esc(a.brand || '')}"></div><div class="field"><label for="nv53-c-model">Model</label><input class="inp" id="nv53-c-model" value="${esc(a.model || '')}"></div><div class="field"><label for="nv53-c-serial">Serial Number</label><input class="inp" id="nv53-c-serial" value="${esc(a.serial || '')}"></div></div>
       <span class="hint">Minimal satu dari brand / model / serial. Serial number unik. Aset grup: satu record &amp; satu kode (alokasi serial per unit tidak dibuat — mekanisme belum ada).</span>
       <div class="field"><label for="nv53-c-loc">Actual Location *</label><input class="inp" id="nv53-c-loc" value="${esc(a.location || a.plannedLocation || '')}"></div>
@@ -340,7 +340,7 @@
     const a = S.asset(s, id);
     if (!a) return;
     phStore(L)['edit'] = (a.photos || []).slice();
-    const body = `<div id="nv53-edit" class="nv53-form" data-id="${esc(a.id)}"><p class="small"><b class="mono">${esc(a.id)}</b> · ${bdg(ASTATUS, a.status)}</p>
+    const body = `<div id="nv53-edit" class="nv53-form" data-rec="${esc(a.id)}"><p class="small"><b class="mono">${esc(a.id)}</b> · ${bdg(ASTATUS, a.status)}</p>
       <div class="field"><label for="nv53-e-name">Asset Name</label><input class="inp" id="nv53-e-name" value="${esc(a.name)}"></div>
       <div class="field"><label for="nv53-e-spec">Description / Specification</label><input class="inp" id="nv53-e-spec" value="${esc(a.spec || '')}"></div>
       <div class="grid g3"><div class="field"><label for="nv53-e-brand">Brand</label><input class="inp" id="nv53-e-brand" value="${esc(a.brand || '')}"></div><div class="field"><label for="nv53-e-model">Model</label><input class="inp" id="nv53-e-model" value="${esc(a.model || '')}"></div><div class="field"><label for="nv53-e-serial">Serial Number</label><input class="inp" id="nv53-e-serial" value="${esc(a.serial || '')}"></div></div>
@@ -382,7 +382,7 @@
         <div class="field"><label for="nv53-ak-prj">Proyek sumber (opsional)</label><select class="inp" id="nv53-ak-prj"><option value="">—</option>${(s.projects || []).map((x) => `<option value="${x.id}" ${k.project === x.id ? 'selected' : ''}>${x.id} · ${esc(x.name)}</option>`).join('')}</select></div></div>
         <div class="row" style="gap:6px"><button class="btn sm" data-a="acqLink" data-p="${esc(a.id)}" id="nv53-ak-save">Simpan tautan</button>${a.acq ? `<button class="btn sm ghost" data-a="acqUnlink" data-p="${esc(a.id)}" id="nv53-ak-unlink">Lepas tautan</button>` : ''}<span class="tiny muted">Divalidasi: PO ≥ Approved, PR = sumber PO, GRN/Bill milik PO. Terkunci setelah kapitalisasi.</span></div></div>` : '';
     const docs = docBlock(ctx, a, ctx.can('asset.attachDoc') && a.status !== 'DISPOSED');
-    const body = `<div id="nv53-acqd" data-id="${esc(a.id)}"><p class="small">Status: ${bdg(ACQ, st)}${reg ? '' : ' · tautan pengadaan terkunci (aset sudah aktif)'}</p>
+    const body = `<div id="nv53-acqd" data-rec="${esc(a.id)}"><p class="small">Status: ${bdg(ACQ, st)}${reg ? '' : ' · tautan pengadaan terkunci (aset sudah aktif)'}</p>
       <h4>1 · Asset Information</h4><dl class="kv"><dt>Asset Code</dt><dd class="mono">${esc(a.id)}</dd><dt>Asset Name</dt><dd>${esc(a.name)}</dd><dt>Business Unit</dt><dd>${esc(buName(s, a.org))}</dd><dt>Outlet</dt><dd>${outletName(s, a.org)}</dd><dt>Planned Location</dt><dd>${esc(a.plannedLocation || a.location || '—')}</dd><dt>Quantity</dt><dd>${qtyU(a)}</dd></dl>
       <h4>2 · Purchase Request</h4>${k.pr ? `<p class="small" id="nv53-acq-pr">${ui.id(k.pr)}</p>` : na(k.po ? 'PO tanpa PR tertaut' : none)}
       <h4>3 · Purchase Order</h4>${po ? `<p class="small" id="nv53-acq-po">${ui.id(po.id)} · baris ${k.line + 1} (${esc(S.itemName(s, k.item) || k.item)}) · ${ui.status(po.status)} · ${esc(S.supplierName(s, po.supplier))}</p>` : na(k.project ? 'akuisisi proyek ' + k.project + ' tanpa PO' : none)}
@@ -473,7 +473,7 @@
       if (o.status === 'INVESTIGATION') acts = `<button class="btn" data-a="aopFinal" data-p="${esc(o.id)}" id="nv53-final" ${open ? 'disabled title="Masih ada temuan / tindak lanjut yang belum selesai"' : ''}>Finalize (${open} terbuka)</button>`;
     }
     const histList = (o.history || []).map((h) => `<li><span class="mono tiny">${esc(U.datetime(h.ts))}</span> · ${esc(h.action)} · ${who(s, h.by)}${h.note ? ` — ${esc(h.note)}` : ''}</li>`).join('');
-    return `<div class="card nv53-detail" id="nv53-aop-detail" data-id="${esc(o.id)}"><div class="card-head"><button class="link small" data-a="aopBack" id="nv53-back">← Kembali ke daftar Asset Opname</button></div>
+    return `<div class="card nv53-detail" id="nv53-aop-detail" data-rec="${esc(o.id)}"><div class="card-head"><button class="link small" data-a="aopBack" id="nv53-back">← Kembali ke daftar Asset Opname</button></div>
       <dl class="kv nv46-kv nv53-kv">${kv.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
       <h4 style="margin:14px 0 6px">Asset Opname Detail</h4>${detail}
       ${editing ? '<p class="tiny muted">Physical Qty bilangan bulat ≥ 0; kosong = belum diperiksa (bukan nol). Qty 0 = tidak ditemukan → lokasi &amp; kondisi aktual dikosongkan. Barcode Discrepancy <span class="badge">BLOCKED</span> (data barcode belum ada).</p>' : ''}
@@ -603,7 +603,7 @@
     if (t.updateError) A.push(`<div class="alert bad" id="nv53-tr-err">${ui.icon('alert', 16)}<span>${esc(t.updateError)}. Status tetap Received (bukan Completed).</span></div>`);
     if (t.status === 'APPROVED' && may(t.fromOrg)) A.push(`<button class="btn sm ok" data-a="trOut" data-p="${esc(t.id)}" id="nv53-tr-out">Konfirmasi barang keluar</button>`);
     if (t.status === 'IN_TRANSIT' && may(t.toOrg)) A.push(`<input class="inp" id="nv53-tr-rn" placeholder="Catatan penerimaan (opsional)" style="max-width:220px"><button class="btn sm ok" data-a="trIn" data-p="${esc(t.id)}" id="nv53-tr-in">Konfirmasi diterima</button>`);
-    const body = `<div id="nv53-trd" data-id="${esc(t.id)}"><dl class="kv nv46-kv nv53-kv">${kv.map(([x, y]) => `<dt>${x}</dt><dd>${y}</dd>`).join('')}</dl><h4>Transfer Journey</h4>${journey(s, t)}<div class="row nv53-acts" style="margin-top:10px">${A.join('')}</div><p class="tiny muted">Gagal setelah dilepas, kembali ke asal, tujuan salah ${BLOCKED('Workflow exception belum disetujui')}</p></div>`;
+    const body = `<div id="nv53-trd" data-rec="${esc(t.id)}"><dl class="kv nv46-kv nv53-kv">${kv.map(([x, y]) => `<dt>${x}</dt><dd>${y}</dd>`).join('')}</dl><h4>Transfer Journey</h4>${journey(s, t)}<div class="row nv53-acts" style="margin-top:10px">${A.join('')}</div><p class="tiny muted">Gagal setelah dilepas, kembali ke asal, tujuan salah ${BLOCKED('Workflow exception belum disetujui')}</p></div>`;
     ui.openModal('Asset Transfer · ' + t.id, body, `<button class="btn ghost" data-close-modal id="nv53-tr-back">← Kembali</button>`);
   }
 
@@ -678,7 +678,7 @@
     if (['DRAFT', 'RETURNED', 'APPROVED'].includes(d.status) && d.application === 'NOT_APPLIED' && ctx.can('aadj.cancel')) A.push(`<input class="inp" id="nv53-ad-cr" placeholder="Alasan pembatalan" style="max-width:200px"><button class="btn sm ghost" data-a="adjCancel" data-p="${esc(d.id)}" id="nv53-ad-cancel">Batalkan</button>`);
     if (d.application === 'APPLIED') A.push('<span class="badge ok" id="nv53-ad-locked">Applied / Locked — Before &amp; After tersimpan; koreksi berikutnya lewat dokumen baru</span>');
     const histList = (d.history || []).map((h) => `<li><span class="mono tiny">${esc(U.datetime(h.ts))}</span> · ${esc(h.action)} · ${who(s, h.by)}${h.note ? ` — ${esc(h.note)}` : ''}</li>`).join('');
-    const body = `<div id="nv53-adjd" data-id="${esc(d.id)}"><dl class="kv nv46-kv nv53-kv">${kv.map(([x, y]) => `<dt>${x}</dt><dd>${y}</dd>`).join('')}</dl><div class="row nv53-acts" style="margin-top:10px">${A.join('')}</div><details class="nv46-hist" open><summary class="small">Riwayat approval &amp; penerapan</summary><ul class="tiny">${histList}</ul></details></div>`;
+    const body = `<div id="nv53-adjd" data-rec="${esc(d.id)}"><dl class="kv nv46-kv nv53-kv">${kv.map(([x, y]) => `<dt>${x}</dt><dd>${y}</dd>`).join('')}</dl><div class="row nv53-acts" style="margin-top:10px">${A.join('')}</div><details class="nv46-hist" open><summary class="small">Riwayat approval &amp; penerapan</summary><ul class="tiny">${histList}</ul></details></div>`;
     ui.openModal('Asset Adjustment · ' + d.id, body, `<button class="btn ghost" data-close-modal id="nv53-adj-back">← Kembali</button>`);
   }
 
@@ -1111,7 +1111,7 @@
     const ph = (a.photos || [])[0];
     const cap = capitalized(a);
     const d = S.depreciation(s, a);
-    return `<div class="card nv54-head" id="nv54-head" data-id="${esc(a.id)}"><div class="nv54-hph">${ph ? `<img src="${ph}" alt="Foto ${esc(a.name)}">` : `<span class="nv54-noph">${ui.icon('asset', 28)}<span class="tiny muted">Tidak ada foto</span></span>`}</div>
+    return `<div class="card nv54-head" id="nv54-head" data-rec="${esc(a.id)}"><div class="nv54-hph">${ph ? `<img src="${ph}" alt="Foto ${esc(a.name)}">` : `<span class="nv54-noph">${ui.icon('asset', 28)}<span class="tiny muted">Tidak ada foto</span></span>`}</div>
       <div class="nv54-hmain"><div class="row"><b class="mono">${esc(a.id)}</b>${N53 ? bdg(N53.ASTATUS, a.status) : ''}${condC(a.condition)}${bdg(N53.ACQ, N53.acqStatus(s, a))}</div><h3>${esc(a.name)}</h3>
         <div class="tiny muted">${esc(buName(s, a.org))} · ${esc(outName(s, a.org))} · ${esc(a.location || (a.plannedLocation ? 'Rencana: ' + a.plannedLocation : '—'))}</div></div>
       <div class="nv54-hval"><div><span class="tiny muted">Acquisition Value</span><b id="nv54-h-cost">${cap ? rp(a.cost) : NA('Belum dikapitalisasi')}</b></div><div><span class="tiny muted">Net Book Value</span><b id="nv54-h-nbv">${cap ? rp(a.status === 'DISPOSED' ? 0 : d.book) : NA('Belum dikapitalisasi')}</b></div>
@@ -1289,7 +1289,7 @@
     const rows = ev.filter((e) => !L.ev_cat || e.cat === L.ev_cat);
     const sc = schedule(s, a);
     const cats = `<div class="nv54-evcat" role="tablist" id="nv54-evcat">${[['', 'All Events'], ...Object.entries(CAT)].map(([k, l]) => `<button class="chip-btn ${String(L.ev_cat || '') === k ? 'on' : ''}" data-a="evCat" data-v="${k}">${esc(l)} <span class="tiny">(${k ? ev.filter((e) => e.cat === k).length : ev.length})</span></button>`).join('')}</div>`;
-    const body = `<div id="nv54-lifed" data-id="${esc(a.id)}"><p class="small"><b class="mono">${esc(a.id)}</b> · ${esc(a.name)}</p>${cats}
+    const body = `<div id="nv54-lifed" data-rec="${esc(a.id)}"><p class="small"><b class="mono">${esc(a.id)}</b> · ${esc(a.name)}</p>${cats}
       ${sc.next ? `<p class="small nv54-future"><span class="badge">Scheduled</span> Next maintenance ${dd(sc.next)} — jadwal mendatang, bukan event historis.</p>` : ''}
       ${rows.length ? `<ul class="tl nv54-tl" id="nv54-tl">${rows.map((e) => `<li data-cat="${e.cat}" data-key="${esc(e.key)}"><b>${esc(e.name)}</b> <span class="badge">${esc(CAT[e.cat])}</span>${e.ref ? ' ' + ui.id(e.ref) : ''}<div class="small">${esc(e.desc || '')}</div><div class="t">${dt(e.ts)} · ${who(s, e.by)} · ${esc(e.status)}</div></li>`).join('')}</ul>` : '<p class="small muted" id="nv54-tl-empty">Tidak ada event tercatat untuk kategori ini.</p>'}
       <p class="tiny muted">Hanya event dari catatan sumber (riwayat aset, NV-53, NV-55, jurnal). Event yang muncul di beberapa modul ditampilkan sekali; event berbeda pada dokumen yang sama tetap terpisah. Terbaru di atas.</p></div>`;
@@ -1301,7 +1301,7 @@
     if (!t) return;
     const ev = (k) => (t.events || []).filter((x) => x.a === k).slice(-1)[0];
     const steps = [['Transfer Submitted', ev('SUBMITTED')], ['Transfer Approved', ev('APPROVED')], ['Transfer Out', ev('TRANSFER_OUT')], ['Transfer Received', ev('RECEIVED')], ['Location Updated', ev('LOCATION_UPDATED')]];
-    const body = `<div id="nv54-trd" data-id="${esc(t.id)}">${kv([['No. Asset Transfer', `<span class="mono">${esc(t.id)}</span>`], ['Transfer Date', dd(t.date)], ['Asset', `${esc(t.asset)} · ${t.qty} ${esc(t.unit || '')}`], ['From', `${esc(S.orgName(s, t.fromOrg))} › ${esc(t.fromLocation)}`], ['To', `${esc(S.orgName(s, t.toOrg))} › ${esc(t.toLocation)}`], ['Transfer Reason', esc(t.reason)], ['Created By', who(s, t.createdBy)], ['Approved By', who(s, t.approvedBy)], ['Confirmed Out By', who(s, t.outBy)], ['Received By', who(s, t.inBy)], ['Status', bdg(N53.TRST, t.status)]])}
+    const body = `<div id="nv54-trd" data-rec="${esc(t.id)}">${kv([['No. Asset Transfer', `<span class="mono">${esc(t.id)}</span>`], ['Transfer Date', dd(t.date)], ['Asset', `${esc(t.asset)} · ${t.qty} ${esc(t.unit || '')}`], ['From', `${esc(S.orgName(s, t.fromOrg))} › ${esc(t.fromLocation)}`], ['To', `${esc(S.orgName(s, t.toOrg))} › ${esc(t.toLocation)}`], ['Transfer Reason', esc(t.reason)], ['Created By', who(s, t.createdBy)], ['Approved By', who(s, t.approvedBy)], ['Confirmed Out By', who(s, t.outBy)], ['Received By', who(s, t.inBy)], ['Status', bdg(N53.TRST, t.status)]])}
       <h4>Transfer Journey</h4><ol class="nv54-journey">${steps.map(([l, e]) => `<li class="${e ? 'done' : ''}"><b>${esc(l)}</b><div class="tiny muted">${e ? `${dt(e.ts)} · ${who(s, e.by)}` : 'Belum terjadi'}</div></li>`).join('')}</ol>${t.updateError ? `<p class="small bad">${esc(t.updateError)}</p>` : ''}
       ${n53(ctx) ? `<button class="btn sm ghost" data-nav="53" data-q='${q({ tab: 'ATR', id: t.id, r: String(Date.now()) })}'>Buka di NV-53</button>` : ''}</div>`;
     ui.openModal('Asset Transfer · ' + esc(t.id) + ' (read-only)', body);
@@ -1314,7 +1314,7 @@
     const l = o.lines[+li];
     const orig = l.recounts && l.recounts.length ? l.recounts[0].prev : null;
     const d = l.disc;
-    const body = `<div id="nv54-aopd" data-id="${esc(o.id)}">${kv([['Opname', `<span class="mono">${esc(o.id)}</span> · ${dd(o.date)} · ${esc(outName(s, o.org))}`], ['Status', bdg(N53.OPST, o.status)], ['Baseline (registered)', o.status === 'PLANNED' ? 'Belum diambil' : `${esc(l.regLocation || '—')} · qty ${l.regQty} · ${esc(l.regCond || 'Not Inspected')}`], ['Hasil pemeriksaan awal', orig ? `${esc(orig.actLocation || '—')} · qty ${orig.physQty} · ${esc(orig.actCond || '—')}` : S.aopChecked(l) ? `${esc(l.actLocation || '—')} · qty ${l.physQty} · ${esc(l.actCond || '—')}` : 'Belum diperiksa'], ['Hasil recount', orig ? `${esc(l.actLocation || '—')} · qty ${l.physQty} · ${esc(l.actCond || '—')} (${l.recounts.length}×)` : dash], ['Finding', S.aopFindings(l).map((k) => esc(ACC.FINDINGS[k])).join(', ') || 'Not checked']])}
+    const body = `<div id="nv54-aopd" data-rec="${esc(o.id)}">${kv([['Opname', `<span class="mono">${esc(o.id)}</span> · ${dd(o.date)} · ${esc(outName(s, o.org))}`], ['Status', bdg(N53.OPST, o.status)], ['Baseline (registered)', o.status === 'PLANNED' ? 'Belum diambil' : `${esc(l.regLocation || '—')} · qty ${l.regQty} · ${esc(l.regCond || 'Not Inspected')}`], ['Hasil pemeriksaan awal', orig ? `${esc(orig.actLocation || '—')} · qty ${orig.physQty} · ${esc(orig.actCond || '—')}` : S.aopChecked(l) ? `${esc(l.actLocation || '—')} · qty ${l.physQty} · ${esc(l.actCond || '—')}` : 'Belum diperiksa'], ['Hasil recount', orig ? `${esc(l.actLocation || '—')} · qty ${l.physQty} · ${esc(l.actCond || '—')} (${l.recounts.length}×)` : dash], ['Finding', S.aopFindings(l).map((k) => esc(ACC.FINDINGS[k])).join(', ') || 'Not checked']])}
       <h4>Outlet Reason &amp; Evidence</h4>${d && d.responses.length ? d.responses.map((r) => `<div class="small nv54-resp"><b>${esc((ACC.REASONS || {})[r.reason] || r.reason)}</b> — ${esc(r.expl)} <span class="tiny muted">${dt(r.ts)} · ${who(s, r.by)}</span></div>`).join('') : '<p class="small muted">Tidak ada respons outlet.</p>'}
       <h4>Catatan investigasi Asset PIC</h4>${d && d.notes.length ? d.notes.map((n) => `<div class="small">${esc(n.action)} — ${esc(n.note)} <span class="tiny muted">${dt(n.ts)} · ${who(s, n.by)}</span></div>`).join('') : '<p class="small muted">—</p>'}
       ${n53(ctx) ? `<button class="btn sm ghost" data-nav="53" data-q='${q({ tab: 'AOP', id: o.id, r: String(Date.now()) })}'>Buka di NV-53</button>` : ''}</div>`;
@@ -1324,7 +1324,7 @@
     const { s } = ctx;
     const d = (s.assetAdjustments || []).find((x) => x.id === id);
     if (!d) return;
-    const body = `<div id="nv54-adjd" data-id="${esc(d.id)}">${kv([['No. Asset Adjustment', `<span class="mono">${esc(d.id)}</span>`], ['Adjustment Date', dd(d.date)], ['Ref. Asset Opname', d.aopRef ? `<span class="mono">${esc(d.aopRef)}</span>` : dash], ['Type', esc(ACC.ADJ_TYPES[d.type])], ['Before (asli)', esc(N53.valTxt(d.type, d.before))], ['After', esc(N53.valTxt(d.type, d.after))], ['Reason', esc(d.reason)], ['Created By', who(s, d.createdBy)], ['Approved By', d.approvedBy ? `${who(s, d.approvedBy)} · ${dt(d.approvedAt)}` : dash], ['Applied By', d.appliedBy ? `${who(s, d.appliedBy)} · ${dt(d.appliedAt)}` : dash], ['Approval Status', bdg(N53.APST, d.status)], ['Application Status', bdg(N53.APPL, d.application)]])}
+    const body = `<div id="nv54-adjd" data-rec="${esc(d.id)}">${kv([['No. Asset Adjustment', `<span class="mono">${esc(d.id)}</span>`], ['Adjustment Date', dd(d.date)], ['Ref. Asset Opname', d.aopRef ? `<span class="mono">${esc(d.aopRef)}</span>` : dash], ['Type', esc(ACC.ADJ_TYPES[d.type])], ['Before (asli)', esc(N53.valTxt(d.type, d.before))], ['After', esc(N53.valTxt(d.type, d.after))], ['Reason', esc(d.reason)], ['Created By', who(s, d.createdBy)], ['Approved By', d.approvedBy ? `${who(s, d.approvedBy)} · ${dt(d.approvedAt)}` : dash], ['Applied By', d.appliedBy ? `${who(s, d.appliedBy)} · ${dt(d.appliedAt)}` : dash], ['Approval Status', bdg(N53.APST, d.status)], ['Application Status', bdg(N53.APPL, d.application)]])}
       ${n53(ctx) ? `<button class="btn sm ghost" data-nav="53" data-q='${q({ tab: 'AADJ', id: d.id, r: String(Date.now()) })}'>Buka di NV-53</button>` : ''}</div>`;
     ui.openModal('Asset Adjustment · ' + esc(d.id) + ' (read-only)', body);
   }
@@ -1333,7 +1333,7 @@
     const m = (s.maintenance || []).find((x) => x.id === id);
     if (!m) return;
     const w = woOf(s, m);
-    const body = `<div id="nv54-mtd" data-id="${esc(m.id)}">${kv([['Maintenance Request', `<span class="mono">${esc(m.id)}</span> · ${dt(m.date)}`], ['Problem', esc(m.issue)], ['Reported By', who(s, m.reporter)], ['Priority', esc(m.priority || '—')], ['Status', bdg(MTST, m.status)], ['Work Order', w ? `<span class="mono">${esc(w.id)}</span> ${ui.status(w.status)}` : dash], ['Technician / Vendor', w ? esc(w.assignee) : dash], ['Biaya WO', w ? (mCost(s, w).total !== null ? rp(mCost(s, w).total) + ' (aktual terverifikasi)' : 'Pending verifikasi' + (mCost(s, w).est ? ' · estimasi ' + rp(mCost(s, w).est) : '')) : dash], ['Suku cadang (MRF)', w && w.parts.length ? w.parts.map((p) => `${esc(S.itemName(s, p.item))} × ${p.qty} → ${ui.id(p.mrf)}`).join('<br>') : dash], ['Catatan penyelesaian', w && w.notes ? esc(w.notes) : dash]])}
+    const body = `<div id="nv54-mtd" data-rec="${esc(m.id)}">${kv([['Maintenance Request', `<span class="mono">${esc(m.id)}</span> · ${dt(m.date)}`], ['Problem', esc(m.issue)], ['Reported By', who(s, m.reporter)], ['Priority', esc(m.priority || '—')], ['Status', bdg(MTST, m.status)], ['Work Order', w ? `<span class="mono">${esc(w.id)}</span> ${ui.status(w.status)}` : dash], ['Technician / Vendor', w ? esc(w.assignee) : dash], ['Biaya WO', w ? (mCost(s, w).total !== null ? rp(mCost(s, w).total) + ' (aktual terverifikasi)' : 'Pending verifikasi' + (mCost(s, w).est ? ' · estimasi ' + rp(mCost(s, w).est) : '')) : dash], ['Suku cadang (MRF)', w && w.parts.length ? w.parts.map((p) => `${esc(S.itemName(s, p.item))} × ${p.qty} → ${ui.id(p.mrf)}`).join('<br>') : dash], ['Catatan penyelesaian', w && w.notes ? esc(w.notes) : dash]])}
       ${navBtn(ctx, 55, 'Buka di NV-55', { id: w ? w.id : m.id, r: String(Date.now()) })}</div>`;
     ui.openModal('Maintenance · ' + esc(m.id) + ' (read-only)', body);
   }
