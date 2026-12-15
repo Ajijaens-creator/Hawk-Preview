@@ -1006,7 +1006,7 @@
     { k: 'REG_PRD', l: 'Register Produk', ic: 'plus', nv: 40, q: { tab: 'REG', new: '1' }, note: 'Product Register NV-40' },
     { k: 'STOCK', l: 'Stock Balance', ic: 'box', nv: 40, q: {} },
     { k: 'OPNAME', l: 'Stock Opname', ic: 'check', nv: 46, q: { tab: 'SO' } },
-    { k: 'TRANSFER', l: 'Stock Transfer', ic: 'truck', nv: 44, q: {}, deny: 'Stock Transfer adalah kewenangan Gudang/Supervisor' }, // S5: ASSET tidak mendapat akses NV-44
+    { k: 'TRANSFER', l: 'Stock Transfer', ic: 'truck', nv: 44, q: {}, note: 'Ajukan, kirim & terima transfer stok' }, // Aji 15 Des: akses penuh NV-44 untuk ASSET (ajukan/kirim/terima)
     { k: 'ADJ', l: 'Stock Adjustment', ic: 'reset', nv: 46, q: { tab: 'ADJ' } },
     { k: 'MINMAX', l: 'Min & Max Setting', ic: 'filter', nv: 40, q: { tab: 'MM' }, note: 'NV-40 Addendum 001' },
   ];

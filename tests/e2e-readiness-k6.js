@@ -1,7 +1,7 @@
 /* E2E — Readiness Addendum 001 · K6 Kebijakan (Aji "setuju semua" 2026-12-14):
    S1 SLA config Owner → due date NV-02 (kosong = No Due Date), S2 transfer non-outlet dalam BU (konfirmasi Asset PIC),
    S3 lintas BU tetap BLOCKED, S4 transfer sebagian → kode aset baru (nilai proporsional, label DEMO),
-   S5 Quick Action Stock Transfer terkunci untuk ASSET dengan alasan kewenangan, S6 flow.review tanpa ASSET.
+   S5 Quick Action Stock Transfer terbuka penuh untuk ASSET (Aji 15 Des: ajukan/kirim/terima), S6 flow.review tanpa ASSET.
    Fixture qty 4 dibuat di state browser uji (localStorage di-reset), bukan di seed.
    Run: node tests/e2e-readiness-k6.js [screenshotDir] */
 const { chromium } = require('playwright');
@@ -43,11 +43,11 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   await as('U-AST');
   await S(() => HAWK.setScope('ALL', 'ALL'));
 
-  console.log('S5 — Quick Action Stock Transfer (NV-04)');
+  console.log('S5 (direvisi Aji 15 Des) — Quick Action Stock Transfer (NV-04)');
   await go(4);
   const tq = await S(() => { const q = document.querySelector('.nv4-qa[data-qa="TRANSFER"]'); return q && { off: q.classList.contains('is-off'), t: q.querySelector('.nv4-qn').innerText }; });
-  ok('ASSET: Stock Transfer tetap terkunci, alasan "kewenangan Gudang/Supervisor"', tq && tq.off && /kewenangan Gudang\/Supervisor/.test(tq.t), tq);
-  await shot('k6-01-nv04-transfer-locked');
+  ok('ASSET: Stock Transfer terbuka (Aji 15 Des) → NV-44, catatan ajukan, kirim & terima', tq && !tq.off && /Ajukan, kirim & terima/.test(tq.t), tq);
+  await shot('k6-01-nv04-transfer-open');
 
   console.log('S6 — flow.review');
   ok('ASSET tidak punya kontrak flow.review (UI & engine)', await S(() => !HAWK.api.can('flow.review', HAWK.store.state.users.find((u) => u.id === 'U-AST'))));

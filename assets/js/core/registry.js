@@ -171,7 +171,7 @@
     n(43, 'G', 'Put-Away / QR Storage Confirmation', 'WHS', 'Scan QR bin untuk menyimpan barang yang sudah diposting; melepaskan stok ke MRF.', {
       components: 'Daftar tugas put-away, scan bin (simulasi), konfirmasi', fields: 'Item, qty, bin', actions: [['Konfirmasi simpan', 'grn.putaway']], filters: '—', drawers: '—', responsive: MOB,
       inputs: 'Kode bin', validation: 'Bin terdaftar', status: 'POSTED → STORED', approval: '—', exceptions: 'Bin salah ditolak', related: 'NV-28', ops: ['grn.putaway'], ids: 'GR…' }),
-    n(44, 'G', 'Inter-Branch Stock Transfer', 'WHS SPV OWN', 'Transfer antar gudang (otomatis dari MRF atau manual).', {
+    n(44, 'G', 'Inter-Branch Stock Transfer', 'WHS SPV OWN AST', 'Transfer antar gudang (otomatis dari MRF atau manual).', {
       components: 'Form transfer, daftar masuk/keluar', fields: 'Dari, ke, item, qty', actions: [['Ajukan transfer', 'transfer.create'], ['Kirim', 'transfer.dispatch'], ['Terima', 'transfer.receive']], filters: 'Arah', drawers: '—', responsive: 'Tablet-first',
       inputs: 'Form', validation: 'Stok tersedia; asal ≠ tujuan', status: 'REQUESTED → IN_TRANSIT → RECEIVED', approval: '—', exceptions: '—', related: 'NV-28', ops: ['transfer.create', 'transfer.dispatch', 'transfer.receive'], ids: 'TR…' }),
     n(45, 'G', 'Stock Issue, Usage & Return', 'WHS SPV OWN', 'Penyerahan ke pemohon MRF, pemakaian langsung, dan retur.', {
