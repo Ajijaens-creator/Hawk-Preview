@@ -1,0 +1,200 @@
+{
+ "when": "2026-12-15T09:07:19.290Z",
+ "out": [
+  {
+   "name": "TC-01 Tepat 21 kolom data dengan urutan NP + aksi Detail terpisah (kolom ke-22 tanpa label data)",
+   "ok": true,
+   "info": "[\"Outlet\",\"Revenue\",\"Laundry\",\"Promotion\",\"Food & Beverage\",\"Body Care\",\"Hair Care\",\"Facial Care\",\"Supplies\",\"Flower Bath\",\"Decoration\",\"Cleanliness\",\"Maintenance\",\"Electricity\",\"Water\",\"Internet\",\"Retail Cost\",\"Shipping & Discount\",\"Depreciation Costs\",\"Total Expenses\",\"Net Profit\",\"Detail\"]"
+  },
+  {
+   "name": "TC-01b Model: 17 kategori biaya, tidak ada kolom tambahan (Other/Hidden/Subtotal/Difference)",
+   "ok": true,
+   "info": "outlet,revenue,laundry,advertising,foodBeverage,bodyCare,hairCare,facialCare,supplies,flowerBath,decoration,cleaning,maintenance,electricity,water,internet,retailCost,shippingDiscount,depreciation,expense,netProfit"
+  },
+  {
+   "name": "TC-01c Label sumber Finance hanya di header Total Expenses & Net Profit (bukan kolom)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-02 People usage tidak ada di tabel & CSV ini; field/data People usage tetap ada di ledger dan schema",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Revenue tabel = Σ revenue ledger Finance per outlet; Grand Total Revenue = kartu KPI Total revenue",
+   "ok": true,
+   "info": "TOTAL REVENUE Rp 465,2 jt ▲ +9,8% vs periode lalu Nilai lebih tinggi lebih baik Standar belum ditetapkan"
+  },
+  {
+   "name": "TC-03 Total Expenses = nilai Finance 65 jt (bukan Σ 17 kategori 40 jt); tanpa kolom selisih/penyesuaian",
+   "ok": true,
+   "info": "Σcat=40000000 exp=65000000 cell=Rp 65 jt"
+  },
+  {
+   "name": "TC-04 Net Profit = nilai Finance 33 jt (bukan Revenue − Total Expenses 35 jt, bukan Revenue − Σ kategori 60 jt)",
+   "ok": true,
+   "info": "Rp 33 jt"
+  },
+  {
+   "name": "TC-05 Total Expenses Finance hilang → N/A (bukan subtotal kategori)",
+   "ok": true,
+   "info": "N/A"
+  },
+  {
+   "name": "TC-06 Net Profit Finance hilang → N/A (bukan Revenue − Expenses)",
+   "ok": true,
+   "info": "N/A"
+  },
+  {
+   "name": "TC-13 Grand Total tidak lengkap: kolom terdampak N/A + \"data belum lengkap\"; kolom lain tetap terisi; catatan menjelaskan",
+   "ok": true,
+   "info": "N/Adata belum lengkap | N/Adata belum lengkap | "
+  },
+  {
+   "name": "TC-05b CSV: nilai tidak tersedia ditulis N/A, termasuk Grand Total",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-07 Nol terverifikasi tampil Rp 0, data hilang tampil N/A; di CSV 0 vs N/A",
+   "ok": true,
+   "info": "Rp 0 / N/A · csv 0 / N/A"
+  },
+  {
+   "name": "TC-08 Net Profit negatif tampil bertanda minus dengan gaya merah (bukan positif); CSV -5000000 numerik",
+   "ok": true,
+   "info": "-Rp 5.000.000"
+  },
+  {
+   "name": "TC-09 All outlet: 4 outlet dalam lingkup tampil",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-12 Grand Total = jumlah vertikal tiap kolom (Revenue, 17 kategori, Total Expenses, Net Profit masing-masing); bukan jumlah horizontal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-12b Grand Total bukan baris outlet (di tfoot, tanpa tombol Detail) dan Net Profit total = Σ Net Profit Finance outlet",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Catatan informasi Finance tampil di bawah tabel (teks NP persis)",
+   "ok": true,
+   "info": "Rincian pengeluaran menampilkan kategori biaya dalam lingkup kontrol operasional. Total Expenses dan Net Profit bersumber dari data resmi Finance."
+  },
+  {
+   "name": "TC-16 Pencarian tetap berfungsi (1 baris) & Grand Total tetap mewakili seluruh outlet filter",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-16b Pagination & penghitung baris existing tetap ada",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Detail baris tetap berfungsi: 21 field sesuai kolom, tanpa People usage",
+   "ok": true,
+   "info": "21 field"
+  },
+  {
+   "name": "Lihat sumber & riwayat tetap terbuka (sumber Finance / Accounting)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-17 CSV: 21 header persis urutan NP, baris outlet + GRAND TOTAL, angka IDR mentah numerik",
+   "ok": true,
+   "info": "HAWK-pnl-demo-all.csv"
+  },
+  {
+   "name": "TC-17b CSV presisi sumber: nilai = model penuh (bukan format ringkas)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-14 Scroll horizontal di dalam tabel; dashboard tidak melebar; kolom terakhir (Detail) bisa dicapai",
+   "ok": true,
+   "info": "sw=1936 cw=1058 doc=1440"
+  },
+  {
+   "name": "TC-15 Outlet & Revenue beku (sticky, latar solid) di header, baris dan Grand Total; posisinya tidak bergeser saat di-scroll",
+   "ok": true,
+   "info": "317/429"
+  },
+  {
+   "name": "TC-15b Header, baris data dan Grand Total sejajar per kolom (tanpa tumpang tindih)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-10 Satu outlet (Ubud Center): 1 baris, Grand Total = nilai outlet itu, CSV ikut",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-11 Periode September: semua kolom & Finance dari ledger September; Grand Total & CSV ikut (tanpa nilai Oktober)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-11b Periode Jan–Okt: tiap outlet = Σ 10 ledger bulanan per kolom",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-11c Periode tanpa ledger (Nov): semua nilai N/A (bukan Rp 0), Grand Total N/A",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Migrasi non-destruktif: ledger seed lama dilengkapi field demo PNL tanpa reset data",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-18 Supervisor Shanti hanya melihat & mengekspor baris Shanti (+ Grand Total Shanti)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-18b Head/staff tanpa akses P&L: tabel tidak tampil, model kosong, CSV ditolak (RBAC existing tidak diubah)",
+   "ok": true,
+   "info": "[[\"spv-SHT\",true,\"Ekspor hanya data demo dalam lingkup Anda.\"],[\"head-reception-CTR\",false,\"Ekspor di luar lingkup akun ini.\"],[\"reception-CTR\",false,\"Ekspor di luar lingkup akun ini.\"],[\"therapist-BSM\",false,\"Ekspor di luar lingkup akun ini.\"]]"
+  },
+  {
+   "name": "TC-19 tablet 1024px: tanpa overflow halaman, Outlet+Revenue tetap beku & terbaca, kolom Finance/Detail tercapai",
+   "ok": true,
+   "info": "doc=1024 win=1024 frozen=216/650"
+  },
+  {
+   "name": "TC-19 tablet-portrait 768px: tanpa overflow halaman, Outlet+Revenue tetap beku & terbaca, kolom Finance/Detail tercapai",
+   "ok": true,
+   "info": "doc=768 win=768 frozen=216/646"
+  },
+  {
+   "name": "TC-19 mobile 390px: tanpa overflow halaman, Outlet+Revenue tetap beku & terbaca, kolom Finance/Detail tercapai",
+   "ok": true,
+   "info": "doc=390 win=390 frozen=176/318"
+  },
+  {
+   "name": "Shortcut preview \"Lihat kolom Finance\" tidak diimplementasikan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-20 Tabel dashboard lain (Revenue, Capacity, Waste) tidak berubah ke mode PNL",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Tanpa error konsol/halaman",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}

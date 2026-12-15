@@ -1,5 +1,5 @@
 {
- "at": "2026-12-09T10:40:42.473Z",
+ "at": "2026-12-15T09:15:37.664Z",
  "pass": 31,
  "fail": 0,
  "reconciliation": [
@@ -70,7 +70,7 @@
   {
    "name": "T05 Regresi: model semua dashboard lain (Tata Kelola/Grooming, Customer Review, Handling Complain, dst.) identik dengan main",
    "ok": true,
-   "info": "84 model"
+   "info": "78 model"
   },
   {
    "name": "T06 Nilai kartu data demo tetap 22 · 91,67% · 2 (mgr-eni, Okt 2026)",
