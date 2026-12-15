@@ -124,9 +124,36 @@
   /* tanggal ISO (YYYY-MM-DD) → nomor seri Excel (sistem 1900) */
   const excelDate = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')); if (!m) return null; return (Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(1899, 11, 30)) / 86400000; };
   const numStr = (v) => String(Math.round(v * 1e10) / 1e10);
-  function reportCell(cell, ref) {
+  /* NP-HAWK-OP-DASHBOARD-012 v1.1 (opt-in): sel boleh membawa xs = deskriptor gaya bebas
+     { b, i, sz, color:'RRGGBB', fill:'RRGGBB', border:true, align:'left'|'right'|'center', valign, wrap, numFmt:'kode format' }.
+     Gaya xs ditambahkan di BELAKANG daftar gaya existing, jadi workbook tanpa xs (mis. ekspor Bisnis Proses) identik seperti sebelumnya. */
+  function xsRegistry() {
+    const xfs = [], fonts = [], fills = [], fmts = [], key = new Map();
+    const idx = (arr, k) => { let i = arr.indexOf(k); if (i < 0) { arr.push(k); i = arr.length - 1; } return i; };
+    return {
+      id(d, quote) { const k = JSON.stringify([d, !!quote]); if (key.has(k)) return key.get(k);
+        const font = `<font>${d.b ? '<b/>' : ''}${d.i ? '<i/>' : ''}<sz val="${d.sz || 11}"/>${d.color ? `<color rgb="FF${d.color}"/>` : ''}<name val="Calibri"/></font>`;
+        const fontId = 5 + idx(fonts, font), fillId = d.fill ? 4 + idx(fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${d.fill}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
+        const fmtId = d.numFmt ? 166 + idx(fmts, d.numFmt) : 0;
+        const al = (d.align || d.valign || d.wrap) ? `<alignment${d.align ? ` horizontal="${d.align}"` : ''} vertical="${d.valign || 'center'}"${d.wrap ? ' wrapText="1"' : ''}/>` : '';
+        const xf = `<xf numFmtId="${fmtId}" fontId="${fontId}" fillId="${fillId}" borderId="${d.border ? 1 : 0}" xfId="0" applyFont="1"${fmtId ? ' applyNumberFormat="1"' : ''}${fillId ? ' applyFill="1"' : ''}${d.border ? ' applyBorder="1"' : ''}${al ? ' applyAlignment="1"' : ''}${quote ? ' quotePrefix="1"' : ''}>${al}</xf>`;
+        const id = 15 + idx(xfs, xf); key.set(k, id); return id; },
+      styles(base) { if (!xfs.length) return base;
+        let x = base;
+        if (fmts.length) x = x.replace('<numFmts count="2">', `<numFmts count="${2 + fmts.length}">`).replace('</numFmts>', fmts.map((f, i) => `<numFmt numFmtId="${166 + i}" formatCode="${xesc(f)}"/>`).join('') + '</numFmts>');
+        x = x.replace('<fonts count="5">', `<fonts count="${5 + fonts.length}">`).replace('</fonts>', fonts.join('') + '</fonts>');
+        if (fills.length) x = x.replace('<fills count="4">', `<fills count="${4 + fills.length}">`).replace('</fills>', fills.join('') + '</fills>');
+        return x.replace('<cellXfs count="15">', `<cellXfs count="${15 + xfs.length}">`).replace('</cellXfs>', xfs.join('') + '</cellXfs>'); },
+    };
+  }
+  function reportCell(cell, ref, reg) {
     const o = cell !== null && typeof cell === 'object' && !Array.isArray(cell) ? cell : { v: cell };
     let { v, t, s } = o;
+    if (o.xs && reg) {
+      if (v === null || v === undefined || v === '') return `<c r="${ref}" s="${reg.id(o.xs)}"/>`;
+      if (typeof v === 'number' && isFinite(v) && t !== 'text') return `<c r="${ref}" s="${reg.id(o.xs)}"><v>${numStr(v)}</v></c>`;
+      return `<c r="${ref}" t="inlineStr" s="${reg.id(o.xs, risky(v))}"><is><t xml:space="preserve">${xesc(String(v))}</t></is></c>`;
+    }
     if (v === null || v === undefined || v === '') return s ? `<c r="${ref}" s="${RS[s === 'header' ? 'header' : s === 'total' ? 'totalText' : s === 'label' ? 'label' : 'text']}"/>` : '';
     if (t === 'date') { const n = excelDate(v); if (n !== null) return `<c r="${ref}" s="${RS.date}"><v>${n}</v></c>`; t = 'text'; }
     if (typeof v === 'number' && isFinite(v) && t !== 'text') {
@@ -165,13 +192,15 @@
   /* sheets: [{ name, rows:[[cell]], widths?, freezeRow?, autoFilter?:'A4:J20', merges?:['A1:D1'], heights?:{row:pt}, charts?:[chart] }] → Uint8Array */
   function xlsxReport(sheets) {
     const safeName = (n) => String(n).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31);
-    const files = [], ct = [], wbRels = [];
+    const files = [], ct = [], wbRels = [], reg = xsRegistry();
     let chartNo = 0, drawNo = 0;
     sheets.forEach((sh, i) => {
       const name = safeName(sh.name), charts = (sh.charts || []).map(c => ({ ...c, sheet: name }));
       const cols = sh.widths && sh.widths.length ? `<cols>${sh.widths.map((w, ci) => `<col min="${ci + 1}" max="${ci + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : '';
-      const view = sh.freezeRow ? `<sheetViews><sheetView workbookViewId="0"${i === 0 ? ' tabSelected="1"' : ''}><pane ySplit="${sh.freezeRow}" topLeftCell="A${sh.freezeRow + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${sh.freezeRow + 1}" sqref="A${sh.freezeRow + 1}"/></sheetView></sheetViews>` : `<sheetViews><sheetView workbookViewId="0"${i === 0 ? ' tabSelected="1"' : ''}/></sheetViews>`;
-      const data = sh.rows.map((r, ri) => { const h = sh.heights && sh.heights[ri + 1]; return `<row r="${ri + 1}"${h ? ` ht="${h}" customHeight="1"` : ''}>${r.map((v, ci) => reportCell(v, colName(ci) + (ri + 1))).join('')}</row>`; }).join('');
+      /* NP-012 v1.1 (opt-in): freeze: { col, row } → baris & kolom beku sekaligus (mis. col 2, row 6 = Freeze Panes C7) */
+      const fz = sh.freeze && (sh.freeze.col || sh.freeze.row) ? sh.freeze : null, tl = fz ? colName(fz.col || 0) + ((fz.row || 0) + 1) : '';
+      const view = fz ? `<sheetViews><sheetView workbookViewId="0"${i === 0 ? ' tabSelected="1"' : ''}><pane${fz.col ? ` xSplit="${fz.col}"` : ''}${fz.row ? ` ySplit="${fz.row}"` : ''} topLeftCell="${tl}" activePane="${fz.col && fz.row ? 'bottomRight' : fz.col ? 'topRight' : 'bottomLeft'}" state="frozen"/><selection pane="${fz.col && fz.row ? 'bottomRight' : fz.col ? 'topRight' : 'bottomLeft'}" activeCell="${tl}" sqref="${tl}"/></sheetView></sheetViews>` : sh.freezeRow ? `<sheetViews><sheetView workbookViewId="0"${i === 0 ? ' tabSelected="1"' : ''}><pane ySplit="${sh.freezeRow}" topLeftCell="A${sh.freezeRow + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${sh.freezeRow + 1}" sqref="A${sh.freezeRow + 1}"/></sheetView></sheetViews>` : `<sheetViews><sheetView workbookViewId="0"${i === 0 ? ' tabSelected="1"' : ''}/></sheetViews>`;
+      const data = sh.rows.map((r, ri) => { const h = sh.heights && sh.heights[ri + 1]; return `<row r="${ri + 1}"${h ? ` ht="${h}" customHeight="1"` : ''}>${r.map((v, ci) => reportCell(v, colName(ci) + (ri + 1), reg)).join('')}</row>`; }).join('');
       let tail = '';
       if (sh.autoFilter) tail += `<autoFilter ref="${sh.autoFilter}"/>`;
       if (sh.merges && sh.merges.length) tail += `<mergeCells count="${sh.merges.length}">${sh.merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>`;
@@ -195,7 +224,7 @@
       { name: '_rels/.rels', data: rels([['rId1', 'officeDocument', 'xl/workbook.xml']]) },
       { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${sheets.map((sh, i) => `<sheet name="${xesc(safeName(sh.name))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${defined ? `<definedNames>${defined}</definedNames>` : ''}</workbook>` },
       { name: 'xl/_rels/workbook.xml.rels', data: rels(wbRels) },
-      { name: 'xl/styles.xml', data: REPORT_STYLES },
+      { name: 'xl/styles.xml', data: reg.styles(REPORT_STYLES) },
       ...files,
     ]);
   }
