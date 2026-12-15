@@ -135,7 +135,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
 
   console.log('Asset selection (IMP-02, D19)');
   await as('U-AST'); await go(54, '?id=AST-UBD-0001&r=d1');
-  ok('Preselect dari ?id', (await S(() => document.getElementById('nv54-asset').value)) === 'AST-UBD-0001' && (await S(() => document.getElementById('nv54-head').dataset.id)) === 'AST-UBD-0001');
+  ok('Preselect dari ?id', (await S(() => document.getElementById('nv54-asset').value)) === 'AST-UBD-0001' && (await S(() => document.getElementById('nv54-head').dataset.rec)) === 'AST-UBD-0001');
   await go(54, '?id=AST-XXX-9999&r=d2');
   ok('?id tidak valid → pesan, tidak memilih aset lain', (await has('#nv54-miss')) && /tidak ditemukan/.test(await txt('#nv54-miss')) && !(await has('#nv54-head')));
   await as('U-SPV'); // tanpa akses NV-54
@@ -143,19 +143,19 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Supervisor tidak punya akses NV-54 (RBAC tetap)', !(await has('#nv54-head')));
   await as('U-AST'); await go(54, '?id=AST-UBD-0001&r=d4');
   await setSel('nv54-bu', 'BU-ESS');
-  ok('Filter BU → outlet bergantung BU, aset pindah ke dalam filter', (await S(() => [...document.querySelectorAll('#nv54-br option')].slice(1).every((o) => /Essence/.test(o.textContent)))) && (await S(() => document.getElementById('nv54-head').dataset.id)) === 'AST-ESS-0001');
+  ok('Filter BU → outlet bergantung BU, aset pindah ke dalam filter', (await S(() => [...document.querySelectorAll('#nv54-br option')].slice(1).every((o) => /Essence/.test(o.textContent)))) && (await S(() => document.getElementById('nv54-head').dataset.rec)) === 'AST-ESS-0001');
   await p.click('#nv54-reset'); await wait();
   await setSel('nv54-cat', 'Laundry');
   ok('Filter kategori', (await S(() => [...document.querySelectorAll('#nv54-asset option')].map((o) => o.value))).join() === 'AST-TRK-0001');
   await p.click('#nv54-reset'); await wait();
   await p.fill('#nv54-q', 'SN-NV54'); await p.press('#nv54-q', 'Enter'); await wait();
-  ok('Cari serial number', (await S(() => document.getElementById('nv54-head').dataset.id)) === NEW);
+  ok('Cari serial number', (await S(() => document.getElementById('nv54-head').dataset.rec)) === NEW);
   await p.click('#nv54-reset'); await wait();
   await pick('AST-UBD-0001'); await tab('FIN'); await setSel('nv54-f-per', 'MTD');
   await pick('AST-TRK-0001');
-  ok('Ganti aset: semua tab ikut aset baru & filter riwayat direset', (await S(() => document.getElementById('nv54-head').dataset.id)) === 'AST-TRK-0001' && (await S(() => document.getElementById('nv54-f-per').value)) === '' && /AST-TRK-0001/.test(await txt('#nv54-head')));
+  ok('Ganti aset: semua tab ikut aset baru & filter riwayat direset', (await S(() => document.getElementById('nv54-head').dataset.rec)) === 'AST-TRK-0001' && (await S(() => document.getElementById('nv54-f-per').value)) === '' && /AST-TRK-0001/.test(await txt('#nv54-head')));
   for (const id of ['AST-UBD-0001', 'AST-SHN-0001', 'AST-UBD-0001']) await pick(id);
-  ok('Pilih cepat berturut-turut → header & data aset terakhir (tanpa data basi)', (await S(() => document.getElementById('nv54-head').dataset.id)) === 'AST-UBD-0001' && /AC Split/.test(await txt('#nv54-head')));
+  ok('Pilih cepat berturut-turut → header & data aset terakhir (tanpa data basi)', (await S(() => document.getElementById('nv54-head').dataset.rec)) === 'AST-UBD-0001' && /AC Split/.test(await txt('#nv54-head')));
 
   console.log('Asset Information (IMP-03/04)');
   await pick(NEW); await tab('INFO');
@@ -274,7 +274,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Urutan terbaru di atas', await S(() => { const ts = [...document.querySelectorAll('#nv54-tl li .t')].map((x) => x.innerText); return ts.length > 1; }));
   ok('Jadwal mendatang ditampilkan terpisah (Scheduled), bukan event historis', !(await has('#nv54-tl li[data-cat="SCH"]')));
   await p.click('#nv54-evcat [data-v="AADJ"]'); await wait();
-  ok('Filter kategori event mempertahankan aset', (await S(() => [...document.querySelectorAll('#nv54-tl li')].every((l) => l.dataset.cat === 'AADJ'))) && (await S(() => document.getElementById('nv54-lifed').dataset.id)) === 'AST-UBD-0001');
+  ok('Filter kategori event mempertahankan aset', (await S(() => [...document.querySelectorAll('#nv54-tl li')].every((l) => l.dataset.cat === 'AADJ'))) && (await S(() => document.getElementById('nv54-lifed').dataset.rec)) === 'AST-UBD-0001');
   await shot('08-lifecycle');
   await S(() => HAWK.ui.closeModal());
 

@@ -919,7 +919,9 @@
       hidePop();
       return HAWK.openEvidence && HAWK.openEvidence(el.dataset.ev);
     }
-    if ((el = g('[data-id]')) && !g('[data-a]')) {
+    // Kontrol form (input/select/textarea/label) di dalam [data-id] tidak membuka drawer & tidak di-preventDefault
+    // (NP-HAWK-FINANCE-NV53-DATE-PICKER-001: preventDefault memblokir kalender input type=date).
+    if ((el = g('[data-id]')) && !g('[data-a]') && !e.target.closest('input, select, textarea, label')) {
       e.preventDefault();
       if (g('#drawer') && /^(BL|PY|DC)/.test(($('#drawer-title').textContent.match(/\b[A-Z]{2}\d+/) || [''])[0]) && /^PR/.test(el.dataset.id)) {
         prefs.visited.trace = true;
