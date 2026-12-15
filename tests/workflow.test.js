@@ -1676,11 +1676,71 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   check('R6: maks 3 file per jenis; > 1 MB ditolak', (() => { call('asset.attachDoc', { id: 'AST-UBD-0002', type: 'INVOICE', file: { name: 'b.png', data: png } }, ...AST); call('asset.attachDoc', { id: 'AST-UBD-0002', type: 'INVOICE', file: { name: 'c.png', data: png } }, ...AST); return call('asset.attachDoc', { id: 'AST-UBD-0002', type: 'INVOICE', file: { name: 'd.png', data: png } }, ...AST).error.code === 'LIMIT'; })() && call('asset.attachDoc', { id: 'AST-UBD-0002', type: 'SUPPORT', file: { name: 'big.png', data: 'data:image/png;base64,' + 'A'.repeat(1400000) } }, ...AST).error.code === 'LIMIT');
   check('R6: hapus dokumen', call('asset.attachDoc', { id: 'AST-UBD-0002', type: 'INVOICE', remove: 0 }, ...AST).ok && S.asset(s(), 'AST-UBD-0002').docs.INVOICE.length === 2);
   console.log('T21 — K2 Asset Master v2');
-  check('A1: barcode aset unik & format', call('asset.updateMaster', { id: 'AST-UBD-0002', changes: { barcode: 'AST-BC-0001' } }, ...AST).ok && call('asset.updateMaster', { id: 'AST-SHN-0002', changes: { barcode: 'AST-BC-0001' } }, ...AST).error.code === 'DUPLICATE' && !call('asset.updateMaster', { id: 'AST-SHN-0002', changes: { barcode: 'a b' } }, ...AST).ok);
+  check('A1 → NV53-ASSET-IDENTIFICATION-001 D7: barcode tidak dapat diketik manual lewat Edit master', call('asset.updateMaster', { id: 'AST-UBD-0002', changes: { barcode: 'AST-BC-0001' } }, ...AST).error.code === 'FORBIDDEN' && !S.asset(s(), 'AST-UBD-0002').barcode);
   check('A2: vendor dari Supplier Master atau teks bebas', call('asset.updateMaster', { id: 'AST-UBD-0002', changes: { vendor: 'SUP-001' } }, ...AST).ok && S.assetVendor(s(), S.asset(s(), 'AST-UBD-0002')).master === true && call('asset.updateMaster', { id: 'AST-SHN-0002', changes: { vendor: 'Toko Sauna Bali' } }, ...AST).ok && S.assetVendor(s(), S.asset(s(), 'AST-SHN-0002')).master === false);
   check('A3: warranty start ≤ expiry; provider & notes tersimpan + riwayat', !call('asset.updateMaster', { id: 'AST-UBD-0002', changes: { warrantyStart: '2027-01-01', warranty: '2026-01-01' } }, ...AST).ok && call('asset.updateMaster', { id: 'AST-UBD-0002', changes: { warrantyStart: '2026-01-01', warranty: '2027-01-01', warrantyProvider: 'PT Uji', warrantyNotes: 'Servis gratis 1x' } }, ...AST).ok && /warrantyProvider/.test(S.asset(s(), 'AST-UBD-0002').history[0].event));
   check('A4: hanya ASSET yang mengedit master', call('asset.updateMaster', { id: 'AST-UBD-0002', changes: { barcode: 'X-9999' } }, 'FINANCE').error.code === 'FORBIDDEN');
 })();
+
+/* ============ T22. NV53-ASSET-IDENTIFICATION-001 — barcode aset, scan opname, transfer notice ============ */
+(function nv53bc() {
+  console.log('T22 NV-53 Asset Barcode & Location Validation');
+  const { call, s } = fresh();
+  const AST = ['ASSET', 'U-AST'];
+  check('Awal: semua aset Not Generated; kode BU default = kode master (SPA/ESS/OFC), kode kategori kosong (diisi manual)', s().assets.every((a) => !a.barcode && S.bcStatus(s(), a) === 'NOT_GENERATED') && S.bcCodes(s()).bu['BU-SPA'] === 'SPA' && S.bcCodes(s()).bu['BU-ESS'] === 'ESS' && !Object.keys(S.bcCodes(s()).cat).length);
+  check('Generate tanpa kode kategori → ditolak dengan alasan', /Kode kategori "HVAC" belum diisi/.test(call('asset.genBarcode', { id: 'AST-UBD-0001' }, ...AST).error.message));
+  check('bc.setCode: format 2–6 huruf kapital/angka, kategori harus ada, hanya ASSET', !call('bc.setCode', { kind: 'CAT', key: 'HVAC', code: 'hv ac' }, ...AST).ok && !call('bc.setCode', { kind: 'CAT', key: 'Tidak Ada', code: 'XX' }, ...AST).ok && call('bc.setCode', { kind: 'CAT', key: 'HVAC', code: 'HVAC' }, 'FINANCE').error.code === 'FORBIDDEN');
+  check('bc.setCode: kode BU manual (JS) + kategori manual; tercatat di riwayat & audit', call('bc.setCode', { kind: 'BU', key: 'BU-SPA', code: 'js' }, ...AST).ok && call('bc.setCode', { kind: 'CAT', key: 'HVAC', code: 'HVAC' }, ...AST).ok && call('bc.setCode', { kind: 'CAT', key: 'Peralatan Treatment', code: 'TRT' }, ...AST).ok && S.bcCodes(s()).bu['BU-SPA'] === 'JS' && s().barcodeCodeHist.length === 3 && s().audit[0].op === 'bc.setCode');
+  check('bc.setCode: kode dobel antar kategori ditolak', call('bc.setCode', { kind: 'CAT', key: 'Utilitas', code: 'TRT' }, ...AST).error.code === 'DUPLICATE');
+  const g1 = call('asset.genBarcode', { id: 'AST-UBD-0001' }, ...AST);
+  check('Generate aset existing: JS-HVAC-0001 (BU-KATEGORI-NNNN, tanpa kode outlet/ruang), Asset Code tetap', g1.ok && g1.data.generated[0].barcode === 'JS-HVAC-0001' && S.asset(s(), 'AST-UBD-0001').barcode === 'JS-HVAC-0001' && S.asset(s(), 'AST-UBD-0001').id === 'AST-UBD-0001' && !/UBD/.test('JS-HVAC-0001'));
+  check('Konteks penugasan + riwayat aset + audit tercatat', S.asset(s(), 'AST-UBD-0001').barcodeCtx.buCode === 'JS' && S.asset(s(), 'AST-UBD-0001').barcodeCtx.src === 'GENERATE' && /Barcode JS-HVAC-0001/.test(S.asset(s(), 'AST-UBD-0001').history[0].event) && s().audit.some((x) => x.op === 'asset.barcode'));
+  check('Generate ulang aset yang sudah punya barcode → DUPLICATE, tidak menimpa', call('asset.genBarcode', { id: 'AST-UBD-0001' }, ...AST).error.code === 'DUPLICATE' && S.asset(s(), 'AST-UBD-0001').barcode === 'JS-HVAC-0001');
+  const bulk = call('asset.genBarcode', { ids: s().assets.map((a) => a.id) }, ...AST);
+  check('Bulk: hanya aset eligible (kode ada, belum punya barcode); sisanya dilewati dengan alasan', bulk.ok && bulk.data.generated.map((x) => x.barcode).sort().join() === 'JS-TRT-0001,JS-TRT-0002' && bulk.data.skipped.some((x) => /Sudah punya/.test(x.why)) && bulk.data.skipped.some((x) => /Kode kategori/.test(x.why)));
+  check('Bulk diulang → NO_CHANGE (tidak ada duplikat)', call('asset.genBarcode', { ids: s().assets.map((a) => a.id) }, ...AST).error.code === 'NO_CHANGE');
+  const r = call('asset.register', { name: 'AC Split 1 PK Lobby', cat: 'HVAC', org: 'BR-SHN', plannedLocation: 'Lobby', qty: 1 }, ...AST);
+  check('Registrasi baru → barcode otomatis JS-HVAC-0002 (urut per BU×kategori, lintas outlet)', r.ok && r.data.barcode === 'JS-HVAC-0002' && r.data.barcodeCtx.src === 'REGISTER');
+  const r2 = call('asset.register', { name: 'Genset 10 kVA', cat: 'Utilitas', org: 'BR-UBD', plannedLocation: 'Belakang', qty: 1 }, ...AST);
+  check('Registrasi kategori tanpa kode → sukses, barcode Not Generated (tidak ditebak)', r2.ok && !r2.data.barcode && S.bcWhyNot(s(), r2.data) === 'Kode kategori "Utilitas" belum diisi');
+  check('Ganti kode kategori: barcode terbit tetap, barcode baru pakai kode baru, nomor tidak dipakai ulang', call('bc.setCode', { kind: 'CAT', key: 'HVAC', code: 'AC' }, ...AST).ok && S.asset(s(), 'AST-UBD-0001').barcode === 'JS-HVAC-0001' && call('asset.register', { name: 'AC Split 2 PK Ruang VIP', cat: 'HVAC', org: 'BR-UBD', plannedLocation: 'VIP', qty: 1 }, ...AST).data.barcode === 'JS-AC-0001');
+  check('Nomor urut ≥ 10000 tidak dipotong', (() => { s().barcodeSeq['JS-AC'] = 9999; return call('asset.register', { name: 'AC Split Gudang', cat: 'HVAC', org: 'BR-UBD', plannedLocation: 'Gudang', qty: 1 }, ...AST).data.barcode === 'JS-AC-10000'; })());
+  check('Barcode tidak dapat diubah lewat Edit master; field lain tetap bisa', call('asset.updateMaster', { id: 'AST-UBD-0001', changes: { barcode: 'X-1' } }, ...AST).error.code === 'FORBIDDEN' && call('asset.updateMaster', { id: 'AST-UBD-0001', changes: { brand: 'Daikin', barcode: 'JS-HVAC-0001' } }, ...AST).ok && S.asset(s(), 'AST-UBD-0001').barcode === 'JS-HVAC-0001');
+  check('S.assetByCode: cari via barcode (case-insensitive) atau Asset Code', S.assetByCode(s(), 'js-hvac-0001').id === 'AST-UBD-0001' && S.assetByCode(s(), 'AST-SHN-0002').id === 'AST-SHN-0002' && !S.assetByCode(s(), 'JS-XX-0001'));
+  /* Scan di Asset Opname (outlet Shanti) */
+  const oc = call('aop.create', { org: 'BR-SHN', pic: 'U-AST' }, ...AST);
+  call('aop.start', { id: oc.data.id }, ...AST);
+  const oid = oc.data.id;
+  const shn2 = S.asset(s(), 'AST-SHN-0002').barcode;
+  const sc1 = call('aop.scan', { id: oid, code: shn2 }, ...AST);
+  check('Scan aset outlet ini → LOCATION MATCH; qty/kondisi tidak terisi otomatis', sc1.ok && sc1.data.result === 'MATCH' && sc1.data.inScope && s().assetOpnames[0].lines.find((l) => l.asset === 'AST-SHN-0002').physQty === null);
+  check('Scan ganda → DUPLICATE, tidak dicatat ulang', call('aop.scan', { id: oid, code: shn2.toLowerCase() }, ...AST).data.result === 'DUPLICATE' && s().assetOpnames[0].scans.length === 1);
+  const sc2 = call('aop.scan', { id: oid, code: 'JS-HVAC-0001' }, ...AST);
+  check('Scan aset terdaftar di outlet lain tanpa transfer → LOCATION DISCREPANCY (lokasi terdaftar tidak berubah)', sc2.data.result === 'DISCREPANCY' && sc2.data.regOrg === 'BR-UBD' && S.asset(s(), 'AST-UBD-0001').org === 'BR-UBD' && sc2.data.disc.status === 'OPEN');
+  check('Barcode tak dikenal → ASSET NOT FOUND', call('aop.scan', { id: oid, code: 'JS-ZZZ-0001' }, ...AST).data.result === 'NOT_FOUND');
+  check('Scan tanpa membuat transfer / adjustment / jurnal', !(s().assetTransfers || []).length && !(s().assetAdjustments || []).length);
+  check('Ruang berbeda (outlet sama) → flag roomDiff', call('aop.scan', { id: oid, code: 'AST-SHN-0001', room: 'Gudang belakang' }, ...AST).data.roomDiff === true);
+  /* lengkapi & submit → investigasi karena temuan scan */
+  const lines = s().assetOpnames[0].lines.map((l) => ({ physQty: 1, actLocation: S.asset(s(), l.asset).location, actCond: S.asset(s(), l.asset).condition }));
+  check('Submit → Review: temuan scan terbuka memaksa INVESTIGATION walau semua baris Match', call('aop.submit', { id: oid, lines }, ...AST).ok && call('aop.review', { id: oid }, ...AST).data.status === 'INVESTIGATION');
+  check('Finalize ditolak selama temuan scan belum diputuskan', /temuan scan/.test(call('aop.finalize', { id: oid }, ...AST).error.message));
+  const di = s().assetOpnames[0].scans.findIndex((x) => x.disc);
+  check('resolveScan: reason wajib; RESOLVED tercatat; finalize → NO_ADJUSTMENT (tanpa ubah lokasi)', !call('aop.resolveScan', { id: oid, idx: di, decision: 'RESOLVED', reason: '' }, ...AST).ok && call('aop.resolveScan', { id: oid, idx: di, decision: 'RESOLVED', reason: 'Dipinjam sementara untuk event' }, ...AST).ok && call('aop.finalize', { id: oid }, ...AST).data.status === 'NO_ADJUSTMENT' && S.asset(s(), 'AST-UBD-0001').org === 'BR-UBD');
+  /* Transfer notice */
+  const t = call('atr.create', { asset: 'AST-UBD-0001', toOrg: 'BR-SHN', toLocation: 'JAENS Spa Shanti › Lobby', reason: 'Pindah ke Shanti' }, ...AST).data;
+  call('atr.submit', { id: t.id }, ...AST);
+  check('Transfer PENDING_APPROVAL: scan di outlet asal → PENDING_APPROVAL', S.scanEval(s(), S.asset(s(), 'AST-UBD-0001'), 'BR-UBD').result === 'PENDING_APPROVAL');
+  call('atr.decide', { id: t.id, decision: 'APPROVE' }, 'FINANCE', 'U-FIN');
+  check('APPROVED: di asal → APPROVED; sudah di tujuan sebelum dikirim → EXCEPTION', S.scanEval(s(), S.asset(s(), 'AST-UBD-0001'), 'BR-UBD').result === 'APPROVED' && S.scanEval(s(), S.asset(s(), 'AST-UBD-0001'), 'BR-SHN').result === 'EXCEPTION');
+  call('atr.confirmOut', { id: t.id }, 'SUPERVISOR', 'U-SPV');
+  const a1 = () => S.asset(s(), 'AST-UBD-0001');
+  check('IN_TRANSIT: di tujuan → PENDING_CONFIRMATION, di asal → IN_TRANSIT, outlet lain → EXCEPTION (bukan discrepancy)', S.scanEval(s(), a1(), 'BR-SHN').result === 'PENDING_CONFIRMATION' && S.scanEval(s(), a1(), 'BR-UBD').result === 'IN_TRANSIT' && S.scanEval(s(), a1(), 'BR-TRK').result === 'EXCEPTION' && a1().org === 'BR-UBD');
+  call('atr.confirmIn', { id: t.id }, 'SUPERVISOR', 'U-SPV2');
+  check('Setelah konfirmasi terima: lokasi terdaftar baru, barcode sama, scan di tujuan → MATCH', a1().org === 'BR-SHN' && a1().barcode === 'JS-HVAC-0001' && S.scanEval(s(), a1(), 'BR-SHN').result === 'MATCH' && S.scanEval(s(), a1(), 'BR-UBD').result === 'DISCREPANCY');
+  check('Inactive / Disposed', S.scanEval(s(), S.asset(s(), 'AST-BSM-0001'), 'BR-BSM').result === 'INACTIVE' && S.scanEval(s(), { ...S.asset(s(), 'AST-BSM-0001'), status: 'DISPOSED' }, 'BR-BSM').result === 'DISPOSED');
+  check('Hanya ASSET yang scan opname', call('aop.scan', { id: oid, code: 'X' }, 'FINANCE').error.code === 'FORBIDDEN');
+})();
+
 
 console.log(`\n${pass} lulus, ${failN} gagal`);
 require('fs').writeFileSync(path.join(__dirname, 'workflow-results.json'), JSON.stringify({ pass, fail: failN, results }, null, 1));

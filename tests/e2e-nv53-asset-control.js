@@ -1,5 +1,5 @@
 /* E2E — NP-HAWK-FINANCE-NV53-001: NV-53 Asset Control Center untuk Inventory & Asset PIC (role ASSET, Diana).
-   Identitas + 4 tab (Asset Register 18 kolom + 6 kartu, Asset Opname 12 kolom + 6 kartu + detail 14 kolom,
+   Identitas + 4 tab (Asset Register 19 kolom + 6 kartu, Asset Opname 12 kolom + 6 kartu + detail 14 kolom,
    Asset Transfer 18 kolom + 3 kartu, Asset Adjustment 16 kolom + 2 kartu), 24 filter, alur penuh lintas user lewat UI:
    Diana register (Stage 1) → lengkapi info aktual (Stage 2, foto) → kapitalisasi kode sama di NV-56 →
    Mila (Supervisor Ubud) buat Asset Opname → Diana periksa, temuan → Mila isi Reason & Evidence → Diana putuskan →
@@ -64,7 +64,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   const tabsL = await S(() => [...document.querySelectorAll('.nv53-tabs .tab')].map((t) => t.innerText.trim()));
   ok('4 tab berurutan', JSON.stringify(tabsL) === JSON.stringify(['Asset Register', 'Asset Opname', 'Asset Transfer', 'Asset Adjustment']), tabsL);
   ok('Default tab Asset Register (gold/on)', await S(() => document.querySelector('.nv53-tabs .tab.on').dataset.v === 'REG'));
-  ok('Register: 18 kolom', JSON.stringify(await heads()) === JSON.stringify(['Asset Code', 'Asset Name', 'Asset Category', 'Business Unit', 'Outlet', 'Location / Room', 'Quantity', 'Unit', 'Acquisition Date', 'Acquisition Value', 'Accumulated Depreciation', 'Net Book Value', 'Useful Life', 'Asset Condition', 'Next Maintenance', 'Asset Status', 'Acquisition Status', 'Aksi']), await heads());
+  ok('Register: 19 kolom (+ Barcode, NV53-ASSET-IDENTIFICATION-001)', JSON.stringify(await heads()) === JSON.stringify(['Asset Code', 'Barcode', 'Asset Name', 'Asset Category', 'Business Unit', 'Outlet', 'Location / Room', 'Quantity', 'Unit', 'Acquisition Date', 'Acquisition Value', 'Accumulated Depreciation', 'Net Book Value', 'Useful Life', 'Asset Condition', 'Next Maintenance', 'Asset Status', 'Acquisition Status', 'Aksi']), await heads());
   let cv = await cardVals();
   ok('Register: 6 kartu (Total 6 tanpa Disposed, Active 6, Inactive 1, Pending Acquisition 0)', cv.length === 6 && cv[0] === 'Total Registered Assets=7' && cv[3] === 'Active Assets=6' && cv[4] === 'Inactive Assets=1' && cv[5] === 'Pending Acquisition=0', cv);
   const nbvEngine = await S(() => HAWK.U.rp(HAWK.store.state.assets.filter((a) => a.status !== 'DISPOSED').reduce((t, a) => t + HAWK.selectors.depreciation(HAWK.store.state, a).book, 0)));

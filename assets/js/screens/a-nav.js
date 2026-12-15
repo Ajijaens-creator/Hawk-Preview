@@ -694,7 +694,7 @@
     SVU: { cat: 'AST', label: 'Upcoming Maintenance', prio: 'NORMAL', unit: 'aset', desc: 'Servis preventif jatuh tempo s/d akhir bulan berjalan', rec: 'Rencanakan jadwal servis dengan outlet agar tidak mengganggu layanan.', nv: 53, q: { svc: 'UPCOMING' } },
     DMG: { cat: 'AST', label: 'Damaged Asset', prio: 'HIGH', unit: 'aset', desc: 'Kondisi aset aktif tercatat Rusak / Perlu perbaikan', rec: 'Pastikan sudah ada request maintenance; bila belum, laporkan lewat NV-55.', nv: 53, q: { cond: 'DAMAGED' } },
     OAO: { cat: 'AST', label: 'Overdue Asset Opname', prio: 'HIGH', unit: 'dokumen', desc: 'Asset Opname belum selesai melewati deadline', rec: 'Selesaikan pemeriksaan & review di NV-53 Asset Opname.', nv: 53, q: { tab: 'AOP' } },
-    AOV: { cat: 'AST', label: 'Asset Opname Variance', prio: 'HIGH', unit: 'aset', desc: 'Temuan Asset Opname (lokasi / qty / kondisi / belum terdaftar) yang belum diputuskan', rec: 'Review temuan di NV-53 Asset Opname; minta Reason & Evidence ke Outlet bila perlu.', nv: 53, q: { tab: 'AOP' } },
+    AOV: { cat: 'AST', label: 'Asset Opname Variance', prio: 'HIGH', unit: 'aset', desc: 'Temuan Asset Opname (lokasi / qty / kondisi / belum terdaftar, termasuk Location Discrepancy dari scan barcode) yang belum diputuskan', rec: 'Review temuan di NV-53 Asset Opname; minta Reason & Evidence ke Outlet bila perlu.', nv: 53, q: { tab: 'AOP' } },
     INA: { cat: 'AST', label: 'Inactive Asset', prio: 'NORMAL', unit: 'aset', desc: 'Aset menunggu proses disposal (review Accounting, approval Finance Manager)', rec: 'Pantau keputusan disposal; aset tidak dipakai untuk layanan sampai diputuskan.', nv: 53, q: { cond: 'INACTIVE' } },
   };
   /* D10: tipe referensi yang belum punya data sumber — tidak ditampilkan sebagai kartu */
@@ -734,7 +734,7 @@
     S.overdueOpnames(s, today).filter((o) => whs.includes(o.wh)).forEach(() => add('OSO', 1));
     S.nearExpiry(s, today).filter((r) => whs.includes(r.wh)).forEach(() => add('NEX', 1));
     S.overdueAssetOpnames(s, today).filter((o) => ctx.inScope(o.org)).forEach(() => add('OAO', 1));
-    (s.assetOpnames || []).filter((o) => o.status === 'INVESTIGATION' && ctx.inScope(o.org)).forEach((o) => add('AOV', o.lines.filter((l) => l.disc && !['RESOLVED', 'FOLLOW_UP'].includes(l.disc.status)).length)); // NV-53
+    (s.assetOpnames || []).filter((o) => ['COUNTING', 'SUBMITTED', 'INVESTIGATION'].includes(o.status) && ctx.inScope(o.org)).forEach((o) => add('AOV', (o.status === 'INVESTIGATION' ? o.lines.filter((l) => l.disc && !['RESOLVED', 'FOLLOW_UP'].includes(l.disc.status)).length : 0) + S.scanOpen(o).length)); // NV-53 (+ NV53-ASSET-IDENTIFICATION-001: temuan scan Location Discrepancy / Transfer Exception masuk kategori AOV yang sama)
     const scopeTxt = `${ctx.scope.bu === 'ALL' ? 'All Business Units' : S.orgName(s, ctx.scope.bu)} · ${ctx.scope.branch === 'ALL' ? 'All Outlets' : S.orgName(s, ctx.scope.branch)}`;
     return Object.entries(ITYPE)
       .filter(([k]) => cnt[k] > 0)
