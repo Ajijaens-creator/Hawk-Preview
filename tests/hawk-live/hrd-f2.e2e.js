@@ -11,6 +11,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   const browser = await chromium.launch();
   const errors = [];
   const p = await browser.newPage({ viewport: { width: 1440, height: 950 } });
+  await p.addInitScript(() => localStorage.setItem('hawk.hrd.v22.src', 'existing')); /* v2.2 Demo Mode (hrd-f2-v22.js) jadi default; suite ini menguji dataset existing */ 
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/net::ERR_/.test(m.text())) errors.push(m.text()); }); /* ubin peta eksternal (hrd-geo) bisa gagal tanpa jaringan */
   p.on('dialog', d => d.accept());
   const go = async (r) => { await p.goto(BASE + 'hrd.html#' + r); await p.waitForTimeout(150); };

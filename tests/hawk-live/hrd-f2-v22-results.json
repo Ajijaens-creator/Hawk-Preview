@@ -1,0 +1,367 @@
+{
+ "at": "2026-12-16T07:47:02.526Z",
+ "pass": 72,
+ "fail": 0,
+ "out": [
+  {
+   "name": "V01 Default sumber Demo Mode v2.2, banner & pemilih sumber tampil",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V02 Tab Jadwal Tetap & Jadwal Shift (fitur v1 disembunyikan)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V03 Kolom Jadwal Tetap: No, Nama, BU, Outlet, Position, Jadwal Kerja + checkbox",
+   "ok": true,
+   "info": "|No|Nama Karyawan|Business Unit|Outlet|Position|Jadwal Kerja"
+  },
+  {
+   "name": "V04 200 karyawan simulasi, default Jadwal Kantor sejak 1 Okt 2026",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V05 Search Jadwal Tetap (ID, tidak peka huruf besar)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V06 Empty state pencarian",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V07 Filter BU Corporate = 60 karyawan Kantor",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V08 Atur Jadwal Kerja → Master Jadwal Kerja berisi Jadwal Kantor",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V09 Jadwal Kantor 7 hari kerja / 0 libur, 09.00–17.00, efektif 1 Okt 2026",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V10 Arsip Jadwal Kantor diblokir karena masih dipakai",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V11 Validasi Nama Jadwal wajib",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V12 Nama duplikat ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V13 Tambah Master Jadwal Kerja (5 kerja / 2 libur)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V14 Checkbox → bar pilihan 2 karyawan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V15 Dialog Ubah Jadwal Kerja menampilkan jumlah & nama karyawan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V16 Tanggal efektif ≤ hari sistem ditolak (tidak retroaktif)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V17 Bulk Update tersimpan tanpa Reason/approval; jadwal baru tampil sebagai mendatang",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V18 Efektif tanggal: sebelum 16 Nov tetap Jadwal Kantor, Sabtu sesudahnya Day Off",
+   "ok": true,
+   "info": "JKT|DO|JKT"
+  },
+  {
+   "name": "V19 Master Jadwal Kerja tidak ikut berubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V20 Jadwal Shift mingguan Senin–Minggu, semua karyawan dalam cakupan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V21 Klik cell membuka Pemilihan Shift (opsi Master Shift aktif + search)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V22 Search shift memfilter opsi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V23 Shift tersimpan pada tanggal tersebut",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V24 Tanggal berpresensi / sudah dinilai terkunci",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V25 Oktober terkunci (Payroll simulasi) → tidak dapat diubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V26 Konfirmasi Bulk Delete: jumlah, periode, nama; tanpa Reason",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V27 Minggu 9–15 Nov: tanggal dinilai/berpresensi diblokir, sisanya terhapus",
+   "ok": true,
+   "info": "{\"del\":6,\"blk\":8}"
+  },
+  {
+   "name": "V28 Minggu mendatang: 7 Jadwal Shift terhapus, kembali ke Jadwal Tetap",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V29 Setelah hapus, referensi = Jadwal Tetap (Jadwal Kantor)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V30 Toggle lock Payroll November (simulasi) melindungi tanggal mendatang",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V31 Master Shift: Day Off terkunci, Jam Kantor, shift existing & lintas hari",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V32 Arsip shift yang dipakai jadwal aktif/mendatang diblokir",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V33 Validasi jam mulai = jam selesai ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V34 Edit jam membuat versi berlaku 14 Nov (histori tidak berubah)",
+   "ok": true,
+   "info": "2000-01-01 11:00,2026-11-14 12:00"
+  },
+  {
+   "name": "V35 Shift tidak terpakai bisa diarsipkan; tampil di tab Diarsipkan, tanpa Hapus Permanen",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V36 Validasi Import: Valid/Invalid/Duplikat",
+   "ok": true,
+   "info": "{\"v\":\"2\",\"i\":\"3\",\"d\":\"1\"}"
+  },
+  {
+   "name": "V37 Import tersimpan dengan Batch IMP-V22-2611-001",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V38 Hasil import terbaca di Jadwal Shift",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V39 Ekspor Jadwal Shift CSV (header kompatibel template Import)",
+   "ok": true,
+   "info": "jadwal-shift-v22_2026-11-16_2026-11-22.csv 1395"
+  },
+  {
+   "name": "V40 Riwayat otomatis: bulk update, ubah shift, bulk delete, master, import",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V41 Presensi v2.2: tab Harian/Ringkasan, 7 kartu (tanpa kartu DO/PH)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V42 H1 Rabu 11 Nov: 200 / Hadir 145 (12 terlambat) / Cuti 5 / Sakit-Izin 4 / Mangkir 46 / Belum 0",
+   "ok": true,
+   "info": "{\"total\":200,\"hadir\":145,\"late\":12,\"cuti\":5,\"sakit\":4,\"mangkir\":46,\"belum\":0}"
+  },
+  {
+   "name": "V43 Tabel Harian 16 kolom",
+   "ok": true,
+   "info": 16
+  },
+  {
+   "name": "V44 H2 Kamis 12 Nov: 200 / Hadir 150 (10) / Cuti 5 / Sakit-Izin 4 / Mangkir 38 / Belum 3",
+   "ok": true,
+   "info": "{\"total\":200,\"hadir\":150,\"late\":10,\"cuti\":5,\"sakit\":4,\"mangkir\":38,\"belum\":3}"
+  },
+  {
+   "name": "V45 Shift lintas tengah malam tanpa Clock In = Belum Ada Status (dinilai 14 Nov)",
+   "ok": true,
+   "info": "Belum Ada Status,Belum Ada Status,Belum Ada Status"
+  },
+  {
+   "name": "V46 Toleransi 30 menit: 09.15=0, 09.30=0, 09.31=31, 09.45=45, 10.00=60",
+   "ok": true,
+   "info": "0,0,31,45,60"
+  },
+  {
+   "name": "V47 PH simulasi tanpa kerja = PH, bukan Mangkir (21 & 31 Okt)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V48 Cuti menunggu/ditolak tidak menjadi Cuti",
+   "ok": true,
+   "info": "Mangkir/Mangkir"
+  },
+  {
+   "name": "V49 Presensi ganda dihitung sekali",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V50 Operasional tanpa Jadwal Shift: keterlambatan Data Unavailable (N12)",
+   "ok": true,
+   "info": "Hadir"
+  },
+  {
+   "name": "V51 H3 13 Nov (hari berjalan): Mangkir 0",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V52 Tanggal di luar dataset = Data Unavailable",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V53 Detail Presensi menampilkan referensi jadwal & penilaian H+1",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V54 Fixture Oktober 4 karyawan: 91,35% / 13,71% / 8,42% (HK 80, HBK 15, Mangkir 17, Target 104, aktif 124, terlambat 8)",
+   "ok": true,
+   "info": "{\"hk\":80,\"hbk\":15,\"act\":95,\"mk\":17,\"tgt\":104,\"ad\":124,\"late\":8}"
+  },
+  {
+   "name": "V55 Target: 26,00 / 11,27 / 26,00 / 16,30 / join 7,80 / 22,53 / Feb 13,00 / kabisat 12,55 / 12,58 / resign 26 lalu 0 / N13 null",
+   "ok": true,
+   "info": "26.00|11.27|26.00|16.30|7.80|22.53|13.00|12.55|12.58|26.00|null"
+  },
+  {
+   "name": "V56 Hari Kalender Aktif berhenti di Resign Date (DMO-0197 resign 12 Nov = 12 hari)",
+   "ok": true,
+   "info": 12
+  },
+  {
+   "name": "V57 Ringkasan Putu Ari Okt: 92,31% / 12,90% / 8,33% (2 desimal)",
+   "ok": true,
+   "info": "Persentase Kehadiran 92,31% Total Actual Hadir 24 ÷ Target 26,00 Persentase Mangkir 12,90% Mangkir 4 ÷ Hari Kalender Aktif 31 Persentase Keterlambatan 8,33% Hari terlambat 2 ÷ Total Actual Hadir 24"
+  },
+  {
+   "name": "V58 Tabel Ringkasan 25 kolom, grup 4/3/11/7, tanpa kolom DO/PH",
+   "ok": true,
+   "info": "25 4,3,11,7"
+  },
+  {
+   "name": "V59 Lintas bulan + join 5 Nov → Target 7,80",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V60 Ekspor Ringkasan CSV: tanpa DO/PH, 2 desimal",
+   "ok": true,
+   "info": "DMO-0001,Putu Ari,Corporate / Office,Office Ubud,92.31,12.9,8.33,26,31,20,4,24,2,1,0,4,0,0,2,90,10220,1440"
+  },
+  {
+   "name": "V61 Ekspor Ringkasan Excel (.xlsx)",
+   "ok": true,
+   "info": "presensi-ringkasan-v22_2026-10-01_2026-10-31.xlsx"
+  },
+  {
+   "name": "V62 Model existing, kalender, HR.TODAY, SHIFTS.Kantor, Payroll & antrean approval tidak berubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V63 Simulasi NV03/NV04 existing tidak tersentuh; v2.2 memakai key sendiri",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V64 Pemilih sumber → Existing menampilkan halaman Presensi existing",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V65 Kembali ke Demo Mode v2.2",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V66 Deep link EMP- membuka data existing",
+   "ok": true,
+   "info": "EMP-0001"
+  },
+  {
+   "name": "V67 Operational Manager: cakupan DIV-OPS (140 operasional)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V68 Human Growth Lead: lihat saja (tanpa checkbox, cell nonaktif, tanpa Import)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V69 Supervisor outlet: hanya karyawan outlet-nya",
+   "ok": true,
+   "info": 35
+  },
+  {
+   "name": "V70 Role tanpa akses people tidak melihat Demo Mode v2.2",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V71 Reset simulasi mengembalikan dataset awal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V72 Tanpa error console",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}

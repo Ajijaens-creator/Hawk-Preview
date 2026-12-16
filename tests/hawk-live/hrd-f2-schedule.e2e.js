@@ -13,6 +13,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: SHOT ? 2 : 1, acceptDownloads: true });
+  await ctx.addInitScript(() => localStorage.setItem('hawk.hrd.v22.src', 'existing')); /* v2.2 Demo Mode (hrd-f2-v22.js) jadi default; suite ini menguji dataset existing */ 
   const p = await ctx.newPage();
   const errors = []; p.on('pageerror', e => errors.push(e.message));
   const go = async (h) => { await p.goto(BASE + 'hrd.html#' + h); await p.waitForTimeout(450); };
