@@ -1,5 +1,5 @@
 {
- "at": "2026-12-16T08:13:34.335Z",
+ "at": "2026-12-16T09:14:30.754Z",
  "pass": 76,
  "fail": 0,
  "out": [
@@ -274,7 +274,7 @@
    "info": ""
   },
   {
-   "name": "V53b Foto, perangkat, IP, GPS & catatan = Data Unavailable; radius 150 m; Lihat Peta nonaktif",
+   "name": "V53b Bukti sintetis berlabel Simulasi (S04): foto placeholder, perangkat, IP, GPS; radius 150 m; catatan tanpa data = Data Unavailable",
    "ok": true,
    "info": ""
   },

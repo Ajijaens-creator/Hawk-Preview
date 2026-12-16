@@ -102,7 +102,7 @@ const D = '2026-11-12', T = '2026-11-13';
   ok('C09 Navigasi 8 aktivitas', actBtns.length === 8 && /Presensi Masuk/.test(actBtns[0]) && /Selesai Kunjungan Klien/.test(actBtns[7]));
   ok('AT21 Detail read-only (tanpa input/tombol simpan)', (await dlg.locator('input, select, textarea, [data-prs-tpsave]').count()) === 0);
   const detTxt = await dlg.innerText();
-  ok('C09b Detail: waktu, status, perangkat, IP, selfie (berlabel simulasi), GPS, radius, catatan, sumber', ['Tanggal & Waktu Asli', 'Perangkat', 'IP Address', 'Foto Selfie', 'Koordinat GPS', 'radius 150 m', 'Catatan', 'Sumber Presensi'].every(k => detTxt.toUpperCase().includes(k.toUpperCase())) && /foto simulasi|Foto Tidak Tersedia/i.test(await dlg.locator('img, .nv05-nophoto').first().evaluate(e => e.alt || e.textContent)));
+  ok('C09b Detail: waktu, status, perangkat, IP, selfie (berlabel simulasi), GPS, radius, catatan, sumber', ['Tanggal & Waktu', 'Waktu Asli', 'Waktu Efektif', 'Perangkat', 'IP Address', 'Foto Selfie', 'Koordinat GPS', 'radius 150 m', 'Catatan', 'Sumber Presensi'].every(k => detTxt.toUpperCase().includes(k.toUpperCase())) && /foto simulasi|Foto Tidak Tersedia/i.test(await dlg.locator('img, .nv05-nophoto').first().evaluate(e => e.alt || e.textContent)));
   await dlg.locator('[data-prs-act="6"]').click(); await p.waitForTimeout(150);
   ok('AT23c Aktivitas tanpa data → Data Unavailable, tanpa bukti fiktif', /Data Unavailable/.test(await dlg.locator('[data-prs-actbody]').innerText()) && (await dlg.locator('[data-prs-actbody] img').count()) === 0);
   await shot('NV04-03-detail');

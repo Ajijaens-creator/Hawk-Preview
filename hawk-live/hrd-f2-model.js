@@ -127,6 +127,10 @@ const HR2 = (() => {
   const overlap = (a, b) => { const [a1, a2] = SHIFTS[a].map(mins), [b1, b2] = SHIFTS[b].map(mins); return a1 < b2 && b1 < a2; };
 
   /* ---------- presensi ---------- */
+  /* Stempel finalisasi (NP-HAWK-HRD-F2-NV04-NV05-001 · E13): waktu nyata ISO + nomor urut naik per browser.
+     Stempel tampilan existing (HR.TODAY + jam perangkat) tidak dipakai untuk urutan. */
+  let FSEQ = 0;
+  const fstamp = () => { let n; try { n = Math.max(+localStorage.getItem('hawk.hrd.att.seq') || 0, FSEQ) + 1; localStorage.setItem('hawk.hrd.att.seq', String(n)); } catch (e) { n = FSEQ + 1; } FSEQ = n; return { fts: new Date().toISOString(), fseq: n }; };
   const attId = (emp, date) => `ATT-${date.replace(/-/g, '')}-${emp}`;
   function leaveOn(hr, emp, date) { return hr.queue.find(q => q.emp === emp && q.payload?.cat && q.status === 'Disetujui' && q.payload.from <= date && q.payload.to >= date && (!q.payload.dates || q.payload.dates.includes(date))); }
   function attendance(hr, emp, date) {
@@ -282,14 +286,23 @@ const HR2 = (() => {
         else if (q.stage < q.stages.length - 1) { q.stage++; }
         else {
           q.status = 'Disetujui'; q.stage = q.stages.length;
-          if (q.type === 'Koreksi presensi' && !f2.overrides[q.payload.att]) f2.overrides[q.payload.att] = { after: q.payload.after, req: q.id, by, at: st.at };
+          /* NP-HAWK-HRD-F2-NV04-NV05-001 · E2 opsi A (PIC 16 Des 2026, T1 Owner): koreksi APR-ATT berikutnya yang disetujui
+             memperbarui waktu efektif. Field yang tidak dikoreksi tetap memakai koreksi sebelumnya; histori disimpan di prev[]
+             dengan stempel finalisasi (fts/fseq) untuk urutan yang dapat ditelusuri (M1–M2). */
+          if (q.type === 'Koreksi presensi') {
+            const att = q.payload.att, prev = f2.overrides[att], m = /^ATT-(\d{4})(\d{2})(\d{2})-/.exec(att);
+            const cur = m ? attendance(hr, q.emp, `${m[1]}-${m[2]}-${m[3]}`) : null, fs = fstamp();
+            const entry = (o) => ({ after: o.after, req: o.req, by: o.by, at: o.at, fts: o.fts || null, fseq: o.fseq || null, effBefore: o.effBefore || null });
+            f2.overrides[att] = { after: { ...(prev ? prev.after : {}), ...q.payload.after }, req: q.id, by, at: st.at, fts: fs.fts, fseq: fs.fseq, effBefore: cur ? { in: cur.in, out: cur.out } : null, prev: prev ? [...(prev.prev || []), entry(prev)] : [] };
+            q.final = { fts: fs.fts, fseq: fs.fseq, replaces: prev ? prev.req : null };
+          }
           if (q.payload?.cat && !f2.ledger.some(l => l.ref === q.id)) {
             const pl = q.payload, paid = pl.paidDays ?? (pl.cat === 'LV-UNP' ? 0 : pl.days), unp = pl.unpaidDays ?? (pl.cat === 'LV-UNP' ? pl.days : 0);
             if (paid > 0) f2.ledger.push({ id: 'LDG-' + q.id, emp: q.emp, cat: pl.cat, days: paid, ref: q.id, at: TODAY, demo: true });
             if (unp > 0) f2.ledger.push({ id: 'LDG-' + q.id + (paid > 0 ? '-U' : ''), emp: q.emp, cat: 'LV-UNP', days: unp, dates: pl.unpaidDates || null, ref: q.id, at: TODAY, demo: true });
           }
         }
-        audit(hr, by, 'Keputusan approval', `${q.id} · ${st.label}: ${st.decision}${q.status !== 'Menunggu Persetujuan' ? ' · final' : ' · lanjut ke ' + q.stages[q.stage].label}`, { object: 'Pengajuan', ref: q.id, before: q.type === 'Koreksi presensi' ? JSON.stringify(q.payload.before) : 'Menunggu', after: q.type === 'Koreksi presensi' && q.status === 'Disetujui' ? JSON.stringify(q.payload.after) : q.status });
+        audit(hr, by, 'Keputusan approval', `${q.id} · ${st.label}: ${st.decision}${q.status !== 'Menunggu Persetujuan' ? ' · final' : ' · lanjut ke ' + q.stages[q.stage].label}${q.final && q.final.replaces ? ` · menggantikan koreksi ${q.final.replaces} (waktu asli & histori tetap tersimpan)` : ''}`, { object: 'Pengajuan', ref: q.id, before: q.type === 'Koreksi presensi' ? JSON.stringify(q.payload.before) : 'Menunggu', after: q.type === 'Koreksi presensi' && q.status === 'Disetujui' ? JSON.stringify(q.payload.after) : q.status });
         return q.status === 'Menunggu Persetujuan' ? `${q.id} lanjut ke ${q.stages[q.stage].label}` : `${q.id} ${q.status}`;
       }
       case 'placement-change': {
@@ -381,6 +394,6 @@ const HR2 = (() => {
   H.EXT.attStatus = attStatus;
   H.EXT.update = (state, hr, action, input, ctx) => update(state, hr, action, input, ctx);
   H.EXT.purge = purge; H.EXT.keep = keep; H.EXT.ensure = ensure;
-  return { SITES, RADIUS, OUTSIDE, geo, dist, SHIFTS, DAYS, DOW, LEAVE, FIELDS, SAMPLE_FILES, dow, addDays, ensure, scheduleOn, extrasOn, attendance, attStatus, summary, balance, canDecide, isWorkday, workdays, unpaidDates, parseFile, validateRow, posByName, locByName, attId };
+  return { SITES, RADIUS, OUTSIDE, geo, dist, SHIFTS, DAYS, DOW, LEAVE, FIELDS, SAMPLE_FILES, dow, addDays, ensure, scheduleOn, extrasOn, attendance, attStatus, summary, balance, canDecide, isWorkday, workdays, unpaidDates, parseFile, validateRow, posByName, locByName, attId, fstamp };
 })();
 if (typeof module !== 'undefined') module.exports = HR2;

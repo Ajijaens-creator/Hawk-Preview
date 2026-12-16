@@ -9,7 +9,9 @@
    - Jam istirahat, perangkat, IP, foto dan status lembur berasal dari lapisan simulasi Approval Presensi (H.NV05).
    - Edit langsung (P13/P14 usulan): Manager HRD & Staf HRD, tanggal ≤ hari demo di periode data, bukan Cuti/Sakit/Izin,
      bukan koreksi yang menunggu review, bukan periode Payroll terkunci. Role lain tetap memakai "Ajukan koreksi" (APR-ATT).
-   - Rumus persentase Ringkasan = usulan NB (P06 PENDING CONFIRMATION), ditandai jelas; Mangkir tidak dihitung otomatis. */
+   - Rumus persentase Ringkasan = usulan NB (P06 PENDING CONFIRMATION), ditandai jelas; Mangkir tidak dihitung otomatis.
+   - Integrasi (NP-HAWK-HRD-F2-NV04-NV05-001, T1 16 Des 2026): waktu efektif dari resolver bersama H.ATT = perubahan final terakhir
+     (koreksi APR-ATT disetujui atau edit HRD), diurutkan stempel finalisasi fts/fseq. Edit HRD menyimpan stempel + effBefore. */
 (() => {
 const H = window.HL;
 if (!H || !H.REGISTRY['hrd-presence'] || typeof HR2 === 'undefined') return;
@@ -70,9 +72,16 @@ function rowOf(h, p, date, sim, ev) {
   const a = HR2.attendance(h, p.id, date);
   const evs = ev.get(p.id + '|' + date) || [];
   const evT = (t) => evs.find(e => e.type === t);
-  const orig = { in: a.in, out: a.out, bs: evT('Mulai Istirahat')?.time || null, be: evT('Selesai Istirahat')?.time || null };
-  const ed = sim.ed[a.id] || null, v = { ...orig }, src = {};
-  if (ed) F.forEach(f => { if (ed[f]) { v[f] = ed[f].v; src[f] = ed[f]; } });
+  const brk0 = { bs: evT('Mulai Istirahat')?.time || null, be: evT('Selesai Istirahat')?.time || null };
+  let orig, v, src = {}, csrc = {}, res = null;
+  if (H.ATT) {
+    res = H.ATT.existing(h, p.id, date, brk0, sim);
+    orig = { ...res.original }; v = { ...res.eff };
+    F.forEach(f => { const c = res.src[f]; if (!c) return; if (c.kind === 'HRD') src[f] = { v: res.eff[f], src: c.label, by: c.by, at: c.at }; else csrc[f] = c; });
+  } else {
+    const ed = sim.ed[a.id] || null; orig = { in: a.in, out: a.out, ...brk0 }; v = { ...orig };
+    if (ed) F.forEach(f => { if (ed[f]) { v[f] = ed[f].v; src[f] = ed[f]; } });
+  }
   const sch = HR2.scheduleOn(h, p.id, date), sh = sch && HR2.SHIFTS[sch.shift];
   const lv = leaveOf(h, p.id, date), ph = phOf(h, date), work = HR2.isWorkday(h, p.id, date);
   const late = src.in && sh ? Math.max(0, mins(v.in) - mins(sh[0])) : a.late || 0;
@@ -89,7 +98,7 @@ function rowOf(h, p, date, sim, ev) {
   const lock = payLock(h, p.id, date);
   const prot = !inData(date) || date > HR.TODAY ? 'Tanggal di luar periode data presensi' : lv ? `${cat} disetujui (${lv.id}) · dikelola di Izin & Cuti` : a.status === 'Sakit' ? 'Sakit tercatat · dikelola di Izin & Cuti' : a.provisional ? 'Koreksi menunggu review di Approval Presensi' : lock ? `Periode Payroll terkunci (${lock})` : '';
   const sysNote = [a.late && !src.in ? `Terlambat ${a.late} menit` : '', evs.find(e => e.type === 'Presensi Masuk' && !e.auto && e.note !== '—')?.note || ''].filter(Boolean).join(' · ');
-  return { p, emp: p.id, name: p.name, date, att: a.id, a, orig, v, src, sch, sh, lv, ph, work, late, brk, cat, ot: a.otMin || 0, otStatus: otE ? otE.status : null, evs, lock, prot, note: sim.notes[a.id] || null, sysNote, bu: buName(p), outlet: HR.locName(p.placement.location) };
+  return { p, emp: p.id, name: p.name, date, att: a.id, a, orig, v, src, csrc, res, sch, sh, lv, ph, work, late, brk, cat, ot: a.otMin || 0, otStatus: otE ? otE.status : null, evs, lock, prot, note: sim.notes[a.id] || null, sysNote, bu: buName(p), outlet: HR.locName(p.placement.location) };
 }
 function people(h, f) {
   const q = (f.q || '').trim().toLowerCase();
@@ -126,8 +135,8 @@ function dateStrip(f) {
 const CAT_TONE = { 'Hadir Hari Kerja': 'ready', 'Hadir Bukan Hari Kerja': 'info', 'Day Off': '', 'Public Holiday': 'info', Cuti: 'planned', Sakit: 'planned', Izin: 'planned', 'Belum Ada Status': 'bad' };
 const statusCell = (r) => chip(r.cat, CAT_TONE[r.cat]) + (r.a.provisional ? ' ' + chip('Koreksi menunggu review', 'sandbox') : '') + (r.a.corrected ? ' ' + chip('Terkoreksi ' + r.a.corrected.req, 'ready') : '') + (r.a.unpaid ? ' ' + chip('Unpaid Leave', 'sandbox') : '');
 function timeCell(r, f, edit) {
-  const t = r.v[f], s = r.src[f];
-  const val = t ? `<button type="button" class="prs-t${s ? ' prs-edited' : ''}" data-prs-detail="${r.att}" data-act="${f}" title="${s ? `Diubah ${esc(s.src)} oleh ${esc(s.by)} · ${esc(s.at)} (simulasi). Klik untuk Detail Presensi` : 'Klik untuk Detail Presensi'}">${t}${s ? '<sup aria-label="diedit">✱</sup>' : ''}</button>` : '<span class="prs-empty">—</span>';
+  const t = r.v[f], s = r.src[f], c = r.csrc && r.csrc[f];
+  const val = t ? `<button type="button" class="prs-t${s ? ' prs-edited' : ''}${c ? ' att-corrected' : ''}" data-prs-detail="${r.att}" data-act="${f}" title="${s ? `Diubah ${esc(s.src)} oleh ${esc(s.by)} · ${esc(s.at)} (simulasi). Waktu asli ${esc(r.orig[f] || '—')}. Klik untuk Detail Presensi` : c ? `Koreksi ${esc(c.ref)} disetujui. Waktu asli ${esc(r.orig[f] || '—')}. Klik untuk Detail Presensi` : 'Klik untuk Detail Presensi'}">${t}${s ? '<sup aria-label="diedit">✱</sup>' : c ? '<sup aria-label="dikoreksi">K</sup>' : ''}</button>` : '<span class="prs-empty">—</span>';
   const pen = edit ? (r.prot ? `<span class="prs-lock" title="${esc(r.prot)}" aria-label="Protected: ${esc(r.prot)}">🔒</span>` : `<button type="button" class="prs-pen" data-prs-edit="${r.att}" data-f="${f}" aria-label="${t ? 'Ubah' : 'Isi'} ${FL[f]} ${esc(r.name)}" title="${t ? 'Ubah' : 'Isi'} ${FL[f]}">✎</button>`) : '';
   return `<span class="prs-tc">${val}${pen}</span>`;
 }
@@ -278,13 +287,18 @@ const SELFIE = (e) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns=
 function actBody(r, idx) {
   const [type, fk] = ACTS[idx], e = r.evs.find(x => x.type === type), s = fk ? r.src[fk] : null;
   const R0 = HR2.RADIUS;
-  const corr = s ? `<p class="prs-corr" data-prs-corr>${chip('Waktu hasil koreksi HRD', 'sandbox')} <b>${esc(s.v)}</b> · ${esc(s.src)} oleh ${esc(s.by)} · ${esc(s.at)} (simulasi). Waktu & bukti asli di bawah tidak berubah.</p>` : '';
-  if (!e) return corr + `<section class="nv05-box" data-prs-noev><h3>${esc(type)}</h3><p>${s ? 'Tidak ada bukti presensi asli untuk aktivitas ini; jam diisi oleh HRD (simulasi).' : 'Data Unavailable · aktivitas ini tidak tercatat untuk tanggal tersebut.'}</p><p class="muted small">Tidak ada foto, GPS, perangkat atau IP fiktif yang ditampilkan.</p></section>`;
+  const cs = fk && r.csrc ? r.csrc[fk] : null;
+  const corr = s ? `<p class="prs-corr" data-prs-corr>${chip('Waktu hasil koreksi HRD', 'sandbox')} <b>${esc(s.v)}</b> · ${esc(s.src)} oleh ${esc(s.by)} · ${esc(s.at)} (simulasi). Waktu & bukti asli di bawah tidak berubah.</p>` : cs ? `<p class="prs-corr" data-prs-corr>${chip('Waktu hasil koreksi APR-ATT', 'ready')} <b>${esc(r.v[fk])}</b> · ${esc(cs.label)} oleh ${esc(cs.by)} · ${esc(cs.at)}. Waktu & bukti asli di bawah tidak berubah.</p>` : '';
+  const hist = r.res && H.ATT ? H.ATT.histBox(r.res) : '';
+  if (!e) return corr + `<section class="nv05-box" data-prs-noev><h3>${esc(type)}</h3><p>${s ? 'Tidak ada bukti presensi asli untuk aktivitas ini; jam diisi oleh HRD (simulasi).' : 'Data Unavailable · aktivitas ini tidak tercatat untuk tanggal tersebut.'}</p><p class="muted small">Tidak ada foto, GPS, perangkat atau IP fiktif yang ditampilkan.</p></section>` + (fk ? hist : '');
   const geo = e.lat !== null;
   const st = e.valid === null ? chip('Data Unavailable') : e.valid === 'out' ? chip('Di Luar Radius', 'bad') : chip('Dalam Radius', 'ready');
   const trk = r.p && hr().f2.tracks.find(t => t.emp === r.emp && t.context.type === 'Presensi' && t.at.startsWith(r.date));
+  const otEnd = r.evs.find(x => x.type === 'Selesai Lembur');
+  const tbox = fk && r.res && H.ATT ? H.ATT.timeBox(r.res, fk, { origAttr: 'data-prs-origtime', sub: `${longDate(e.date)} · WITA${e.sim ? ' · jam simulasi' : ''}`, warn: fk === 'out' && otEnd ? H.ATT.otWarn(r.v.out, otEnd.time, otEnd.status) : '' })
+    : `<section class="nv05-box"><h3>Tanggal &amp; Waktu Asli</h3><div class="nv05-big" data-prs-origtime>${e.time}</div><span class="nv05-sub">${longDate(e.date)} · WITA${e.sim ? ' · jam simulasi' : ''}</span></section>`;
   return corr + `<div class="nv05-grid"><div>
-    <section class="nv05-box"><h3>Tanggal &amp; Waktu Asli</h3><div class="nv05-big" data-prs-origtime>${e.time}</div><span class="nv05-sub">${longDate(e.date)} · WITA${e.sim ? ' · jam simulasi' : ''}</span></section>
+    ${tbox}
     <section class="nv05-box"><h3>Status</h3><p>Aktivitas: ${chip(e.cat)} · Approval: ${chip(e.status, e.status === 'Disetujui' ? 'ready' : e.status === 'Ditolak' ? 'bad' : 'sandbox')} <span class="muted small">(${esc(e.policy)}, simulasi)</span></p></section>
     <section class="nv05-box"><h3>Perangkat &amp; IP Address</h3><p>Perangkat: ${esc(e.device || '—')}<br>IP Address: ${e.ip ? esc(e.ip) : 'Data Unavailable'}</p></section>
     <section class="nv05-box" data-prs-loc><h3>📍 Lokasi</h3><p>Koordinat GPS: ${geo ? `${e.lat.toFixed(5)}, ${e.lng.toFixed(5)} (sintetis)` : 'Data Unavailable'}<br>Titik kerja: ${esc(e.siteName || '—')} · radius ${R0} m (konfigurasi perusahaan)<br>Jarak: ${e.dist === null ? 'Data Unavailable' : `${e.dist} m`} · ${st}</p>
@@ -293,7 +307,7 @@ function actBody(r, idx) {
     <section class="nv05-box"><h3>Foto Selfie</h3>${e.photo ? `<img class="nv05-photo" src="${SELFIE(e)}" alt="Foto simulasi presensi ${esc(r.name)} (bukan foto asli)">` : '<div class="nv05-nophoto">Foto Tidak Tersedia</div>'}</section>
     <section class="nv05-box"><h3>Catatan</h3><p>${esc(e.note || '—')}</p></section>
     <section class="nv05-box"><h3>Sumber Presensi</h3><p>${esc(r.a.evidence || 'JAENS Mobile (simulasi)')}${e.visit ? ` · Kunjungan ${esc(e.visit)}` : ''}</p></section>
-  </div></div>`;
+  </div></div>` + (fk ? hist : '');
 }
 function detailDlg(att, act) {
   const r = findRow(att); if (!r) { H.render('Data presensi tidak dapat dibuka (di luar cakupan akses).', true); return; }
@@ -364,9 +378,9 @@ function saveTP() {
   const fail = (m) => { err.textContent = m; err.hidden = false; };
   if (!r) return fail('Data presensi tidak ditemukan.');
   const msg = validate(r, f, val); if (msg) return fail(msg);
-  const sim = load(), by = actor(), at = stamp();
-  sim.ed[att] = { ...(sim.ed[att] || {}), [f]: { v: val, src: 'Edit HRD (Time Picker)', by, at } };
-  sim.log.unshift({ id: 'PRS-SIM-' + String(sim.seq++).padStart(4, '0'), att, emp: r.emp, name: r.name, date: r.date, field: FL[f], before: r.v[f] || '—', after: val, by, at, src: 'Edit HRD (Time Picker)' });
+  const sim = load(), by = actor(), at = stamp(), fs = H.ATT ? H.ATT.fstamp() : {};
+  sim.ed[att] = { ...(sim.ed[att] || {}), [f]: { v: val, src: 'Edit HRD (Time Picker)', by, at, fts: fs.fts, fseq: fs.fseq, effBefore: r.v[f] || null } };
+  sim.log.unshift({ id: 'PRS-SIM-' + String(sim.seq++).padStart(4, '0'), att, emp: r.emp, name: r.name, date: r.date, field: FL[f], before: r.v[f] || '—', after: val, by, at, src: 'Edit HRD (Time Picker)', fts: fs.fts, fseq: fs.fseq, orig: r.orig[f] || null });
   if (!store(sim)) return fail('Gagal menyimpan di browser (simulasi). Jam tidak berubah; input dipertahankan, silakan coba lagi.');
   closeTP();
   H.render(`${FL[f]} ${r.name} ${fmtDate(r.date)} disimpan: ${r.v[f] || '—'} → ${val} (simulasi, tanpa approval tambahan).`);
@@ -387,7 +401,7 @@ function histDlg(att) {
   const rows = sim.log.filter(l => l.att === att).map(l => [esc(l.at), esc(l.field), esc(l.before), esc(l.after), esc(l.by), chip(l.src, 'sandbox')]);
   const corr = h.queue.filter(q => q.type === 'Koreksi presensi' && q.payload?.att === att).map(q => [esc(q.created || '—'), 'Jam Masuk/Keluar', esc(`${q.payload.before?.in || '—'} / ${q.payload.before?.out || '—'}`), esc(`${q.payload.after?.in || '—'} / ${q.payload.after?.out || '—'}`), esc(q.stages?.find(s => s.by)?.by || '—'), chip(`Koreksi ${q.id} · ${q.status} (APR-ATT)`, q.status === 'Disetujui' ? 'ready' : q.status === 'Ditolak' ? 'bad' : 'planned')]);
   const all = [...rows, ...corr];
-  const body = `<p><b>${esc(r.name)}</b> · Employee ID ${r.emp} · Attendance ID ${r.att} · ${longDate(r.date)}</p>` + (all.length ? H.table(['Waktu (WITA)', 'Data diubah', 'Sebelum', 'Sesudah', 'Oleh', 'Sumber'], all) : '<p class="muted" data-prs-histempty>Belum ada perubahan untuk presensi ini.</p>') + '<p class="muted small">Riwayat bersifat read-only. Edit HRD & Import tercatat otomatis di lapisan simulasi; koreksi melalui approval mengikuti audit existing.</p>';
+  const body = `<p><b>${esc(r.name)}</b> · Employee ID ${r.emp} · Attendance ID ${r.att} · ${longDate(r.date)}</p>` + (all.length ? H.table(['Waktu (WITA)', 'Data diubah', 'Sebelum', 'Sesudah', 'Oleh', 'Sumber'], all) : '<p class="muted" data-prs-histempty>Belum ada perubahan untuk presensi ini.</p>') + (r.res && H.ATT && r.res.hist.length ? `<h3>Urutan waktu efektif (asli → efektif)</h3>${H.ATT.histTable(r.res)}` : '') + '<p class="muted small">Riwayat bersifat read-only. Edit HRD & Import tercatat otomatis di lapisan simulasi; koreksi melalui approval mengikuti audit existing. Waktu efektif = perubahan final terakhir yang sah.</p>';
   openDlg(dlg('Riwayat Perubahan Presensi', body, '<button type="button" class="btn ghost" data-prs-close>Tutup</button>'));
 }
 
@@ -547,10 +561,11 @@ function importGo(d) {
   res.rows.filter(r => r.st === 'Valid').forEach(r => {
     const p = HR.people(h, role()).find(x => x.id === r.emp), cur = rowOf(h, p, r.date, sim, new Map());
     if (cur.prot || cur.v.in) return;
-    const e = {}; F.forEach(k => { if (r[k]) e[k] = { v: r[k], src: `Manual Import ${id}`, by, at }; });
+    const fs = H.ATT ? H.ATT.fstamp() : {};
+    const e = {}; F.forEach(k => { if (r[k]) e[k] = { v: r[k], src: `Manual Import ${id}`, by, at, fts: fs.fts, fseq: fs.fseq, effBefore: null }; });
     sim.ed[cur.att] = e;
     if (r.note) sim.notes[cur.att] = { text: r.note, by, at };
-    F.forEach(k => { if (r[k]) sim.log.unshift({ id: 'PRS-SIM-' + String(sim.seq++).padStart(4, '0'), att: cur.att, emp: r.emp, name: p.name, date: r.date, field: FL[k], before: '—', after: r[k], by, at, src: `Manual Import ${id}` }); });
+    F.forEach(k => { if (r[k]) sim.log.unshift({ id: 'PRS-SIM-' + String(sim.seq++).padStart(4, '0'), att: cur.att, emp: r.emp, name: p.name, date: r.date, field: FL[k], before: '—', after: r[k], by, at, src: `Manual Import ${id}`, fts: fs.fts, fseq: fs.fseq }); });
     ok++;
   });
   const skip = res.rows.filter(r => r.st === 'Duplicate' || r.st === 'Protected').length, fail = res.rows.filter(r => r.st === 'Invalid').length + (res.rows.filter(r => r.st === 'Valid').length - ok);
@@ -644,5 +659,5 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Enter' && TP && ev.target.closest('[data-prs-tp]') && ev.target.tagName === 'SELECT') { ev.preventDefault(); saveTP(); }
 });
 window.addEventListener('hashchange', () => { closeTP(); const d = document.querySelector('[data-prs-dlg]'); if (d && d.open) d.close(); });
-H.PRS = { KEY, load, rowOf: (emp, date) => findRow(`ATT-${date.replace(/-/g, '')}-${emp}`) };
+H.PRS = { KEY, load, payLock, rowOf: (emp, date) => findRow(`ATT-${date.replace(/-/g, '')}-${emp}`) };
 })();

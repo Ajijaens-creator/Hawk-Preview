@@ -11,6 +11,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: SHOT ? 2 : 1, acceptDownloads: true });
+  await ctx.addInitScript(() => localStorage.setItem('hawk.hrd.v22.src', 'existing')); /* Approval Presensi ikut pemilih dataset bersama (NP-HAWK-HRD-F2-NV04-NV05-001, default Demo Mode v2.2); suite ini menguji dataset existing */
   const p = await ctx.newPage();
   const errors = []; p.on('pageerror', e => errors.push(e.message));
   const go = async (h) => { await p.goto(BASE + 'hrd.html#' + h); await p.reload(); await p.waitForTimeout(600); };
@@ -64,7 +65,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('B03 Backdrop overlay gelap', await dlg.evaluate(d => getComputedStyle(d, '::backdrop').backgroundColor !== 'rgba(0, 0, 0, 0)'));
   ok('B04 Tabel tidak bergeser, URL tidak berubah', JSON.stringify(await p.locator('#view table').boundingBox()) === JSON.stringify(tableBox0) && p.url() === url0);
   const dt = await dlg.innerText();
-  ok('B05 Isi modal: header, karyawan, waktu+WITA, perangkat & IP, lokasi, foto, catatan, Tutup', ['Detail Presensi', 'Wayan Sari', 'WAKTU PRESENSI', 'WITA', 'PERANGKAT & IP ADDRESS', 'LOKASI PRESENSI', 'FOTO PRESENSI', 'CATATAN', 'Tutup'].every(s => dt.toUpperCase().includes(s.toUpperCase())), dt.slice(0, 80));
+  ok('B05 Isi modal: header, karyawan, waktu asli & efektif + WITA (pop-up bersama), perangkat & IP, lokasi, foto, catatan, Tutup', ['Detail Presensi', 'Wayan Sari', 'TANGGAL & WAKTU', 'WAKTU ASLI', 'WAKTU EFEKTIF', 'WITA', 'PERANGKAT & IP ADDRESS', 'LOKASI PRESENSI', 'FOTO PRESENSI', 'CATATAN', 'Tutup'].every(s => dt.toUpperCase().includes(s.toUpperCase())), dt.slice(0, 80));
   ok('B06 Modal read-only (tanpa input/form ubah data)', (await dlg.locator('input, textarea, select, form').count()) === 0);
   ok('B07 Radius dari HR2.RADIUS, Di Luar Radius merah', /Radius: 150 m/.test(dt) && (await dlg.locator('.dot.red').count()) === 1 && /Di Luar Radius/.test(dt) && await p.evaluate(() => HR2.RADIUS === 150));
   await shot('NV05-12-detail-luar-radius');

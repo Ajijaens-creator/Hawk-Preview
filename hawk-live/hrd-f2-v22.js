@@ -66,15 +66,16 @@ const JK0 = [{ id: 'JK-KANTOR', name: 'Jadwal Kantor', status: 'Aktif', v: [{ ef
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
 /* ---------- simpanan simulasi ---------- */
-const fresh = () => ({ v: 1, shift: {}, assign: {}, ms: clone(MS0), jk: clone(JK0), log: [], imports: [], lock: { '2026-10': true, '2026-11': false }, seq: 1 });
-let MEMO = null, CACHE = new Map();
+/* dec/corr/elog: Approval Presensi Demo Mode, koreksi APR-ATT simulasi dan edit HRD (NP-HAWK-HRD-F2-NV04-NV05-001) */
+const fresh = () => ({ v: 1, shift: {}, assign: {}, ms: clone(MS0), jk: clone(JK0), log: [], imports: [], lock: { '2026-10': true, '2026-11': false }, seq: 1, dec: {}, corr: [], elog: [] });
+let MEMO = null, CACHE = new Map(), IDX = null;
 const load = () => {
   if (MEMO) return MEMO;
   try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); MEMO = v && v.v === 1 ? { ...fresh(), ...v } : fresh(); } catch (e) { MEMO = fresh(); }
   return MEMO;
 };
-const store = (s) => { CACHE = new Map(); MEMO = s; try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch (e) { return false; } };
-const resetSim = () => { try { localStorage.removeItem(KEY); } catch (e) { /* abaikan */ } MEMO = null; CACHE = new Map(); };
+const store = (s) => { CACHE = new Map(); IDX = null; MEMO = s; try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch (e) { return false; } };
+const resetSim = () => { try { localStorage.removeItem(KEY); } catch (e) { /* abaikan */ } MEMO = null; CACHE = new Map(); IDX = null; };
 const srcPref = () => { try { return localStorage.getItem(SRC_KEY) === 'existing' ? 'existing' : 'v22'; } catch (e) { return 'v22'; } };
 const setSrc = (v) => { try { localStorage.setItem(SRC_KEY, v); } catch (e) { /* abaikan */ } };
 const logAdd = (s, e) => { s.log.unshift({ id: 'V22-LOG-' + String(s.seq++).padStart(4, '0'), at: stamp(), by: actor(), ...e }); };
@@ -214,7 +215,10 @@ function statusOf(emp, d) {
   const e = empOf(emp), ref = refOf(emp, d), r = { emp, d, ref, a: null, late: 0, lateNA: false, st: '', ass: false, ph: phOf(d) };
   if (!active(e, d)) r.st = 'Tidak Aktif';
   else {
-    const lv = leaveOf(emp, d), a = attOf(emp, d);
+    const lv = leaveOf(emp, d), a0 = attOf(emp, d);
+    const res = a0 && H.ATT ? resOf(emp, d, a0) : null;
+    const a = res && (res.src.in || res.src.out) ? { ...a0, in: res.eff.in, out: res.eff.out } : a0;
+    r.res = res;
     r.ass = assessed(emp, d, ref);
     if (lv) r.st = lv.cat;
     else if (a && a.in) {
@@ -255,6 +259,7 @@ function sumRow(e, from, to) {
   const worked = hadir.filter(r => r.a.in && r.a.out).reduce((s, r) => { let m = mins(r.a.out) - mins(r.a.in); if (m < 0) m += 1440; return s + m - BRK; }, 0);
   return { e, emp: e.id, name: e.name, bu: buName(e), outlet: HR.locName(e.loc), days: rs.length, target: tgt, hk, hbk, actual: hadir.length, active: act,
     cuti: n(r => r.st === 'Cuti'), sakit: n(r => r.st === 'Sakit'), izin: n(r => r.st === 'Izin'), mangkir: mk, belum: n(r => r.st === 'Belum Ada Status' && r.d <= TODAY),
+    otOk: hadir.reduce((s, r) => { const o = otOf(e.id, r.d); return s + (o && o.status === 'Disetujui' ? o.min : 0); }, 0), corrected: hadir.filter(r => r.res && (r.res.corr || r.res.hrd)).length,
     miss: hadir.filter(r => !r.a.out && r.d < TODAY).length, lateD, lateMin: hadir.reduce((s, r) => s + (r.late || 0), 0), lateNA: hadir.filter(r => r.lateNA).length, worked, brk: hadir.length * BRK,
     pctH: tgt ? hadir.length / tgt * 100 : null, pctM: act ? mk / act * 100 : null, pctL: hadir.length ? lateD / hadir.length * 100 : null };
 }
@@ -279,7 +284,106 @@ function protect(emp, d) {
   return null;
 }
 
-H.V22 = { KEY, SRC_KEY, TODAY, D0, D1, target, activeDays, statusOf, refOf, lateMin, sumRow, protect, dataset, load, empOf, assessed, srcPref };
+/* ---------- Integrasi Approval × Presensi Demo Mode (NP-HAWK-HRD-F2-NV04-NV05-001, T1 16 Des 2026) ----------
+   Waktu efektif DMO = resolver H.ATT atas: waktu asli dataset + koreksi APR-ATT simulasi yang disetujui + edit HRD (Time Picker),
+   urut stempel finalisasi. Bukti aktivitas (foto, perangkat, IP, koordinat), lembur dan kunjungan klien adalah sintetis
+   berlabel Simulasi (S04); tidak dipakai di dataset Existing. Fixture R4 (Okt, H1, H2) tidak disentuh. */
+const EDIT_ROLES = ['hrd', 'hrd-ops'];
+function chgIdx() {
+  if (IDX) return IDX;
+  IDX = new Map(); const s = load();
+  const put = (k, c) => { if (!IDX.has(k)) IDX.set(k, []); IDX.get(k).push(c); };
+  (s.corr || []).forEach((c, i) => put(c.emp + '|' + c.date, { kind: 'APR-ATT', ref: c.id, label: `Koreksi ${c.id} (APR-ATT simulasi)`, fields: c.after, before: c.before, by: c.dec ? c.dec.by : c.by, at: c.dec ? c.dec.at : c.created, fts: c.dec ? c.dec.fts : null, fseq: c.dec ? c.dec.fseq : null, applied: c.status === 'Disetujui', status: c.status, lrank: 0, li: i }));
+  [...(s.elog || [])].reverse().forEach((l, i) => put(l.emp + '|' + l.date, { kind: 'HRD', ref: l.id, label: l.src, fields: { [l.field]: l.after }, by: l.by, at: l.at, fts: l.fts || null, fseq: l.fseq || null, lrank: 1, li: i, status: 'Tersimpan' }));
+  return IDX;
+}
+function resOf(emp, d, a0 = attOf(emp, d)) {
+  if (!H.ATT) return null;
+  return H.ATT.resolve({ in: a0 ? a0.in : null, out: a0 ? a0.out : null, bs: null, be: null }, chgIdx().get(emp + '|' + d) || []);
+}
+/* Fixture sintetis lembur (12 menunggu, 6 disetujui, 4 ditolak) dan kunjungan klien (6) — E8, di luar fixture R4 */
+let XT = null;
+function xtra() {
+  if (XT) return XT;
+  const ds = dataset(), ot = new Map(), vis = [];
+  const dates = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-09', '2026-11-10'];
+  const plan = [...Array(12).fill('Menunggu Persetujuan'), ...Array(6).fill('Disetujui'), ...Array(4).fill('Ditolak')];
+  for (let i = 61, k = 0; i <= 200 && k < plan.length; i++) {
+    const e = ds.emps[i - 1], d = dates[i % dates.length], a = ds.att.get(e.id + '|' + d), sc = ds.shift.get(e.id + '|' + d);
+    if (!a || !a.out || !sc || ['DO', 'MLX'].includes(sc) || ds.leaveMap.has(e.id + '|' + d)) continue;
+    ot.set(e.id + '|' + d, { min: [60, 90, 120][i % 3], base: plan[k] }); k++;
+  }
+  for (let i = 41, k = 0; i <= 60 && k < 6; i++) {
+    const e = ds.emps[i - 1], d = '2026-11-05', a = ds.att.get(e.id + '|' + d);
+    if (!a || !a.out || ds.leaveMap.has(e.id + '|' + d)) continue;
+    vis.push({ id: `V22-VIS-${pad(k + 1)}`, emp: e.id, date: d, in: '13:00', out: '14:30', client: `Klien Simulasi ${'ABCDEF'[k]}`, flagged: k === 0 }); k++;
+  }
+  XT = { ot, vis }; return XT;
+}
+const DEVICES = ['JAENS Mobile · Android (Samsung Galaxy A14)', 'JAENS Mobile · iOS (iPhone 12)', 'JAENS Mobile · Android (OPPO A57)', 'JAENS Mobile · Android (Xiaomi Redmi 12)'];
+const moveP = (lat, lng, m, deg) => [lat + (m * Math.cos(deg * Math.PI / 180)) / 111320, lng + (m * Math.sin(deg * Math.PI / 180)) / (111320 * Math.cos(lat * Math.PI / 180))];
+const siteOfE = (e) => { const id = HR2.SITES[e.loc] ? e.loc : 'LOC-HQ'; return { id, ...HR2.SITES[id] }; };
+const ABBR = (t) => t.split(' ').map(w => w[0]).join('');
+/* Event aktivitas sintetis satu karyawan-tanggal (bentuk sama dengan event Approval Presensi existing) */
+function empEvents(e, d) {
+  if (d > TODAY || d < D0 || d > D1) return [];
+  const r = statusOf(e.id, d); if (!r.a || !r.a.in) return [];
+  const raw = attOf(e.id, d), site = siteOfE(e), x = diffD(D0, d), out = [], R0 = HR2.RADIUS;
+  const geo = (k) => { const h = hsh(e.i * 7 + k, x), far = h % 29 === 0, m = far ? 180 + h % 220 : 8 + h % 110, [la, ln] = moveP(site.lat, site.lng, m, h % 360); return { lat: la, lng: ln, dist: Math.round(HR2.dist ? HR2.dist(site.lat, site.lng, la, ln) : m), far }; };
+  const ip = (k) => { const h = hsh(e.i, x + k); return h % 5 === 4 ? { ip: `114.122.${(e.i * 7) % 200 + 20}.${h % 250 + 2}`, office: false } : { ip: `10.30.${e.i % 8}.${h % 240 + 10}`, office: true }; };
+  const add = (type, time, k, extra = {}) => {
+    const g = geo(k), valid = g.dist <= R0 ? 'in' : 'out';
+    out.push({ id: `SIM-${d.replace(/-/g, '')}-${e.id}-${ABBR(type)}`, emp: e.id, name: e.name, bu: buName(e), buId: e.entity, date: d, time, type, cat: type.includes('Lembur') ? 'Lembur' : type.includes('Kunjungan') ? 'Kunjungan Klien' : type.includes('Istirahat') ? 'Istirahat' : 'Presensi',
+      siteName: site.name, siteLat: site.lat, siteLng: site.lng, lat: g.lat, lng: g.lng, dist: g.dist, valid, actual: valid === 'out' ? 'Di luar titik kerja (simulasi)' : 'Sekitar ' + site.name,
+      device: DEVICES[e.i % DEVICES.length] + ' (simulasi)', ...ip(k), photo: true, note: valid === 'out' ? 'Di luar radius (simulasi)' : '—', late: 0, base: valid === 'out' ? 'Menunggu Persetujuan' : 'Disetujui', auto: valid !== 'out', dmo: true, ...extra });
+  };
+  add('Presensi Masuk', raw.in, 1, r.late > 0 ? { late: r.late } : {});
+  if (raw.out) add('Presensi Keluar', raw.out, 2);
+  const o = xtra().ot.get(e.id + '|' + d);
+  if (o && r.ref && !r.ref.isDO) {
+    const st = mins(r.ref.end), ex = { sim: true, auto: false, base: o.base, note: o.base === 'Ditolak' ? 'Lembur tidak sesuai permintaan (simulasi)' : `Lembur ${o.min} menit (simulasi)`, otMin: o.min };
+    add('Mulai Lembur', hhmm(st), 3, { ...ex, valid: 'in' }); add('Selesai Lembur', hhmm(st + o.min), 4, { ...ex });
+    out.slice(-2).forEach(v => { v.valid = 'in'; v.actual = 'Sekitar ' + site.name; v.dist = Math.min(v.dist, R0 - 10); });
+  }
+  xtra().vis.filter(v => v.emp === e.id && v.date === d).forEach(v => {
+    add('Mulai Kunjungan Klien', v.in, 5, { siteName: v.client, note: `Kunjungan ${v.client} · ${v.id} (simulasi)`, visit: v.id, base: v.flagged ? 'Menunggu Persetujuan' : 'Disetujui', auto: !v.flagged });
+    add('Selesai Kunjungan Klien', v.out, 6, { siteName: v.client, note: `Kunjungan ${v.client} · ${v.id} (simulasi)`, visit: v.id, base: v.flagged ? 'Menunggu Persetujuan' : 'Disetujui', auto: !v.flagged, photo: false });
+    out.slice(-2).forEach(ev => { ev.valid = v.flagged ? 'out' : 'in'; ev.actual = v.client; });
+  });
+  const otEnd = out.find(v => v.type === 'Selesai Lembur');
+  out.forEach(v => {
+    const f = H.ATT && H.ATT.TYPE_F[v.type];
+    if (f && r.res) { v.field = f; v.res = r.res; v.orig = v.time; v.eff = r.res.eff[f] || v.time; v.att = `ATT-${d.replace(/-/g, '')}-${e.id}`; }
+    if (v.type === 'Presensi Keluar' && otEnd) { v.otEnd = otEnd.time; v.otRef = otEnd; }
+  });
+  return out;
+}
+function events(from, to) {
+  const out = [], list = scoped();
+  range(from < D0 ? D0 : from, to > TODAY ? TODAY : to).forEach(d => list.forEach(e => { if (active(e, d)) out.push(...empEvents(e, d)); }));
+  return out;
+}
+const decLoad = () => ({ ...(load().dec || {}) });
+const decSave = (v) => { const s = load(); s.dec = v; return store(s); };
+/* Kewenangan simulasi meniru aturan existing: APR-ATT tahap Supervisor (Supervisor outlet sesuai cakupan atau Operational Manager),
+   lembur APR-OT simulasi = Manager HRD. ROLE_DEFS tidak diubah. */
+const supOk = (emp) => role() === 'ops-manager' || (role() === 'outlet-spv' && inScope(empOf(emp)));
+const canDecide = (e) => !!e && e.status === 'Menunggu Persetujuan' && (e.cat === 'Lembur' ? role() === 'hrd' : supOk(e.emp));
+const otOf = (emp, d) => { const o = xtra().ot.get(emp + '|' + d); if (!o) return null; const dec = load().dec[`SIM-${d.replace(/-/g, '')}-${emp}-SL`]; return { min: o.min, status: dec ? dec.status : o.base }; };
+const pendCorr = (emp, d) => (load().corr || []).find(c => c.emp === emp && c.date === d && c.status === 'Menunggu Persetujuan');
+/* Proteksi edit/koreksi DMO: mengikuti lock Payroll simulasi (ketentuan 7) */
+function editProt(emp, d) {
+  if (d < D0 || d > D1) return 'Di luar periode dataset simulasi';
+  if (d > TODAY) return 'Tanggal mendatang';
+  if (leaveOf(emp, d)) return `${leaveOf(emp, d).cat} disetujui`;
+  if (locked(d)) return 'Periode Payroll terkunci (simulasi)';
+  if (pendCorr(emp, d)) return `Koreksi ${pendCorr(emp, d).id} menunggu review di Approval Presensi`;
+  return '';
+}
+const canEdit = () => canView() && EDIT_ROLES.includes(role());
+
+H.V22 = { KEY, SRC_KEY, TODAY, D0, D1, addD, target, activeDays, statusOf, refOf, lateMin, sumRow, protect, dataset, load, empOf, assessed, srcPref,
+  events, decLoad, decSave, canDecide, resOf, otOf, xtra, useV22: (p) => canView() && srcPref() === 'v22' && !deepExisting(p || {}) && !(p && (p.view || p.id)), srcBar: (p) => srcBar(p || {}), corrCard: () => corrCard() };
 
 /* ---------- komponen umum ---------- */
 const ORIG_S = H.REGISTRY['hrd-schedule'], ORIG_P = H.REGISTRY['hrd-presence'], ORIG_A = H.REGISTRY['hrd-attendance'] || ORIG_P;
@@ -712,14 +816,21 @@ function pDaily(f) {
   const pg = pgOf(shown.length, f.page), rows = shown.slice((pg - 1) * PER, pg * PER);
   const sig = JSON.stringify([role(), f.date, f.bu, f.outlet, f.shift]); if (sig !== SIGP) { SELP = new Set(); SIGP = sig; }
   const head = ['<input type="checkbox" data-v22-allp aria-label="Pilih semua baris di halaman ini">', 'Nama Karyawan', 'Outlet', 'Jadwal / Shift', 'Status', 'Masuk', 'Keluar', 'Mulai Istirahat', 'Selesai Istirahat', 'Durasi Istirahat', 'Lembur', 'Tracking', 'Keterlambatan', 'Keterlambatan Setelah Istirahat', 'Catatan', 'Aksi'];
-  const body = rows.map(({ e, r }) => { const tb = (t, act) => `<button type="button" class="prs-t" data-v22-pdetail="${e.id}|${f.date}" data-act="${act}" title="Klik untuk Detail Presensi">${dot(t)}</button>`; return `<tr data-emp="${e.id}" data-st="${esc(r.st)}"><td><input type="checkbox" data-v22-pickp="${e.id}" ${SELP.has(e.id) ? 'checked' : ''} aria-label="Pilih ${esc(e.name)}"></td>
+  const ed = canEdit();
+  const body = rows.map(({ e, r }) => {
+    const tb = (t, act) => `<button type="button" class="prs-t${r.res && r.res.src[act] ? (r.res.src[act].kind === 'HRD' ? ' prs-edited' : ' att-corrected') : ''}" data-v22-pdetail="${e.id}|${f.date}" data-act="${act}" title="Klik untuk Detail Presensi">${dot(t)}</button>`;
+    const prot = ed && r.a ? editProt(e.id, f.date) : '';
+    const pen = (act) => !ed || !r.a ? '' : prot ? `<span class="prs-lock" title="${esc(prot)}" aria-label="Protected: ${esc(prot)}" data-v22-plock>🔒</span>` : `<button type="button" class="prs-pen" data-v22-tp="${e.id}|${f.date}|${act}" aria-label="${r.a[act] ? 'Ubah' : 'Isi'} ${act === 'in' ? 'Jam Masuk' : 'Jam Keluar'} ${esc(e.name)}">✎</button>`;
+    const tcell = (act) => r.res && H.ATT ? `<span class="prs-tc">${H.ATT.cell(r.res, act, (v) => v ? tb(v, act) : '<span class="prs-empty">—</span>', dot)}${pen(act)}</span>` : (r.a[act] ? tb(r.a[act], act) : '');
+    const ot = r.a ? otOf(e.id, f.date) : null;
+    return `<tr data-emp="${e.id}" data-st="${esc(r.st)}"><td><input type="checkbox" data-v22-pickp="${e.id}" ${SELP.has(e.id) ? 'checked' : ''} aria-label="Pilih ${esc(e.name)}"></td>
     <td class="prs-name"><b>${esc(e.name)}</b><span class="nv05-sub">${e.id} · ${e.jenis}</span></td><td>${esc(HR.locName(e.loc))}</td><td>${refTxt(r)}</td><td data-v22-status>${stChip(r)}</td>
-    <td>${r.a ? tb(r.a.in, 'in') : '—'}</td><td>${r.a ? (r.a.out ? tb(r.a.out, 'out') + (r.ref && r.ref.cross ? '<span class="nv05-sub">+1 hari</span>' : '') : f.date < TODAY ? chip('Missing Clock Out', 'bad') : '—') : '—'}</td>
-    <td>${r.a ? NA : '—'}</td><td>${r.a ? NA : '—'}</td><td>${r.a ? `Fleksibel ${BRK} mnt` : '—'}</td><td>${r.a ? NA : '—'}</td><td>${r.a ? NA : '—'}</td><td data-v22-late>${lateTxt(r)}</td><td>${r.a ? NA : '—'}</td><td>${r.a && r.a.dup ? chip('Presensi ganda: dihitung 1', 'sandbox') : '—'}</td>
+    <td data-v22-tin>${r.a ? tcell('in') : '—'}</td><td data-v22-tout>${r.a ? (r.a.out ? tcell('out') + (r.ref && r.ref.cross ? '<span class="nv05-sub">+1 hari</span>' : '') : (f.date < TODAY ? chip('Missing Clock Out', 'bad') : '—') + pen('out')) : '—'}</td>
+    <td>${r.a ? NA : '—'}</td><td>${r.a ? NA : '—'}</td><td>${r.a ? `Fleksibel ${BRK} mnt` : '—'}</td><td data-v22-ot>${ot ? `${ot.min} mnt<span class="nv05-sub">${esc(ot.status)} (simulasi)</span>` : '—'}</td><td>${r.a ? `<button type="button" class="prs-pin" data-v22-pdetail="${e.id}|${f.date}" data-act="in" aria-label="Lihat lokasi ${esc(e.name)}" title="Lokasi sintetis (simulasi)">📍</button>` : '—'}</td><td data-v22-late>${lateTxt(r)}</td><td>${r.a ? NA : '—'}</td><td>${r.a && r.a.dup ? chip('Presensi ganda: dihitung 1', 'sandbox') : '—'}</td>
     <td><button type="button" class="btn ghost sm" data-v22-pdetail="${e.id}|${f.date}" aria-label="Detail presensi ${esc(e.name)}">Detail</button></td></tr>`; }).join('');
   const keep = { date: f.date, bu: f.bu || undefined, outlet: f.outlet || undefined, shift: f.shift || undefined, q: f.qRaw || undefined };
   const selbar = `<div class="prs-selbar v22-selbar" data-v22-selbar="pres" ${SELP.size ? '' : 'hidden'}><b data-v22-selcount>${SELP.size}</b> baris dipilih · <button type="button" class="btn ghost sm" data-v22-pexport="detail" data-scope="sel">Export data terpilih</button> <button type="button" class="btn ghost sm" data-v22-selclear="pres">Hapus pilihan</button> <span class="muted small">Checkbox hanya untuk Export.</span></div>`;
-  const legend = `<p class="prs-legend muted small">Toleransi keterlambatan ${TOL} menit: Clock In ≤ jam mulai + ${TOL} menit = 0; lebih dari itu dihitung dari jam mulai shift. Referensi: Jadwal Shift bila ada, selain itu Jadwal Tetap (karyawan Kantor = Jam Kantor 09.00). Karyawan Operasional tanpa Jadwal Shift = Data Unavailable. Istirahat fleksibel ${BRK} menit tanpa jam mulai/selesai. Klik jam untuk Detail Presensi (read-only). Foto, perangkat, IP, lokasi, lembur, tracking dan catatan tidak tersedia di dataset simulasi (Data Unavailable).</p>`;
+  const legend = `<p class="prs-legend muted small">Toleransi keterlambatan ${TOL} menit: Clock In ≤ jam mulai + ${TOL} menit = 0; lebih dari itu dihitung dari jam mulai shift. Referensi: Jadwal Shift bila ada, selain itu Jadwal Tetap (karyawan Kantor = Jam Kantor 09.00). Karyawan Operasional tanpa Jadwal Shift = Data Unavailable. Istirahat fleksibel ${BRK} menit tanpa jam mulai/selesai. Klik jam untuk Detail Presensi. Waktu efektif = perubahan final terakhir (koreksi APR-ATT simulasi disetujui atau edit HRD ✎); waktu asli ditampilkan di bawahnya. Foto, perangkat, IP, lokasi, lembur dan kunjungan adalah bukti sintetis berlabel Simulasi; jam istirahat dan catatan tidak tersedia (Data Unavailable).</p>`;
   const table = shown.length ? `<section class="card prs-tablecard"><h2>Harian ${longDate(f.date)} · ${shown.length}${f.q ? ` dari ${recs.length}` : ''} orang</h2>${fut ? '<p class="muted small">Tanggal mendatang: hanya jadwal, belum ada presensi.</p>' : ''}${legend}${selbar}<div class="prs-scroll" tabindex="0" role="region" aria-label="Tabel presensi harian, geser horizontal"><table class="tbl prs-tbl v22-ptbl"><thead><tr>${head.map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>${pager(shown.length, pg, (n) => `#${RP}${qs({ ...keep, page: n })}`)}</section>`
     : `<section class="card hr-empty" data-v22-state="empty"><h2>${f.q && recs.length ? 'Data presensi tidak ditemukan.' : 'Tidak ada data'}</h2><p>${f.q ? 'Coba gunakan nama atau ID lainnya.' : 'Filter tidak menemukan karyawan dalam cakupan role ini.'}</p><button type="button" class="btn" data-action="filter-reset">Reset filter</button></section>`;
   return strip + cards + table;
@@ -748,9 +859,9 @@ function pSummary(f) {
   const body = shown.slice((pg - 1) * PER, pg * PER).map(r => `<tr data-emp="${r.emp}"><td>${r.emp}</td><td class="prs-name"><b>${esc(r.name)}</b>${r.e.join >= f.from && r.e.join <= f.to ? `<span class="nv05-sub">Join ${fmtDate(r.e.join)}</span>` : ''}${r.e.resign ? `<span class="nv05-sub">Resign ${fmtDate(r.e.resign)}</span>` : ''}</td><td>${esc(r.bu)}</td><td>${esc(r.outlet)}</td>
     <td data-v22-c="pctH">${pbar(r.pctH, 'green', 'Kehadiran')}</td><td data-v22-c="pctM">${pbar(r.pctM, 'red', 'Mangkir')}</td><td data-v22-c="pctL">${pbar(r.pctL, 'amber', 'Keterlambatan')}</td>
     <td data-v22-c="target">${r.target === null ? 'N/A' : fmt2(r.target)}</td><td data-v22-c="active">${r.active}</td><td data-v22-c="hk">${r.hk}</td><td data-v22-c="hbk">${r.hbk}</td><td data-v22-c="actual">${r.actual}</td><td>${r.cuti}</td><td>${r.sakit}</td><td>${r.izin}</td><td>${NA}</td><td data-v22-c="mangkir">${r.mangkir}</td><td>${r.belum}</td>
-    <td>${r.miss}</td><td data-v22-c="lateD">${r.lateD}${r.lateNA ? `<span class="nv05-sub">${r.lateNA} hari tanpa referensi</span>` : ''}</td><td>${r.lateMin} mnt</td><td>${Math.floor(r.worked / 60)} j ${pad(r.worked % 60)} m</td><td>${r.brk} mnt</td><td>${NA}</td><td>${NA}</td></tr>`).join('');
+    <td>${r.miss}</td><td data-v22-c="lateD">${r.lateD}${r.lateNA ? `<span class="nv05-sub">${r.lateNA} hari tanpa referensi</span>` : ''}</td><td>${r.lateMin} mnt</td><td>${Math.floor(r.worked / 60)} j ${pad(r.worked % 60)} m</td><td>${r.brk} mnt</td><td data-v22-c="ot">${r.otOk} mnt<span class="nv05-sub">disetujui (simulasi)</span></td><td data-v22-c="corr">${r.corrected ? chip(r.corrected + ' hari', 'ready') : '—'}</td></tr>`).join('');
   const hd = ['Employee ID', 'Nama Karyawan', 'Business Unit', 'Outlet', 'Kehadiran', 'Mangkir', 'Keterlambatan', 'Target Kehadiran', 'Hari Kalender Aktif', 'HK (Sen–Jum)', 'HBK (Sab–Min)', 'Total Actual Hadir', 'Cuti', 'Sakit', 'Izin', 'Unpaid Leave', 'Mangkir', 'Belum Ada Status', 'Missing Clock Out', 'Jumlah Terlambat', 'Durasi Keterlambatan', 'Total Jam Kerja', 'Total Durasi Istirahat', 'Total Lembur', 'Terkoreksi'];
-  return cards + `<section class="card prs-tablecard"><h2>Ringkasan ${fmtDate(f.from)} – ${fmtDate(f.to)} · ${shown.length} karyawan</h2><p class="muted small">Satu baris per karyawan. HK = presensi valid Senin–Jumat, HBK = Sabtu–Minggu; satu karyawan-tanggal dihitung sekali. Unpaid Leave, Lembur dan Terkoreksi = Data Unavailable (Missing Reference). Ekspor tidak memuat kolom DO/PH.</p><div class="prs-scroll prs-sum" tabindex="0" role="region" aria-label="Tabel ringkasan presensi, geser horizontal"><table class="tbl prs-tbl v22-stbl"><thead>${grp}<tr>${hd.map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>${pager(shown.length, pg, (n) => `#${RP}${qs({ ...keep, page: n })}`)}</section>`;
+  return cards + `<section class="card prs-tablecard"><h2>Ringkasan ${fmtDate(f.from)} – ${fmtDate(f.to)} · ${shown.length} karyawan</h2><p class="muted small">Satu baris per karyawan. HK = presensi valid Senin–Jumat, HBK = Sabtu–Minggu; satu karyawan-tanggal dihitung sekali. Unpaid Leave = Data Unavailable (Missing Reference). Total Lembur = menit lembur simulasi yang disetujui (tanpa formula OT/ST, tidak masuk Payroll). Terkoreksi = hari dengan koreksi disetujui atau edit HRD; nilai memakai waktu efektif. Ekspor tidak memuat kolom DO/PH.</p><div class="prs-scroll prs-sum" tabindex="0" role="region" aria-label="Tabel ringkasan presensi, geser horizontal"><table class="tbl prs-tbl v22-stbl"><thead>${grp}<tr>${hd.map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>${pager(shown.length, pg, (n) => `#${RP}${qs({ ...keep, page: n })}`)}</section>`;
 }
 function presPage(params) {
   if (!canView() || useExisting(params)) return (canView() ? srcBar(params) : '') + ORIG_P(params);
@@ -777,27 +888,107 @@ function pActBody(emp, d, idx) {
   const lv = leaveOf(emp, d), raw = dataset().leave.find(l => l.emp === emp && l.date === d && l.status !== 'Disetujui');
   const assessOn = addD(r.ref && r.ref.cross ? addD(d, 1) : d, 1);
   const outD = fk === 'out' && r.ref && r.ref.cross && t ? addD(d, 1) : d;
+  const ev = withDecV(empEvents(empOf(emp), d)).find(x => x.type === type) || null;
   const lateInfo = fk !== 'in' || r.st !== 'Hadir' ? '' : r.lateNA ? `<br>Keterlambatan: ${DU} (tidak ada referensi jadwal valid; jenis jadwal tidak ditebak dari lokasi)` : `<br>Keterlambatan: ${r.late > 0 ? `<b>${r.late} menit</b> (lewat toleransi ${TOL} menit, dihitung dari jam mulai ${dot(r.ref.start)})` : `0 (dalam toleransi ${TOL} menit dari ${dot(r.ref.start)})`}`;
-  const time = t ? `<div class="nv05-big" data-v22-dtime>${dot(t)}</div><span class="nv05-sub">${longDate(outD)} · WITA</span>` : `<p data-v22-dtime>${fk && r.a && fk === 'out' && d < TODAY ? 'Missing Clock Out · ' : ''}${DU}</p><span class="nv05-sub">${fk ? 'Aktivitas ini belum/tidak tercatat.' : 'Dataset simulasi v2.2 tidak mencatat aktivitas ini.'}</span>`;
+  const otE = fk === 'out' ? withDecV(empEvents(empOf(emp), d)).find(x => x.type === 'Selesai Lembur') : null;
+  const time = fk && r.res && r.a && H.ATT ? H.ATT.timeBox(r.res, fk, { fmt: dot, effAttr: 'data-v22-deff', sub: `${longDate(outD)} · WITA`, warn: otE ? H.ATT.otWarn(r.a.out, otE.time, otE.status) : '' }).replace('data-att-origv>', 'data-att-origv data-v22-dtime>')
+    : ev ? `<section class="nv05-box"><h3>Tanggal &amp; Waktu</h3><div class="nv05-big" data-v22-dtime>${dot(ev.time)}</div><span class="nv05-sub">${longDate(d)} · WITA · jam simulasi</span></section>`
+    : `<section class="nv05-box"><h3>Tanggal &amp; Waktu</h3><p data-v22-dtime>${fk && r.a && fk === 'out' && d < TODAY ? 'Missing Clock Out · ' : ''}${DU}</p><span class="nv05-sub">${fk ? 'Aktivitas ini belum/tidak tercatat.' : 'Dataset simulasi v2.2 tidak mencatat aktivitas ini.'}</span></section>`;
+  const geo = ev && ev.lat !== null;
+  const loc = ev ? `<p>Koordinat GPS: ${geo ? `${ev.lat.toFixed(5)}, ${ev.lng.toFixed(5)} <span class="status-chip sandbox">Simulasi</span>` : DU}<br>Titik kerja: ${esc(ev.siteName)} · radius ${HR2.RADIUS} m (konfigurasi perusahaan)<br>Jarak: ${ev.dist === null ? DU : `<b data-v22-ddist>${ev.dist} m</b> · ${ev.valid === 'out' ? chip('Di Luar Radius', 'bad') : chip('Dalam Radius', 'ready')}`}</p><div class="actions">${geo ? `<a class="btn ghost sm" href="https://www.google.com/maps?q=${ev.lat.toFixed(6)},${ev.lng.toFixed(6)}" target="_blank" rel="noopener noreferrer" data-v22-gmaps>Buka Google Maps</a>` : '<button type="button" class="btn ghost sm" disabled>Lihat Peta</button>'}</div>`
+    : `<p>Koordinat GPS: ${DU}<br>Titik kerja: ${esc(HR.locName(empOf(emp).loc))} · radius ${HR2.RADIUS} m (konfigurasi perusahaan)<br>Jarak: ${DU}</p><div class="actions"><button type="button" class="btn ghost sm" disabled title="Koordinat tidak tersedia">Lihat Peta</button></div>`;
+  const photo = ev && ev.photo && H.NV05 && H.NV05.SELFIE ? `<img class="nv05-photo" src="${H.NV05.SELFIE(ev)}" alt="Foto simulasi presensi ${esc(empOf(emp).name)} (bukan foto asli)" data-v22-simphoto>` : `<div class="nv05-nophoto">Data Unavailable</div>`;
+  const appr = ev ? `<br>Approval: ${chip(ev.status, ev.status === 'Disetujui' ? 'ready' : ev.status === 'Ditolak' ? 'bad' : 'sandbox')} <span class="muted small">(${esc(ev.cat === 'Lembur' ? 'APR-OT simulasi' : 'APR-ATT')}, simulasi)</span>${ev.otMin ? ` · ${ev.otMin} menit` : ''}` : '';
   return `<div class="nv05-grid"><div>
-    <section class="nv05-box"><h3>Tanggal &amp; Waktu</h3>${time}</section>
-    <section class="nv05-box"><h3>Status</h3><p data-v22-dst>${stChip(r)}${lateInfo}${r.a && r.a.dup ? '<br><small>Presensi ganda tercatat; dihitung satu kali per karyawan-tanggal.</small>' : ''}</p>
+    ${time}
+    <section class="nv05-box"><h3>Status</h3><p data-v22-dst>${stChip(r)}${lateInfo}${appr}${r.a && r.a.dup ? '<br><small>Presensi ganda tercatat; dihitung satu kali per karyawan-tanggal.</small>' : ''}</p>
       <p class="muted small">Referensi: ${r.ref ? `${esc(r.ref.isDO ? 'Day Off' : r.ref.name)}${r.ref.isDO ? '' : ` ${dot(r.ref.start)}–${dot(r.ref.end)}${r.ref.cross ? ' (berakhir hari berikutnya)' : ''}`} · ${r.ref.kind === 'shift' ? 'Jadwal Shift' : esc(r.ref.jkName)}` : 'Data Unavailable'} · ${r.ass ? `dinilai ${fmtDate(assessOn)}` : `dinilai ${fmtDate(assessOn)} (H+1)`}${lv ? ` · ${esc(lv.cat)} disetujui (${lv.id})` : raw ? ` · ${esc(raw.cat)} ${esc(raw.status)} (${raw.id}), tidak otomatis menjadi ${esc(raw.cat)}` : ''}</p></section>
-    <section class="nv05-box" data-v22-dev><h3>Perangkat &amp; IP Address</h3><p>Perangkat: ${DU}<br>IP Address: ${DU}</p></section>
-    <section class="nv05-box" data-v22-loc><h3>📍 Lokasi</h3><p>Koordinat GPS: ${DU}<br>Titik kerja: ${esc(HR.locName(empOf(emp).loc))} · radius ${HR2.RADIUS} m (konfigurasi perusahaan)<br>Jarak: ${DU}</p><div class="actions"><button type="button" class="btn ghost sm" disabled title="Koordinat tidak tersedia">Lihat Peta</button></div></section>
+    <section class="nv05-box" data-v22-dev><h3>Perangkat &amp; IP Address</h3><p>Perangkat: ${ev ? esc(ev.device) : DU}<br>IP Address: ${ev ? `${esc(ev.ip)} <span class="status-chip sandbox">Simulasi</span>` : DU}</p></section>
+    <section class="nv05-box" data-v22-loc><h3>📍 Lokasi</h3>${loc}</section>
   </div><div>
-    <section class="nv05-box" data-v22-photo><h3>Foto Selfie</h3><div class="nv05-nophoto">Data Unavailable</div></section>
-    <section class="nv05-box" data-v22-note><h3>Catatan</h3><p>${DU}</p></section>
-    <section class="nv05-box"><h3>Sumber Presensi</h3><p>Dataset simulasi Demo Mode v2.2 (DMO-). Bukti presensi (foto, perangkat, IP, GPS) tidak tersedia; tidak ada bukti fiktif yang ditampilkan.</p></section>
-  </div></div>`;
+    <section class="nv05-box" data-v22-photo><h3>Foto Selfie</h3>${photo}</section>
+    <section class="nv05-box" data-v22-note><h3>Catatan</h3><p>${ev && ev.note !== '—' ? esc(ev.note) : DU}</p></section>
+    <section class="nv05-box"><h3>Sumber Presensi</h3><p>Dataset simulasi Demo Mode v2.2 (DMO-).${ev ? ' Bukti aktivitas (foto, perangkat, IP, koordinat) adalah data sintetis berlabel Simulasi, bukan bukti asli.' : ' Aktivitas ini tidak memiliki bukti di dataset simulasi.'}</p></section>
+  </div></div>${fk && r.res && H.ATT ? H.ATT.histBox(r.res) : ''}`;
 }
+const withDecV = (evs) => H.NV05 && H.NV05.withDec ? H.NV05.withDec(HR.ensure(H.state), evs, load().dec || {}) : evs.map(e => ({ ...e, status: e.base }));
 function pDetailDlg(key, act) {
   const [emp, d] = key.split('|'), e = empOf(emp); if (!e || !inScope(e)) return;
-  const r = statusOf(emp, d), idx0 = Math.max(0, PACTS.findIndex(a => a[1] === act));
-  const nav = PACTS.map(([t, fk], i) => `<button type="button" class="prs-actbtn${i === idx0 ? ' on' : ''}${fk && r.a && r.a[fk] ? '' : ' none'}" data-v22-act="${i}" ${i === idx0 ? 'aria-current="true"' : ''}>${i + 1}. ${t}</button>`).join('');
-  const head = `<div class="nv05-emp"><span class="nv05-av" aria-hidden="true">${esc(e.name.split(' ').map(w => w[0]).slice(0, 2).join(''))}</span><div><b>${esc(e.name)}</b><span class="nv05-sub">Employee ID ${e.id} · ${e.jenis} · ${esc(posName(e))} · ${esc(HR.locName(e.loc))} · ${longDate(d)}${r.ph ? ` · ${esc(r.ph.name)}` : ''}</span><span class="nv05-sub">Jenis aktivitas: <b data-v22-acttype>${PACTS[idx0][0]}</b></span></div>${chip('READ-ONLY · DEMO MODE v2.2', 'sandbox')}</div>`;
-  const dl = openDlg('Detail Presensi', head + `<nav class="prs-actnav" aria-label="Aktivitas">${nav}</nav><div data-v22-actbody>${pActBody(emp, d, idx0)}</div>`, '<button type="button" class="btn ghost" data-v22-close>Tutup</button>', 'prs-detail v22-pdlg');
+  const r = statusOf(emp, d), idx0 = Math.max(0, PACTS.findIndex(a => a[1] === act)), evs = empEvents(e, d);
+  const nav = PACTS.map(([t, fk], i) => `<button type="button" class="prs-actbtn${i === idx0 ? ' on' : ''}${(fk && r.a && r.a[fk]) || evs.some(x => x.type === t) ? '' : ' none'}" data-v22-act="${i}" ${i === idx0 ? 'aria-current="true"' : ''}>${i + 1}. ${t}</button>`).join('');
+  const head = `<div class="nv05-emp"><span class="nv05-av" aria-hidden="true">${esc(e.name.split(' ').map(w => w[0]).slice(0, 2).join(''))}</span><div><b>${esc(e.name)}</b><span class="nv05-sub">Employee ID ${e.id} · ${e.jenis} · ${esc(posName(e))} · ${esc(HR.locName(e.loc))} · ${longDate(d)}${r.ph ? ` · ${esc(r.ph.name)}` : ''}</span><span class="nv05-sub">Jenis aktivitas: <b data-v22-acttype>${PACTS[idx0][0]}</b></span></div>${chip('READ-ONLY · DEMO MODE v2.2 · SIMULASI', 'sandbox')}</div>`;
+  const canCorr = r.a && d <= TODAY && !leaveOf(emp, d) && !pendCorr(emp, d);
+  const foot = `${canCorr ? `<button type="button" class="btn ghost" data-v22-corr="${key}">Ajukan koreksi</button>` : pendCorr(emp, d) ? `<span class="muted small" data-v22-corrpend>Koreksi ${pendCorr(emp, d).id} menunggu review di Approval Presensi</span>` : ''}<button type="button" class="btn ghost" data-v22-close>Tutup</button>`;
+  const dl = openDlg('Detail Presensi', head + `<nav class="prs-actnav" aria-label="Aktivitas">${nav}</nav><div data-v22-actbody>${pActBody(emp, d, idx0)}</div>`, foot, 'prs-detail v22-pdlg');
   dl.dataset.key = key; dl.querySelector('.v22-db').setAttribute('data-v22-pdetailbox', '');
+}
+/* Koreksi presensi APR-ATT simulasi (DMO): diajukan dari Presensi v2.2, diputuskan di Approval Presensi Demo Mode (E5) */
+function corrDlg(key) {
+  const [emp, d] = key.split('|'), e = empOf(emp), r = statusOf(emp, d);
+  if (!e || !inScope(e) || !r.a) return;
+  openDlg('Ajukan Koreksi Presensi', `<p><b>${esc(e.name)}</b> · ${e.id} · ${longDate(d)}</p><p class="muted small">Waktu efektif saat ini: Masuk <b>${dot(r.a.in)}</b> · Keluar <b>${dot(r.a.out)}</b>. Koreksi mengikuti aturan APR-ATT (simulasi): alasan minimal 5 karakter, diputuskan tahap Supervisor di Approval Presensi. Waktu asli dan bukti tidak diubah.</p>
+    <form data-v22-corrform data-key="${key}" class="v22-form"><label>Jam Masuk<input type="time" name="in" value="${r.a.in || ''}" required></label><label>Jam Keluar (opsional)<input type="time" name="out" value=""></label><label>Alasan<textarea name="reason" rows="3" maxlength="300" placeholder="Minimal 5 karakter"></textarea></label></form>${errP}`,
+    '<button type="button" class="btn ghost" data-v22-close>Batal</button><button type="button" class="btn" data-v22-corrsave>Kirim pengajuan</button>');
+}
+function corrSave(d) {
+  const f = d.querySelector('[data-v22-corrform]'), fd = new FormData(f), [emp, dt] = f.dataset.key.split('|'), r = statusOf(emp, dt);
+  const tin = String(fd.get('in') || ''), tout = String(fd.get('out') || ''), reason = String(fd.get('reason') || '').trim();
+  if (!isTime(tin)) return dErr(d, 'Isi jam masuk yang benar (HH:MM).');
+  if (tout && !isTime(tout)) return dErr(d, 'Format jam keluar HH:MM.');
+  if (reason.length < 5) return dErr(d, 'Alasan koreksi minimal 5 karakter.');
+  if (pendCorr(emp, dt)) return dErr(d, `Koreksi ${pendCorr(emp, dt).id} sudah menunggu review.`);
+  if (!r.a) return dErr(d, 'Presensi tanpa Clock In tidak dapat dikoreksi di Demo Mode.');
+  const s = load(), id = `V22-KOR-${String((s.corr || []).length + 1).padStart(4, '0')}`;
+  s.corr = [...(s.corr || []), { id, emp, date: dt, before: { in: r.a.in, out: r.a.out }, after: { in: tin, ...(tout ? { out: tout } : {}) }, reason, status: 'Menunggu Persetujuan', created: stamp(), by: actor(), dec: null }];
+  logAdd(s, { kind: 'Koreksi presensi (simulasi)', emp, eff: dt, before: `${dot(r.a.in)} / ${dot(r.a.out)}`, after: `${tin} / ${tout || '—'}`, ref: id });
+  if (!store(s)) return dErr(d, 'Gagal menyimpan di browser (simulasi).');
+  d.close(); H.render(`${id} diajukan (simulasi APR-ATT): ${dot(r.a.in)} → ${tin}. Menunggu keputusan di Approval Presensi.`);
+}
+const canDecideCorr = (c) => c.status === 'Menunggu Persetujuan' && supOk(c.emp);
+function corrCard() {
+  const list = (load().corr || []).filter(c => inScope(empOf(c.emp))).slice().reverse();
+  const pend = list.filter(c => c.status === 'Menunggu Persetujuan').length;
+  const body = list.length ? H.table(['Request ID', 'Karyawan', 'Tanggal', 'Efektif saat diajukan', 'Diajukan', 'Alasan', 'Status', 'Aksi'], list.slice(0, 30).map(c => {
+    const e = empOf(c.emp), lk = locked(c.date) && c.status === 'Menunggu Persetujuan';
+    return [`<code>${c.id}</code>`, `${esc(e.name)}<span class="nv05-sub">${c.emp}</span>`, fmtDate(c.date), `${dot(c.before.in)} / ${dot(c.before.out)}`, `<b>${dot(c.after.in)} / ${dot(c.after.out)}</b>`, esc(c.reason), chip(c.status, c.status === 'Disetujui' ? 'ready' : c.status === 'Ditolak' ? 'bad' : 'sandbox') + (c.dec ? `<span class="nv05-sub">${esc(c.dec.by)} · ${esc(c.dec.at)}${c.dec.reason ? ' · ' + esc(c.dec.reason) : ''}</span>` : ''),
+      lk ? `<span class="muted small" data-v22-corrlock>Periode Payroll terkunci (simulasi)</span>` : canDecideCorr(c) ? `<button type="button" class="btn sm" data-v22-cdec="approve" data-id="${c.id}">Setujui</button> <button type="button" class="btn ghost sm" data-v22-cdec="reject" data-id="${c.id}">Tolak</button>` : '—'];
+  })) : '<p class="muted" data-v22-corrempty>Belum ada pengajuan koreksi presensi simulasi. Ajukan dari Detail Presensi (Presensi · Demo Mode v2.2).</p>';
+  return `<section class="card v22-corrcard" data-v22-corrcard><h2>Koreksi presensi · APR-ATT simulasi · ${pend} menunggu</h2><p class="muted small">Koreksi berikutnya yang disetujui memperbarui waktu efektif (E2); pengajuan menunggu atau ditolak tidak mengubahnya. Tahap: Supervisor (Supervisor outlet sesuai cakupan atau Operational Manager). Periode Payroll terkunci (simulasi) tidak dapat disetujui.</p>${body}</section>`;
+}
+function corrDecide(id, kind, reason) {
+  const s = load(), c = (s.corr || []).find(x => x.id === id);
+  if (!c || !canDecideCorr(c)) { H.render('Akses ditolak: bukan wewenang tahap Supervisor atau sudah final.', true); return false; }
+  if (kind === 'approve' && locked(c.date)) { H.render(`Periode Payroll terkunci (simulasi): ${c.id} tidak dapat disetujui.`, true); return false; }
+  if (kind === 'reject' && String(reason || '').trim().length < 5) return 'Alasan penolakan minimal 5 karakter.';
+  const fs = H.ATT ? H.ATT.fstamp() : {}, prev = H.ATT ? resOf(c.emp, c.date) : null;
+  c.status = kind === 'approve' ? 'Disetujui' : 'Ditolak';
+  c.dec = { by: `${HR.roleDef(role()).label} (demo)`, at: stamp(), reason: reason || null, fts: kind === 'approve' ? fs.fts : null, fseq: kind === 'approve' ? fs.fseq : null, effBefore: prev ? { in: prev.eff.in, out: prev.eff.out } : null };
+  logAdd(s, { kind: `Keputusan koreksi (simulasi) ${c.status}`, emp: c.emp, eff: c.date, ref: c.id, before: 'Menunggu Persetujuan', after: c.status });
+  store(s); H.render(`${c.id} ${c.status.toLowerCase()} (simulasi APR-ATT).`); return true;
+}
+/* Edit HRD (Time Picker) DMO: Manager HRD & Staf HRD, tanpa approval tambahan, dengan stempel finalisasi */
+function tpDlg(key) {
+  const [emp, d, f] = key.split('|'), e = empOf(emp), r = statusOf(emp, d);
+  if (!e || !canEdit() || !r.a) return;
+  const prot = editProt(emp, d); if (prot) { H.render(`Protected Record: ${prot}.`, true); return; }
+  const L = f === 'in' ? 'Jam Masuk' : 'Jam Keluar';
+  openDlg(`Ubah ${L}`, `<p><b>${esc(e.name)}</b> · ${e.id} · ${longDate(d)}</p><p class="muted small">Waktu efektif saat ini: <b>${dot(r.a[f])}</b>${r.res && r.res.original[f] !== r.a[f] ? ` · waktu asli ${dot(r.res.original[f])}` : ''}. Disimpan langsung tanpa approval tambahan (simulasi); waktu asli dan histori tetap tersimpan.</p>
+    <form data-v22-tpform data-key="${key}" class="v22-form"><label>${L}<input type="time" name="t" value="${r.a[f] || (r.ref && !r.ref.isDO ? r.ref[f === 'in' ? 'start' : 'end'] : '')}" required autofocus></label></form>${errP}`,
+    '<button type="button" class="btn ghost" data-v22-close>Batal</button><button type="button" class="btn" data-v22-tpsave>Simpan</button>', 'prs-small');
+}
+function tpSave(d) {
+  const f0 = d.querySelector('[data-v22-tpform]'), [emp, dt, f] = f0.dataset.key.split('|'), val = String(new FormData(f0).get('t') || ''), r = statusOf(emp, dt);
+  if (!isTime(val)) return dErr(d, 'Format jam HH:MM.');
+  const prot = editProt(emp, dt); if (prot) return dErr(d, `Protected Record: ${prot}.`);
+  if (!canEdit()) return dErr(d, 'Role ini tidak berwenang mengedit presensi langsung.');
+  if (r.a[f] === val) return dErr(d, 'Jam tidak berubah.');
+  const v = { ...r.a, [f]: val };
+  if (v.in && v.out && !(r.ref && r.ref.cross) && mins(v.out) <= mins(v.in)) return dErr(d, `Jam Keluar (${v.out}) harus setelah Jam Masuk (${v.in}).`);
+  const s = load(), fs = H.ATT ? H.ATT.fstamp() : {};
+  s.elog = [{ id: `V22-EDT-${String((s.elog || []).length + 1).padStart(4, '0')}`, emp, date: dt, field: f, before: r.a[f] || null, after: val, orig: r.res ? r.res.original[f] : null, by: actor(), at: stamp(), fts: fs.fts, fseq: fs.fseq, src: 'Edit HRD (Time Picker)' }, ...(s.elog || [])];
+  logAdd(s, { kind: 'Edit HRD presensi (simulasi)', emp, eff: dt, before: dot(r.a[f]), after: val, ref: f === 'in' ? 'Jam Masuk' : 'Jam Keluar' });
+  if (!store(s)) return dErr(d, 'Gagal menyimpan di browser (simulasi).');
+  d.close(); H.render(`${f === 'in' ? 'Jam Masuk' : 'Jam Keluar'} ${empOf(emp).name} ${fmtDate(dt)} disimpan: ${dot(r.a[f])} → ${val} (simulasi).`);
 }
 function pImportInfo() {
   openDlg('Import Presensi', `<p data-v22-pimpinfo>Import presensi belum tersedia untuk dataset Demo Mode v2.2 (sumber data simulasi dibangkitkan dan tidak menerima file presensi). Import presensi existing tetap tersedia dengan memilih sumber <b>Existing · 7–13 Nov 2026</b>.</p><p class="muted small">Import Jadwal Shift (CSV) tersedia di Jadwal Kerja › Jadwal Shift.</p>`, '<button type="button" class="btn" data-v22-close>Tutup</button>');
@@ -821,8 +1012,8 @@ function expGo(d) {
   } else if (kind === 'detail') {
     const f = pFilters(p), sel = form.dataset.scope === 'sel' ? new Set(SELP) : null;
     const list = pPeople(f).filter(e => (!sel || sel.has(e.id)) && hit(e, f.q));
-    head = ['Tanggal', 'Employee ID', 'Nama Karyawan', 'Business Unit', 'Outlet', 'Jadwal / Shift', 'Jam Mulai', 'Jam Selesai', 'Status', 'Clock In', 'Clock Out', 'Terlambat (menit)', 'Missing Clock Out'];
-    rows = []; range(from, to).forEach(dt => list.forEach(e => { if (!active(e, dt)) return; const r = statusOf(e.id, dt); if (f.shift && (!r.ref || r.ref.code !== f.shift)) return; rows.push([dt, e.id, e.name, buName(e), HR.locName(e.loc), r.ref ? (r.ref.isDO ? 'Day Off' : r.ref.name) : 'Data Unavailable', r.ref && !r.ref.isDO ? r.ref.start : '', r.ref && !r.ref.isDO ? r.ref.end : '', r.st, r.a ? r.a.in : '', r.a && r.a.out ? r.a.out : '', r.st !== 'Hadir' ? '' : r.lateNA ? 'Data Unavailable' : r.late, r.a && !r.a.out && dt < TODAY ? 'Ya' : '']); }));
+    head = ['Tanggal', 'Employee ID', 'Nama Karyawan', 'Business Unit', 'Outlet', 'Jadwal / Shift', 'Jam Mulai', 'Jam Selesai', 'Status', 'Clock In', 'Clock Out', 'Terlambat (menit)', 'Missing Clock Out', 'Clock In Asli', 'Clock Out Asli', 'Sumber Perubahan', 'Lembur (menit)', 'Status Lembur'];
+    rows = []; range(from, to).forEach(dt => list.forEach(e => { if (!active(e, dt)) return; const r = statusOf(e.id, dt); if (f.shift && (!r.ref || r.ref.code !== f.shift)) return; rows.push([dt, e.id, e.name, buName(e), HR.locName(e.loc), r.ref ? (r.ref.isDO ? 'Day Off' : r.ref.name) : 'Data Unavailable', r.ref && !r.ref.isDO ? r.ref.start : '', r.ref && !r.ref.isDO ? r.ref.end : '', r.st, r.a ? r.a.in : '', r.a && r.a.out ? r.a.out : '', r.st !== 'Hadir' ? '' : r.lateNA ? 'Data Unavailable' : r.late, r.a && !r.a.out && dt < TODAY ? 'Ya' : '', r.res ? r.res.original.in || '' : '', r.res ? r.res.original.out || '' : '', r.res ? ['in', 'out'].map(k => r.res.src[k] ? `${k === 'in' ? 'Masuk' : 'Keluar'}: ${r.res.src[k].kind === 'HRD' ? 'Diedit HRD' : 'Koreksi ' + r.res.src[k].ref}` : '').filter(Boolean).join('; ') : '', (otOf(e.id, dt) || {}).min || '', (otOf(e.id, dt) || {}).status || '']); }));
     name = `presensi-detail-v22_${from}_${to}`; if (sel) info.push(['Cakupan', `${sel.size} karyawan terpilih`]);
   } else {
     const f = { ...pFilters(p), from, to }, list = sumRows(f).filter(r => hit(r.e, f.q)), T = totals(list), n2 = (v) => v === null || !isFinite(v) ? 'N/A' : Math.round(v * 100) / 100;
@@ -875,7 +1066,7 @@ document.addEventListener('input', (ev) => {
   m.hidden = n > 0;
 });
 document.addEventListener('click', (ev) => {
-  const c = ev.target.closest('[data-v22-src],[data-v22-reset],[data-v22-resetgo],[data-v22-close],[data-v22-deldone],[data-v22-selall],[data-v22-selclear],[data-v22-bulkupd],[data-v22-bulksave],[data-v22-cell],[data-v22-cellsave],[data-v22-cellclear],[data-v22-bulkdel],[data-v22-delgo],[data-v22-jkadd],[data-v22-jkedit],[data-v22-jkarch],[data-v22-jksave],[data-v22-jkarchgo],[data-v22-msadd],[data-v22-msedit],[data-v22-msarch],[data-v22-mssave],[data-v22-msarchgo],[data-v22-import],[data-v22-tpl],[data-v22-check],[data-v22-impback],[data-v22-impgo],[data-v22-sexport],[data-v22-pexport],[data-v22-expgo],[data-v22-pdetail],[data-v22-pimport],[data-v22-act]');
+  const c = ev.target.closest('[data-v22-src],[data-v22-reset],[data-v22-resetgo],[data-v22-close],[data-v22-deldone],[data-v22-selall],[data-v22-selclear],[data-v22-bulkupd],[data-v22-bulksave],[data-v22-cell],[data-v22-cellsave],[data-v22-cellclear],[data-v22-bulkdel],[data-v22-delgo],[data-v22-jkadd],[data-v22-jkedit],[data-v22-jkarch],[data-v22-jksave],[data-v22-jkarchgo],[data-v22-msadd],[data-v22-msedit],[data-v22-msarch],[data-v22-mssave],[data-v22-msarchgo],[data-v22-import],[data-v22-tpl],[data-v22-check],[data-v22-impback],[data-v22-impgo],[data-v22-sexport],[data-v22-pexport],[data-v22-expgo],[data-v22-pdetail],[data-v22-pimport],[data-v22-act],[data-v22-corr],[data-v22-corrsave],[data-v22-cdec],[data-v22-crejgo],[data-v22-tp],[data-v22-tpsave]');
   if (!c) return;
   const d = c.closest('dialog');
   if (c.matches('[data-v22-close]')) { d.close(); return; }
@@ -900,9 +1091,19 @@ document.addEventListener('click', (ev) => {
     if (v === 'v22' && deepExisting(params)) { H.go(id, {}); return; }
     H.render(v === 'v22' ? 'Sumber data: Demo Mode v2.2 (Okt–Nov 2026).' : 'Sumber data: Existing (7–13 Nov 2026).'); return;
   }
+  if (c.matches('[data-v22-corr]')) { corrDlg(c.dataset.v22Corr); return; }
+  if (c.matches('[data-v22-corrsave]')) { corrSave(d); return; }
+  if (c.matches('[data-v22-tpsave]')) { tpSave(d); return; }
+  if (c.matches('[data-v22-crejgo]')) { const r = corrDecide(d.dataset.id, 'reject', d.querySelector('[data-v22-crejreason]').value); if (typeof r === 'string') dErr(d, r); else d.close(); return; }
+  if (c.matches('[data-v22-cdec]')) {
+    if (c.dataset.v22Cdec === 'approve') { corrDecide(c.dataset.id, 'approve'); return; }
+    const dl = openDlg('Tolak Koreksi Presensi', `<p>${esc(c.dataset.id)} · alasan penolakan wajib (minimal 5 karakter, aturan existing).</p><label class="nv05-reason">Alasan<textarea data-v22-crejreason rows="3"></textarea></label>${errP}`, '<button type="button" class="btn ghost" data-v22-close>Batal</button><button type="button" class="btn" data-v22-crejgo>Tolak</button>', 'prs-small');
+    dl.dataset.id = c.dataset.id; return;
+  }
   if (!onV22()) return;
   c.closest('details')?.removeAttribute('open');
-  if (c.matches('[data-v22-reset]')) { if (canManage()) openDlg('Reset simulasi', '<p>Kembalikan seluruh perubahan Demo Mode v2.2 (Jadwal Tetap, Jadwal Shift, master, import, lock Payroll simulasi dan riwayat) ke dataset awal? Data existing tidak terpengaruh.</p>', '<button type="button" class="btn ghost" data-v22-close>Batal</button><button type="button" class="btn v22-danger" data-v22-resetgo>Reset</button>'); return; }
+  if (c.matches('[data-v22-tp]')) { tpDlg(c.dataset.v22Tp); return; }
+  if (c.matches('[data-v22-reset]')) { if (canManage()) openDlg('Reset simulasi', '<p>Kembalikan seluruh perubahan Demo Mode v2.2 (Jadwal Tetap, Jadwal Shift, master, import, lock Payroll simulasi, keputusan Approval, koreksi, edit HRD dan riwayat) ke dataset awal? Data existing tidak terpengaruh.</p>', '<button type="button" class="btn ghost" data-v22-close>Batal</button><button type="button" class="btn v22-danger" data-v22-resetgo>Reset</button>'); return; }
   if (c.matches('[data-v22-selall]')) {
     const kind = c.dataset.v22Selall, p = H.parseHash().params, f = sFilters(p), set = SETS[kind]();
     sPeople(f).forEach(e => set.add(e.id)); document.querySelectorAll(`[${PICK[kind]}]`).forEach(b => { b.checked = true; }); syncSel(kind); return;

@@ -1,5 +1,5 @@
 {
-  "pass": 66,
+  "pass": 71,
   "fail": 0,
   "results": [
     {
@@ -85,7 +85,7 @@
     {
       "name": "B02 Modal di tengah layar",
       "ok": true,
-      "info": "{\"x\":260,\"y\":105.5,\"width\":920,\"height\":789}"
+      "info": "{\"x\":260,\"y\":40,\"width\":920,\"height\":920}"
     },
     {
       "name": "B03 Backdrop overlay gelap",
@@ -98,9 +98,9 @@
       "info": ""
     },
     {
-      "name": "B05 Isi modal: header, karyawan, waktu+WITA, perangkat & IP, lokasi, foto, catatan, Tutup",
+      "name": "B05 Isi modal: header, karyawan, waktu asli & efektif + WITA (pop-up bersama), perangkat & IP, lokasi, foto, catatan, Tutup",
       "ok": true,
-      "info": "🕘 Detail Presensi\n✕\nWS\nWayan Sari\nJAENS Spa · Presensi Masuk\nDATA DEMO / SIMULA"
+      "info": "🕘 Detail Presensi\n✕\nWS\nWayan Sari\nJAENS Spa · Presensi Masuk · Employee ID EMP-"
     },
     {
       "name": "B06 Modal read-only (tanpa input/form ubah data)",
@@ -158,17 +158,32 @@
       "info": ""
     },
     {
-      "name": "D01 Manager HRD tidak bisa memutuskan tahap Supervisor (APR-ATT existing)",
+      "name": "D01 Presensi tetap APR-ATT (Supervisor): Manager HRD tidak memutuskan di luar bawahan langsung",
+      "ok": true,
+      "info": "{\"onlyDirect\":true,\"pend\":19,\"mine\":0,\"chain\":\"[\\\"Supervisor Outlet / atasan langsung\\\"]\"}"
+    },
+    {
+      "name": "D01b Lembur memakai kebijakan demo APR-OT (simulasi), tahap Manager HRD",
       "ok": true,
       "info": ""
     },
     {
-      "name": "D01b Petunjuk Role Access + tombol role penyetuju tampil untuk Manager HRD",
+      "name": "D01c Manager HRD dapat memutuskan seluruh lembur menunggu, lintas Business Unit",
+      "ok": true,
+      "info": "108 data · 2 BU"
+    },
+    {
+      "name": "D01d Operational Manager & Supervisor tidak lagi memutuskan lembur",
       "ok": true,
       "info": ""
     },
     {
-      "name": "D01c Tombol \"Coba sebagai Operational Manager\" mengganti role demo lewat pemilih role existing",
+      "name": "D01e Staf HRD belum termasuk (menunggu modul Role Access terpisah)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "D01f Manager HRD: semua checkbox lembur di halaman aktif, tanpa petunjuk pindah role",
       "ok": true,
       "info": ""
     },
@@ -193,22 +208,32 @@
       "info": "10"
     },
     {
-      "name": "L05 Pop-up memuat nama & data lembur terpilih, kolom Catatan / Alasan, Setujui/Tolak/Batal",
+      "name": "L05 Pop-up memuat nama & data lembur terpilih, kebijakan APR-OT, Catatan / Alasan, Setujui/Tolak/Batal",
       "ok": true,
       "info": ""
     },
     {
       "name": "L06 Setelah Setujui: jumlah Menunggu berkurang 2",
       "ok": true,
-      "info": "88 → 86"
+      "info": "108 → 106"
     },
     {
-      "name": "L07 Data lembur pindah ke tab Disetujui dengan catatan keputusan",
+      "name": "L07 Data lembur pindah ke tab Disetujui, tercatat oleh Manager HRD",
       "ok": true,
       "info": ""
     },
     {
-      "name": "L08 Data lembur ditolak pindah ke tab Ditolak",
+      "name": "L08 Data lembur ditolak pindah ke tab Ditolak, tercatat oleh Manager HRD",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L09 Operational Manager: checkbox lembur nonaktif, petunjuk hanya menawarkan Manager HRD",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "L10 Tombol \"Coba sebagai Manager HRD\" memakai pemilih role existing",
       "ok": true,
       "info": ""
     },
