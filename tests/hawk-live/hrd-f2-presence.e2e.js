@@ -13,6 +13,7 @@ const D = '2026-11-12', T = '2026-11-13';
   const browser = await chromium.launch();
   const errors = [];
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 }, acceptDownloads: true });
+  await ctx.addInitScript(() => localStorage.setItem('hawk.hrd.v22.src', 'existing')); /* v2.2 Demo Mode (hrd-f2-v22.js) jadi default; suite ini menguji dataset existing */ 
   const p = await ctx.newPage();
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/net::ERR_|cartocdn|403/.test(m.text())) errors.push(m.text()); });
   const go = async (r) => { await p.goto(BASE + 'hrd.html#' + r); await p.waitForTimeout(220); };
