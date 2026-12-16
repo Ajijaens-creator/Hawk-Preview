@@ -1,6 +1,6 @@
 {
- "at": "2026-12-16T07:47:02.526Z",
- "pass": 72,
+ "at": "2026-12-16T08:13:34.335Z",
+ "pass": 76,
  "fail": 0,
  "out": [
   {
@@ -264,7 +264,27 @@
    "info": ""
   },
   {
-   "name": "V53 Detail Presensi menampilkan referensi jadwal & penilaian H+1",
+   "name": "V53 Jam masuk/keluar dapat diklik (tombol Detail Presensi)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V53a Pop-up: identitas, tanggal, waktu & jenis aktivitas, 8 aktivitas",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V53b Foto, perangkat, IP, GPS & catatan = Data Unavailable; radius 150 m; Lihat Peta nonaktif",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V53c Read-only: tanpa Setujui/Tolak, keterlambatan 45 menit",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "V53d Pindah aktivitas → Presensi Keluar 17.05; aktivitas tanpa catatan = Data Unavailable",
    "ok": true,
    "info": ""
   },

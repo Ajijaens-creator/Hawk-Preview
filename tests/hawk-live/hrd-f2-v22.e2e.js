@@ -169,10 +169,16 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('V51 H3 13 Nov (hari berjalan): Mangkir 0', (await cards()).mangkir === 0 && x.h3 !== 'Mangkir');
   await go('hrd-presence?date=2026-12-02');
   ok('V52 Tanggal di luar dataset = Data Unavailable', (await p.locator('[data-v22-state="unavailable"]').count()) === 1);
-  await go('hrd-presence?date=2026-11-11&q=DMO-0001'); await p.click('[data-v22-pdetail="DMO-0001|2026-11-11"]'); await p.waitForTimeout(100);
-  ok('V53 Detail Presensi menampilkan referensi jadwal & penilaian H+1', (await p.locator('[data-v22-pdetailbox]').innerText()).includes('Jam Kantor') && (await p.locator('[data-v22-pdetailbox]').innerText()).includes('Sudah dinilai'));
+  await go('hrd-presence?date=2026-11-10&q=DMO-0014');
+  ok('V53 Jam masuk/keluar dapat diklik (tombol Detail Presensi)', (await p.locator('.v22-ptbl button.prs-t[data-act="in"]').count()) === 1 && (await p.locator('.v22-ptbl button.prs-t[data-act="out"]').count()) === 1);
+  await p.click('.v22-ptbl button.prs-t[data-act="in"]'); await p.waitForTimeout(120); await shot('V22-09-detail-presensi');
+  const dt = await p.locator('[data-v22-pdetailbox]').innerText();
+  ok('V53a Pop-up: identitas, tanggal, waktu & jenis aktivitas, 8 aktivitas', dt.includes('DMO-0014') && dt.includes('10 Nov 2026') && (await p.locator('[data-v22-dtime]').innerText()) === '09.45' && (await p.locator('[data-v22-acttype]').innerText()) === 'Presensi Masuk' && (await p.locator('[data-v22-act]').count()) === 8);
+  ok('V53b Foto, perangkat, IP, GPS & catatan = Data Unavailable; radius 150 m; Lihat Peta nonaktif', ['[data-v22-photo]', '[data-v22-dev]', '[data-v22-loc]', '[data-v22-note]'].length === 4 && (await p.locator('[data-v22-photo]').innerText()).includes('Data Unavailable') && (await p.locator('[data-v22-dev] .v22-du').count()) === 2 && (await p.locator('[data-v22-loc]').innerText()).includes('radius 150 m') && (await p.locator('[data-v22-loc] button[disabled]').count()) === 1 && (await p.locator('[data-v22-note]').innerText()).includes('Data Unavailable') && (await p.locator('[data-v22-photo] img').count()) === 0);
+  ok('V53c Read-only: tanpa Setujui/Tolak, keterlambatan 45 menit', (await dlg().locator('button:has-text("Setujui"),button:has-text("Tolak")').count()) === 0 && dt.includes('READ-ONLY') && (await p.locator('[data-v22-dst]').innerText()).includes('45 menit'));
+  await p.click('[data-v22-act="3"]'); await p.waitForTimeout(80);
+  ok('V53d Pindah aktivitas → Presensi Keluar 17.05; aktivitas tanpa catatan = Data Unavailable', (await p.locator('[data-v22-dtime]').innerText()) === '17.05' && (await p.locator('[data-v22-acttype]').innerText()) === 'Presensi Keluar' && (await (async () => { await p.click('[data-v22-act="4"]'); await p.waitForTimeout(60); return (await p.locator('[data-v22-dtime]').innerText()).includes('Data Unavailable'); })()));
   await p.click('[data-v22-dlg] [data-v22-close] >> nth=-1');
-
   /* Ringkasan */
   const fx = await V(() => { const rows = [1, 2, 3, 4].map(i => HL.V22.sumRow(HL.V22.empOf('DMO-000' + i), '2026-10-01', '2026-10-31')); const s = k => rows.reduce((a, r) => a + r[k], 0); return { hk: s('hk'), hbk: s('hbk'), act: s('actual'), mk: s('mangkir'), tgt: s('target'), ad: s('active'), late: s('lateD') }; });
   const pct = (a, b) => (Math.round(a / b * 10000) / 100).toFixed(2);

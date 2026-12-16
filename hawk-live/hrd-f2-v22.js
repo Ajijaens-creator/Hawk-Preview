@@ -712,14 +712,14 @@ function pDaily(f) {
   const pg = pgOf(shown.length, f.page), rows = shown.slice((pg - 1) * PER, pg * PER);
   const sig = JSON.stringify([role(), f.date, f.bu, f.outlet, f.shift]); if (sig !== SIGP) { SELP = new Set(); SIGP = sig; }
   const head = ['<input type="checkbox" data-v22-allp aria-label="Pilih semua baris di halaman ini">', 'Nama Karyawan', 'Outlet', 'Jadwal / Shift', 'Status', 'Masuk', 'Keluar', 'Mulai Istirahat', 'Selesai Istirahat', 'Durasi Istirahat', 'Lembur', 'Tracking', 'Keterlambatan', 'Keterlambatan Setelah Istirahat', 'Catatan', 'Aksi'];
-  const body = rows.map(({ e, r }) => `<tr data-emp="${e.id}" data-st="${esc(r.st)}"><td><input type="checkbox" data-v22-pickp="${e.id}" ${SELP.has(e.id) ? 'checked' : ''} aria-label="Pilih ${esc(e.name)}"></td>
+  const body = rows.map(({ e, r }) => { const tb = (t, act) => `<button type="button" class="prs-t" data-v22-pdetail="${e.id}|${f.date}" data-act="${act}" title="Klik untuk Detail Presensi">${dot(t)}</button>`; return `<tr data-emp="${e.id}" data-st="${esc(r.st)}"><td><input type="checkbox" data-v22-pickp="${e.id}" ${SELP.has(e.id) ? 'checked' : ''} aria-label="Pilih ${esc(e.name)}"></td>
     <td class="prs-name"><b>${esc(e.name)}</b><span class="nv05-sub">${e.id} · ${e.jenis}</span></td><td>${esc(HR.locName(e.loc))}</td><td>${refTxt(r)}</td><td data-v22-status>${stChip(r)}</td>
-    <td>${r.a ? dot(r.a.in) : '—'}</td><td>${r.a ? (r.a.out ? dot(r.a.out) + (r.ref && r.ref.cross ? '<span class="nv05-sub">+1 hari</span>' : '') : f.date < TODAY ? chip('Missing Clock Out', 'bad') : '—') : '—'}</td>
+    <td>${r.a ? tb(r.a.in, 'in') : '—'}</td><td>${r.a ? (r.a.out ? tb(r.a.out, 'out') + (r.ref && r.ref.cross ? '<span class="nv05-sub">+1 hari</span>' : '') : f.date < TODAY ? chip('Missing Clock Out', 'bad') : '—') : '—'}</td>
     <td>${r.a ? NA : '—'}</td><td>${r.a ? NA : '—'}</td><td>${r.a ? `Fleksibel ${BRK} mnt` : '—'}</td><td>${r.a ? NA : '—'}</td><td>${r.a ? NA : '—'}</td><td data-v22-late>${lateTxt(r)}</td><td>${r.a ? NA : '—'}</td><td>${r.a && r.a.dup ? chip('Presensi ganda: dihitung 1', 'sandbox') : '—'}</td>
-    <td><button type="button" class="btn ghost sm" data-v22-pdetail="${e.id}|${f.date}" aria-label="Detail presensi ${esc(e.name)}">Detail</button></td></tr>`).join('');
+    <td><button type="button" class="btn ghost sm" data-v22-pdetail="${e.id}|${f.date}" aria-label="Detail presensi ${esc(e.name)}">Detail</button></td></tr>`; }).join('');
   const keep = { date: f.date, bu: f.bu || undefined, outlet: f.outlet || undefined, shift: f.shift || undefined, q: f.qRaw || undefined };
   const selbar = `<div class="prs-selbar v22-selbar" data-v22-selbar="pres" ${SELP.size ? '' : 'hidden'}><b data-v22-selcount>${SELP.size}</b> baris dipilih · <button type="button" class="btn ghost sm" data-v22-pexport="detail" data-scope="sel">Export data terpilih</button> <button type="button" class="btn ghost sm" data-v22-selclear="pres">Hapus pilihan</button> <span class="muted small">Checkbox hanya untuk Export.</span></div>`;
-  const legend = `<p class="prs-legend muted small">Toleransi keterlambatan ${TOL} menit: Clock In ≤ jam mulai + ${TOL} menit = 0; lebih dari itu dihitung dari jam mulai shift. Referensi: Jadwal Shift bila ada, selain itu Jadwal Tetap (karyawan Kantor = Jam Kantor 09.00). Karyawan Operasional tanpa Jadwal Shift = Data Unavailable. Istirahat fleksibel ${BRK} menit tanpa jam mulai/selesai. Lembur, Tracking dan catatan tidak tersedia di dataset simulasi.</p>`;
+  const legend = `<p class="prs-legend muted small">Toleransi keterlambatan ${TOL} menit: Clock In ≤ jam mulai + ${TOL} menit = 0; lebih dari itu dihitung dari jam mulai shift. Referensi: Jadwal Shift bila ada, selain itu Jadwal Tetap (karyawan Kantor = Jam Kantor 09.00). Karyawan Operasional tanpa Jadwal Shift = Data Unavailable. Istirahat fleksibel ${BRK} menit tanpa jam mulai/selesai. Klik jam untuk Detail Presensi (read-only). Foto, perangkat, IP, lokasi, lembur, tracking dan catatan tidak tersedia di dataset simulasi (Data Unavailable).</p>`;
   const table = shown.length ? `<section class="card prs-tablecard"><h2>Harian ${longDate(f.date)} · ${shown.length}${f.q ? ` dari ${recs.length}` : ''} orang</h2>${fut ? '<p class="muted small">Tanggal mendatang: hanya jadwal, belum ada presensi.</p>' : ''}${legend}${selbar}<div class="prs-scroll" tabindex="0" role="region" aria-label="Tabel presensi harian, geser horizontal"><table class="tbl prs-tbl v22-ptbl"><thead><tr>${head.map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>${pager(shown.length, pg, (n) => `#${RP}${qs({ ...keep, page: n })}`)}</section>`
     : `<section class="card hr-empty" data-v22-state="empty"><h2>${f.q && recs.length ? 'Data presensi tidak ditemukan.' : 'Tidak ada data'}</h2><p>${f.q ? 'Coba gunakan nama atau ID lainnya.' : 'Filter tidak menemukan karyawan dalam cakupan role ini.'}</p><button type="button" class="btn" data-action="filter-reset">Reset filter</button></section>`;
   return strip + cards + table;
@@ -768,18 +768,36 @@ H.REGISTRY[RP] = presPage;
 const attPage = (p) => (!canView() || useExisting(p)) ? (canView() ? srcBar(p) : '') + ORIG_A(p) : presPage(p);
 H.REGISTRY['hrd-attendance'] = Object.assign(attPage, { actions: (p) => (!canView() || useExisting(p)) ? (ORIG_A.actions ? ORIG_A.actions(p) : '') : presPage.actions(p), title: (p) => (!canView() || useExisting(p || {})) && ORIG_A.title ? ORIG_A.title(p) : 'Kehadiran · Presensi', code: presPage.code, purpose: presPage.purpose });
 
-function pDetailDlg(key) {
-  const [emp, d] = key.split('|'), e = empOf(emp); if (!e || !inScope(e)) return;
-  const r = statusOf(emp, d), lv = leaveOf(emp, d), raw = dataset().leave.find(l => l.emp === emp && l.date === d && l.status !== 'Disetujui');
+/* Detail Presensi v2.2: tata letak sama dengan Approval Presensi / Presensi existing (read-only, 8 aktivitas, tanpa Setujui/Tolak).
+   Dataset DMO tidak memiliki foto, perangkat, IP, GPS maupun catatan presensi: ditampilkan Data Unavailable (keputusan Opsi A, 16 Des 2026). */
+const PACTS = [['Presensi Masuk', 'in'], ['Mulai Istirahat'], ['Selesai Istirahat'], ['Presensi Keluar', 'out'], ['Mulai Lembur'], ['Selesai Lembur'], ['Mulai Kunjungan Klien'], ['Selesai Kunjungan Klien']];
+const DU = '<b class="v22-du">Data Unavailable</b>';
+function pActBody(emp, d, idx) {
+  const r = statusOf(emp, d), [type, fk] = PACTS[idx], t = fk && r.a ? r.a[fk] : null;
+  const lv = leaveOf(emp, d), raw = dataset().leave.find(l => l.emp === emp && l.date === d && l.status !== 'Disetujui');
   const assessOn = addD(r.ref && r.ref.cross ? addD(d, 1) : d, 1);
-  const lateInfo = r.st !== 'Hadir' ? '—' : r.lateNA ? 'Data Unavailable: tidak ada referensi jadwal yang valid (karyawan Operasional tanpa Jadwal Shift atau hadir di Day Off). Jenis jadwal tidak ditebak dari lokasi.' : `Clock In ${dot(r.a.in)} vs jam mulai ${dot(r.ref.start)}: ${r.late > 0 ? `${r.late} menit (lewat toleransi ${TOL} menit, dihitung dari jam mulai)` : `dalam toleransi ${TOL} menit = 0`}`;
-  openDlg(`Detail Presensi · ${esc(e.name)}`, `<dl class="v22-dl" data-v22-pdetailbox><dt>Karyawan</dt><dd>${esc(e.name)} · ${e.id} · ${e.jenis} · ${esc(HR.locName(e.loc))}</dd><dt>Tanggal</dt><dd>${longDate(d)}${r.ph ? ` · ${esc(r.ph.name)}` : ''}</dd>
-    <dt>Referensi jadwal</dt><dd>${r.ref ? `${esc(r.ref.isDO ? 'Day Off' : r.ref.name)}${r.ref.isDO ? '' : ` ${dot(r.ref.start)}–${dot(r.ref.end)}${r.ref.cross ? ' (berakhir hari berikutnya)' : ''}`} · sumber ${r.ref.kind === 'shift' ? 'Jadwal Shift' : esc(r.ref.jkName)}` : 'Data Unavailable'}</dd>
-    <dt>Status</dt><dd data-v22-dst>${stChip(r)}</dd><dt>Clock In / Out</dt><dd>${r.a ? `${dot(r.a.in)} / ${r.a.out ? dot(r.a.out) : 'belum / Missing Clock Out'}` : '—'}${r.a && r.a.dup ? `<br><small>Presensi ganda tercatat (${r.a.dup.map(dot).join(', ')}); dihitung satu kali per karyawan-tanggal.</small>` : ''}</dd>
-    <dt>Keterlambatan</dt><dd data-v22-dlate>${lateInfo}</dd><dt>Penilaian</dt><dd>${r.ass ? `Sudah dinilai (${fmtDate(assessOn)})` : `Dinilai ${fmtDate(assessOn)} (H+1 setelah shift berakhir). Sebelum itu Belum Ada Status.`}</dd>
-    <dt>Izin &amp; Cuti</dt><dd>${lv ? `${esc(lv.cat)} disetujui (${lv.id})` : raw ? `${esc(raw.cat)} ${esc(raw.status)} (${raw.id}): tidak otomatis menjadi ${esc(raw.cat)}` : '—'}</dd>
-    <dt>Istirahat</dt><dd>Fleksibel ${BRK} menit (tanpa jam mulai/selesai)</dd></dl><p class="muted small">Dataset simulasi Demo Mode v2.2. Edit jam, koreksi (APR-ATT), tracking, foto dan lembur hanya tersedia pada dataset existing.</p>`,
-  '<button type="button" class="btn" data-v22-close>Tutup</button>', 'v22-pdlg');
+  const outD = fk === 'out' && r.ref && r.ref.cross && t ? addD(d, 1) : d;
+  const lateInfo = fk !== 'in' || r.st !== 'Hadir' ? '' : r.lateNA ? `<br>Keterlambatan: ${DU} (tidak ada referensi jadwal valid; jenis jadwal tidak ditebak dari lokasi)` : `<br>Keterlambatan: ${r.late > 0 ? `<b>${r.late} menit</b> (lewat toleransi ${TOL} menit, dihitung dari jam mulai ${dot(r.ref.start)})` : `0 (dalam toleransi ${TOL} menit dari ${dot(r.ref.start)})`}`;
+  const time = t ? `<div class="nv05-big" data-v22-dtime>${dot(t)}</div><span class="nv05-sub">${longDate(outD)} · WITA</span>` : `<p data-v22-dtime>${fk && r.a && fk === 'out' && d < TODAY ? 'Missing Clock Out · ' : ''}${DU}</p><span class="nv05-sub">${fk ? 'Aktivitas ini belum/tidak tercatat.' : 'Dataset simulasi v2.2 tidak mencatat aktivitas ini.'}</span>`;
+  return `<div class="nv05-grid"><div>
+    <section class="nv05-box"><h3>Tanggal &amp; Waktu</h3>${time}</section>
+    <section class="nv05-box"><h3>Status</h3><p data-v22-dst>${stChip(r)}${lateInfo}${r.a && r.a.dup ? '<br><small>Presensi ganda tercatat; dihitung satu kali per karyawan-tanggal.</small>' : ''}</p>
+      <p class="muted small">Referensi: ${r.ref ? `${esc(r.ref.isDO ? 'Day Off' : r.ref.name)}${r.ref.isDO ? '' : ` ${dot(r.ref.start)}–${dot(r.ref.end)}${r.ref.cross ? ' (berakhir hari berikutnya)' : ''}`} · ${r.ref.kind === 'shift' ? 'Jadwal Shift' : esc(r.ref.jkName)}` : 'Data Unavailable'} · ${r.ass ? `dinilai ${fmtDate(assessOn)}` : `dinilai ${fmtDate(assessOn)} (H+1)`}${lv ? ` · ${esc(lv.cat)} disetujui (${lv.id})` : raw ? ` · ${esc(raw.cat)} ${esc(raw.status)} (${raw.id}), tidak otomatis menjadi ${esc(raw.cat)}` : ''}</p></section>
+    <section class="nv05-box" data-v22-dev><h3>Perangkat &amp; IP Address</h3><p>Perangkat: ${DU}<br>IP Address: ${DU}</p></section>
+    <section class="nv05-box" data-v22-loc><h3>📍 Lokasi</h3><p>Koordinat GPS: ${DU}<br>Titik kerja: ${esc(HR.locName(empOf(emp).loc))} · radius ${HR2.RADIUS} m (konfigurasi perusahaan)<br>Jarak: ${DU}</p><div class="actions"><button type="button" class="btn ghost sm" disabled title="Koordinat tidak tersedia">Lihat Peta</button></div></section>
+  </div><div>
+    <section class="nv05-box" data-v22-photo><h3>Foto Selfie</h3><div class="nv05-nophoto">Data Unavailable</div></section>
+    <section class="nv05-box" data-v22-note><h3>Catatan</h3><p>${DU}</p></section>
+    <section class="nv05-box"><h3>Sumber Presensi</h3><p>Dataset simulasi Demo Mode v2.2 (DMO-). Bukti presensi (foto, perangkat, IP, GPS) tidak tersedia; tidak ada bukti fiktif yang ditampilkan.</p></section>
+  </div></div>`;
+}
+function pDetailDlg(key, act) {
+  const [emp, d] = key.split('|'), e = empOf(emp); if (!e || !inScope(e)) return;
+  const r = statusOf(emp, d), idx0 = Math.max(0, PACTS.findIndex(a => a[1] === act));
+  const nav = PACTS.map(([t, fk], i) => `<button type="button" class="prs-actbtn${i === idx0 ? ' on' : ''}${fk && r.a && r.a[fk] ? '' : ' none'}" data-v22-act="${i}" ${i === idx0 ? 'aria-current="true"' : ''}>${i + 1}. ${t}</button>`).join('');
+  const head = `<div class="nv05-emp"><span class="nv05-av" aria-hidden="true">${esc(e.name.split(' ').map(w => w[0]).slice(0, 2).join(''))}</span><div><b>${esc(e.name)}</b><span class="nv05-sub">Employee ID ${e.id} · ${e.jenis} · ${esc(posName(e))} · ${esc(HR.locName(e.loc))} · ${longDate(d)}${r.ph ? ` · ${esc(r.ph.name)}` : ''}</span><span class="nv05-sub">Jenis aktivitas: <b data-v22-acttype>${PACTS[idx0][0]}</b></span></div>${chip('READ-ONLY · DEMO MODE v2.2', 'sandbox')}</div>`;
+  const dl = openDlg('Detail Presensi', head + `<nav class="prs-actnav" aria-label="Aktivitas">${nav}</nav><div data-v22-actbody>${pActBody(emp, d, idx0)}</div>`, '<button type="button" class="btn ghost" data-v22-close>Tutup</button>', 'prs-detail v22-pdlg');
+  dl.dataset.key = key; dl.querySelector('.v22-db').setAttribute('data-v22-pdetailbox', '');
 }
 function pImportInfo() {
   openDlg('Import Presensi', `<p data-v22-pimpinfo>Import presensi belum tersedia untuk dataset Demo Mode v2.2 (sumber data simulasi dibangkitkan dan tidak menerima file presensi). Import presensi existing tetap tersedia dengan memilih sumber <b>Existing · 7–13 Nov 2026</b>.</p><p class="muted small">Import Jadwal Shift (CSV) tersedia di Jadwal Kerja › Jadwal Shift.</p>`, '<button type="button" class="btn" data-v22-close>Tutup</button>');
@@ -857,10 +875,11 @@ document.addEventListener('input', (ev) => {
   m.hidden = n > 0;
 });
 document.addEventListener('click', (ev) => {
-  const c = ev.target.closest('[data-v22-src],[data-v22-reset],[data-v22-resetgo],[data-v22-close],[data-v22-deldone],[data-v22-selall],[data-v22-selclear],[data-v22-bulkupd],[data-v22-bulksave],[data-v22-cell],[data-v22-cellsave],[data-v22-cellclear],[data-v22-bulkdel],[data-v22-delgo],[data-v22-jkadd],[data-v22-jkedit],[data-v22-jkarch],[data-v22-jksave],[data-v22-jkarchgo],[data-v22-msadd],[data-v22-msedit],[data-v22-msarch],[data-v22-mssave],[data-v22-msarchgo],[data-v22-import],[data-v22-tpl],[data-v22-check],[data-v22-impback],[data-v22-impgo],[data-v22-sexport],[data-v22-pexport],[data-v22-expgo],[data-v22-pdetail],[data-v22-pimport]');
+  const c = ev.target.closest('[data-v22-src],[data-v22-reset],[data-v22-resetgo],[data-v22-close],[data-v22-deldone],[data-v22-selall],[data-v22-selclear],[data-v22-bulkupd],[data-v22-bulksave],[data-v22-cell],[data-v22-cellsave],[data-v22-cellclear],[data-v22-bulkdel],[data-v22-delgo],[data-v22-jkadd],[data-v22-jkedit],[data-v22-jkarch],[data-v22-jksave],[data-v22-jkarchgo],[data-v22-msadd],[data-v22-msedit],[data-v22-msarch],[data-v22-mssave],[data-v22-msarchgo],[data-v22-import],[data-v22-tpl],[data-v22-check],[data-v22-impback],[data-v22-impgo],[data-v22-sexport],[data-v22-pexport],[data-v22-expgo],[data-v22-pdetail],[data-v22-pimport],[data-v22-act]');
   if (!c) return;
   const d = c.closest('dialog');
   if (c.matches('[data-v22-close]')) { d.close(); return; }
+  if (c.matches('[data-v22-act]')) { const i = +c.dataset.v22Act; d.querySelectorAll('[data-v22-act]').forEach(b => { b.classList.toggle('on', b === c); b.toggleAttribute('aria-current', b === c); }); d.querySelector('[data-v22-acttype]').textContent = PACTS[i][0]; const [emp, dt] = d.dataset.key.split('|'); d.querySelector('[data-v22-actbody]').innerHTML = pActBody(emp, dt, i); return; }
   if (c.matches('[data-v22-deldone]')) { const m = d.dataset.msg; d.close(); H.render(m || ''); return; }
   if (c.matches('[data-v22-bulksave]')) { bulkUpdSave(d); return; }
   if (c.matches('[data-v22-cellsave]')) { cellSave(d, false); return; }
@@ -901,7 +920,7 @@ document.addEventListener('click', (ev) => {
   if (c.matches('[data-v22-import]')) { if (canManage()) importDlg(); return; }
   if (c.matches('[data-v22-sexport]')) { expDlg('shift'); return; }
   if (c.matches('[data-v22-pexport]')) { expDlg(c.dataset.v22Pexport); if (c.dataset.scope === 'sel') { const f = document.querySelector('[data-v22-expform]'); f.dataset.scope = 'sel'; f.insertAdjacentHTML('afterbegin', `<p data-v22-expsel><b>${SELP.size}</b> karyawan terpilih.</p>`); } return; }
-  if (c.matches('[data-v22-pdetail]')) { pDetailDlg(c.dataset.v22Pdetail); return; }
+  if (c.matches('[data-v22-pdetail]')) { ev.preventDefault(); pDetailDlg(c.dataset.v22Pdetail, c.dataset.act); return; }
   if (c.matches('[data-v22-pimport]')) { pImportInfo(); }
 });
 window.addEventListener('hashchange', () => { const d = document.querySelector('[data-v22-dlg]'); if (d && d.open) d.close(); });

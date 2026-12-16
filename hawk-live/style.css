@@ -1210,3 +1210,5 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 @media (max-width: 1200px) { .v22-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .v22-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .v22-names { columns: 1; } }
 .v22-week-tbl thead th.v22-today { background: #3a3326; color: #f3db9d; }
+.v22-du { color: var(--muted); font-style: italic; font-weight: 600; }
+.v22-dlg.prs-detail { width: min(920px, calc(100% - 32px)); }
