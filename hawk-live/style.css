@@ -1105,3 +1105,53 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .prs-state { text-align: left; }
 @media (max-width: 1200px) { .prs-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .prs-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .prs-pcards { grid-template-columns: 1fr; } .prs-strip .prs-days { order: 3; width: 100%; justify-content: space-between; } .prs-day { min-width: 0; flex: 1; } }
+
+/* ---------- NP F7-NV05 v1.0 · Slip Gaji & Payslip per Legal Entity (DEMO), scoped .slp- ---------- */
+.slp-filters { align-items: end; }
+.slp-scope { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; margin: 4px 0 14px; }
+.slp-scope > span { display: inline-flex; gap: 6px; align-items: center; }
+.slp-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
+.slp-bar .btn, .slp-acts .btn, .slp-menu .pk-menu-list button { display: inline-flex; align-items: center; gap: 6px; }
+.slp-nt { margin-left: auto; }
+.slp-sub { display: block; margin-top: 2px; }
+.slp-tbl td:nth-child(n+3):nth-child(-n+5), .slp-tbl th:nth-child(n+3):nth-child(-n+5) { text-align: right; white-space: nowrap; }
+.slp-tbl td:last-child, .slp-tbl th:last-child { text-align: center; width: 56px; }
+.slp-menu { display: inline-block; }
+.slp-menu .pk-menu-list { bottom: auto; top: calc(100% + 6px); text-align: left; min-width: 250px; }
+.slp-menu .pk-menu-list button[disabled] svg { opacity: .5; }
+@media (min-width: 721px) { .tbl-wrap:has(> .slp-tbl) { overflow: visible; } }
+.slp-acts { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
+.slp-dlg { width: min(860px, calc(100% - 24px)); max-height: calc(100vh - 32px); }
+.slp-dlg-bulk { width: min(560px, calc(100% - 24px)); }
+.slp-dlg-hd { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.slp-dlg-hd h2 { margin: 0; font-size: 17px; }
+.slp-dlg .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 14px; }
+/* dokumen payslip: putih, hitam & emas (tata letak = PDF) */
+.slp-doc { position: relative; overflow: hidden; background: #fff; color: #111; border: 1px solid #e6e2d6; border-radius: 10px; font-size: 13px; }
+.slp-hd { display: flex; justify-content: space-between; gap: 16px; background: #111; color: #fff; padding: 18px 22px 16px; border-bottom: 4px solid #c9a227; }
+.slp-brand { color: #c9a227; font-weight: 800; font-size: 26px; letter-spacing: .08em; line-height: 1; }
+.slp-le { font-weight: 700; margin-top: 6px; }
+.slp-legal { color: #ccc; font-size: 11px; margin-top: 2px; }
+.slp-title { display: grid; justify-items: end; text-align: right; gap: 2px; }
+.slp-title b { font-size: 19px; letter-spacing: .04em; }
+.slp-title span { color: #c9a227; font-size: 12px; letter-spacing: .12em; }
+.slp-title .slp-per { color: #fff; font-weight: 700; font-size: 13px; letter-spacing: 0; }
+.slp-title small { color: #ccc; }
+.slp-ids { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; margin: 0; padding: 16px 22px; border-bottom: 2px solid #c9a227; }
+.slp-ids div { min-width: 0; } .slp-ids dt { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: #6b6b6b; }
+.slp-ids dd { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.slp-cols { display: grid; gap: 14px; padding: 14px 22px 4px; }
+.slp-cols h4 { display: flex; justify-content: space-between; margin: 0; padding: 5px 8px; background: #f6efd9; font-size: 12px; letter-spacing: .04em; }
+.slp-cols table { width: 100%; border-collapse: collapse; }
+.slp-cols td { padding: 6px 8px; border-bottom: 1px solid #ebe8e0; }
+.slp-cols td:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.slp-cols td i { color: #6b6b6b; }
+.slp-cols tr.tot td { font-weight: 700; border-top: 1.5px solid #111; border-bottom: 0; }
+.slp-thp { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 8px 22px 16px; padding: 14px 18px; background: #111; border-left: 6px solid #c9a227; border-radius: 6px; }
+.slp-thp span { color: #c9a227; font-weight: 700; letter-spacing: .06em; }
+.slp-thp b { color: #fff; font-size: 22px; font-variant-numeric: tabular-nums; }
+.slp-ft { display: flex; justify-content: space-between; gap: 16px; padding: 12px 22px 16px; border-top: 2px solid #c9a227; font-size: 11.5px; }
+.slp-ft div { display: grid; gap: 2px; } .slp-ft .r { text-align: right; justify-items: end; color: #6b6b6b; } .slp-ft .r b { color: #8a6d1e; }
+.slp-wm { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%) rotate(-24deg); white-space: nowrap; font-size: 38px; font-weight: 800; color: rgba(180, 35, 24, .16); pointer-events: none; z-index: 1; }
+.slp-wm-note { margin: 0; padding: 6px 12px; background: #fdecea; color: #b42318; font-weight: 700; font-size: 12px; text-align: center; }
+@media (max-width: 720px) { .slp-hd { flex-direction: column; } .slp-title { justify-items: start; text-align: left; } .slp-ids { grid-template-columns: 1fr; } .slp-nt { margin-left: 0; } .slp-wm { font-size: 22px; } .slp-ft { flex-direction: column; } .slp-ft .r { text-align: left; justify-items: start; } }

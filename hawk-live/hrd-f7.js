@@ -338,7 +338,8 @@ function legacyProcess(params) {
 }
 
 /* ---------- NV05 Slip & Status Pembayaran ---------- */
-function slips(params) {
+/* halaman lama: batch kalender PAY-YYMM-01 (?view=legacy, ?period=…, ?emp=… tanpa le) — tidak diubah selain tautan ke NV05 v1.0 */
+function legacySlips(params) {
   const P = period(params), h = hr(), b = HR7.batchOf(h, P);
   if (params.emp) {
     const s = b?.snapshot ? b.snapshot.lines.find(l => l.emp === params.emp) : HR7.slip(h, params.emp, P);
@@ -355,10 +356,203 @@ function slips(params) {
   const qRaw = (params.q || '').trim(), q = qRaw.toLowerCase();
   const shown = q ? ls.filter(l => `${l.name} ${l.emp}`.toLowerCase().includes(q)) : ls;
   const search = `<label class="hr-search hr-pay-search">Search<span class="hr-search-box"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" name="q" value="${esc(qRaw)}" placeholder="Cari nama / ID..." autocomplete="off" spellcheck="false" data-live-search>${qRaw ? '<button type="button" class="hr-search-clear" data-search-clear aria-label="Hapus kata pencarian">×</button>' : ''}</span></label>`;
-  return demo() + perBar('hrd-pay-slip', params) + `<form id="filters" class="filters" aria-label="Filter slip"><input type="hidden" name="period" value="${P}">${scopeSel(params)}<label>Status bayar<select name="pay"><option value="">Semua</option>${['Siap Bayar', 'Sudah Bayar', 'Sebagian', 'Gagal', 'Belum siap'].map(s => `<option ${params.pay === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>${search}<button type="button" class="btn ghost" data-action="filter-reset">Reset</button></form>` +
+  return demo() + `<p class="active-filters" data-slp-legacy>Halaman lama · batch kalender (PAY-YYMM-01) · slip per Legal Entity ada di ${link('hrd-pay-slip', 'Slip Gaji & Status Pembayaran (NV05 v1.0)')}</p>` + perBar('hrd-pay-slip', params) + `<form id="filters" class="filters" aria-label="Filter slip"><input type="hidden" name="view" value="legacy"><input type="hidden" name="period" value="${P}">${scopeSel(params)}<label>Status bayar<select name="pay"><option value="">Semua</option>${['Siap Bayar', 'Sudah Bayar', 'Sebagian', 'Gagal', 'Belum siap'].map(s => `<option ${params.pay === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>${search}<button type="button" class="btn ghost" data-action="filter-reset" data-slp-legacy-reset>Reset</button></form>` +
     (ls.length && !shown.length ? `<section class="card hr-empty"><h2>Data karyawan tidak ditemukan</h2><p>Tidak ada karyawan dengan nama atau ID "${esc(qRaw)}" pada filter ini.</p></section>` :
-    ls.length ? card(`Slip · ${ls.length} orang · total THP ${rp(HR7.totals(ls).thp)}${q ? ` · ${shown.length} hasil pencarian` : ''}`, `<p><button type="button" class="btn ghost sm" data-action="hr:noop-download" disabled title="Simulasi">Unduh massal slip (simulasi, Manager HRD)</button> · Slip tidak tetap: ${chip('Insentif pelatih Hot Stone · SLP-NT-2611-01', 'planned')}</p>` + table(['Karyawan', 'Outlet', 'Bruto', 'Potongan', 'Take-home pay', 'Status bayar'], shown.slice(0, 60).map(l => [link('hrd-pay-slip' + qs({ emp: l.emp, period: P }), `${esc(l.name)} · ${l.emp}`), esc(HR.locName(l.loc)), rp(l.gross), rp(l.dedT), rp(l.thp), chip(st(l), st(l) === 'Sudah Bayar' ? 'ready' : ['Gagal', 'Sebagian'].includes(st(l)) ? 'bad' : 'planned')])) + (shown.length > 60 ? `<p class="muted small">Menampilkan 60 dari ${shown.length}; filter cakupan atau Search untuk mempersempit.</p>` : '') + '<p class="muted small">Siap Bayar tidak otomatis menjadi Sudah Bayar; status bayar butuh referensi bukti bank.</p>') : `<section class="card hr-empty"><h2>Tidak ada slip</h2><p>Tidak ada slip untuk filter ini.</p><button type="button" class="btn" data-action="filter-reset">Reset filter</button></section>`);
+    ls.length ? card(`Slip · ${ls.length} orang · total THP ${rp(HR7.totals(ls).thp)}${q ? ` · ${shown.length} hasil pencarian` : ''}`, `<p><button type="button" class="btn ghost sm" data-action="hr:noop-download" disabled title="Simulasi">Unduh massal slip (simulasi, Manager HRD)</button> · Slip tidak tetap: ${chip('Insentif pelatih Hot Stone · SLP-NT-2611-01', 'planned')}</p>` + table(['Karyawan', 'Outlet', 'Bruto', 'Potongan', 'Take-home pay', 'Status bayar'], shown.slice(0, 60).map(l => [link('hrd-pay-slip' + qs({ emp: l.emp, period: P }), `${esc(l.name)} · ${l.emp}`), esc(HR.locName(l.loc)), rp(l.gross), rp(l.dedT), rp(l.thp), chip(st(l), st(l) === 'Sudah Bayar' ? 'ready' : ['Gagal', 'Sebagian'].includes(st(l)) ? 'bad' : 'planned')])) + (shown.length > 60 ? `<p class="muted small">Menampilkan 60 dari ${shown.length}; filter cakupan atau Search untuk mempersempit.</p>` : '') + '<p class="muted small">Siap Bayar tidak otomatis menjadi Sudah Bayar; status bayar butuh referensi bukti bank.</p>') : `<section class="card hr-empty"><h2>Tidak ada slip</h2><p>Tidak ada slip untuk filter ini.</p><button type="button" class="btn" data-action="filter-reset" data-slp-legacy-reset>Reset filter</button></section>`);
 }
+
+/* ---------- NV05 v1.0 · Slip Gaji & Status Pembayaran per Legal Entity (NP F7-NV05 v1.0 · DEMO, T1 Owner 2026-12-15) ----------
+   Sumber: batch NV04 (Legal Entity × periode 26–25 × Batch ID; snapshot bila Locked) lewat HR7.nv05List / nv05Payslip / nv05Bulk.
+   Lihat & Download tidak mengubah status payroll maupun status bayar. PDF ditulis tanpa library (font standar Helvetica, A4 portrait);
+   ZIP memakai HLX.zip (export.js tidak diubah). Halaman lama (batch kalender) tetap di ?view=legacy. */
+const PAY_TONE = { 'Belum Siap': 'sandbox', 'Siap Bayar': 'planned', 'Sudah Bayar': 'ready', Sebagian: 'bad', Gagal: 'bad' };
+const payChip = (s) => chip(s, PAY_TONE[s] || '');
+const SLP_LOCK = 'Payslip final dapat didownload setelah payroll dikunci oleh HR Manager.';
+const SLP_ICO = {
+  eye: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  dl: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const slpUrl = (x) => '#hrd-pay-slip' + qs(x);
+/* D5: komponen Rp0 disembunyikan kecuali Gaji Pokok; komponen "data tidak tersedia" tetap tampil */
+const slpShow = (list) => list.filter(c => c.unavailable || c.amount !== 0 || c.id === 'RUL-GAPOK');
+/* filter BU & LE dependen: Legal Entity tanpa relevansi payroll periode ini (mis. Jaens Academy) tidak ditawarkan */
+function slpScope(h, params) {
+  const Q = nv04Q(params), P = HR7.payrollRange(Q.m, Q.y), st = HR7.nv04State(h);
+  const rel = st.le.filter(le => le.id === params.le || HR7.nv04LeRow(h, le, P).relevant);
+  const bus = st.bu.filter(b => b.id === params.bu || rel.some(le => le.bu === b.id));
+  const bu = bus.some(b => b.id === params.bu) ? params.bu : '';
+  const les = rel.filter(le => !bu || le.bu === bu), le = les.some(x => x.id === params.le) ? params.le : '';
+  return { Q, P, st, bus, bu, les, le };
+}
+const slpHead = (P) => `<p class="active-filters">${chip('DEMO MODE', 'sandbox')} ${chip('DATA DEMO', 'sandbox')} Slip dari batch Proses Payroll per Legal Entity · periode ${chip(P.text, 'planned')} · slip batch lama (kalender) tetap di ${link('hrd-pay-slip' + qs({ view: 'legacy' }), 'Slip gaji lama')}</p>`;
+function slips(params) {
+  if (params.view === 'legacy' || params.period || (params.emp && !params.le)) return legacySlips(params);
+  const h = hr(), S = slpScope(h, params), { Q, P } = S;
+  if (params.emp && S.le) return slpDetail(h, S, params);
+  const L = HR7.nv05List(h, role(), { month: Q.m, year: Q.y, bu: S.bu, le: S.le }), c = L.cards;
+  const pay = HR7.NV05_PAY.includes(params.pay) ? params.pay : '';
+  const qRaw = (params.q || '').trim(), q = qRaw.toLowerCase();
+  const shown = L.rows.filter(r => (!pay || r.pay === pay) && (!q || `${r.name} ${r.emp}`.toLowerCase().includes(q)));
+  const base = { m: Q.m, y: Q.y, bu: S.bu || undefined, le: S.le || undefined };
+  const sel = (name, label, opts, cur, all) => `<label>${label}<select name="${name}" data-slp-f="${name}"><option value="">${all}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  const filters = `<form id="filters" class="filters slp-filters" aria-label="Filter slip gaji"><label>Bulan<select name="m">${HR7.MONTHS_ID.map((n, i) => `<option value="${i + 1}" ${i + 1 === Q.m ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>Tahun<select name="y">${[2025, 2026, 2027].map(y => `<option ${y === Q.y ? 'selected' : ''}>${y}</option>`).join('')}</select></label>` +
+    sel('bu', 'Business Unit', S.bus.map(b => [b.id, b.name]), S.bu, 'Semua Business Unit') + sel('le', 'Legal Entity', S.les.map(x => [x.id, x.name]), S.le, S.bu ? `All Legal Entity · ${esc(S.bus.find(b => b.id === S.bu).name)}` : 'Semua Legal Entity') + sel('pay', 'Status Bayar', HR7.NV05_PAY.map(s => [s, s]), pay, 'Semua Status') +
+    `<label class="hr-search">Search<span class="hr-search-box"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" name="q" value="${esc(qRaw)}" placeholder="Cari nama / Employee ID..." autocomplete="off" spellcheck="false" data-live-search>${qRaw ? '<button type="button" class="hr-search-clear" data-search-clear aria-label="Hapus kata pencarian">×</button>' : ''}</span></label>` +
+    `<button type="button" class="btn ghost" data-action="filter-reset">Reset</button><p class="muted small" data-slp-range>Periode payroll: <b>${esc(P.text)}</b> (26 bulan sebelumnya s.d. 25, inklusif)</p></form>`;
+  const kp = kpiLinks([
+    ['Total Slip', c.total, slpUrl(base), 'Periode, Business Unit & Legal Entity terpilih'],
+    ['Belum Siap', c.belum, slpUrl({ ...base, pay: 'Belum Siap' }), 'Payroll belum Locked'],
+    ['Siap Bayar', c.siap, slpUrl({ ...base, pay: 'Siap Bayar' }), c.sebagian + c.gagal ? `termasuk ${c.sebagian} Sebagian · ${c.gagal} Gagal` : 'Payroll Locked, belum dibayar'],
+    ['Sudah Bayar', c.sudah, slpUrl({ ...base, pay: 'Sudah Bayar' }), 'Tercatat dengan referensi bank']
+  ]).replace('<section class="grid g4 keep2 kpis">', '<section class="grid g4 keep2 kpis" data-slp-cards>');
+  const sc = L.scope.filter(s => s.relevant || s.batch);
+  const scope = sc.length ? `<p class="slp-scope" data-slp-scope>Status payroll: ${sc.map(s => `<span>${esc(s.le.name)} ${nv04Chip(s.bStatus || s.status)}${s.batch ? ` <span class="muted small">${s.batch}</span>` : ''}</span>`).join('')}</p>` : '';
+  const bl = S.le ? L.scope.find(s => s.le.id === S.le) : null, bulkOk = !!(bl && bl.bStatus === 'Locked');
+  const why = !S.le ? 'Pilih satu Legal Entity untuk Download Massal.' : !bl || !bl.batch ? 'Payroll Legal Entity ini belum dibuat untuk periode ini.' : bulkOk ? `Seluruh slip final batch ${bl.batch} (tidak mengikuti Search / Status Bayar).` : SLP_LOCK;
+  const bar = `<div class="slp-bar"><button type="button" class="btn sm" data-slp-bulk ${bulkOk ? `data-le="${S.le}" data-batch="${bl.batch}"` : 'disabled aria-disabled="true"'}>${SLP_ICO.dl}<span>Download Massal</span></button><span class="muted small" data-slp-bulk-why>${esc(why)}</span><span class="slp-nt muted small">Slip tidak tetap: ${chip('Insentif pelatih Hot Stone · SLP-NT-2611-01', 'planned')}</span></div>`;
+  const menu = (r) => `<details class="pk-menu slp-menu"><summary aria-label="Aksi slip ${esc(r.name)} ${r.emp}" title="Aksi">⋮</summary><div class="pk-menu-list" role="menu"><button type="button" role="menuitem" data-slp-view="${r.emp}" data-le="${r.le}">${SLP_ICO.eye}<span>Lihat Payslip</span></button><button type="button" role="menuitem" data-slp-pdf="${r.emp}" data-le="${r.le}" ${r.final ? '' : 'disabled aria-disabled="true"'}>${SLP_ICO.dl}<span>Download Payslip</span></button>${r.final ? '' : `<small class="muted pk-why">${r.bStatus === 'Locked' ? 'Snapshot payroll Locked tidak tersedia. Payslip final tidak diterbitkan.' : SLP_LOCK}</small>`}</div></details>`;
+  const det = (r) => slpUrl({ m: Q.m, y: Q.y, bu: S.bu || undefined, le: r.le, emp: r.emp, all: S.le ? undefined : '1', pay: pay || undefined, q: qRaw || undefined });
+  const tt = shown.reduce((s, r) => ({ g: s.g + r.gross, d: s.d + r.dedT, t: s.t + r.thp }), { g: 0, d: 0, t: 0 });
+  const tbl = table(['Nama Karyawan', 'Legal Entity', 'Bruto', 'Potongan', 'Take-home Pay', 'Status Bayar', 'Aksi'], [...shown.map(r => [`<a href="${det(r)}" data-slp-emp="${r.emp}">${esc(r.name)}</a><span class="slp-sub muted small">${r.emp}${r.status === 'Resign' ? ' · Resign' : ''}</span>`, `${esc(r.leName)}<span class="slp-sub muted small">${r.batch} · ${esc(r.bStatus)}</span>`, rp(r.gross), rp(r.dedT), `<b>${rp(r.thp)}</b>`, payChip(r.pay) + (r.payInfo?.ref ? `<span class="slp-sub muted small">${esc(r.payInfo.ref)}</span>` : ''), menu(r)]), ['<b>TOTAL</b>', '', `<b>${rp(tt.g)}</b>`, `<b>${rp(tt.d)}</b>`, `<b>${rp(tt.t)}</b>`, '', '']], 'slp-tbl');
+  const list = !L.rows.length ? `<section class="card hr-empty" data-slp-empty><h2>Belum ada slip gaji</h2><p>Belum ada batch payroll Legal Entity untuk periode ${esc(P.label)} pada filter ini. Slip muncul setelah batch dibuat di ${link('hrd-pay-process' + qs({ m: Q.m, y: Q.y }), 'Proses Payroll')}; payslip final dapat diunduh setelah payroll Locked.</p><p class="muted small">Demo: Demo Experience Center → skenario "Slip gaji & payslip November 2026" menyiapkan contoh data.</p></section>`
+    : !shown.length ? `<section class="card hr-empty" data-slp-empty><h2>Data karyawan tidak ditemukan</h2><p>Tidak ada slip${qRaw ? ` dengan nama atau Employee ID "${esc(qRaw)}"` : ''}${pay ? ` berstatus ${esc(pay)}` : ''} pada filter ini.</p><button type="button" class="btn" data-action="filter-reset">Reset filter</button></section>`
+    : card(`Daftar Slip Gaji · ${shown.length} slip · total THP ${rp(tt.t)}`, bar + tbl + `<p class="muted small">Total tabel mengikuti Search & Status Bayar (${shown.length} dari ${L.rows.length}); Summary Card mengikuti periode, Business Unit dan Legal Entity. Status Bayar terpisah dari status payroll: Lihat/Download tidak mengubah keduanya. Sebagian dan Gagal dihitung di kartu Siap Bayar.</p>`);
+  return slpHead(P) + filters + kp + scope + list;
+}
+/* Detail Administrasi Payroll (klik nama): identitas, komponen + sumber, status payroll & bayar, pencatatan pembayaran */
+function slpDetail(h, S, params) {
+  const { Q, P } = S, back = slpUrl({ m: Q.m, y: Q.y, bu: S.bu || undefined, le: params.all ? undefined : S.le, pay: params.pay || undefined, q: params.q || undefined });
+  let x; try { x = HR7.nv05Payslip(h, role(), { emp: params.emp, le: S.le, month: Q.m, year: Q.y }); } catch (e) { return slpHead(P) + `<section class="card hr-empty" data-slp-detail-err><h2>Slip tidak tersedia</h2><p role="alert">${esc(e.message)}</p><p><a href="${back}">← Daftar Slip Gaji</a></p></section>`; }
+  const b = HR7.nv04Batch(h, S.le, Q.m, Q.y), pi = (b.payments || {})[x.emp];
+  const id = table(['Item', 'Nilai'], [['Employee ID', x.emp], ['Nama Karyawan', esc(x.name)], ['Jabatan', esc(posName(x.pos))], ['Outlet (lokasi kerja)', esc(shortLoc(x.loc))], ['Status Karyawan', x.status === 'Resign' ? chip('Resign', 'bad') : chip('Active', 'ready')], ['Legal Entity (pemberi kerja)', `${esc(x.le.name)} <span class="muted small">${x.le.id} · ${esc(x.le.legal)} (placeholder)</span>`], ['Business Unit', `${esc(x.bu.name)} <span class="muted small">${x.bu.id}</span>`], ['Periode Payroll', `${esc(x.label)} · ${esc(x.range)}`], ['Batch Payroll ID', x.batch], ['Hari aktif / hari periode', `${x.active}/${x.days}${x.active < x.days ? ' (prorata)' : ''}`], ['Status Payroll', nv04Chip(x.payrollStatus)], ['Status Bayar', payChip(x.pay) + (pi ? ` <span class="muted small">ref ${esc(pi.ref)}${pi.note ? ' · ' + esc(pi.note) : ''} · ${esc(pi.by)} · ${esc(pi.at)}</span>` : '')], ['Sumber data', x.final ? `Snapshot Locked · ${esc(x.snapshotAt)}` : 'Data batch berjalan (belum Locked)']], 'slp-admin');
+  const comp = (list) => table(['Komponen', 'Nominal', 'Sumber / Bukti'], list.map(c => [esc(c.name), c.unavailable ? chip('Data tidak tersedia', 'bad') : rp(c.amount), `<span class="muted small">${esc(c.src || '—')}</span>`]));
+  const acts = `<div class="slp-acts"><button type="button" class="btn ghost" data-slp-view="${x.emp}" data-le="${x.le.id}">${SLP_ICO.eye}<span>Lihat Payslip</span></button><button type="button" class="btn" data-slp-pdf="${x.emp}" data-le="${x.le.id}" ${x.final ? '' : 'disabled aria-disabled="true"'}>${SLP_ICO.dl}<span>Download Payslip</span></button>${x.final ? '' : `<span class="muted small" data-slp-lockmsg>${SLP_LOCK}</span>`}</div>`;
+  const after = 'hrd-pay-slip' + qs({ m: Q.m, y: Q.y, bu: S.bu || undefined, le: S.le, emp: x.emp, all: params.all || undefined });
+  const form = !x.final ? `<p class="muted small" data-slp-paynote>Status bayar dapat dicatat setelah payroll Locked (Siap Bayar).</p>` : x.pay === 'Sudah Bayar' ? '' : `<form class="workflow-form" data-submit="hr:pay-mark" data-after="${after}" data-slp-payform><input type="hidden" name="le" value="${x.le.id}"><input type="hidden" name="month" value="${Q.m}"><input type="hidden" name="year" value="${Q.y}"><input type="hidden" name="emp" value="${x.emp}"><label>Status<select name="status"><option value="paid">Sudah Bayar</option><option value="partial">Sebagian</option><option value="failed">Gagal</option></select></label><label>Referensi bukti bank<input name="ref" placeholder="BANK-…" required></label><label>Catatan<input name="note"></label><button class="btn">Catat status pembayaran</button></form>`;
+  return slpHead(P) + `<p><a href="${back}" data-slp-back>← Daftar Slip Gaji</a></p>` + card(`Detail Administrasi Payroll · ${esc(x.name)} · ${x.emp}`, acts + id) +
+    `<div class="grid g2">${card('Pendapatan', comp(x.earn) + `<p><b>Total Pendapatan ${rp(x.gross)}</b></p>`)}${card('Potongan', comp(x.ded) + `<p><b>Total Potongan ${rp(x.dedT)}</b></p>`)}</div>` +
+    card('Take-home Pay & Pembayaran', `<p class="kpi-big" data-slp-thp>Take-home pay <b>${rp(x.thp)}</b> = ${rp(x.gross)} − ${rp(x.dedT)} ${chip('Rekonsiliasi ✓', 'ready')}</p><p class="muted small">Versi aturan per komponen tidak tersimpan di snapshot NV04 (sumber per komponen ditampilkan di atas). Biaya perusahaan (BPJS porsi perusahaan) tidak tampil di slip karyawan. Komponen Rp0 disembunyikan di payslip kecuali Gaji Pokok.</p>` + form);
+}
+/* dokumen payslip (HTML) — tata letak sama dengan PDF; watermark bila belum Locked */
+function slpDoc(x, at) {
+  const rows = (list) => slpShow(list).map(c => `<tr><td>${esc(c.name)}</td><td>${c.unavailable ? '<i>Data tidak tersedia</i>' : esc(rp(c.amount))}</td></tr>`).join('');
+  const kv = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+  return `<article class="slp-doc${x.final ? '' : ' draft'}" data-slp-doc data-final="${x.final ? 1 : 0}">` +
+    (x.final ? '' : `<div class="slp-wm" aria-hidden="true">PREVIEW — BUKAN SLIP GAJI FINAL</div><p class="slp-wm-note" role="note" data-slp-wm>PREVIEW — BUKAN SLIP GAJI FINAL · payroll ${esc(x.payrollStatus)}</p>`) +
+    `<header class="slp-hd"><div><div class="slp-brand">JAENS</div><div class="slp-le">${esc(x.le.name)}</div><div class="slp-legal">${esc(x.le.legal)} · nama resmi menunggu Master Legal Entity</div></div><div class="slp-title"><b>SLIP GAJI</b><span>PAYSLIP</span><span class="slp-per">Periode ${esc(x.label)}</span><small>${esc(x.range)}</small></div></header>` +
+    `<dl class="slp-ids">${kv('Nama Karyawan', esc(x.name))}${kv('Legal Entity', esc(x.le.name))}${kv('Employee ID', x.emp)}${kv('Business Unit', esc(x.bu.name))}${kv('Jabatan', esc(posName(x.pos)))}${kv('Batch Payroll ID', x.batch)}${kv('Outlet', esc(shortLoc(x.loc)))}${kv('Status Karyawan', `${esc(x.status)} · hari aktif ${x.active}/${x.days}`)}</dl>` +
+    `<div class="slp-cols"><section><h4><span>PENDAPATAN</span><span>Nominal</span></h4><table>${rows(x.earn)}<tr class="tot"><td>Total Pendapatan</td><td>${esc(rp(x.gross))}</td></tr></table></section><section><h4><span>POTONGAN</span><span>Nominal</span></h4><table>${rows(x.ded)}<tr class="tot"><td>Total Potongan</td><td>${esc(rp(x.dedT))}</td></tr></table></section></div>` +
+    `<div class="slp-thp"><span>TAKE-HOME PAY</span><b>${esc(rp(x.thp))}</b></div>` +
+    `<footer class="slp-ft"><div><b>Confidential</b><span>Human Growth Department</span><span>Generated electronically by HAWK ERP${at ? ' · ' + esc(at) : ''}</span></div><div class="r"><b>DATA DEMO / SIMULASI</b><i>Bukan dokumen payroll resmi</i><span>Status payroll ${esc(x.payrollStatus)}${x.snapshotAt ? ' · snapshot ' + esc(x.snapshotAt) : ''}</span></div></footer></article>`;
+}
+/* ---- penulis PDF minimal (PDF 1.4, satu halaman A4 portrait, Type1 standar WinAnsi; tanpa library) ---- */
+const PDF_HV = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
+const PDF_HB = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584];
+const PDF_MAP = { 0x2014: 0x97, 0x2013: 0x96, 0x2022: 0x95, 0x2018: 0x91, 0x2019: 0x92, 0x201c: 0x93, 0x201d: 0x94, 0x2026: 0x85, 0x20ac: 0x80, 0x2212: 45, 0xa0: 32 };
+/* teks → kode WinAnsi; karakter di luar WinAnsi diganti "?" agar PDF tetap valid */
+const pdfCodes = (s) => [...String(s ?? '').normalize('NFC')].map(ch => { const c = ch.codePointAt(0); return PDF_MAP[c] || (c >= 32 && c < 127 ? c : c >= 160 && c <= 255 ? c : 63); });
+const pdfStr = (codes) => codes.map(b => b === 40 || b === 41 || b === 92 ? '\\' + String.fromCharCode(b) : b < 127 ? String.fromCharCode(b) : '\\' + b.toString(8).padStart(3, '0')).join('');
+const pdfWidth = (codes, font, size) => codes.reduce((s, b) => s + (b >= 32 && b < 127 ? (font === 'F2' ? PDF_HB : PDF_HV)[b - 32] : 556), 0) * size / 1000;
+function slpPdfBytes(x, at) {
+  const W = 595.28, Hh = 841.89, M = 48, ops = [];
+  const f = (n) => String(Math.round(n * 100) / 100);
+  const C = { ink: [0.067, 0.067, 0.067], gold: [0.788, 0.635, 0.153], white: [1, 1, 1], grey: [0.42, 0.42, 0.42], soft: [0.8, 0.8, 0.8], band: [0.965, 0.937, 0.851], rule: [0.86, 0.85, 0.82] };
+  const fit = (s, font, size, max) => { let cs = pdfCodes(s); if (pdfWidth(cs, font, size) <= max) return cs; while (cs.length > 1 && pdfWidth([...cs, 46, 46, 46], font, size) > max) cs = cs.slice(0, -1); return [...cs, 46, 46, 46]; };
+  const text = (s, x0, y, font = 'F1', size = 10, rgb = C.ink, align = 'left', max = 9999) => { const cs = fit(s, font, size, max), w = pdfWidth(cs, font, size); const xx = align === 'right' ? x0 - w : x0; ops.push(`${rgb.map(f).join(' ')} rg BT /${font} ${f(size)} Tf ${f(xx)} ${f(y)} Td (${pdfStr(cs)}) Tj ET`); };
+  const rect = (x0, y, w, h, rgb) => ops.push(`${rgb.map(f).join(' ')} rg ${f(x0)} ${f(y)} ${f(w)} ${f(h)} re f`);
+  const line = (x1, y1, x2, y2, rgb, lw = 0.6) => ops.push(`${rgb.map(f).join(' ')} RG ${f(lw)} w ${f(x1)} ${f(y1)} m ${f(x2)} ${f(y2)} l S`);
+  /* kop: hitam + aksen emas */
+  rect(0, Hh - 100, W, 100, C.ink); rect(0, Hh - 104, W, 4, C.gold);
+  text('JAENS', M, Hh - 48, 'F2', 24, C.gold); text(x.le.name, M, Hh - 68, 'F2', 11, C.white, 'left', 300); text(`${x.le.legal} (placeholder · nama resmi menunggu Master Legal Entity)`, M, Hh - 84, 'F1', 7.5, C.soft, 'left', 300);
+  text('SLIP GAJI', W - M, Hh - 46, 'F2', 16, C.white, 'right'); text('PAYSLIP', W - M, Hh - 60, 'F1', 9, C.gold, 'right'); text(`Periode ${x.label}`, W - M, Hh - 75, 'F2', 10, C.white, 'right'); text(x.range, W - M, Hh - 88, 'F1', 8, C.soft, 'right');
+  /* identitas: 2 kolom */
+  let y = Hh - 132; const cx = [M, W / 2 + 8], cw = W / 2 - M - 16;
+  const ids = [['Nama Karyawan', x.name], ['Legal Entity', x.le.name], ['Employee ID', x.emp], ['Business Unit', x.bu.name], ['Jabatan', posName(x.pos)], ['Batch Payroll ID', x.batch], ['Outlet', shortLoc(x.loc)], ['Status Karyawan', `${x.status} · hari aktif ${x.active}/${x.days}`]];
+  ids.forEach(([k, v], i) => { const col = i % 2, yy = y - Math.floor(i / 2) * 28; text(k.toUpperCase(), cx[col], yy, 'F1', 7, C.grey); text(v, cx[col], yy - 12, 'F2', 9.5, C.ink, 'left', cw); });
+  y -= 4 * 28 + 2; line(M, y, W - M, y, C.gold, 1); y -= 22;
+  const section = (title, list, totLabel, tot) => {
+    rect(M, y - 5, W - 2 * M, 18, C.band); text(title, M + 8, y, 'F2', 9, C.ink); text('Nominal', W - M - 8, y, 'F2', 9, C.ink, 'right'); y -= 20;
+    for (const c of slpShow(list)) { text(c.name, M + 8, y, 'F1', 9.5, C.ink, 'left', 300); if (c.unavailable) text('Data tidak tersedia', W - M - 8, y, 'F3', 9, C.grey, 'right'); else text(rp(c.amount), W - M - 8, y, 'F1', 9.5, C.ink, 'right'); line(M, y - 5, W - M, y - 5, C.rule, 0.4); y -= 16; }
+    line(M, y + 9, W - M, y + 9, C.ink, 0.8); y -= 2; text(totLabel, M + 8, y, 'F2', 10, C.ink); text(rp(tot), W - M - 8, y, 'F2', 10, C.ink, 'right'); y -= 26;
+  };
+  section('PENDAPATAN', x.earn, 'Total Pendapatan', x.gross);
+  section('POTONGAN', x.ded, 'Total Potongan', x.dedT);
+  rect(M, y - 34, W - 2 * M, 44, C.ink); rect(M, y - 34, 5, 44, C.gold);
+  text('TAKE-HOME PAY', M + 18, y - 16, 'F2', 11, C.gold); text('Total Pendapatan - Total Potongan', M + 18, y - 28, 'F1', 7.5, C.soft); text(rp(x.thp), W - M - 14, y - 19, 'F2', 17, C.white, 'right');
+  /* footer */
+  line(M, 112, W - M, 112, C.gold, 1);
+  text('Confidential', M, 94, 'F2', 10, C.ink); text('Human Growth Department', M, 80, 'F1', 9, C.ink); text(`Generated electronically by HAWK ERP · ${at}`, M, 66, 'F1', 8, C.grey, 'left', 290);
+  text('DATA DEMO / SIMULASI', W - M, 94, 'F2', 8.5, C.gold, 'right'); text('Bukan dokumen payroll resmi', W - M, 80, 'F3', 8, C.grey, 'right'); text(`Status payroll ${x.payrollStatus}${x.snapshotAt ? ' · snapshot ' + x.snapshotAt : ''}`, W - M, 66, 'F1', 7.5, C.grey, 'right', 240);
+  text('Payslip dibuat secara elektronik tanpa tanda tangan. Bersifat rahasia.', M, 46, 'F3', 7.5, C.grey);
+  const stream = ops.join('\n');
+  const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(new Date()).reduce((o, p) => ({ ...o, [p.type]: p.value }), {});
+  const objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${Hh}] /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >> >> /Contents 4 0 R >>`,
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>',
+    `<< /Title (${pdfStr(pdfCodes(`Payslip ${x.name} ${x.emp} ${x.label}`))}) /Author (Human Growth Department) /Subject (${pdfStr(pdfCodes(`${x.le.name} · ${x.batch}`))}) /Creator (HAWK ERP · Demo Mode) /Producer (HAWK ERP) /CreationDate (D:${d.year}${d.month}${d.day}${d.hour === '24' ? '00' : d.hour}${d.minute}${d.second}+08'00') >>`
+  ];
+  let out = '%PDF-1.4\n%âãÏÓ\n'; const offs = [];
+  objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info 8 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Uint8Array.from(out, (ch) => ch.charCodeAt(0) & 255);
+}
+/* ---- interaksi ---- */
+const slpQ = () => nv04Q(H.parseHash().params);
+const slpLog = (format, input) => { try { HR.update(H.state, 'nv05-log', { role: role(), by: H.HOOKS.actor ? H.HOOKS.actor() : 'Demo', ...input, format }); localStorage.setItem('hawk-integrated-demo-v1', JSON.stringify(H.state)); } catch (e) { /* log gagal tidak membatalkan tampilan/file */ } };
+const slpDialog = (key, label) => { let d = document.querySelector(`[data-slp-dlg="${key}"]`); if (!d) { d = document.createElement('dialog'); d.className = `pk-dialog slp-dlg slp-dlg-${key}`; d.dataset.slpDlg = key; d.setAttribute('aria-labelledby', `slp-${key}-t`); document.getElementById('view').appendChild(d); } return d; };
+function slpOpen(emp, le) {
+  const Q = slpQ(); let x;
+  try { x = HR7.nv05Payslip(hr(), role(), { emp, le, month: Q.m, year: Q.y }); } catch (e) { nv04Status(e.message, true); return; }
+  const d = slpDialog('view');
+  d.innerHTML = `<div class="slp-dlg-hd"><h2 id="slp-view-t">Payslip ${esc(x.name)} · ${x.emp}</h2><button type="button" class="btn ghost sm" data-slp-close aria-label="Tutup">×</button></div>${slpDoc(x, HLX.nowWita())}<div class="actions">${x.final ? '' : `<span class="muted small" data-slp-lockmsg>${SLP_LOCK}</span>`}<button type="button" class="btn ghost" data-slp-close>Tutup</button><button type="button" class="btn" data-slp-pdf="${x.emp}" data-le="${x.le.id}" ${x.final ? '' : 'disabled aria-disabled="true"'}>${SLP_ICO.dl}<span>Download Payslip</span></button></div>`;
+  d.showModal(); d.querySelector('[data-slp-close]').focus();
+  slpLog('view', { emp: x.emp, le: x.le.id, month: Q.m, year: Q.y, batch: x.batch });
+  window.__nv05LastView = { emp: x.emp, batch: x.batch, final: x.final };
+}
+function slpPdf(emp, le) {
+  const Q = slpQ(); let x;
+  try { x = HR7.nv05Payslip(hr(), role(), { emp, le, month: Q.m, year: Q.y, final: true }); } catch (e) { nv04Status(e.message, true); return false; }
+  try { HLX.download(x.file, slpPdfBytes(x, HLX.nowWita()), 'application/pdf'); } catch (e) { nv04Status(`File gagal dibuat: ${e.message}`, true); return false; }
+  slpLog('pdf', { emp: x.emp, le: x.le.id, month: Q.m, year: Q.y, batch: x.batch });
+  window.__nv05Last = { fmt: 'pdf', file: x.file, batch: x.batch };
+  nv04Status(`File ${x.file} dibuat · ${x.batch}. Status payroll dan status bayar tidak berubah.`);
+  return true;
+}
+function slpBulkAsk(le, batch) {
+  const Q = slpQ(); let x;
+  try { x = HR7.nv05Bulk(hr(), role(), { le, month: Q.m, year: Q.y, batch }); } catch (e) { nv04Status(e.message, true); return; }
+  if (!x.slips.length) { nv04Status(SLP_LOCK, true); return; }
+  const d = slpDialog('bulk');
+  d.innerHTML = `<h2 id="slp-bulk-t">Download Massal Payslip</h2><p>Seluruh payslip final dalam batch berikut akan dibuat sebagai PDF terpisah di dalam satu file ZIP.</p>` +
+    table(['Item', 'Nilai'], [['Legal Entity', `${esc(x.le.name)} <span class="muted small">${x.le.id}</span>`], ['Periode Payroll', `${esc(x.label)} · ${esc(x.range)}`], ['Batch Payroll ID', x.batch], ['Status Payroll', nv04Chip(x.status)], ['Jumlah payslip', `<b data-slp-bulk-n>${x.slips.length}</b>`], ['Tidak memenuhi syarat', `<span data-slp-bulk-skip>${x.pending}</span> <span class="muted small">(slip tidak tetap tidak termasuk)</span>`], ['Nama file', `<span class="mono">${esc(x.zip)}</span>`]], 'slp-bulkinfo') +
+    `<p class="muted small">Tidak mengikuti Search / Status Bayar. Download tidak mengubah status payroll maupun status bayar.</p><div class="actions"><button type="button" class="btn ghost" data-slp-close>Batal</button><button type="button" class="btn" data-slp-bulk-go data-le="${x.le.id}" data-batch="${x.batch}">Download ZIP</button></div>`;
+  d.showModal(); d.querySelector('[data-slp-bulk-go]').focus();
+}
+function slpBulk(le, batch) {
+  const Q = slpQ(); let x;
+  try { x = HR7.nv05Bulk(hr(), role(), { le, month: Q.m, year: Q.y, batch }); if (!x.slips.length) throw new Error(SLP_LOCK); } catch (e) { nv04Status(e.message, true); return false; }
+  const at = HLX.nowWita();
+  try { HLX.download(x.zip, HLX.zip(x.slips.map(s => ({ name: s.file, data: slpPdfBytes(s, at) }))), 'application/zip'); } catch (e) { nv04Status(`File ZIP gagal dibuat: ${e.message}`, true); return false; }
+  slpLog('zip', { le: x.le.id, month: Q.m, year: Q.y, batch: x.batch });
+  window.__nv05Last = { fmt: 'zip', file: x.zip, batch: x.batch, n: x.slips.length };
+  nv04Status(`File ${x.zip} dibuat · ${x.slips.length} payslip · ${x.batch}.`);
+  return true;
+}
+/* Reset di halaman lama tetap di halaman lama (tanpa mengubah handler filter-reset bersama di app.js) */
+document.addEventListener('click', (e) => { const r = e.target.closest?.('[data-action="filter-reset"][data-slp-legacy-reset]'); if (!r) return; e.preventDefault(); e.stopImmediatePropagation(); H.go('hrd-pay-slip', { view: 'legacy' }); }, true);
+document.addEventListener('click', (e) => {
+  const v = e.target.closest?.('[data-slp-view]'); if (v) { v.closest('details')?.removeAttribute('open'); slpOpen(v.dataset.slpView, v.dataset.le); return; }
+  const p = e.target.closest?.('[data-slp-pdf]'); if (p) { if (p.disabled) return; p.closest('details')?.removeAttribute('open'); slpPdf(p.dataset.slpPdf, p.dataset.le); return; }
+  const g = e.target.closest?.('[data-slp-bulk-go]'); if (g) { g.closest('dialog')?.close(); slpBulk(g.dataset.le, g.dataset.batch); return; }
+  const b = e.target.closest?.('[data-slp-bulk]'); if (b) { if (!b.disabled) slpBulkAsk(b.dataset.le, b.dataset.batch); return; }
+  const c = e.target.closest?.('[data-slp-close]'); if (c) c.closest('dialog')?.close();
+});
 
 /* ---------- NV06 Kasbon & Reimburse ---------- */
 function finance(params) {
@@ -467,7 +661,7 @@ Object.assign(H.PURPOSE, {
   'hrd-pay-rules': 'Komponen & aturan berversi dengan periode efektif, contoh perhitungan dan template slip.',
   'hrd-pay-commission': 'Monitoring komisi therapist berdasarkan realisasi treatment dan periode payroll.',
   'hrd-pay-process': 'Pengelolaan penggajian berdasarkan Legal Entity dan periode payroll.',
-  'hrd-pay-slip': 'Pendapatan, potongan, take-home pay, bukti, Siap Bayar vs Sudah Bayar dengan referensi bank.',
+  'hrd-pay-slip': 'Pengelolaan slip gaji dan monitoring pembayaran karyawan.',
   'hrd-finance': 'Kasbon & reimburse: pengajuan, persetujuan, pencairan, cicilan, ledger saldo.',
   'hrd-cash': 'Kasbon: pengajuan, pencairan, cicilan per periode dan saldo.', 'hrd-reimburse': 'Reimburse: bukti, persetujuan, penyelesaian lewat payroll atau kanal lain.',
   'hrd-reports': 'Katalog 19 laporan Payroll, PPh 21/26, BPJS dan Coretax yang merekonsiliasi batch.',
