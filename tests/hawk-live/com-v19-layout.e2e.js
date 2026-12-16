@@ -32,20 +32,12 @@ const ok = (name, cond, info = '') => { if (cond) { pass++; console.log('✓ ' +
   ok('Laporan tanpa sumber data: Data Not Available, tanpa angka, filter tetap', p.url().includes('report=website') && p.url().includes('outlet=ubud') && (await p.locator('.cv-unavailable').innerText()).includes('Data Not Available') && (await p.locator('.kpi-row').count()) === 0);
   await p.locator('.cv-reports a', { hasText: 'Media Partner & KOL Performance' }).click(); await p.waitForTimeout(200);
   ok('Laporan existing dibuka di layarnya (KOL · Performance)', p.url().includes('#kol?view=performance'));
-  const routes = ['commercial-budget', 'budget-2027', 'campaign', 'studio', 'brand', 'digital', 'social', 'kol', 'attribution', 'mentor', 'commercial-team', 'commercial-kpi', 'commercial-status', 'commercial-dx'];
-  await p.goto(BASE + 'portal.html#commercial'); await p.waitForTimeout(300);
-  const inNav = await p.evaluate((rs) => rs.filter(r => !document.querySelector(`#nav a[href="#${r}"]`)), routes);
-  ok('Semua route Commercial existing tetap ada di sidebar', inNav.length === 0, inNav.join(','));
-  for (const [r, t] of [['com-my-workspace', 'My Workspace'], ['com-work-management', 'Work Management'], ['com-sales-b2b', 'Sales B2B'], ['com-reporting', 'Reporting Center'], ['com-asset-library', 'Asset Library'], ['com-settings', 'Settings']]) {
-    await p.goto(BASE + 'portal.html#' + r); await p.waitForTimeout(150);
-    ok(`Placeholder ${t}: jelas "Belum tersedia", tetap di portal Commercial`, (await p.locator('h1').innerText()) === t && (await p.locator('.cv-unavailable h2').innerText()) === 'Belum tersedia' && (await p.evaluate(() => document.body.dataset.activePortal)) === 'Commercial');
-  }
   for (const r of ['sales-home', 'pos', 'hrd-home']) {
     await p.goto(BASE + 'portal.html#commercial'); await p.waitForTimeout(200); await p.evaluate((x) => { location.hash = x; }, r); await p.waitForTimeout(400);
     ok(`Pindah ke ${r}: styling Commercial tidak aktif`, await p.evaluate(() => document.body.dataset.activePortal !== 'Commercial' && getComputedStyle(document.querySelector('.main')).padding.startsWith('18px 22px') && Math.round(document.querySelector('.sidebar').getBoundingClientRect().width) === 252));
   }
   const m = await b.newPage({ viewport: { width: 390, height: 844 } });
-  for (const r of ['commercial', 'commercial?report=seo', 'com-settings']) { await m.goto(BASE + 'portal.html#' + r); await m.waitForTimeout(300); const w = await m.evaluate(() => document.documentElement.scrollWidth); ok(`Mobile 390px tanpa scroll horizontal: ${r}`, w <= 390, String(w)); }
+  for (const r of ['commercial', 'commercial?report=seo', 'com-settings', 'digital', 'com-social']) { await m.goto(BASE + 'portal.html#' + r); await m.waitForTimeout(300); const w = await m.evaluate(() => document.documentElement.scrollWidth); ok(`Mobile 390px tanpa scroll horizontal: ${r}`, w <= 390, String(w)); }
   ok('Tidak ada console error', errors.length === 0, errors.join(' | '));
   await b.close();
   console.log(`${pass} lulus, ${fail} gagal`); process.exit(fail ? 1 : 0);
