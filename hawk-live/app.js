@@ -16,7 +16,9 @@ const PORTALS = {
     ['-', 'Demo'], ['/?as=U-FIN#/dx?team=finance', 'Demo Experience Finance', 'DX', 'ready'],
     ['budget', 'Budget 7P (arsip)', '', 'archived'], ['mrf', 'Purchasing & MRF (arsip)', '', 'archived'], ['commission', 'Komisi & Rekonsiliasi (arsip)', 'F5-02', 'archived']] },
   Operational: { desc: 'Operasional outlet, terapis, ruangan dan POS', items: [['pos', 'Operational & POS', 'F4-07', 'sandbox'], ['inventory', 'Inventory', '', 'sandbox']] },
-  Commercial: { desc: 'Brand, Marketing & Communications', items: [['commercial', 'Executive Summary', 'F1-02', 'ready'], ['commercial-drill', 'Drill-down Executive Summary', 'F1-03', 'hidden'], ['commercial-budget', 'Commercial Budget', 'F2-09', 'ready'], ['budget-2027', 'Master Budget 2027', 'F2-09', 'ready'], ['campaign', 'Campaign Planner', 'F2-02', 'ready'], ['campaign-detail', 'Campaign Detail', 'F2-03', 'hidden'], ['studio', 'Content Studio', 'F2-04', 'ready'], ['brand', 'Brand & Communications', 'F2-01', 'ready'], ['digital', 'Digital Marketing', 'F2-05', 'ready'], ['social', 'Social Media', 'F2-06', 'ready'], ['kol', 'Media Partner & KOL', 'F2-07', 'ready'], ['attribution', 'Audience & Attribution', 'F2-08', 'ready'], ['mentor', 'AI Marketing Mentor', 'F2-10', 'ready'], ['-', 'Kinerja Tim'], ['commercial-team', 'Ambidex & XRace', 'F6-01', 'sandbox'], ['commercial-kpi', 'Kinerja & KPI', 'F6-04', 'planned'], ['commercial-status', 'Status Tim', 'F6-07', 'planned']] },
+  /* W1b (Layout First, Master UI V1.9): Commercial menu grouped as Workspace / Commercial Operations / Management & Performance / Resources.
+     Every existing route stays reachable (top item or 'sub'); routes without an implementation yet are placeholders ('planned'). */
+  Commercial: { desc: 'Brand, Marketing & Communications', items: [['-', 'Workspace'], ['commercial', 'Overview', 'F1-02', 'ready'], ['commercial-drill', 'Drill-down Executive Summary', 'F1-03', 'hidden'], ['com-my-workspace', 'My Workspace', '', 'planned', 'Belum tersedia'], ['com-work-management', 'Work Management', '', 'planned', 'Belum tersedia'], ['-', 'Commercial Operations'], ['campaign', 'Campaign Management', 'F2-02', 'ready'], ['campaign-detail', 'Campaign Detail', 'F2-03', 'hidden'], ['digital', 'Digital Growth', 'F2-05', 'ready'], ['attribution', 'Audience & Attribution', 'F2-08', 'ready', '', 'sub'], ['mentor', 'AI Marketing Mentor', 'F2-10', 'ready', '', 'sub'], ['social', 'Social Media', 'F2-06', 'ready'], ['kol', 'Media Partner & KOL', 'F2-07', 'ready', '', 'sub'], ['studio', 'Content Creator', 'F2-04', 'ready'], ['brand', 'Branding', 'F2-01', 'ready'], ['com-sales-b2b', 'Sales B2B', '', 'planned', 'Belum tersedia'], ['-', 'Management & Performance'], ['commercial-budget', 'Budget Management', 'F2-09', 'ready'], ['budget-2027', 'Master Budget 2027', 'F2-09', 'ready', '', 'sub'], ['commercial-team', 'X-Race & KPI', 'F6-01', 'sandbox'], ['commercial-kpi', 'Kinerja & KPI', 'F6-04', 'planned', '', 'sub'], ['commercial-status', 'Status Tim', 'F6-07', 'planned', '', 'sub'], ['com-reporting', 'Reporting Center', '', 'planned', 'Belum tersedia'], ['-', 'Resources'], ['com-asset-library', 'Asset Library', '', 'planned', 'Belum tersedia'], ['com-settings', 'Settings', '', 'planned', 'Belum tersedia']] },
   Sales: { desc: 'Sales, reservasi dan kemitraan', items: [['sales-home', 'Beranda Sales', 'F1-04', 'ready'], ['sales', 'Sales Manager', 'F3-02', 'sandbox'], ['owner', 'Owner Eagle Eye', 'F3-01', 'sandbox'], ['reservation', 'Sales B2C & Reservasi', 'F4-02', 'sandbox'], ['b2b', 'Sales B2B', 'F3-05', 'sandbox'], ['driver', 'Driver & Referral', 'F5-01', 'sandbox'], ['client', 'Client Portal', 'F4-04', 'sandbox'], ['-', 'Kinerja Tim'], ['sales-team', 'Ambidex & XRace', 'F6-01', 'sandbox'], ['sales-kpi', 'Kinerja & KPI', 'F6-04', 'planned'], ['sales-status', 'Status Tim', 'F6-07', 'planned']] }
 };
 const HOME = { Finance: '/?as=U-FIN#/nv/47', Operational: 'pos', Commercial: 'commercial', Sales: 'sales-home' };
@@ -35,7 +37,7 @@ const homeHref = (g) => EXT(HOME[g]) ? HOME[g] : '#' + HOME[g];
 const ARCHIVED = (i) => i[3] === 'hidden' || i[3] === 'archived';
 const ROLES = [['owner', 'Owner'], ['commercial-manager', 'Commercial Manager'], ['sales-manager', 'Sales Manager'], ['reservation-staff', 'Staf Reservasi B2C'], ['b2b-staff', 'Sales B2B'], ['finance-manager', 'Finance Manager'], ['hrd', 'HRD (People Cost)']];
 const PURPOSE = {
-  commercial: 'Commercial Performance Overview, mengikuti susunan SER Monthly Report Komersial: revenue, target, pelanggan, budget marketing, ROMI, kanal, negara, dan pembatalan per periode dan outlet.',
+  commercial: 'Commercial reports and performance in one place.',
   'commercial-drill': 'Definisi metrik, pembanding, rincian outlet, dan transaksi POS pendukung.',
   'sales-home': 'Revenue B2C, B2B, dan referral dari dataset yang sama, plus pintu masuk tiap ruang kerja Sales.',
   screens: 'Semua kode layar empat portal (41) dan HRD, status, fase, role, dan link langsung.',
@@ -419,7 +421,7 @@ function screen(id, params) {
   }
 }
 function titleOf(id) {
-  if (id === 'commercial') return 'Executive Performance Summary';
+  if (id === 'commercial') return 'Overview';
   if (id === 'commercial-drill') return 'Rincian Executive Summary';
   if (id === 'screens') return 'Peta Preview';
   if (REGISTRY[id] && REGISTRY[id].title) return REGISTRY[id].title(parseHash().params);
@@ -493,6 +495,7 @@ function render(message = '', error = false) {
   const { id, params } = parseHash();
   const portal = portalOf(id);
   if (portal && portal !== prefs.portal) { prefs.portal = portal; savePrefs(); }
+  shell.dataset.activePortal = portal || ''; /* W1b: active-portal marker; Commercial-only styling keys off body[data-active-portal="Commercial"] */
   renderNav(id, portal);
   document.querySelectorAll('[data-portal-label]').forEach(el => { el.textContent = portal || 'Demo integrasi'; });
   const it0 = itemOf(id), cOv = REGISTRY[id]?.code?.(params);
@@ -588,7 +591,7 @@ view.addEventListener('click', (e) => {
 });
 window.addEventListener('hashchange', () => { render(); view.querySelector('h1').focus(); });
 window.addEventListener('storage', (e) => { if (e.key === KEY) { try { state = JSON.parse(e.newValue) || HAWK.fresh(); } catch (er) { state = HAWK.fresh(); } render(); } });
-window.HL = { get state() { return state; }, prefs, savePrefs, esc, num, rp, jt, pct, dec, link, button, table, card, hero, metrics, bar, qs, go, parseHash, apply, filtersOf, filterBar, activeFilters, donut, delta, outletName, campaignName, drillHref, REGISTRY, HOOKS, PORTALS, HOME, LETTER, ROLES, SCREENS, STATUS_LABEL, PURPOSE, render, condSelect };
+window.HL = { get state() { return state; }, prefs, savePrefs, esc, num, rp, jt, pct, dec, link, button, table, card, hero, metrics, bar, qs, go, parseHash, apply, filtersOf, filterBar, activeFilters, donut, delta, outletName, campaignName, drillHref, trendChart, lostBars, insight, gauge, barLink, ROLE_SUMMARY, REGISTRY, HOOKS, PORTALS, HOME, LETTER, ROLES, SCREENS, STATUS_LABEL, PURPOSE, render, condSelect };
 /* extension scripts (commercial.js, hrd.js …) run before DOMContentLoaded and may add portals, roles and routes */
 document.addEventListener('DOMContentLoaded', () => {
   HOOKS.boot?.forEach(fn => fn());

@@ -254,3 +254,145 @@ register('brand', (params) => {
   return `<div class="heading-row">${bar}</div>` + tabs + body;
 }, () => 'Brand & Communications');
 })();
+
+/* ================= W1b · Commercial Master UI V1.9 layout (Layout First) =================
+   Overview (F1-02) is recomposed to the V1.9 report structure: page header → report filters → report
+   navigation → selected report. Executive Performance Summary is the default report and reads the same
+   SER summary, metric definitions, drill-downs and Executive Insight actions as before. Reports that already
+   exist as screens open those screens; reports without a data source show a clear "not available" state.
+   Visual identity stays on hawk.css tokens (Design Lock D1); Commercial-only styling lives in
+   commercial-v19.css under body[data-active-portal="Commercial"]. */
+(() => {
+const H = window.HL;
+if (!H) return;
+const { esc, num, rp, jt, pct, dec, qs, table, card, link } = H;
+/* shells without a static <link> still get the Commercial stylesheet (it is inert outside Commercial) */
+if (!document.querySelector('link[href="commercial-v19.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'commercial-v19.css'; document.head.appendChild(l); }
+
+/* [key, V1.9 report name, existing route (null = no screen/data source yet), existing screen label] */
+const REPORTS = [
+  ['exec', 'Executive Performance Summary', null, ''],
+  ['funnel', 'Marketing Funnel Overview', 'digital?view=funnel', 'Digital Growth · Funnel (F2-05)'],
+  ['ads', 'Ads Performance & Profitability', 'digital?view=ads', 'Digital Growth · Paid Ads (F2-05)'],
+  ['seo', 'SEO Funnel Performance & Execution', 'digital?view=seo', 'Digital Growth · SEO (F2-05)'],
+  ['social', 'Social Media Performance Overview', 'social?view=analytics', 'Social Media · Analytics (F2-06)'],
+  ['units', 'Unit Business Social Growth', 'social?view=units', 'Social Media · Unit Business Growth (F2-06)'],
+  ['content', 'Content Production Report', 'studio', 'Content Creator · Content Studio (F2-04)'],
+  ['design', 'Commercial Design Report', null, ''],
+  ['website', 'Website Project Execution', null, ''],
+  ['partnership', 'Sales & Partnership Development', null, ''],
+  ['kol', 'Media Partner & KOL Performance', 'kol?view=performance', 'Media Partner & KOL · Performance (F2-07)']
+];
+const OUT_ICON = '<svg class="cv-out" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
+const monthBounds = (period) => { const y = Number(period.slice(0, 4)), m = Number(period.slice(5)); const last = new Date(Date.UTC(y, m, 0)).getUTCDate(); return [`${period}-01`, `${period}-${String(last).padStart(2, '0')}`]; };
+
+function reportFilters(f, params, cond) {
+  const [start, end] = monthBounds(f.period);
+  return `<form id="filters" class="filters cv-filters" aria-label="Filter laporan">
+    <label>View by Team <select name="team" aria-describedby="cv-scope-note"><option value="">All Commercial</option></select></label>
+    <label>View by Member <select name="member" aria-describedby="cv-scope-note"><option value="">All Members</option></select></label>
+    <label>Periode <select name="period">${SER.PERIODS.map(p => `<option value="${p.id}" ${p.id === f.period ? 'selected' : ''}>${p.label}${p.open ? ' (belum ditutup)' : ''}</option>`).join('')}</select></label>
+    <label>Outlet <select name="outlet"><option value="all">Semua outlet</option>${SER.OUTLETS.map(o => `<option value="${o.key}" ${o.key === f.outlet ? 'selected' : ''}>${o.name}</option>`).join('')}</select></label>
+    <label>Start Date <input type="date" value="${start}" readonly aria-readonly="true" tabindex="-1" title="Mengikuti periode terpilih"></label>
+    <label>End Date <input type="date" value="${end}" readonly aria-readonly="true" tabindex="-1" title="Mengikuti periode terpilih"></label>
+    ${H.condSelect(cond)}
+    ${params.report && params.report !== 'exec' ? `<input type="hidden" name="report" value="${esc(params.report)}">` : ''}
+    <div class="cv-filter-actions"><button type="button" class="btn" data-action="nav:com-apply">Apply</button><button type="button" class="btn ghost" data-action="filter-reset">Reset filter</button></div>
+  </form>
+  <p class="cv-scope-note muted small" id="cv-scope-note">Team &amp; Member: angka laporan adalah total Commercial. Data per anggota belum tersedia, jadi total tim tidak diatribusikan ke individu. Start/End Date mengikuti periode bulanan data SER.</p>`;
+}
+function reportNav(current, f) {
+  const keep = { period: f.period, outlet: f.outlet };
+  return `<nav class="cv-reports" aria-label="Report navigation">${REPORTS.map(([k, name, route, label]) => {
+    if (route) return `<a class="cv-report-link" href="#${route}" title="Buka layar existing: ${esc(label)}">${esc(name)}${OUT_ICON}</a>`;
+    const on = k === current;
+    return `<a class="cv-report-link${on ? ' selected' : ''}" href="#commercial${qs({ ...keep, report: k === 'exec' ? '' : k })}" ${on ? 'aria-current="page"' : ''}>${esc(name)}</a>`;
+  }).join('')}</nav>`;
+}
+const panel = (title, more, body, cls = '') => `<section class="card cv-panel ${cls}"><div class="card-head"><h2>${title}</h2>${more || ''}</div><div class="cv-body">${body}</div></section>`;
+const more = (href) => `<a href="${href}">Rincian ›</a>`;
+
+function execSummary(f, params) {
+  const state = H.state, S = SER.summary(state, f.period, f.outlet), c = S.cur, p = S.prev;
+  const role = H.prefs.role, roleName = (H.ROLES.find(r => r[0] === role) || [, role])[1];
+  const roleLine = `<p class="cv-role"><b>Ringkasan ${esc(roleName)}:</b> ${H.ROLE_SUMMARY[role] || ''} <span class="cv-role-links"><a href="${H.drillHref('revenue', f)}">Rincian revenue</a> · <a href="#commercial-budget${qs({ period: f.period, outlet: f.outlet })}">Commercial Budget</a> · <a href="#screens">Peta layar</a></span></p>`;
+  const head = `<div class="cv-report-head"><div><h2>Commercial Overview</h2>${H.activeFilters(f)}</div><span class="badge demo">DATA DEMO</span></div>`;
+  const k = (metric, title, value, sub, cls) => `<a class="kpi-btn" href="${H.drillHref(metric, f)}"><div class="kpi ${cls}"><div class="lbl">${title}</div><div class="val">${value}</div><div class="sub">${sub}</div><span class="more">Rincian ›</span></div></a>`;
+  const kpis = `<div class="kpis kpi-row cv-kpis">
+    ${k('revenue', 'Total Revenue', rp(c.hasData ? c.revenue : null), `${H.delta(c.hasData ? c.revenue : null, p.revenue)}${S.sameMonthLastYear ? '<br>' + H.delta(c.revenue, S.sameMonthLastYear, 'vs ' + SER.MONTHS[Number(f.period.slice(5)) - 1] + ' 2025') : ''}`, 'g-teal')}
+    ${k('customers', 'Total Customers', c.hasData ? num(c.customers) : '—', `${H.delta(c.hasData ? c.customers : null, p.customers)}${c.hasData ? '<br>' + num(c.newCustomers) + ' pelanggan baru' : ''}`, 'g-violet')}
+    ${k('rpg', 'Revenue per Guest', rp(c.rpg), H.delta(c.rpg, p.rpg), 'g-gold')}
+  </div>`;
+  const missing = c.missingTarget && c.missingTarget.length;
+  const s = (metric, title, value, sub) => `<a class="cv-stat" href="${H.drillHref(metric, f)}"><span class="cv-stat-l">${title}</span><b>${value}</b><small>${sub}</small></a>`;
+  const support = `<div class="cv-support" role="group" aria-label="Metrik pendukung">
+    ${s('etr', 'Revenue Target Attainment', c.hasData && c.target === null ? 'Belum ditetapkan' : pct(c.etr), `Target ${jt(c.hasData ? c.target : null)}${missing ? ` · ${missing} outlet tanpa target` : ''} · ${H.delta(c.etr, p.etr, 'vs bulan lalu', true)}`)}
+    ${s('guests', 'Total Guests', c.hasData ? num(c.guests) : '—', `${H.delta(c.hasData ? c.guests : null, p.guests)} · ${c.hasData ? num(c.orders) + ' order' : ''}`)}
+    ${s('aov', 'Average Order Value', rp(c.aov), H.delta(c.aov, p.aov))}
+    ${s('forecast', 'Country Forecast Accuracy', pct(c.forecastAccuracy), `bias ${c.forecastBias === null ? '—' : (c.forecastBias >= 0 ? '+' : '') + pct(c.forecastBias)} · ${num(c.forecastTotal)} forecast vs ${num(c.forecastActual)} aktual`)}
+    ${s('channel', 'Coverage atribusi', pct(c.coverage), 'revenue bersumber ÷ total revenue')}
+  </div>`;
+  if (!c.hasData) return head + roleLine + `<div class="card empty-state" role="status"><h2>Belum ada transaksi POS</h2><p>${esc(S.periodInfo?.note || 'Tidak ada data untuk filter ini.')}</p><p>Semua KPI ditampilkan “—”, bukan nol. Pilih periode lain atau <button type="button" class="btn ghost sm" data-action="filter-reset">reset filter</button>.</p></div>` + kpis + support;
+  const sb = HAWK.totals(state);
+  const groups = S.groups.map(g => ({ key: g.key, label: g.key, value: g.revenue, href: H.drillHref('channel', f, { group: g.key }) }));
+  const topC = S.countries.slice(0, 6), restC = S.countries.slice(6).reduce((sum, x) => sum + x.customers, 0);
+  const countries = topC.map(x => ({ key: x.key, label: x.key, value: x.customers, href: H.drillHref('country', f, { country: x.key }) })).concat(restC ? [{ key: 'other', label: `${S.countries.length - 6} negara lain`, value: restC, href: H.drillHref('country', f) }] : []);
+  const comm = Math.min(100, SER.div(c.committed, c.pagu) * 100 || 0), real = Math.min(100, (c.realization || 0) * 100);
+  const budget = `<div class="budget"><div class="ring" style="background:conic-gradient(var(--gold) 0 ${real}%, var(--champagne) ${real}% ${real + comm}%, var(--line-2) 0)" role="img" aria-label="Realisasi ${pct(c.realization)} dari pagu"><b>${pct(c.realization)}</b></div><dl><dt>Pagu</dt><dd>${jt(c.pagu)}</dd><dt><i class="dot" style="background:var(--champagne)"></i> Komitmen terbuka</dt><dd>${jt(c.committed)}</dd><dt><i class="dot" style="background:var(--gold)"></i> Realisasi</dt><dd>${jt(c.actual)}</dd><dt>Sisa tersedia</dt><dd>${jt(c.remaining)}</dd></dl></div><p class="muted small">Sisa tersedia = pagu − komitmen − realisasi. ${c.ids.includes('OUT-UBD') && f.period === '2026-08' ? `Termasuk CMP-001 dari sandbox: komitmen ${rp(sb.committed)}, realisasi ${rp(sb.actual)}.` : ''} <a href="#commercial-budget${qs({ period: f.period, outlet: f.outlet })}">Buka Commercial Budget ›</a></p>`;
+  const romi = `<strong class="number">${dec(c.romi)}×</strong><div>${H.delta(c.romi, p.romi)}</div><p class="muted small">ROMI kontribusi = (kontribusi teratribusi − biaya marketing) ÷ biaya marketing. Kontribusi ${jt(c.contribution)} · biaya ${jt(c.actual)}.</p><dl class="def compact"><dt>ROMI warisan SER</dt><dd>${dec(c.romiLegacy)}× <small class="muted">(revenue ÷ biaya marketing)</small></dd><dt>ROAS iklan</dt><dd>${dec(c.roas)}×</dd><dt>CAC</dt><dd>${rp(c.cac)} · ${num(c.newCustomers)} pelanggan baru</dd></dl>`;
+  /* Revenue by Branch: the same SER slice per outlet (paid POS revenue, guests) as the outlet filter */
+  const outs = (f.outlet === 'all' ? SER.OUTLETS : SER.OUTLETS.filter(o => o.key === f.outlet)).map(o => ({ o, x: SER.slice(S.ds, f.period, o.key) }));
+  const maxRev = Math.max(1, ...outs.map(r => r.x.revenue || 0));
+  const branch = outs.map(({ o, x }) => H.barLink(H.drillHref('revenue', { period: f.period, outlet: o.key }), esc(o.name), x.hasData ? rp(x.revenue) : '—', (x.revenue || 0) / maxRev)).join('') +
+    table(['Branch', 'Revenue', 'Guests'], outs.map(({ o, x }) => [esc(o.name), x.hasData ? rp(x.revenue) : '—', x.hasData ? num(x.guests) : '—']));
+  return head + roleLine + kpis + support + `
+  <div class="cv-grid">
+    ${panel('Annual Revenue Comparison', more(H.drillHref('annual', f)), H.trendChart(S.annual, f), 'cv-span7')}
+    <div class="cv-side cv-span5">
+      ${panel('Budget Realization', more(H.drillHref('budget', f)), budget)}
+      ${panel('Return on Marketing Investment', more(H.drillHref('romi', f)), romi)}
+    </div>
+    ${panel('Tracking by Channel Group', more(H.drillHref('channel', f)), `<p class="muted small">Revenue POS dibayar per grup sumber akuisisi · penyebut ${jt(c.revenue)}</p>${H.donut(groups, c.revenue, (v, t) => t ? num(v / 1e6, 0) + ' jt' : jt(v), 'Revenue per grup channel')}`, 'cv-span6')}
+    ${panel('Tracking by Country', more(H.drillHref('country', f)), `<p class="muted small">Pelanggan unik per negara · penyebut ${num(c.customers)}</p>${H.donut(countries, c.customers, v => num(v), 'Pelanggan per negara')}`, 'cv-span6')}
+    ${panel('Cancellation Reason by Branch', more(H.drillHref('cancel', f)), `<p class="muted small">Inquiry lost + booking batal per outlet dan reason code</p>${H.lostBars(S.cancel, f)}`, 'cv-span6')}
+    ${panel('Revenue by Branch', more(H.drillHref('revenue', f)), `<p class="muted small">Revenue POS dibayar per outlet · periode dan definisi sama dengan Total Revenue</p>${branch}`, 'cv-span6 cv-branch')}
+    ${panel('Executive Insight <span class="badge demo">SIMULASI</span>', '', H.insight(S, f), 'cv-span12 insight')}
+  </div>`;
+}
+function unavailable(name) {
+  return `<section class="card empty-state cv-unavailable" role="status"><h2>${esc(name)}</h2><p><b>Data Not Available.</b> Laporan ini belum punya layar dan sumber data di HAWK-Preview, jadi tidak ada angka yang ditampilkan.</p><p class="muted small">Struktur laporan mengikuti Master UI V1.9 dan diisi setelah sumber datanya disetujui.</p></section>`;
+}
+function overview(params) {
+  const f = H.filtersOf(params);
+  const cond = params.state || 'normal';
+  const rep = REPORTS.find(r => r[0] === params.report && !r[2]) || REPORTS[0];
+  const top = reportFilters(f, params, cond) + reportNav(rep[0], f);
+  if (cond === 'loading') { setTimeout(() => { if (H.parseHash().params.state === 'loading') H.go('commercial', { ...f, state: '' }, true); }, 1200); return `<div class="cv-overview">${top}<div class="loading" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span> Memuat data POS dan budget (simulasi)…</div><div class="skeleton-grid" aria-hidden="true">${'<div class="card skeleton"></div>'.repeat(10)}</div></div>`; }
+  if (cond === 'error') return `<div class="cv-overview">${top}<div class="card error-state" role="alert"><h2>Data belum dapat dimuat (simulasi)</h2><p>Sumber POS demo tidak merespons. Tidak ada angka yang ditampilkan agar tidak menyesatkan.</p><button type="button" class="btn" data-action="retry">Coba lagi</button></div></div>`;
+  return `<div class="cv-overview">${top}<div class="cv-report-content">${rep[0] === 'exec' ? execSummary(f, params) : unavailable(rep[1])}</div></div>`;
+}
+H.REGISTRY.commercial = overview;
+
+/* Apply: same parameters as the existing auto-apply filter (change event) */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-action="nav:com-apply"]');
+  if (!b) return;
+  const form = b.closest('form'); const data = Object.fromEntries(new FormData(form));
+  H.go('commercial', { ...data, state: data.state === 'normal' ? '' : data.state }, true);
+});
+
+/* V1.9 menu targets without an implementation yet: clear placeholders with the existing screens that cover part of the need */
+const PLACEHOLDER = {
+  'com-my-workspace': ['My Workspace', 'Ruang kerja pribadi anggota Commercial (tugas, review, dan tenggat milik sendiri).', [['commercial-team', 'X-Race & KPI · papan tugas tim'], ['studio', 'Content Creator · antrean konten']]],
+  'com-work-management': ['Work Management', 'Pengelolaan pekerjaan lintas tim Commercial (board, list, dan beban kerja).', [['commercial-team', 'X-Race & KPI · papan tugas tim'], ['campaign', 'Campaign Management']]],
+  'com-sales-b2b': ['Sales B2B', 'Aktivitas Sales B2B dan kemitraan dari sisi Commercial.', [['kol', 'Media Partner & KOL'], ['b2b', 'Pipeline B2B di portal Sales (tidak diduplikasi)']]],
+  'com-reporting': ['Reporting Center', 'Pusat laporan Commercial. Laporan yang sudah tersedia dibuka dari Overview.', [['commercial', 'Overview · Report navigation'], ['commercial-drill?metric=revenue', 'Drill-down Executive Summary']]],
+  'com-asset-library': ['Asset Library', 'Pustaka aset dan referensi bersama (desain, konten, dokumen brand).', [['brand', 'Branding · Brand & Communications'], ['studio', 'Content Creator']]],
+  'com-settings': ['Settings', 'Pengaturan khusus Portal Commercial.', []]
+};
+Object.entries(PLACEHOLDER).forEach(([route, [title, purpose, rel]]) => {
+  const fn = () => `<section class="card empty-state cv-unavailable" role="status"><h2>Belum tersedia</h2><p>Menu <b>${esc(title)}</b> sudah ada di struktur navigasi Master UI V1.9, tetapi fungsinya belum dibangun. Halaman ini tidak menampilkan data atau aksi.</p>${rel.length ? `<p>Fungsi existing yang terkait:</p><ul>${rel.map(([r, l]) => `<li>${link(r, l)}</li>`).join('')}</ul>` : ''}</section>`;
+  fn.title = () => title; fn.purpose = () => purpose;
+  H.REGISTRY[route] = fn;
+});
+})();

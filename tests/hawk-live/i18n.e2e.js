@@ -28,7 +28,7 @@ const PAGES = [['operational.html', 'Operational'], ['commercial.html', 'Commerc
   await page.evaluate(() => { location.hash = 'hrd-roster'; }); await page.waitForTimeout(300);
   ok('EN: layar yang dirender ulang ikut diterjemahkan', await page.evaluate(() => document.querySelector('.page-head h1').textContent === 'Employee Directory'));
   await page.goto(BASE + 'commercial.html'); await page.waitForTimeout(500);
-  ok('EN tersimpan antar halaman/portal', await page.evaluate(() => document.documentElement.lang === 'en' && document.querySelector('.lang-tog .on').textContent === 'EN' && /Team Performance/.test(document.querySelector('#nav').textContent)));
+  ok('EN tersimpan antar halaman/portal', await page.evaluate(() => document.documentElement.lang === 'en' && document.querySelector('.lang-tog .on').textContent === 'EN' && /Team Status/.test(document.querySelector('#nav').textContent)));
   await page.goto(BASE + 'commercial.html#commercial-dx'); await page.waitForTimeout(1200);
   const dx = await page.evaluate(() => { const f = document.querySelector('iframe'); return { tutor: document.body.textContent, frameLang: f && f.contentDocument ? f.contentDocument.documentElement.lang : 'n/a' }; });
   ok('EN: Demo Experience Center (tutor & iframe) ikut EN', /scenario|STEP 1 OF/i.test(dx.tutor) && dx.frameLang === 'en', dx.frameLang);

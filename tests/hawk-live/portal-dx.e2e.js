@@ -80,9 +80,12 @@ const CHECK = {
   ok('Sidebar: tombol kategori menutup lalu membuka sub-menu', n1 < n0 && n2 === n0, `${n0} → ${n1} → ${n2}`);
   ok('Sidebar: kode NV tidak tampil (nama menu saja), kode tetap di data-nv', !/\b(F\d-NV\d+|NV-\d+)\b/.test(await p.locator('#nav').innerText()) && (await p.locator('#nav a[data-nv="F2-NV06"]').count()) === 1);
   await p.goto(BASE + 'commercial.html#commercial'); await p.waitForTimeout(600);
-  const sec = p.locator('#nav .nav-sec'); const sv = () => sec.locator('a').first().isVisible();
-  const a0 = await sv(); await sec.locator('.nav-sec-btn').click(); const a1 = await sv();
-  ok('Sidebar Commercial: seksi Kinerja Tim tertutup lalu terbuka saat diklik', !a0 && a1);
+  { /* W1b V1.9: four always-visible groups; sub-menus (e.g. Digital Growth) still open/close */
+    const heads = (await p.locator('#nav .nav-sec-btn').allInnerTexts()).map(s => s.trim()).join('|');
+    const allVis = await p.evaluate(() => [...document.querySelectorAll('#nav .nav-sec')].every(s => s.querySelector('a').offsetParent));
+    const kid = p.locator('#nav a[href="#attribution"]'); const k0 = await kid.isVisible();
+    await p.locator('#nav .nav-grp:has(a[href="#digital"]) .nav-tog').click(); const k1 = await kid.isVisible();
+    ok('Sidebar Commercial V1.9: 4 grup selalu tampil, sub-menu Digital Growth buka/tutup', heads === 'Workspace|Commercial Operations|Management & Performance|Resources' && allVis && !k0 && k1, heads); }
   await p.goto(BASE + 'finance.html#bridge'); await p.waitForTimeout(500);
   ok('Finance tidak berubah: menu Finance tetap ke modul lengkap NV-47', await p.evaluate(() => HL.PORTALS.Finance.items[0][0] === '/?as=U-FIN#/nv/47' && !HL.PORTALS.Finance.items.some(i => /-dx$/.test(i[0]))));
   await p.goto(BASE + 'hrd.html#hrd-dx'); await p.waitForTimeout(1000);
