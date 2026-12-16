@@ -1439,3 +1439,12 @@ a.st-chip:hover { background: #f5e4b5; }
 .opx .an-pnl-wide .an-incomplete{display:block;font-size:7px;font-weight:600;color:#8f6114;text-transform:none}
 .opx .an-pnl-wide .an-table-note{margin:10px 0 2px;font-size:10px;line-height:1.5;color:#6b7064}
 @media(max-width:720px){.opx .an-pnl-wide{--pnl-c0:84px;--pnl-c1:92px}}
+/* NP-HAWK-OP-DASHBOARD-012 v1.1: tombol CSV + Download Excel di kanan atas PNL Summary Table */
+.opx .an-pnl-wide .an-table-exports{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.opx .an-xlsx-btn{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:6px 12px;border:0;border-radius:7px;background:#0b5527;color:#fff;font:inherit;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap}
+.opx .an-xlsx-btn svg{color:#fff;stroke:#fff}
+.opx .an-xlsx-btn:hover:not([disabled]){background:#08431f}
+.opx .an-xlsx-btn:focus-visible{outline:2px solid #dfa24d;outline-offset:2px}
+.opx .an-xlsx-btn[disabled]{opacity:.85;cursor:progress}
+.opx .an-xlsx-spin{width:12px;height:12px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:dx-spin .9s linear infinite}
+@media(max-width:720px){.opx .an-pnl-wide .an-chart-head{flex-wrap:wrap;gap:8px}.opx .an-pnl-wide .an-table-exports{gap:8px}}
