@@ -23,7 +23,8 @@ const dumpModels = () => {
       for (const d of A.definitions) {
         const m = A.model(d.id); if (!m) continue;
         let j = JSON.parse(JSON.stringify(m, (key, v) => typeof v === 'function' ? undefined : v));
-        if (d.id === 'process') j = { cards: j.cards.filter(c => ['bp-total', 'approved', 'processed'].includes(c.key)), d01: j.charts.find(c => c.id === 'document-contribution'), table: j.table };
+        if (d.id === 'process') j = { cards: j.cards.filter(c => ['bp-total', 'approved', 'processed'].includes(c.key)), d01: j.charts.find(c => c.id === 'document-contribution'), table: j.table && j.table.variant === 'doclist' ? { columns: [['document', 'Document ID'], ['title', 'Bisnis proses'], ['outlet', 'Outlet'], ['state', 'Status'], ['year', 'Tahun'], ['version', 'Versi'], ['department', 'Pemilik']].map(([key, label]) => ({ key, label })), rows: j.table.rows.map(r => ({ document: r.document, title: r.name, outlet: r.outlet, state: r.state, year: r.year, version: r.version, department: r.owner })) } : j.table };
+        /* NP-HAWK-OP-DASHBOARD-013 (17 Des 2026): tabel kini 6 kolom NP-013; kolom lama tetap ada sebagai data tersembunyi di baris → disusun ulang ke bentuk lama agar tetap dibandingkan dengan hash main (bukti data tidak berubah). Tampilan baru diuji di op-bp-doclist.e2e.js. */
         o[k][d.id] = j;
       }
     }

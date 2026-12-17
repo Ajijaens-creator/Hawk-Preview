@@ -320,6 +320,25 @@
   };
   /* NP-HAWK-OP-BISNIS-PROSES-001 (D3/D7): tampilan saja; data lama tidak diberi makna baru. */
   A.processOwnerText=v=>Array.isArray(v?.processOwners)?v.processOwners.map(o=>PROCESS_OWNERS.find(x=>x.value===o)?.label||o).join(', '):v?.department;
+  /* NP-HAWK-OP-DASHBOARD-013 (keputusan Aji 17 Des 2026 18:59 WITA: susun sesuai NP, sumber data dilengkapi belakangan).
+     Read-only, tidak menulis data. Field opsional values.submittedAt / approvedAt / category dibaca bila kelak diisi;
+     bila tidak ada: Pengajuan = catatan Processed paling awal (documentRef + versi tampil), Pengesahan = catatan Approved pertama
+     (documentRef + versi tampil; Processed selalu —), Kategori = Bisnis Proses (dataset resmi "Business Process Document"),
+     Divisi = Pemilik Proses (data lama: nilai lama + "(data lama)"). Tidak ada tanggal perkiraan. */
+  const MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const isoOk=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v||''));if(!m)return null;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[3]?String(v):null;};
+  A.docDate=iso=>{const v=isoOk(iso);return v?v.slice(8,10)+' '+MON3[+v.slice(5,7)-1]+' '+v.slice(0,4):'—';};
+  A.PROCESS_DOC_CATEGORIES=['Bisnis Proses','Tata Kelola'];
+  A.PROCESS_DOC_COLUMNS=[{key:'name',label:'Nama Dokumen',align:'left',wrap:true},{key:'submitted',label:'Tanggal Pengajuan',align:'center'},{key:'approved',label:'Tanggal Pengesahan',align:'center'},{key:'division',label:'Divisi',align:'left'},{key:'category',label:'Kategori',align:'left'},{key:'state',label:'Status',align:'center',status:true}];
+  A.PROCESS_DOC_DETAIL=[...A.PROCESS_DOC_COLUMNS,{key:'document',label:'Document ID'},{key:'outlet',label:'Outlet'},{key:'version',label:'Versi'},{key:'year',label:'Tahun'},{key:'owner',label:'Pemilik'}];
+  A.processDocDivision=v=>{const own=Array.isArray(v?.processOwners)?[...new Set(v.processOwners)]:[];if(own.length)return own.map(o=>PROCESS_OWNERS.find(x=>x.value===o)?.label||o).join(', ');return v?.department?v.department+' (data lama)':'—';};
+  A.processDocRow=(x,hist)=>{
+    const v=x.values||{},ref=v.documentRef,same=(hist||[]).filter(r=>r.values?.documentRef===ref&&String(r.values?.version??'')===String(v.version??'')).sort((a,b)=>a.date.localeCompare(b.date)||String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
+    const sub=isoOk(v.submittedAt)||isoOk(same.find(r=>r.values.state==='Processed')?.date);
+    const appr=v.state==='Approved'?(isoOk(v.approvedAt)||isoOk(same.find(r=>r.values.state==='Approved')?.date)):null;
+    return {name:v.title,submitted:A.docDate(sub),approved:A.docDate(appr),division:A.processDocDivision(v),category:A.PROCESS_DOC_CATEGORIES.includes(v.category)?v.category:'Bisnis Proses',state:v.state,
+      document:ref,outlet:isDivisionDoc(x)?A.schemas.process.division.display:short(x.outlet),version:v.version,year:A.processYearText(v),owner:A.processOwnerText(v),submittedIso:sub,approvedIso:appr};
+  };
   A.processYearText=v=>v?.createdYear!==undefined&&v.createdYear!==''?v.createdYear:(v?.year!==undefined&&v.year!==''?v.year+' (berlaku)':'');
   /* NP-HAWK-OP-BISNIS-PROSES-002 (D2/D3): kontribusi per Pemilik Proses dari dokumen yang sama dengan Approved rate/Processed.
      Satu dokumen = satu kontribusi per Pemilik Proses unik. Pemilik proses lama (department) TIDAK dipetakan. */
@@ -551,7 +570,10 @@
         {...card('approved','Approved rate',pct(approved.length,latest.length),'percent','higher',approved.length+' dokumen approved dari '+latest.length+' dokumen terverifikasi.'),iconWarm:true},{...card('processed','Processed',latest.length?latest.length-approved.length:null,'number','lower'),iconWarm:false}];
       const docs=grouped(latest,x=>x.values.title,rr=>rr.length),own=A.processOwnerContributions(latest);
       m.charts=[chart('document-contribution','Document contribution','donut','number',docs.keys,[{name:'Dokumen',values:docs.values}]),chart('process-role','Business Process Completion by Process Owner','bar','number',own.categories,[{name:'Approved',values:own.approved},{name:'Processed',values:own.processed}],{keepCategories:true,info:'Jumlah bisnis proses pada masing-masing Pemilik Proses. Satu dokumen dapat memberikan kontribusi kepada beberapa bagian.',sourceLabel:'Sumber: Input Data Tim',contribution:own,insight:{focus:'Setiap dokumen terverifikasi dihitung sekali untuk setiap Pemilik Proses yang dicantumkan; total kontribusi ('+own.total+') dapat lebih besar dari jumlah dokumen unik ('+own.documents+').'+(own.unassigned?' '+own.unassigned+' dokumen belum memiliki Pemilik Proses sehingga belum masuk diagram ini.':''),cause:'Jumlah dokumen per bagian menunjukkan cakupan bisnis proses, bukan kinerja. Bagian dengan dokumen terbanyak tidak otomatis memiliki kinerja terbaik; periksa dokumen yang masih Processed dan versi yang belum disahkan.',action:'Gunakan Detail untuk melihat Approved dan Processed per Pemilik Proses, lalu lengkapi Pemilik Proses pada dokumen yang belum terklasifikasi melalui Input Data Tim.'}})];
-      m.table=table([col('document','Document ID'),col('title','Bisnis proses'),col('outlet','Outlet'),col('state','Status'),col('year','Tahun'),col('version','Versi'),col('department','Pemilik')],latest.map(x=>({document:x.values.documentRef,title:x.values.title,outlet:isDivisionDoc(x)?A.schemas.process.division.display:short(x.outlet),state:x.values.state,year:A.processYearText(x.values),version:x.values.version,department:A.processOwnerText(x.values)})));
+      /* NP-HAWK-OP-DASHBOARD-013: LIST OF BUSINESS PROCESS & GOVERNANCE — 6 kolom data, 1 dokumen (documentRef) = 1 baris.
+         Kolom lama (Document ID, Outlet, Tahun, Versi, Pemilik) disembunyikan dari tabel tetapi tetap ada di baris & modal Detail. */
+      const hist=A.records('process',true,{from:'0000-01-01',to:pTo});
+      m.table={...table(A.PROCESS_DOC_COLUMNS,latest.map(x=>A.processDocRow(x,hist))),variant:'doclist',title:'LIST OF BUSINESS PROCESS & GOVERNANCE',countLabel:'dokumen',searchKeys:['document'],detailColumns:A.PROCESS_DOC_DETAIL};
       /* NP-HAWK-OP-BISNIS-PROSES-003: dokumen yang sama (latest, terverifikasi, filter & lingkup terapan) untuk Export; non-enumerable agar model/baseline tidak berubah. */
       Object.defineProperty(m,'exportDocs',{value:latest,enumerable:false});
     }

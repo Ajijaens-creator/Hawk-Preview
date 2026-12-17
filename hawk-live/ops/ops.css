@@ -1448,3 +1448,12 @@ a.st-chip:hover { background: #f5e4b5; }
 .opx .an-xlsx-btn[disabled]{opacity:.85;cursor:progress}
 .opx .an-xlsx-spin{width:12px;height:12px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:dx-spin .9s linear infinite}
 @media(max-width:720px){.opx .an-pnl-wide .an-chart-head{flex-wrap:wrap;gap:8px}.opx .an-pnl-wide .an-table-exports{gap:8px}}
+/* NP-HAWK-OP-DASHBOARD-013 · LIST OF BUSINESS PROCESS & GOVERNANCE (hanya .opx .an-doclist, tabel Bisnis Proses) */
+.opx .an-doclist .an-doc-table{table-layout:fixed;width:100%;min-width:760px}
+.opx .an-doclist .an-doc-table th:nth-child(1){width:28%}.opx .an-doclist .an-doc-table th:nth-child(2),.opx .an-doclist .an-doc-table th:nth-child(3){width:15%}
+.opx .an-doclist .an-doc-table th:nth-child(4){width:12%}.opx .an-doclist .an-doc-table th:nth-child(5){width:15%}.opx .an-doclist .an-doc-table th:nth-child(6){width:10%}.opx .an-doclist .an-doc-table th:nth-child(7){width:5%}
+.opx .an-doclist .an-al-center{text-align:center}.opx .an-doclist .an-al-left{text-align:left}.opx .an-doclist .an-al-right{text-align:right}
+.opx .an-doclist td.an-wrap{white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.opx .an-doclist td.an-st{font-weight:650}.opx .an-doclist td.an-st-approved{color:#1f6a35}.opx .an-doclist td.an-st-processed{color:#9a6a06}
+.opx .an-doclist .an-doc-table td:last-child,.opx .an-doclist .an-doc-table th:last-child{text-align:center}
+.opx .an-doclist .an-table-exports{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
