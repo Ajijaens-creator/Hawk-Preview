@@ -42,7 +42,7 @@ const R = 'hrd-rec-interview';
   const head = await p.locator('.nv08-tbl thead th').evaluateAll(es => es.map(e => e.innerText.trim()));
   ok('AC06 Judul tabel Daftar Interview + 7 kolom NV v1.1', /Daftar Interview/.test(t0) && head.join('|') === 'Application ID|Nama Kandidat|Lowongan|Outlet/Lokasi|Jadwal Interview (WITA)|Status Interview|Aksi', head.join('|'));
   ok('AC07 Kolom Rubric & Tahap tidak tampil di tabel utama', !head.includes('Rubric') && !head.includes('Tahap'));
-  ok('T05 Lowongan dan Outlet dipisah, format WITA', /APP-2611-0003[\s\S]*Ni Putu Ayu Kirana[\s\S]*Therapist[\s\S]*Spa Ubud[\s\S]*16 Nov 2026, 10\.00[\s\S]*Menunggu Interview/.test(await row('APP-2611-0003').innerText()) && /Ni Nyoman Aprilioni[\s\S]*Receptionist[\s\S]*Spa Bisma[\s\S]*20 Nov 2026, 10\.00/.test(await row('APP-2611-0007').innerText()));
+  ok('T05 Lowongan dan Outlet dipisah, format WITA', /APP-2611-0003[\s\S]*Ni Putu Ayu Kirana[\s\S]*Therapist[\s\S]*Jaens Spa Center[\s\S]*16 Nov 2026, 10\.00[\s\S]*Menunggu Interview/.test(await row('APP-2611-0003').innerText()) && /Ni Nyoman Aprilioni[\s\S]*Receptionist[\s\S]*Jaens Spa Bisma[\s\S]*20 Nov 2026, 10\.00/.test(await row('APP-2611-0007').innerText()));
   ok('T05 Tidak ada tombol Tambah Kandidat / info teknis kalender di tabel', !/Tambah Kandidat|GCAL-EVT|Event ID/.test(await p.locator('.nv08-list').innerText()));
   const hdrBg = await p.locator('.nv08-tbl thead th').first().evaluate(e => getComputedStyle(e).backgroundColor);
   ok('T10 Header tabel hitam, chip Menunggu gold', /rgb\((2[0-9]|1[0-9]|[0-9]), /.test(hdrBg) && (await row('APP-2611-0003').locator('.status-chip.nv08-wait').count()) === 1, hdrBg);

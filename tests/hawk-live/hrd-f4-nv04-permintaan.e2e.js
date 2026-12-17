@@ -116,7 +116,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   /* RBAC */
   await setRole('outlet-spv'); await go('hrd-rec-manage');
   const spv = await p.locator('.nv04-tbl tbody td:nth-child(4)').allInnerTexts();
-  ok('T41 Supervisor Ubud hanya melihat permintaan Spa Ubud, summary ikut cakupan', spv.length > 0 && spv.every(t => t.trim() === 'Spa Ubud') && await sum('total') === 3);
+  ok('T41 Supervisor Ubud hanya melihat permintaan Spa Ubud, summary ikut cakupan', spv.length > 0 && spv.every(t => t.trim() === 'Jaens Spa Center') && await sum('total') === 3);
   await setRole('therapist'); await go('hrd-rec-manage');
   ok('T27b ESS tetap ditolak (RBAC existing)', /Akses ditolak/.test(await p.locator('#view').innerText()));
   await setRole('hg-lead'); await go('hrd-rec-manage');

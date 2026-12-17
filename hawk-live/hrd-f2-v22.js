@@ -23,7 +23,7 @@ const MONL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'A
 const DAYN = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const DAYS7 = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 const COLORS = [['biru', 'Biru'], ['hijau', 'Hijau'], ['oranye', 'Oranye'], ['ungu', 'Ungu'], ['emas', 'Emas'], ['merah', 'Merah'], ['abu', 'Abu-abu']];
-const BUS = [['ENT-SPA', 'Jaens Spa'], ['ENT-HQ', 'Corporate / Office']];
+const BUS_ = () => HR.ENTITIES.map(e => [e.id, e.name]); /* T1-d: nama BU dari master (hrd-model.js / Master Organisasi) */
 
 /* ---------- utilitas tanggal & waktu ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -263,7 +263,7 @@ function sumRow(e, from, to) {
     miss: hadir.filter(r => !r.a.out && r.d < TODAY).length, lateD, lateMin: hadir.reduce((s, r) => s + (r.late || 0), 0), lateNA: hadir.filter(r => r.lateNA).length, worked, brk: hadir.length * BRK,
     pctH: tgt ? hadir.length / tgt * 100 : null, pctM: act ? mk / act * 100 : null, pctL: hadir.length ? lateD / hadir.length * 100 : null };
 }
-const buName = (e) => (BUS.find(b => b[0] === e.entity) || [, 'Unassigned'])[1];
+const buName = (e) => (BUS_().find(b => b[0] === e.entity) || [, 'Unassigned'])[1];
 const posName = (e) => HR.pos(e.position)?.name || e.position;
 const divName = (id) => (HR.DIVISIONS.find(x => x.id === id) || { name: id }).name;
 
@@ -439,7 +439,7 @@ function sFilterForm(f, kind) {
   const all = scoped(), locs = [...HR.OUTLETS, HR.HQ].filter(o => all.some(e => e.loc === o.id));
   const depts = [...new Set(all.map(e => e.division))].map(id => [id, divName(id)]), poss = [...new Set(all.map(e => e.position))].map(id => [id, HR.pos(id)?.name || id]);
   return `<form id="filters" class="filters prs-filters v22-filters" aria-label="Filter Jadwal Kerja">
-    ${sel('bu', 'Business Unit', BUS.filter(b => all.some(e => e.entity === b[0])), f.bu, 'Semua Business Unit')}
+    ${sel('bu', 'Business Unit', BUS_().filter(b => all.some(e => e.entity === b[0])), f.bu, 'Semua Business Unit')}
     ${sel('outlet', 'Outlet', locs.map(o => [o.id, o.name]), f.outlet, 'Semua lokasi')}
     ${kind === 'tetap' ? sel('dept', 'Department', depts, f.dept, 'Semua department') + sel('pos', 'Position', poss, f.pos, 'Semua posisi') + sel('status', 'Status Karyawan', [['Aktif', 'Aktif'], ['Resign', 'Resign']], f.status, 'Semua status') : ''}
     ${searchBox(f.qRaw, 'Cari nama / ID karyawan')}
@@ -778,7 +778,7 @@ function pFilterForm(f) {
   const all = scoped(), locs = [...HR.OUTLETS, HR.HQ].filter(o => all.some(e => e.loc === o.id));
   const dateF = f.tab === 'daily' ? `<label>Tanggal<input type="date" name="date" value="${f.date}" min="${D0}" max="${D1}"></label>` : `<label>Dari<input type="date" name="from" value="${f.from}" min="${D0}" max="${D1}"></label><label>Sampai<input type="date" name="to" value="${f.to}" min="${D0}" max="${D1}"></label>`;
   return `<form id="filters" class="filters prs-filters v22-filters" aria-label="Filter presensi">${dateF}
-    ${sel('bu', 'Business Unit', BUS.filter(b => all.some(e => e.entity === b[0])), f.bu, 'Semua Business Unit')}
+    ${sel('bu', 'Business Unit', BUS_().filter(b => all.some(e => e.entity === b[0])), f.bu, 'Semua Business Unit')}
     ${sel('outlet', 'Outlet', locs.map(o => [o.id, o.name]), f.outlet, 'Semua lokasi')}
     ${f.tab === 'daily' ? sel('shift', 'Shift', load().ms.map(m => [m.id, m.name]), f.shift, 'Semua shift') : ''}
     ${searchBox(f.qRaw, 'Cari nama / ID karyawan')}

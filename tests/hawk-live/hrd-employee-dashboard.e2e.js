@@ -47,7 +47,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
 
   /* BU */
   const bu = await rows('bu');
-  ok('T08 Enam BU NV + Unassigned', bu.map(r => r[0]).join('|') === 'Jaens Spa|Corporate / Office|Care Estate|Jaens Academy|J Fresh Laundry|Jaens Production|Unassigned', bu.map(r => r.join('=')).join(', '));
+  ok('T08 Enam BU NV + Unassigned', bu.map(r => r[0]).join('|') === 'Jaens Spa|Corporate|Care Estate|Jaens Academy|J Fresh|Jaens Production|Unassigned', bu.map(r => r.join('=')).join(', '));
   ok('T09 BU tanpa sumber = Data Unavailable (bukan 0); Unassigned 0 terverifikasi', bu.slice(2, 6).every(r => r[1] === 'na') && bu[6][1] === '0' && (await p.locator(`${D} [data-edb-chart=bu] [data-edb-value=na] [data-edb-na]`).count()) === 4);
   ok('T10 Default BU = Active; total baris = 132', total(bu) === 132 && (await p.locator(`${D} [data-edb-seg=edb_bu] .on`).innerText()) === 'Active');
   ok('T11 Tidak ada master BU baru (HR.ENTITIES tetap 2)', await p.evaluate(() => HR.ENTITIES.length === 2));
@@ -159,7 +159,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('T46 Ringkasan data asli (214) tidak berubah', JSON.stringify(await p.locator('[data-real-summary] .kpi .val').allInnerTexts()) === JSON.stringify(k0));
   await setRole('outlet-spv'); await go('?arsip=1');
   const spvN = await p.evaluate(() => HR.people(window.HL.state.hr, 'outlet-spv').length);
-  ok('T47 RBAC Supervisor Spa Ubud: cakupan = HR.people(outlet-spv); outlet lain 0', (await sum('total')) === String(spvN) && (await rows('outlet')).filter(([l]) => !['Spa Ubud', 'Office Ubud'].includes(l)).every(([, v]) => v === '0'), `${spvN} record`);
+  ok('T47 RBAC Supervisor Spa Ubud: cakupan = HR.people(outlet-spv); outlet lain 0', (await sum('total')) === String(spvN) && (await rows('outlet')).filter(([l]) => !['Jaens Spa Center', 'Office Ubud'].includes(l)).every(([, v]) => v === '0'), `${spvN} record`);
   await setRole('therapist'); await go('?arsip=1');
   ok('T48 RBAC Therapist (ESS): dashboard tidak tampil', await p.locator(D).count() === 0);
   await setRole('finance-manager'); await go('?arsip=1');

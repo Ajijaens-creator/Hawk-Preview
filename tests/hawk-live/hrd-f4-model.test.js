@@ -13,7 +13,7 @@ const A = (id) => HR4.appOf(hr(), id);
 ok('Seed: 7 lamaran (termasuk contoh NV08 APP-2611-0007), 4 lowongan (2 publik)', hr().f4.apps.length === 7 && HR4.publicVacancies(hr()).length === 2);
 ok('Satu profil melamar dua posisi', hr().f4.apps.filter(a => a.cand === 'CAN-0003').length === 2);
 const req = U('outlet-spv', 'req-create', { position: 'POS-THR', outlet: 'OUT-UBD', count: '2' });
-ok('Supervisor Ubud tidak bisa minta untuk outlet lain', throws(() => U('outlet-spv', 'req-create', { position: 'POS-THR', outlet: 'OUT-SHT', count: '1' }), /Supervisor Ubud/));
+ok('Supervisor Ubud tidak bisa minta untuk outlet lain', throws(() => U('outlet-spv', 'req-create', { position: 'POS-THR', outlet: 'OUT-SHT', count: '1' }), /Spa Supervisor — Center/));
 ok('Publikasi sebelum disetujui ditolak', throws(() => U('hrd', 'vac-publish', { req }), /disetujui/));
 U('ops-manager', 'req-approve', { id: req }); U('hrd', 'req-approve', { id: req });
 const vac = U('hrd', 'vac-publish', { req, mode: 'Internal' });

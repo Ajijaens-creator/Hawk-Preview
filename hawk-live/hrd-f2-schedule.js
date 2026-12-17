@@ -32,8 +32,8 @@ const DO = 'DO';
 const PER_DAY = 25, PER_MONTH = 20, MAX_RANGE = 62;
 const EDIT_ROLES = ['hrd', 'hrd-ops', 'outlet-spv', 'ops-manager'];
 /* Referensi Business Unit NV01 (sama dengan hrd-dashboard.js · Employee by Business Unit). Tanpa master baru. */
-const BU = [['Jaens Spa', 'ENT-SPA'], ['Corporate / Office', 'ENT-HQ'], ['Care Estate', null], ['Jaens Academy', null], ['J Fresh Laundry', null], ['Jaens Production', null]];
-const buName = (p) => (BU.find(b => b[1] && b[1] === p.placement.entity) || ['Unassigned'])[0];
+const BU_ = () => HR.BU.map(b => [b.name, HR.ENTITIES.some(e => e.id === b.id) ? b.id : null]); /* NP-HAWK-HRD-F1-NV02-001 T1-d: satu sumber BU (hrd-model.js HR.BU / Master Organisasi); BU tanpa data penempatan = Data Unavailable */
+const buName = (p) => (BU_().find(b => b[1] && b[1] === p.placement.entity) || ['Unassigned'])[0];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const MONTH_LONG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const fmtDate = (d) => `${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
@@ -137,7 +137,7 @@ const tabsNav = (cur, keep) => `<nav class="tabs nv03-tabs" aria-label="Tampilan
 function filterForm(h, p, tab) {
   const all = HR.people(h, role());
   const locs = [...HR.OUTLETS, HR.HQ].filter(o => all.some(x => x.placement.location === o.id));
-  const buOpts = BU.map(([l, id]) => `<option value="${id || 'na-' + l.replace(/\W+/g, '').toLowerCase()}" ${id && id === p.bu ? 'selected' : ''}${id ? '' : ' disabled'}>${esc(l)}${id ? '' : ' · Data Unavailable'}</option>`).join('') + `<option value="unassigned" ${p.bu === 'unassigned' ? 'selected' : ''}>Unassigned</option>`;
+  const buOpts = BU_().map(([l, id]) => `<option value="${id || 'na-' + l.replace(/\W+/g, '').toLowerCase()}" ${id && id === p.bu ? 'selected' : ''}${id ? '' : ' disabled'}>${esc(l)}${id ? '' : ' · Data Unavailable'}</option>`).join('') + `<option value="unassigned" ${p.bu === 'unassigned' ? 'selected' : ''}>Unassigned</option>`;
   const when = tab === 'riwayat' ? `<input type="hidden" name="from" value="${p.from === 'bulanan' ? 'bulanan' : 'harian'}">` : tab === 'bulanan'
     ? `<label>Periode<select name="month">${MONTHS().map(m => `<option value="${m}" ${m === p.month ? 'selected' : ''}>${monthLabel(m)}</option>`).join('')}</select></label>`
     : `<label>Tanggal<input type="date" name="date" value="${esc(p.date)}"></label>`;
@@ -615,7 +615,7 @@ function exportDlg() {
   const m0 = MONTHS().includes(p.month) ? p.month : (/^\d{4}-\d{2}/.test(p.date || '') && MONTHS().includes(p.date.slice(0, 7)) ? p.date.slice(0, 7) : MIN().slice(0, 7));
   const locs = [...HR.OUTLETS, HR.HQ].filter(o => all.some(x => x.placement.location === o.id));
   const body = `<form class="nv03-form" data-nv03-expform><label>Periode<select name="month">${MONTHS().map(m => `<option value="${m}" ${m === m0 ? 'selected' : ''}>${monthLabel(m)}</option>`).join('')}</select></label>
-    <div class="nv03-two"><label>Business Unit<select name="bu"><option value="">Semua Business Unit</option>${BU.filter(b => b[1]).map(([l, id]) => `<option value="${id}" ${id === p.bu ? 'selected' : ''}>${esc(l)}</option>`).join('')}<option value="unassigned" ${p.bu === 'unassigned' ? 'selected' : ''}>Unassigned</option></select></label>
+    <div class="nv03-two"><label>Business Unit<select name="bu"><option value="">Semua Business Unit</option>${BU_().filter(b => b[1]).map(([l, id]) => `<option value="${id}" ${id === p.bu ? 'selected' : ''}>${esc(l)}</option>`).join('')}<option value="unassigned" ${p.bu === 'unassigned' ? 'selected' : ''}>Unassigned</option></select></label>
     <label>Outlet<select name="outlet"><option value="">Semua lokasi</option>${locs.map(o => `<option value="${o.id}" ${o.id === p.outlet ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label></div>
     <label>Search (filter aktif)<input name="q" value="${esc(p.q || '')}" placeholder="Nama / Employee ID"></label>
     <p class="muted small" data-nv03-expinfo>Isi file hanya karyawan dalam cakupan role <b>${esc(HR.roleDef(role()).label)}</b> (${all.length} orang) sesuai filter. Format kolom sama dengan template Import (Employee ID, Tanggal, Shift, Reason) ditambah informasi. Export hanya membaca data.</p></form>`;
