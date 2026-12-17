@@ -1,5 +1,5 @@
 {
- "pass": 670,
+ "pass": 855,
  "fail": 0,
  "results": [
   {
@@ -2778,17 +2778,17 @@
    "info": ""
   },
   {
-   "name": "Transfer ke non-outlet (Essence) BLOCKED",
+   "name": "Transfer lintas BU (Spa → Essence) BLOCKED",
    "ok": true,
    "info": ""
   },
   {
-   "name": "Transfer dari non-outlet BLOCKED",
+   "name": "Transfer lintas BU (Essence → outlet Spa) BLOCKED",
    "ok": true,
    "info": ""
   },
   {
-   "name": "Transfer sebagian BLOCKED",
+   "name": "Qty transfer melebihi qty aset ditolak",
    "ok": true,
    "info": ""
   },
@@ -3083,7 +3083,7 @@
    "info": ""
   },
   {
-   "name": "D8: Subsequent Capitalization BLOCKED",
+   "name": "K5 F3: Subsequent Capitalization hanya untuk aset Active (Registered ditolak)",
    "ok": true,
    "info": ""
   },
@@ -3348,7 +3348,932 @@
    "info": ""
   },
   {
-   "name": "D19: reversal tidak tersedia (tidak ada kontrak reverse)",
+   "name": "K5 F2: reversal tersedia lewat afc.reverseSubmit / afc.decide (DEMO), bukan edit dokumen",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AD10: tanpa seed baru — config & lead time dimigrasikan (7 pasangan dari quotation)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "P5: season Mei–Sep High, Okt–Apr Low",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "M4: lead time master untuk supplier utama; fallback default supplier",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "U4/U8: System Usage Nov = 20 (ISSUE seed), ADU = 20 ÷ 8 hari; tanpa opname → Belum ada opname",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "U9: tanpa transaksi → Belum ada data",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "M3–M8: ADU 20/30 hari; SS ⌈0,667×3⌉=2; Cov ⌈0,667×14⌉=10; Min ⌈0,667×5⌉+2=6; Max 16",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Tanpa usage → tidak ada rekomendasi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AD2: System Usage = ISSUE − RETURN (6 − 1 = 5)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AD3: Real Usage = 10 + 0 − 0 − 4 = 6; Variance = 6 − 4 = +2; % = 50% → Abnormal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "U10: alasan wajib kode valid; Other wajib catatan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "U10: role lain tidak dapat mengisi alasan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "U10: alasan hanya untuk baris Abnormal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "U10: alasan tersimpan + audit, stok tidak berubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AD8: role lain tidak dapat menyimpan Min/Max",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Validasi: Min > Max / negatif / desimal ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Beda dari rekomendasi tanpa alasan ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Sesuai rekomendasi tanpa alasan → tersimpan, riwayat lama→baru + audit",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Nilai sama ditolak (NO_CHANGE)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Beda dari rekomendasi dengan alasan → tersimpan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Min/Max baru dipakai status stok (LOW/NORMAL) tanpa ubah ledger",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "AD9: hanya Purchasing yang mengubah lead time",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Lead time harus 1–365 & supplier aktif",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Tambah lead time produk → master dipakai Min & Max (Min = ⌈0,667×4⌉+2 = 5)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Ubah lead time → riwayat; tanpa perubahan ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Season High: ADU × 1,2 (fixture Juni)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "P1: item lama tanpa status (tidak otomatis Active)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "P3: hanya ASSET yang dapat registrasi produk",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "P4: Item Code format & unik",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "P5: barcode unik & 8–14 digit; nama+kategori unik",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "P1/PF3: Conversion wajib (> 0, maks. 2 desimal) bila Purchase Unit diisi; tanpa Purchase Unit tidak boleh diisi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "item.create: kode huruf besar, default Active, konversi angka, audit + riwayat",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "P6: Inventory Unit terkunci bila item sudah dipakai",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "item.update: Item Code permanen; tanpa perubahan ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "P7: nonaktif ditolak bila ada MRF/PO terbuka",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "P7: nonaktif tanpa dokumen terbuka → Inactive; MRF / PO darurat baru ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "P7: aktif kembali → dapat dipesan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "P8: konversi hanya informasi — stok & ledger tidak berubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F1: hanya SPV Accounting (Meli) memverifikasi saldo awal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F1: nilai sama → VERIFIED; nilai aset & jurnal tidak berubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F1: selisih tanpa catatan ditolak; dengan catatan → VERIFIED_VARIANCE + selisih NBV",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F1: hanya aset migrasi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F2: Finance Manager tidak mengajukan reversal (SoD)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F2: hanya jurnal NV-56",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F2: pengajuan reversal → PENDING_APPROVAL; duplikat ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F2: hanya Asri yang menyetujui (Meli ditolak)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F2: approve → jurnal REVERSAL POSTED dengan Dr/Cr ditukar, jurnal asal ditandai reversed",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F2: batch REVERSED → akumulasi kembali; periode 2026-11 dapat di-generate ulang",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F2: jurnal yang sudah di-reverse tidak dapat di-reverse lagi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F4: impairment / revaluasi BLOCKED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F4: residu ≥ nilai buku ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F4: pengajuan adjustment umur/residu → PENDING_APPROVAL",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F4: Asri approve → prospektif mulai periode berikutnya, tanpa jurnal; nilai buku saat ini tetap",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F4: depresiasi bulan berikut = (nilai buku − residu) / 24",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F3: subsequent diajukan Asset PIC untuk aset Active",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F3: post → jurnal SUBSEQUENT Dr 1510 / Cr 1590; nilai perolehan bertambah; prospektif 48 bln",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F2+F3: reversal subsequent → nilai & estimasi kembali",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F2: reject wajib catatan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F5: PRJ-2026-03 tertaut AST-UBD-0001 (capex vs nilai aset, angka tidak diubah)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F6: dokumen & jurnal berlabel kebijakan DEMO",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S3: lintas BU tetap BLOCKED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S2: outlet → non-outlet dalam BU yang sama dapat dibuat",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S2: asal outlet → hanya Supervisor outlet asal (Asset PIC ditolak)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S2: tujuan non-outlet → Supervisor ditolak, Asset PIC konfirmasi terima → COMPLETED",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S4: transfer sebagian qty 1 dari 4 → DRAFT ditandai sebagian",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S4: qty 0 / lebih dari qty aset ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S4: diterima → kode aset baru di tujuan, qty 1; asal sisa 3",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S4: nilai dibagi proporsional (cost/residual/akum. awal), total tetap; label DEMO",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S4: riwayat di kedua aset + event ASSET_SPLIT",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Aji 15 Des: ASSET akses penuh Stock Transfer (NV-44): ajukan → kirim → terima",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S6: ASSET tidak lagi punya kontrak flow.review",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S1: tanpa SLA → tidak ada due date",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S1: hanya Owner yang mengisi SLA",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S1: validasi jam 1–720 & jenis dikenal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S1: Owner isi 48 jam → due = Request Date + 48 jam; riwayat + audit",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S1: kosongkan → kembali No Due Date",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D1: deadline < tanggal opname ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D1: opname lewat deadline & belum final → Overdue Stock Opname",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D1: opname tanpa deadline tidak dihitung",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D1: opname dibatalkan tidak lagi overdue",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D2: Asset Opname lewat deadline → Overdue Asset Opname",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D3: item lacak expiry lewat item.update",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D3: expiry GRN harus tanggal valid",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D3/D4: penerimaan expiry ≤ 30 hari + stok masih ada (setelah posting) → Near Expiry (12 hari)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D3: item tidak dilacak tidak dihitung",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "D4: batas hari dari parameter (default 30)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "R5: aset existing / migrasi tidak dapat ditautkan (tetap Not available)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "R2: PO belum disetujui ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "R2: PO multi-baris wajib pilih baris; PR bukan sumber PO ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "R2: GRN / Bill bukan milik PO ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "R1/R2: tautan PO + GRN tersimpan; vendor otomatis dari supplier PO; riwayat + audit",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "R2: jumlah aset per baris PO ≤ qty baris (20)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "R3: akuisisi proyek tanpa PO",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "R5: lepas tautan saat Registered",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "R1: hanya ASSET",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "R6: dokumen harus file asli (bukan nama saja) & jenis valid",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "R6: upload invoice (aset existing boleh) → tersimpan + riwayat",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "R6: maks 3 file per jenis; > 1 MB ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "R6: hapus dokumen",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "A1 → NV53-ASSET-IDENTIFICATION-001 D7: barcode tidak dapat diketik manual lewat Edit master",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "A2: vendor dari Supplier Master atau teks bebas",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "A3: warranty start ≤ expiry; provider & notes tersimpan + riwayat",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "A4: hanya ASSET yang mengedit master",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Awal: semua aset Not Generated; kode BU default = kode master (SPA/ESS/OFC), kode kategori kosong (diisi manual)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Generate tanpa kode kategori → ditolak dengan alasan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "bc.setCode: format 2–6 huruf kapital/angka, kategori harus ada, hanya ASSET",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "bc.setCode: kode BU manual (JS) + kategori manual; tercatat di riwayat & audit",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "bc.setCode: kode dobel antar kategori ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Generate aset existing: JS-HVAC-0001 (BU-KATEGORI-NNNN, tanpa kode outlet/ruang), Asset Code tetap",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Konteks penugasan + riwayat aset + audit tercatat",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Generate ulang aset yang sudah punya barcode → DUPLICATE, tidak menimpa",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Bulk: hanya aset eligible (kode ada, belum punya barcode); sisanya dilewati dengan alasan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Bulk diulang → NO_CHANGE (tidak ada duplikat)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Registrasi baru → barcode otomatis JS-HVAC-0002 (urut per BU×kategori, lintas outlet)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Registrasi kategori tanpa kode → sukses, barcode Not Generated (tidak ditebak)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Ganti kode kategori: barcode terbit tetap, barcode baru pakai kode baru, nomor tidak dipakai ulang",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Nomor urut ≥ 10000 tidak dipotong",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Barcode tidak dapat diubah lewat Edit master; field lain tetap bisa",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S.assetByCode: cari via barcode (case-insensitive) atau Asset Code",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Scan aset outlet ini → LOCATION MATCH; qty/kondisi tidak terisi otomatis",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Scan ganda → DUPLICATE, tidak dicatat ulang",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Scan aset terdaftar di outlet lain tanpa transfer → LOCATION DISCREPANCY (lokasi terdaftar tidak berubah)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Barcode tak dikenal → ASSET NOT FOUND",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Scan tanpa membuat transfer / adjustment / jurnal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Ruang berbeda (outlet sama) → flag roomDiff",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Submit → Review: temuan scan terbuka memaksa INVESTIGATION walau semua baris Match",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Finalize ditolak selama temuan scan belum diputuskan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "resolveScan: reason wajib; RESOLVED tercatat; finalize → NO_ADJUSTMENT (tanpa ubah lokasi)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Transfer PENDING_APPROVAL: scan di outlet asal → PENDING_APPROVAL",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "APPROVED: di asal → APPROVED; sudah di tujuan sebelum dikirim → EXCEPTION",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "IN_TRANSIT: di tujuan → PENDING_CONFIRMATION, di asal → IN_TRANSIT, outlet lain → EXCEPTION (bukan discrepancy)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Setelah konfirmasi terima: lokasi terdaftar baru, barcode sama, scan di tujuan → MATCH",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Inactive / Disposed",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Hanya ASSET yang scan opname",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-11 asal = tujuan ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-10 qty 0 / negatif / 1.5 pcs ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-09 desimal valid untuk kg (2 desimal) diterima; 3 desimal ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-13 item sama diagregasi: 6 + 6 > tersedia 10 ditolak, reservasi tidak berubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-12 melebihi stok tersedia ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T10 lintas BU (Shanti → Essence) diblokir; via Gudang Pusat diizinkan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T5 Supervisor Ubud tidak dapat membuat transfer Shanti → Triloka (bukan outletnya)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Item tanpa baris stok di asal → NO_STOCK (bukan dianggap 0)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-16 Recommended Transferable = max(0, SOH − Reserved − Min) = 20",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-17 non-PIC melewati Min Stock → MIN_EXCEPTION (simpan Draft untuk PIC)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Draft disimpan tanpa reservasi, nomor TR mengikuti urutan yang sama (TC-06)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-07 Employee & tanggal otomatis dari akun",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Confirm hanya Inventory PIC (WAREHOUSE FORBIDDEN)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Required Date wajib saat confirm",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-18 tanpa alasan → ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-19 tanpa konfirmasi eksplisit → ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-21 Submit & Confirm → Ready to Transfer tanpa approval terpisah; reservasi asal; tanpa posting fisik",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Exception tercatat (alasan, PIC, proyeksi) + audit transfer.confirm",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-14 transfer lain tidak bisa memakai qty yang sama (tersedia tinggal 10)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T3 Supervisor tujuan (Ubud) tidak dapat mengirim",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-25/26 Supervisor asal (Shanti) kirim sebagian: In Transit, stok asal −, ledger TRANSFER_OUT",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-41 token ganda ditolak (tanpa posting ganda)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Kirim melebihi sisa ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-27 qty dalam perjalanan akurat (30) & sisa kirim 5",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T3 Supervisor asal tidak dapat menerima",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Kosong ≠ 0: tanpa baris terisi ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-28/29 terima sebagian normal tanpa bukti → Partial Received, stok tujuan +12, sisa tetap In Transit (bukan selisih)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-33 bukti opsional untuk penerimaan normal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-34 selisih tanpa bukti ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-35 rusak tanpa alasan ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-30/32 kurang & rusak → Discrepancy; rusak tidak diposting (T8): tujuan +8 handuk saja",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-40 tidak selesai prematur (masih ada selisih & sisa kirim)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-38 tidak ada adjustment otomatis dari NV-44",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Penjelasan outlet: Supervisor tujuan + investigasi PIC; Staff/Finance ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-36 resolve hanya Inventory PIC",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "WRITE_OFF wajib referensi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "ACCEPT rusak → posting TRANSFER_IN 1 ke tujuan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-37 WRITE_OFF dengan ref NV-46 tanpa posting",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Resolve qty melebihi selisih terbuka ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Selisih selesai → kembali Partial Received (sisa kirim 5 masih ada)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-25 Cancel ditolak setelah ada kiriman",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-39 tutup sisa → semua terekonsiliasi → Completed otomatis; reservasi asal dilepas",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-42 konservasi: keluar 30 = masuk 27 + write-off 3 (bukti referensi)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-31 kelebihan dicatat saja (tujuan +5, bukan +6) → Discrepancy",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Excess NOTED → Completed tanpa posting",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-43 cancel Ready: hanya pembuat / PIC, alasan wajib, reservasi dilepas",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Record seed lama (RECEIVED) terbaca: dikirim = diterima = qty",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-23 transfer MRF otomatis langsung Ready (tanpa confirm PIC), tipe PR/MRF",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-24 satu transfer per alokasi donor (tanpa duplikat)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Transfer MRF tidak dibatalkan / ditutup dari NV-44",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-47 MRF readyQty = qty baik yang benar-benar diterima (sebagian)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Hak akses: Owner hanya melihat (tidak ada aksi tulis transfer)",
    "ok": true,
    "info": ""
   }

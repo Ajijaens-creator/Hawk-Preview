@@ -1,0 +1,150 @@
+{
+ "pass": 36,
+ "total": 36,
+ "results": [
+  {
+   "name": "TC-01 tiga tab: Transfer Dashboard, Stock Transfer, Transfer History",
+   "ok": true
+  },
+  {
+   "name": "TC-02 enam kartu ringkasan",
+   "ok": true
+  },
+  {
+   "name": "TC-03 kartu Completed = 1 (seed TR20261100001) & lainnya 0",
+   "ok": true
+  },
+  {
+   "name": "IMP-03 filter: BU, Dari, Ke, Periode, Tipe, Status, Cari, Reset",
+   "ok": true
+  },
+  {
+   "name": "TC-05 Transfer Register 14 kolom",
+   "ok": true
+  },
+  {
+   "name": "IMP-05 header 10 field (1–10)",
+   "ok": true
+  },
+  {
+   "name": "IMP-06 baris item 15 kolom",
+   "ok": true
+  },
+  {
+   "name": "T10 tujuan tidak menawarkan Gudang Essence (lintas BU)",
+   "ok": true
+  },
+  {
+   "name": "IMP-07 info stok asal dari NV-40 (SOH 35, Available 35, Min 15, Recommended 20)",
+   "ok": true
+  },
+  {
+   "name": "TC-17 peringatan Min Stock + kotak alasan & konfirmasi",
+   "ok": true
+  },
+  {
+   "name": "Proyeksi asal (35 − 25 = 10) dibedakan dari saldo sekarang",
+   "ok": true
+  },
+  {
+   "name": "TC-13 baris item ganda ditandai & total melebihi tersedia → tombol Submit nonaktif",
+   "ok": true
+  },
+  {
+   "name": "TC-18 Submit tanpa alasan ditolak (Draft tetap tersimpan)",
+   "ok": true
+  },
+  {
+   "name": "TC-08/21 Submit & Confirm multi-item → Ready to Transfer, reservasi asal 25",
+   "ok": true
+  },
+  {
+   "name": "Kembali ke dashboard: kartu Ready to Transfer = 1",
+   "ok": true
+  },
+  {
+   "name": "T3 Supervisor tujuan (Ubud) tidak melihat tombol Kirim",
+   "ok": true
+  },
+  {
+   "name": "IMP-24 detail 4 bagian",
+   "ok": true
+  },
+  {
+   "name": "TC-25/26 kirim sebagian lewat UI → In Transit, stok Shanti sabun 35 → 15",
+   "ok": true
+  },
+  {
+   "name": "TC-29 terima sebagian normal → Partial Received",
+   "ok": true
+  },
+  {
+   "name": "TC-34 selisih tanpa bukti ditolak lewat UI",
+   "ok": true
+  },
+  {
+   "name": "TC-30/32 → Discrepancy; rusak tidak masuk stok tujuan",
+   "ok": true
+  },
+  {
+   "name": "Kartu Discrepancy memfilter register (detail breakdown)",
+   "ok": true
+  },
+  {
+   "name": "TC-36 Inventory PIC melihat form penyelesaian per selisih",
+   "ok": true
+  },
+  {
+   "name": "TC-37 selisih diselesaikan (write-off ref + accept) → Partial Received (sisa kirim 5)",
+   "ok": true
+  },
+  {
+   "name": "TC-39 tutup sisa → Completed",
+   "ok": true
+  },
+  {
+   "name": "TC-44 Transfer History 12 kolom berisi transfer selesai",
+   "ok": true
+  },
+  {
+   "name": "TC-45 Audit Trail berisi confirm/dispatch/receive/resolve/closeRemaining",
+   "ok": true
+  },
+  {
+   "name": "Owner: monitor saja (form read-only)",
+   "ok": true
+  },
+  {
+   "name": "Gudang: tombol Ajukan transfer (bukan Submit & Confirm)",
+   "ok": true
+  },
+  {
+   "name": "Draft Gudang tersimpan",
+   "ok": true
+  },
+  {
+   "name": "TC-49 NV-02: Diana mendapat tugas Submit & Confirm Draft",
+   "ok": true
+  },
+  {
+   "name": "TC-23 MRF tetap membuat transfer otomatis Ready (PR/MRF)",
+   "ok": true
+  },
+  {
+   "name": "NV-41 tetap menampilkan transfer masuk",
+   "ok": true
+  },
+  {
+   "name": "NV-38 tetap render (kartu Incoming Deliveries)",
+   "ok": true
+  },
+  {
+   "name": "Mobile 390px: dashboard render tanpa error",
+   "ok": true
+  },
+  {
+   "name": "Tidak ada error halaman",
+   "ok": true
+  }
+ ]
+}
