@@ -386,35 +386,56 @@ const REPORTS = [
 ];
 const NO_SOURCE = ['design', 'website', 'partnership'];
 
-/* ---- date range: agreed Commercial default = first day of the current month … yesterday (WITA);
-   on the 1st, the previous full month. "Today" is the demo reference date (CX.TODAY, read as WITA). ---- */
-const REF = (typeof CX !== 'undefined' && CX.TODAY) || '2026-08-22';
-const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
+/* ---- F02 date reference. Two modes, kept separate:
+   • demo   (sandbox, today): reference date = CX.TODAY (fallback 2026-08-22) so the SER demo stays deterministic;
+   • actual (future real-data source): reference date = today's date in WITA (UTC+8) from the system clock.
+   Rule in both modes: start of the reference month … yesterday; on the 1st, the previous full month.
+   Only this Overview reads it; the global demo clock (CX.TODAY) and other portals are untouched. ---- */
+const CLOCK = { mode: 'demo', demoRef: (typeof CX !== 'undefined' && CX.TODAY) || '2026-08-22' };
+const witaToday = (now = Date.now()) => new Date(now + 8 * 3600 * 1000).toISOString().slice(0, 10);
+const refDate = (mode = CLOCK.mode, now) => mode === 'actual' ? witaToday(now) : CLOCK.demoRef;
+/* F03: shape check, then a real calendar date (no RangeError: getTime() is checked before toISOString()) */
+const isDate = (v) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v || ''))) return false;
+  const d = new Date(v + 'T00:00:00Z');
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+};
+const isMonth = (v) => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(v || ''));
 const addDays = (v, n) => { const d = new Date(v + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const monthEnd = (m) => addDays(addDays(m + '-01', 32).slice(0, 8) + '01', -1);
-function defaultRange(ref = REF) {
+function defaultRange(ref = refDate()) {
   if (ref.slice(8) === '01') { const end = addDays(ref, -1); return { start: end.slice(0, 8) + '01', end }; }
   return { start: ref.slice(0, 8) + '01', end: addDays(ref, -1) };
 }
 /* → { start, end, period, error, partial, legacy }. SER data is monthly: a range inside one month reads that
    month; a range across months has no data (no artificial split or aggregation). */
-function resolveRange(params) {
-  const yest = addDays(REF, -1);
-  if (!params.start && !params.end && /^\d{4}-\d{2}$/.test(params.period || '')) {
-    /* legacy/drill links: period=YYYY-MM (kept so every existing link back to Overview still works) */
-    const f = H.filtersOf(params), end = monthEnd(f.period);
-    return { start: f.period + '-01', end: end > yest && f.period + '-01' <= yest ? yest : end, period: f.period, error: '', legacy: true };
+function resolveRange(params, ref = refDate()) {
+  const yest = addDays(ref, -1);
+  if (!params.start && !params.end && params.period) {
+    /* legacy/drill links: period=YYYY-MM (kept so every existing link back to Overview still works) — validated too */
+    if (!isMonth(params.period)) return { ...defaultRange(ref), ...periodOf(defaultRange(ref)), error: 'Periode pada tautan tidak valid (' + params.period + ').' };
+    const start = params.period + '-01';
+    /* a month after the reference date is only accepted when the dataset lists it (e.g. SER's open month, shown as "—") */
+    if (start > yest && !(typeof SER !== 'undefined' && SER.PERIODS.some(p => p.id === params.period))) return { ...defaultRange(ref), ...periodOf(defaultRange(ref)), error: 'Periode pada tautan belum berjalan (' + params.period + ').' };
+    if (start > yest) return { start, end: monthEnd(params.period), period: params.period, error: '', legacy: true, partial: false };
+    const end = monthEnd(params.period);
+    return { start, end: end > yest ? yest : end, period: params.period, error: '', legacy: true, partial: end > yest };
   }
   let start = params.start, end = params.end, error = '';
   if (start || end) {
-    if (!isDate(start) || !isDate(end)) error = 'Isi Start Date dan End Date dengan benar.';
+    if (!start || !end) error = 'Start Date dan End Date wajib diisi berdua.';
+    else if (!isDate(start) || !isDate(end)) error = 'Tanggal tidak valid. Isi Start Date dan End Date dengan tanggal kalender yang benar.';
     else if (start > end) error = 'Start Date tidak boleh setelah End Date.';
     else if (end > yest) error = 'End Date paling lambat kemarin (' + yest + ', WITA).';
   }
-  if (!start && !end || error) ({ start, end } = defaultRange());
-  const m = start.slice(0, 7) === end.slice(0, 7) ? start.slice(0, 7) : null;
-  return { start, end, period: m, error, partial: !!m && (start !== m + '-01' || end !== monthEnd(m)) };
+  if (!start && !end || error) ({ start, end } = defaultRange(ref));
+  return { start, end, ...periodOf({ start, end }), error };
 }
+function periodOf({ start, end }) {
+  const m = start.slice(0, 7) === end.slice(0, 7) ? start.slice(0, 7) : null;
+  return { period: m, partial: !!m && (start !== m + '-01' || end !== monthEnd(m)) };
+}
+const REF = refDate();
 
 const fmtD = (v) => { const [y, m, d] = v.split('-'); return `${Number(d)} ${SER.MONTHS[Number(m) - 1]} ${y}`; };
 const hiddenInputs = (o) => Object.entries(o).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`).join('');
@@ -430,7 +451,7 @@ function reportFilters(R, f, params) {
     <div class="cv-filter-actions"><button type="submit" class="btn primary">Apply</button><button type="button" class="btn ghost" data-action="nav:com-reset">Reset</button></div>
   </form>
   ${R.error ? `<p class="field-error" role="alert">${esc(R.error)} Rentang default dipakai.</p>` : ''}
-  <p class="cv-scope-note muted small" id="cv-scope-note">View by Team &amp; Member belum aktif: data per tim dan per anggota belum tersedia, jadi angka laporan adalah total Commercial (tidak diatribusikan ke individu).</p>`;
+  <p class="cv-scope-note muted small" id="cv-scope-note">View by Team &amp; Member belum aktif: data per tim dan per anggota belum tersedia, jadi angka laporan adalah total Commercial (tidak diatribusikan ke individu). ${CLOCK.mode === 'demo' ? `Tanggal acuan demo ${fmtD(REF)} (WITA); default = awal bulan s.d. kemarin.` : 'Default = awal bulan berjalan s.d. kemarin (WITA).'}</p>`;
 }
 function reportNav(current, R, f, params) {
   return `<nav class="cv-reports" aria-label="Report navigation">${REPORTS.map(([k, name]) => {
@@ -454,6 +475,107 @@ function rangeLine(R, f) {
   return `<p class="cv-range-line">${R.start} – ${R.end} · WITA · ${esc(out)}${esc(src)} · dibandingkan bulan sebelumnya</p>`;
 }
 
+/* ---- chart helpers (Master UI V1.9 presentation; colours from hawk.css tokens — Design Lock D1) ---- */
+const PALETTE = ['var(--p-people)', 'var(--gold)', 'var(--info)', 'var(--p-profit)', 'var(--p-place)', 'var(--violet)', 'var(--bronze)', 'var(--p-process)', 'var(--warn)', 'var(--p-facility)', 'var(--muted)'];
+const BRANCH_COLORS = ['var(--p-facility)', 'var(--gold)', 'var(--p-people)', 'var(--p-profit)'];
+const shareTxt = (v, t) => t ? num(v / t * 100, 1) + '%' : '—';
+/* Top 10 + Other: when there are 10 or fewer categories all are shown as-is (no artificial grouping) */
+function top10(items) {
+  if (items.length <= 10) return items;
+  const rest = items.slice(10);
+  return items.slice(0, 10).concat([{ key: 'other', label: `Other (${rest.length} lainnya)`, value: rest.reduce((s, x) => s + x.value, 0), href: rest[0].hrefAll || items[0].hrefAll }]);
+}
+/* ranked pie / donut + list (V1.9 "ranked-pie"): Category | Share, value as small text; each row drills down */
+function rankedPie(items, total, fmtV, label, donutChart) {
+  let off = 0;
+  const r = donutChart ? 36 : 25, sw = donutChart ? 19 : 50;
+  const segs = items.filter(i => i.value > 0).map((it, i) => { const len = total ? it.value / total * 100 : 0; const s = `<circle cx="50" cy="50" r="${r}" fill="none" style="stroke:${PALETTE[i % PALETTE.length]}" stroke-width="${sw}" pathLength="100" stroke-dasharray="${len} ${100 - len}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"><title>${esc(it.label)}: ${fmtV(it.value)} (${shareTxt(it.value, total)})</title></circle>`; off += len; return s; }).join('');
+  return `<div class="cv-ranked"><svg viewBox="0 0 100 100" role="img" aria-label="${esc(label)}: ${items.map(it => esc(it.label) + ' ' + shareTxt(it.value, total)).join('; ')}">${donutChart ? '<circle cx="50" cy="50" r="36" fill="none" style="stroke:var(--line-2)" stroke-width="19"/>' : ''}${segs}</svg>
+  <div class="cv-ranked-list"><div class="cv-ranked-head"><span>Category</span><b>Share</b></div>${items.map((it, i) => `<a href="${it.href}"><i style="background:${it.value > 0 ? PALETTE[items.filter(x => x.value > 0).indexOf(it) % PALETTE.length] : 'var(--line)'}"></i><span>${esc(it.label)} <small>${fmtV(it.value)}</small></span><b>${shareTxt(it.value, total)}</b></a>`).join('')}</div></div>`;
+}
+/* Annual Revenue Comparison: line + area chart (area under the current year), full-Rupiah axis.
+   Months without data are not plotted (no artificial values). */
+const YEAR_COLORS = { y2023: 'var(--line)', y2024: 'var(--muted)', y2025: 'var(--p-facility)', y2026: 'var(--gold)' };
+function annualChart(rows, f) {
+  const keys = ['y2023', 'y2024', 'y2025', 'y2026'];
+  const vals = rows.flatMap(r => keys.map(k => r[k])).filter(v => v !== null);
+  const step = 1e9, max = Math.max(step, Math.ceil(Math.max(1, ...vals) / step) * step);
+  const W = 760, Hh = 520, L = 132, R = 20, T = 16, B = 34;
+  const x = i => L + i * (W - L - R) / 11, y = v => T + (max - v) * (Hh - T - B) / max;
+  const pts = k => rows.map((r, i) => [i, r[k]]).filter(p => p[1] !== null);
+  const segs = k => { const out = []; let cur = []; rows.forEach((r, i) => { if (r[k] === null) { if (cur.length) out.push(cur); cur = []; } else cur.push([i, r[k]]); }); if (cur.length) out.push(cur); return out; };
+  const cur = pts('y2026');
+  const area = cur.length ? `<path d="M${x(cur[0][0])} ${y(0)} ${cur.map(([i, v]) => `L${x(i)} ${y(v)}`).join(' ')} L${x(cur[cur.length - 1][0])} ${y(0)}Z" style="fill:var(--gold)" opacity=".13"/>` : '';
+  const ticks = Array.from({ length: max / step + 1 }, (_, i) => i * step);
+  const last = cur.length ? rows[cur[cur.length - 1][0]].label : '';
+  return `<div class="cv-legend cv-plot-legend">${keys.map(k => `<span><i style="background:${YEAR_COLORS[k]}"></i>${k.slice(1)}</span>`).join('')}</div>
+  <a class="chart-link cv-annual-link" href="${H.drillHref('annual', f)}" aria-label="Buka rincian revenue bulanan"><svg class="cv-area" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Revenue bulanan 2023 sampai 2026 dalam Rupiah. Nilai lengkap ada di tabel di bawah grafik.">
+  ${ticks.map(v => `<path d="M${L} ${y(v)}H${W - R}" style="stroke:var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" style="fill:var(--muted)">${rp(v)}</text>`).join('')}
+  ${area}
+  ${keys.map(k => segs(k).map(s => `<polyline points="${s.map(([i, v]) => `${x(i)},${y(v)}`).join(' ')}" fill="none" style="stroke:${YEAR_COLORS[k]}" stroke-width="${k === 'y2026' ? 2.7 : 1.7}"/>`).join('') + pts(k).map(([i, v]) => `<circle cx="${x(i)}" cy="${y(v)}" r="${k === 'y2026' ? 3.3 : 2}" style="fill:${YEAR_COLORS[k]}"><title>${rows[i].label} ${k.slice(1)}: ${rp(v)}</title></circle>`).join('')).join('')}
+  ${rows.map((r, i) => `<text x="${x(i)}" y="${Hh - 9}" font-size="12" text-anchor="middle" style="fill:var(--muted)">${r.label}</text>`).join('')}</svg></a>
+  <p class="cv-note">2026 aktual sampai ${esc(last)}; bulan tanpa data tidak diplot. Sumbu dalam Rupiah penuh.</p>
+  <details class="cv-details"><summary>Lihat tabel revenue bulanan</summary>${table(['Bulan', '2026', '2025', '2024', '2023', 'Sumber 2026'], rows.map(r => [r.label, ...['y2026', 'y2025', 'y2024', 'y2023'].map(k => r[k] === null ? '—' : rp(r[k])), r.source2026]))}</details>`;
+}
+/* Budget Realization donut: realization + open commitment on the envelope; remaining = pagu − commitment − realization */
+function budgetDonut(c, f, sb) {
+  const real = Math.max(0, Math.min(100, (c.realization || 0) * 100)), comm = Math.max(0, Math.min(100 - real, SER.div(c.committed, c.pagu) * 100 || 0));
+  return `<div class="cv-budget"><svg viewBox="0 0 100 100" role="img" aria-label="Realisasi ${pct(c.realization)} dari pagu">
+    <circle cx="50" cy="50" r="36" fill="none" style="stroke:var(--line-2)" stroke-width="19"/>
+    <circle cx="50" cy="50" r="36" fill="none" style="stroke:var(--gold)" stroke-width="19" pathLength="100" stroke-dasharray="${real} 100" transform="rotate(-90 50 50)"><title>Realisasi ${rp(c.actual)}</title></circle>
+    ${comm ? `<circle cx="50" cy="50" r="36" fill="none" style="stroke:var(--champagne)" stroke-width="19" pathLength="100" stroke-dasharray="${comm} 100" stroke-dashoffset="${-real}" transform="rotate(-90 50 50)"><title>Komitmen terbuka ${rp(c.committed)}</title></circle>` : ''}
+    <text x="50" y="49" text-anchor="middle" font-size="17" font-weight="650" style="fill:var(--ink)">${num(real, 0)}%</text><text x="50" y="61" text-anchor="middle" font-size="8" style="fill:var(--muted)">Realisasi</text></svg>
+    <dl><div><dt>Total Budget (pagu)</dt><dd>${rp(c.pagu)}</dd></div><div><dt><i style="background:var(--gold)"></i>Realisasi</dt><dd>${rp(c.actual)}</dd></div><div><dt><i style="background:var(--champagne)"></i>Komitmen terbuka</dt><dd>${rp(c.committed)}</dd></div><div><dt><i style="background:var(--line-2)"></i>Sisa tersedia</dt><dd>${rp(c.remaining)}</dd></div></dl></div>
+  <p class="cv-note">Sisa tersedia = pagu − komitmen − realisasi. ${c.ids.includes('OUT-UBD') && f.period === '2026-08' ? `Termasuk CMP-001 dari sandbox: komitmen ${rp(sb.committed)}, realisasi ${rp(sb.actual)}.` : ''} <a href="#commercial-budget${qs({ period: f.period, outlet: f.outlet })}">Buka Commercial Budget ›</a></p>`;
+}
+/* ROMI: one definition per chart (ROMI kontribusi), previous vs selected month; other ratios stay contextual */
+function romiPanel(c, p, f) {
+  const prevLbl = SER.MONTHS[Number(SER.prevPeriod(f.period).slice(5)) - 1], curLbl = SER.MONTHS[Number(f.period.slice(5)) - 1];
+  const bars = [[prevLbl, p.hasData ? p.romi : null, 'var(--line)'], [curLbl, c.romi, 'var(--gold)']];
+  const max = Math.max(...bars.map(b => b[1] || 0), 0.0001);
+  return `<span class="cv-kicker">ROMI kontribusi</span><div class="cv-value">${dec(c.romi)}×</div><div class="cv-delta">${H.delta(c.romi, p.hasData ? p.romi : null)}</div>
+  <div class="cv-mini" role="img" aria-label="ROMI kontribusi ${bars.map(b => b[0] + ' ' + (b[1] === null ? 'tidak ada data' : dec(b[1]) + '×')).join(', ')}">${bars.map(([l, v, col]) => `<div><b>${v === null ? '—' : dec(v) + '×'}</b><i style="height:${v === null ? 0 : Math.max(4, v / max * 52)}px;background:${col}"></i></div>`).join('')}</div>
+  <div class="cv-mini-x" aria-hidden="true">${bars.map(b => `<span>${b[0]}</span>`).join('')}</div>
+  <p class="cv-note">(Kontribusi teratribusi − biaya marketing) ÷ biaya marketing · kontribusi ${rp(c.contribution)} · biaya ${rp(c.actual)}.</p>
+  <dl class="cv-defs"><div><dt>ROMI warisan SER</dt><dd>${dec(c.romiLegacy)}× <small>(revenue ÷ biaya)</small></dd></div><div><dt>ROAS iklan</dt><dd>${dec(c.roas)}×</dd></div><div><dt>CAC</dt><dd>${rp(c.cac)} · ${num(c.newCustomers)} pelanggan baru</dd></div></dl>`;
+}
+/* Cancellation Reason by Branch: horizontal stacked bars, one row per reason, one segment per branch (existing counts only) */
+function cancelBars(cancel, f) {
+  const reasons = SER.LOST_REASONS.map(r => ({ r, total: cancel.reduce((s, x) => s + (x.reasons[r] || 0), 0) })).filter(x => x.total > 0).sort((a, b) => b.total - a.total);
+  const shown = reasons.slice(0, 8), rest = reasons.slice(8);
+  const rows = shown.map(x => ({ label: x.r, href: H.drillHref('cancel', f, { q: x.r }), parts: cancel.map(b => b.reasons[x.r] || 0), total: x.total }))
+    .concat(rest.length ? [{ label: `Lainnya (${rest.length} alasan)`, href: H.drillHref('cancel', f), parts: cancel.map(b => rest.reduce((s, x) => s + (b.reasons[x.r] || 0), 0)), total: rest.reduce((s, x) => s + x.total, 0) }] : []);
+  const max = Math.max(1, ...rows.map(r => r.total));
+  return `<div class="cv-legend">${cancel.map((b, i) => `<a href="${H.drillHref('cancel', f, { branch: b.outlet })}"><i style="background:${BRANCH_COLORS[i % 4]}"></i>${esc(b.name)}</a>`).join('')}</div>
+  <div class="cv-hbars" role="list">${rows.map(r => `<a class="cv-hbar" role="listitem" href="${r.href}" aria-label="${esc(r.label)}: ${r.total} kejadian (${cancel.map((b, i) => esc(b.name) + ' ' + r.parts[i]).join(', ')})"><span class="cv-hbar-l">${esc(r.label)}</span><span class="cv-hbar-t"><span class="cv-hbar-s" style="width:${r.total / max * 100}%">${r.parts.map((v, i) => v ? `<i style="flex:${v};background:${BRANCH_COLORS[i % 4]}" title="${esc(cancel[i].name)}: ${v}">${v >= 6 ? v : ''}</i>` : '').join('')}</span></span><b>${r.total}</b></a>`).join('')}</div>
+  <p class="cv-note">Jumlah kejadian per alasan (inquiry lost + booking batal), dipecah per outlet.</p>
+  <details class="cv-details"><summary>Rincian per outlet dan semua alasan</summary>${table(['Outlet', 'Inquiry lost', 'Booking batal', 'Total'], cancel.map(x => [`<a href="${H.drillHref('cancel', f, { branch: x.outlet })}">${esc(x.name)}</a>`, num(x.lost), num(x.cancelled), `<b>${num(x.total)}</b>`]))}${table(['Alasan', ...cancel.map(x => esc(x.name)), 'Total'], reasons.map(x => [x.r, ...cancel.map(b => num(b.reasons[x.r] || 0)), `<b>${num(x.total)}</b>`]))}</details>`;
+}
+/* Executive Insight: four V1.9 groups, each sentence computed from the same summary (no unsupported claims);
+   existing findings → hypothesis → action → PIC → review → "Buat tindakan" stay in the contextual detail. */
+function insightGroups(S, f) {
+  const c = S.cur, p = S.prev;
+  const ch = (a, b) => (a === null || b === null || !b) ? null : a / b - 1;
+  const dir = (v, up = 'naik', down = 'turun') => v === null ? 'tanpa pembanding' : `${v >= 0 ? up : down} ${num(Math.abs(v) * 100, 1)}%`;
+  const out = [];
+  out.push(['Revenue & Customer Volume', `Revenue ${dir(ch(c.revenue, p.revenue))} vs bulan lalu menjadi ${rp(c.revenue)}; pelanggan unik ${dir(ch(c.customers, p.customers))}. Revenue per guest ${dir(ch(c.rpg, p.rpg))}.`]);
+  out.push(['Marketing Efficiency', `ROMI kontribusi ${dec(c.romi)}× (${dir(ch(c.romi, p.hasData ? p.romi : null))} vs bulan lalu). Realisasi budget ${pct(c.realization)} dari pagu ${rp(c.pagu)}; ROAS iklan ${dec(c.roas)}×.`]);
+  const g = S.groups.filter(x => x.key !== 'Tidak diketahui').sort((a, b) => b.revenue - a.revenue)[0];
+  const k = S.countries.filter(x => !['Tidak diketahui', 'Lainnya'].includes(x.key)).sort((a, b) => b.customers - a.customers)[0];
+  out.push(['Acquisition & Audience', g ? `${g.key} menyumbang revenue terbesar (${shareTxt(g.revenue, c.revenue)}).${k ? ` ${k.key} memimpin jumlah pelanggan (${shareTxt(k.customers, c.customers)}).` : ''} Coverage atribusi ${pct(c.coverage)}.` : 'Data channel belum tersedia untuk filter ini.']);
+  const reasons = SER.LOST_REASONS.map(r => ({ r, n: S.cancel.reduce((s, x) => s + (x.reasons[r] || 0), 0) })).sort((a, b) => b.n - a.n);
+  const top = reasons[0], br = top && top.n ? S.cancel.slice().sort((a, b) => (b.reasons[top.r] || 0) - (a.reasons[top.r] || 0))[0] : null;
+  out.push(['Operational Opportunity', top && top.n ? `${top.r} adalah alasan lost/batal terbanyak (${num(top.n)} kejadian), tertinggi di ${br.name} (${num(br.reasons[top.r])}). Koordinasikan tindak lanjut dengan Operational.` : 'Tidak ada inquiry lost atau booking batal pada filter ini.']);
+  return out;
+}
+function insightPanel(S, f) {
+  const c = S.cur, p = S.prev;
+  if (!c.hasData || !p.hasData) return `<p>Data tidak cukup untuk membuat insight pada filter ini. Pilih periode atau outlet yang sudah punya transaksi POS.</p>`;
+  const n = H.insightCount ? H.insightCount(S, f) : null;
+  return `<div class="cv-insights">${insightGroups(S, f).map(([t, s]) => `<div><b>${t}</b><p>${s}</p></div>`).join('')}</div>
+  <details class="cv-details cv-insight-detail"><summary>Temuan, hipotesis &amp; tindakan${n ? ` (${n})` : ''}</summary>${H.insight(S, f)}</details>`;
+}
+
 function execSummary(R, f, params) {
   const state = H.state, S = SER.summary(state, f.period, f.outlet), c = S.cur, p = S.prev;
   const role = H.prefs.role, roleName = (H.ROLES.find(r => r[0] === role) || [, role])[1];
@@ -462,54 +584,73 @@ function execSummary(R, f, params) {
   const missing = c.missingTarget && c.missingTarget.length;
   /* three V1.9 KPIs (full Rupiah); existing metrics kept as contextual detail lines, each with its own drill-down */
   const ctx = (metric, label, value) => `<a class="cv-ctx" href="${H.drillHref(metric, f)}">${label} <b>${value}</b></a>`;
-  const k = (metric, title, value, delta, extra, cls) => `<div class="kpi ${cls} cv-kpi"><a class="kpi-btn cv-kpi-main" href="${H.drillHref(metric, f)}"><span class="lbl">${title}</span><span class="val">${value}</span><span class="sub">${delta}</span><span class="more">Rincian ›</span></a><div class="cv-kpi-ctx">${extra}</div></div>`;
+  const k = (metric, title, value, delta, extra, cls) => `<div class="kpi ${cls} cv-kpi"><a class="kpi-btn cv-kpi-main" href="${H.drillHref(metric, f)}"><span class="cv-kpi-top"><span class="lbl">${title}</span><span class="more">Rincian ›</span></span><span class="val">${value}</span><span class="sub">${delta}</span></a><div class="cv-kpi-ctx">${extra}</div></div>`;
   const kpis = `<div class="kpis kpi-row cv-kpis">
     ${k('revenue', 'Total Revenue', rp(c.hasData ? c.revenue : null), `${H.delta(c.hasData ? c.revenue : null, p.revenue)}${S.sameMonthLastYear ? ' · ' + H.delta(c.revenue, S.sameMonthLastYear, 'vs ' + SER.MONTHS[Number(f.period.slice(5)) - 1] + ' 2025') : ''}`,
       ctx('etr', 'Revenue Target Attainment', c.hasData && c.target === null ? 'Belum ditetapkan' : `${pct(c.etr)} dari ${rp(c.hasData ? c.target : null)}${missing ? ` · ${missing} outlet tanpa target` : ''}`), 'g-teal')}
-    ${k('customers', 'Total Customers', c.hasData ? num(c.customers) : '—', `${H.delta(c.hasData ? c.customers : null, p.customers)}${c.hasData ? ' · ' + num(c.newCustomers) + ' pelanggan baru' : ''}`,
+    ${k('customers', 'Total Customers', c.hasData ? num(c.customers) : '—', `${H.delta(c.hasData ? c.customers : null, p.customers)}${c.hasData ? ' · ' + num(c.newCustomers) + ' baru' : ''}`,
       ctx('guests', 'Total Guests', `${c.hasData ? num(c.guests) : '—'}${c.hasData ? ' · ' + num(c.orders) + ' order' : ''}`), 'g-violet')}
     ${k('rpg', 'Revenue per Guest', rp(c.rpg), H.delta(c.rpg, p.rpg),
       ctx('aov', 'Average Order Value', rp(c.aov)), 'g-gold')}
   </div>`;
   if (!c.hasData) return head + roleLine + `<div class="card empty-state" role="status"><h2>Belum ada transaksi POS</h2><p>${esc(S.periodInfo?.note || 'Tidak ada data untuk filter ini.')}</p><p>Semua KPI ditampilkan “—”, bukan nol. Pilih rentang lain atau <button type="button" class="btn ghost sm" data-action="nav:com-reset">reset</button>.</p></div>` + kpis;
   const sb = HAWK.totals(state);
-  const groups = S.groups.map(g => ({ key: g.key, label: g.key, value: g.revenue, href: H.drillHref('channel', f, { group: g.key }) }));
-  const topC = S.countries.slice(0, 6), restC = S.countries.slice(6).reduce((sum, x) => sum + x.customers, 0);
-  const countries = topC.map(x => ({ key: x.key, label: x.key, value: x.customers, href: H.drillHref('country', f, { country: x.key }) })).concat(restC ? [{ key: 'other', label: `${S.countries.length - 6} negara lain`, value: restC, href: H.drillHref('country', f) }] : []);
-  const comm = Math.min(100, SER.div(c.committed, c.pagu) * 100 || 0), real = Math.min(100, (c.realization || 0) * 100);
-  const budget = `<div class="budget"><div class="ring" style="background:conic-gradient(var(--gold) 0 ${real}%, var(--champagne) ${real}% ${real + comm}%, var(--line-2) 0)" role="img" aria-label="Realisasi ${pct(c.realization)} dari pagu"><b>${pct(c.realization)}</b></div><dl><dt>Pagu</dt><dd>${rp(c.pagu)}</dd><dt><i class="dot" style="background:var(--champagne)"></i> Komitmen terbuka</dt><dd>${rp(c.committed)}</dd><dt><i class="dot" style="background:var(--gold)"></i> Realisasi</dt><dd>${rp(c.actual)}</dd><dt>Sisa tersedia</dt><dd>${rp(c.remaining)}</dd></dl></div><p class="muted small">Sisa tersedia = pagu − komitmen − realisasi. ${c.ids.includes('OUT-UBD') && f.period === '2026-08' ? `Termasuk CMP-001 dari sandbox: komitmen ${rp(sb.committed)}, realisasi ${rp(sb.actual)}.` : ''} <a href="#commercial-budget${qs({ period: f.period, outlet: f.outlet })}">Buka Commercial Budget ›</a></p>`;
-  const romi = `<strong class="number">${dec(c.romi)}×</strong><div>${H.delta(c.romi, p.romi)}</div><p class="muted small">ROMI kontribusi = (kontribusi teratribusi − biaya marketing) ÷ biaya marketing. Kontribusi ${rp(c.contribution)} · biaya ${rp(c.actual)}.</p><dl class="def compact"><dt>ROMI warisan SER</dt><dd>${dec(c.romiLegacy)}× <small class="muted">(revenue ÷ biaya marketing)</small></dd><dt>ROAS iklan</dt><dd>${dec(c.roas)}×</dd><dt>CAC</dt><dd>${rp(c.cac)} · ${num(c.newCustomers)} pelanggan baru</dd></dl>`;
+  const groups = top10(S.groups.slice().sort((a, b) => (a.key === 'Tidak diketahui') - (b.key === 'Tidak diketahui') || b.revenue - a.revenue).map(g => ({ key: g.key, label: g.key, value: g.revenue, href: H.drillHref('channel', f, { group: g.key }), hrefAll: H.drillHref('channel', f) })));
+  const tail = (k) => ['Lainnya', 'Tidak diketahui'].indexOf(k) + 1;
+  const countries = top10(S.countries.slice().sort((a, b) => tail(a.key) - tail(b.key) || b.customers - a.customers).map(x => ({ key: x.key, label: x.key, value: x.customers, href: H.drillHref('country', f, { country: x.key }), hrefAll: H.drillHref('country', f) })));
   /* Revenue by Branch: the same SER slice per outlet (paid POS revenue, guests) as the outlet filter */
   const outs = (f.outlet === 'all' ? SER.OUTLETS : SER.OUTLETS.filter(o => o.key === f.outlet)).map(o => ({ o, x: SER.slice(S.ds, f.period, o.key) }));
   const maxRev = Math.max(1, ...outs.map(r => r.x.revenue || 0));
-  const branch = outs.map(({ o, x }) => H.barLink(H.drillHref('revenue', { period: f.period, outlet: o.key }), esc(o.name), x.hasData ? rp(x.revenue) : '—', (x.revenue || 0) / maxRev)).join('') +
+  const branch = `<div class="cv-branch-bars">${outs.map(({ o, x }) => H.barLink(H.drillHref('revenue', { period: f.period, outlet: o.key }), esc(o.name), x.hasData ? rp(x.revenue) : '—', (x.revenue || 0) / maxRev)).join('')}</div>` +
     table(['Branch', 'Revenue', 'Guests'], outs.map(({ o, x }) => [esc(o.name), x.hasData ? rp(x.revenue) : '—', x.hasData ? num(x.guests) : '—']));
   return head + roleLine + kpis + `
   <div class="cv-grid">
-    ${panel('Annual Revenue Comparison', more(H.drillHref('annual', f)), H.trendChart(S.annual, f), 'cv-span7 cv-annual')}
+    ${panel('Annual Revenue Comparison', more(H.drillHref('annual', f)), annualChart(S.annual, f), 'cv-span7 cv-annual')}
     <div class="cv-side cv-span5">
-      ${panel('Budget Realization', more(H.drillHref('budget', f)), budget)}
-      ${panel('Return on Marketing Investment', more(H.drillHref('romi', f)), romi)}
+      ${panel('Budget Realization', more(H.drillHref('budget', f)), budgetDonut(c, f, sb), 'cv-budget-panel')}
+      ${panel('Return on Marketing Investment', more(H.drillHref('romi', f)), romiPanel(c, p, f), 'cv-romi')}
     </div>
-    ${panel('Tracking by Channel Group', more(H.drillHref('channel', f)), `<p class="muted small">Revenue POS dibayar per grup sumber akuisisi · penyebut ${rp(c.revenue)}</p>${H.donut(groups, c.revenue, (v, t) => t ? num(v / 1e6, 0) + ' jt' : jt(v), 'Revenue per grup channel')}<p class="cv-panel-foot">${ctx('channel', 'Coverage atribusi', `${pct(c.coverage)} <small class="muted">(revenue bersumber ÷ total revenue)</small>`)}</p>`, 'cv-span6')}
-    ${panel('Tracking by Country', more(H.drillHref('country', f)), `<p class="muted small">Pelanggan unik per negara · penyebut ${num(c.customers)}</p>${H.donut(countries, c.customers, v => num(v), 'Pelanggan per negara')}<p class="cv-panel-foot">${ctx('forecast', 'Country Forecast Accuracy', `${pct(c.forecastAccuracy)} <small class="muted">bias ${c.forecastBias === null ? '—' : (c.forecastBias >= 0 ? '+' : '') + pct(c.forecastBias)} · ${num(c.forecastTotal)} forecast vs ${num(c.forecastActual)} aktual</small>`)}</p>`, 'cv-span6')}
-    ${panel('Cancellation Reason by Branch', more(H.drillHref('cancel', f)), `<p class="muted small">Inquiry lost + booking batal per outlet dan reason code</p>${H.lostBars(S.cancel, f)}`, 'cv-span6')}
-    ${panel('Revenue by Branch', more(H.drillHref('revenue', f)), `<p class="muted small">Revenue POS dibayar per outlet · periode dan definisi sama dengan Total Revenue</p>${branch}`, 'cv-span6 cv-branch')}
-    ${panel('Executive Insight <span class="badge demo">SIMULASI</span>', '', H.insight(S, f), 'cv-span12 insight')}
+    ${panel('Tracking by Channel Group', more(H.drillHref('channel', f)), `${rankedPie(groups, c.revenue, rp, 'Revenue per grup channel', false)}<p class="cv-note">Top 10 + Other · share revenue POS dibayar per grup sumber akuisisi (penyebut ${rp(c.revenue)}).</p><p class="cv-panel-foot">${ctx('channel', 'Coverage atribusi', `${pct(c.coverage)} <small class="muted">(revenue bersumber ÷ total revenue)</small>`)}</p>`, 'cv-span6 cv-channel')}
+    ${panel('Tracking by Country', more(H.drillHref('country', f)), `${rankedPie(countries, c.customers, v => num(v), 'Pelanggan per negara', true)}<p class="cv-note">Top 10 + Other · ${S.countries.length <= 10 ? `semua ${S.countries.length} kategori ditampilkan` : 'sisanya digabung ke Other'} · share pelanggan unik (penyebut ${num(c.customers)}).</p><p class="cv-panel-foot">${ctx('forecast', 'Country Forecast Accuracy', `${pct(c.forecastAccuracy)} <small class="muted">bias ${c.forecastBias === null ? '—' : (c.forecastBias >= 0 ? '+' : '') + pct(c.forecastBias)} · ${num(c.forecastTotal)} forecast vs ${num(c.forecastActual)} aktual</small>`)}</p>`, 'cv-span6 cv-country')}
+    ${panel('Cancellation Reason by Branch', more(H.drillHref('cancel', f)), cancelBars(S.cancel, f), 'cv-span6 cv-cancel')}
+    ${panel('Revenue by Branch', more(H.drillHref('revenue', f)), `${branch}<p class="cv-note">Revenue POS dibayar per outlet · definisi sama dengan Total Revenue.</p>`, 'cv-span6 cv-branch')}
+    ${panel('Executive Insight <span class="badge demo">SIMULASI</span>', '', insightPanel(S, f), 'cv-span12 insight cv-insight')}
   </div>
   <p class="cv-foot muted small">Data demo / simulasi dari dataset SER HAWK-Preview. Revenue = transaksi POS dibayar (Finance); performa X-Race/Commercial tetap provisional dan tidak dicampur dengan revenue Finance.</p>`;
 }
 function unavailable(name, why) {
   return `<section class="card empty-state cv-unavailable" role="status"><h2>${esc(name)}</h2><p><b>${why === 'range' ? 'Data Not Available untuk rentang ini.' : 'Data Not Available.'}</b> ${why === 'range' ? 'Data SER tersedia per bulan kalender. Rentang lintas bulan tidak dibagi atau dijumlahkan secara artifisial; pilih rentang di dalam satu bulan.' : why === 'period' ? 'Belum ada data SER untuk bulan pada rentang ini.' : 'Laporan ini belum punya layar dan sumber data di HAWK-Preview, jadi tidak ada angka yang ditampilkan.'}</p><p class="muted small">Struktur laporan mengikuti Master UI V1.9${why ? '' : ' dan diisi setelah sumber datanya disetujui'}.</p></section>`;
 }
-/* existing screen rendered inside Overview (user stays on Overview; its own view row is hidden) */
-function embedded(rep, R, params) {
+/* F01 — date capability of each report's data source:
+   'day'   : source filters by day range → global Start/End Date is passed through (Social Media range=custom);
+   'month' : source is monthly (SER period) → global range applies when it lies inside one available month;
+   'none'  : source has no date filter (current workflow state) → global dates do not apply; scope shown. */
+const DATES = { funnel: 'month', ads: 'month', seo: 'month', social: 'day', units: 'day', content: 'none', kol: 'none' };
+const INTERNAL = { funnel: 'Platform, Campaign', ads: 'Platform, Campaign', seo: 'Platform, Campaign', social: 'Platform', units: 'Platform', content: 'tahap dan filter board', kol: 'Kanal, Status, PIC' };
+function dateScope(key, R) {
+  const mode = DATES[key];
+  if (mode === 'day') return { mode, applies: true, text: `Start–End Date global berlaku: ${R.start} – ${R.end} (WITA). Filter internal: ${INTERNAL[key]}.` };
+  if (mode === 'month') {
+    const per = R.period && SER.PERIODS.find(p => p.id === R.period);
+    if (!per) return { mode, applies: false, missing: true, text: R.period ? 'Sumber laporan ini bulanan dan belum punya data untuk bulan pada rentang ini.' : 'Sumber laporan ini bulanan; rentang lintas bulan tidak dibagi atau dijumlahkan secara artifisial.' };
+    return { mode, applies: true, text: `Start–End Date global berlaku per bulan: sumber laporan ini bulanan, jadi menampilkan ${per.label}${R.partial ? ' (bulan penuh, rincian harian belum tersedia)' : ''}. Filter internal: ${INTERNAL[key]}.` };
+  }
+  return { mode: 'none', applies: false, text: `Start–End Date global tidak berlaku untuk laporan ini: sumbernya menampilkan kondisi kerja saat ini tanpa filter tanggal. Filter yang berlaku: ${INTERNAL[key]} (milik laporan).` };
+}
+/* existing screen rendered inside Overview (user stays on Overview; its own view row and duplicated date fields are hidden) */
+function embedded(rep, R, f, params) {
   const [route, p] = rep[2];
   const fn = (H.REGISTRY[route] && H.REGISTRY[route].__cvOrig) || H.REGISTRY[route];
   if (!fn) return unavailable(rep[1]);
+  const sc = dateScope(rep[0], R);
   const inner = {}; Object.entries(params).forEach(([k, v]) => { if (k.startsWith('r_')) inner[k.slice(2)] = v; });
-  return `<div class="cv-report-head"><div><h2>${esc(rep[1])}</h2><p class="cv-range-line">Sumber: ${esc(rep[3])} · data demo · filter laporan ini milik layar sumber</p></div><a class="btn ghost sm" href="#${route}${qs(p)}">Buka di ${esc(rep[3].split(' · ')[0])} ›</a></div>
-  <div class="cv-embed" data-report="${rep[0]}">${fn({ ...inner, ...p })}</div>`;
+  /* global range wins over the report's own date fields */
+  if (sc.mode === 'day') Object.assign(inner, { range: 'custom', start: R.start, end: R.end, period: '' });
+  if (sc.mode === 'month') Object.assign(inner, { period: R.period, outlet: f.outlet });
+  const head = `<div class="cv-report-head"><div><h2>${esc(rep[1])}</h2><p class="cv-range-line">Sumber: ${esc(rep[3])} · data demo</p></div><a class="btn ghost sm" href="#${route}${qs({ ...p, ...(sc.mode === 'month' && sc.applies ? { period: R.period, outlet: f.outlet !== 'all' ? f.outlet : '' } : {}) })}">Buka di ${esc(rep[3].split(' · ')[0])} ›</a></div>
+  <p class="cv-date-scope ${sc.applies ? 'on' : 'off'}" role="status" data-date-scope="${sc.mode}">${esc(sc.text)}</p>`;
+  if (sc.missing) return head + unavailable(rep[1], R.period ? 'period' : 'range');
+  return head + `<div class="cv-embed" data-report="${rep[0]}" data-dates="${sc.mode}">${fn({ ...inner, ...p })}</div>`;
 }
 function overview(params) {
   const R = resolveRange(params);
@@ -521,13 +662,15 @@ function overview(params) {
   if (cond === 'loading') { setTimeout(() => { if (H.parseHash().params.state === 'loading') H.go('commercial', { ...ovParams(R, f, params), state: '' }, true); }, 1200); return `<div class="cv-overview">${top}<div class="loading" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span> Memuat data POS dan budget (simulasi)…</div><div class="skeleton-grid" aria-hidden="true">${'<div class="card skeleton"></div>'.repeat(10)}</div></div>`; }
   if (cond === 'error') return `<div class="cv-overview">${top}<div class="card error-state" role="alert"><h2>Data belum dapat dimuat (simulasi)</h2><p>Sumber POS demo tidak merespons. Tidak ada angka yang ditampilkan agar tidak menyesatkan.</p><button type="button" class="btn" data-action="nav:com-retry">Coba lagi</button></div></div>`;
   let body;
-  if (rep[0] !== 'exec') body = rep[2] ? embedded(rep, R, params) : unavailable(rep[1]);
+  if (rep[0] !== 'exec') body = rep[2] ? embedded(rep, R, f, params) : unavailable(rep[1]);
   else if (!R.period) body = `<div class="cv-report-head"><div><h2>Commercial Overview</h2>${rangeLine(R, f)}</div>${contextFilters(R, f, params)}</div>` + unavailable('Executive Performance Summary', 'range');
   else if (!known) body = `<div class="cv-report-head"><div><h2>Commercial Overview</h2>${rangeLine(R, f)}</div>${contextFilters(R, f, params)}</div>` + unavailable('Executive Performance Summary', 'period');
   else body = execSummary(R, f, params);
   return `<div class="cv-overview">${top}<div class="cv-report-content">${body}</div></div>`;
 }
 H.REGISTRY.commercial = overview;
+/* exposed for regression tests (date rules F02/F03, report date capability F01) */
+H.cvDates = { CLOCK, witaToday, refDate, isDate, isMonth, defaultRange, resolveRange, DATES };
 
 /* Apply (V1.9: dates apply on submit, not on change) */
 document.addEventListener('submit', (e) => {
@@ -561,15 +704,10 @@ document.addEventListener('submit', (e) => {
   if (!form || typeof MK === 'undefined') return;
   e.preventDefault(); e.stopImmediatePropagation();
   const d = Object.fromEntries(new FormData(form));
-  const ref = (typeof CX !== 'undefined' && CX.TODAY) || REF;
-  if (d.range === 'custom') {
-    const msg = MK.validateRange(d.start, d.end, ref);
-    form.querySelector('.field-error')?.remove();
-    if (msg) { form.insertAdjacentHTML('beforeend', `<p class="field-error" role="alert">${esc(msg)}</p>`); return; }
-  }
   const { params } = H.parseHash();
   const keep = {}; Object.entries(params).forEach(([k, v]) => { if (!k.startsWith('r_')) keep[k] = v; });
-  H.go('commercial', { ...keep, r_range: d.range, r_start: d.range === 'custom' ? d.start : '', r_end: d.range === 'custom' ? d.end : '', r_platform: d.platform });
+  /* dates come from the global Start/End Date (F01); only the report's own Platform filter is stored */
+  H.go('commercial', { ...keep, r_platform: d.platform });
 }, true);
 document.addEventListener('click', (e) => {
   const b = e.target.closest('.cv-embed [data-action="filter-reset"]');

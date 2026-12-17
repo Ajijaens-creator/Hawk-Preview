@@ -69,7 +69,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('F1-03 cari transaksi BK-001 (sandbox) ditemukan', (await p.locator('tbody tr').filter({ hasText: 'POS-BK-001' }).count()) === 1);
   await p.click('a.back'); await p.waitForTimeout(150);
   ok('F1-03 kembali ke ringkasan dengan filter tetap', p.url().includes('outlet=ubud') && (await rev()) === 'Rp 1.680.000.000');
-  await p.locator('.cv-grid .donut-legend a').first().click(); await p.waitForTimeout(150);
+  await p.locator('.cv-grid .cv-channel .cv-ranked-list a', { hasText: 'Paid' }).first().click(); await p.waitForTimeout(150);
   ok('F1-03 klik bar channel membuka baris grup Paid', p.url().includes('metric=channel') && decodeURIComponent(p.url()).includes('group=Paid'));
   await p.goto(BASE + 'index.html#commercial-drill?metric=budget&period=2026-08&outlet=ubud'); await p.waitForTimeout(150);
   ok('F1-03 budget Ubud: baris CMP-001 dari sandbox', (await text('table')).length > 0 && (await p.locator('td').filter({ hasText: 'BGL-UBD-2608-01' }).count()) === 1);

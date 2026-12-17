@@ -80,8 +80,8 @@ body[data-active-portal="Commercial"] .cv-report-head .active-filters { display:
 body[data-active-portal="Commercial"] .cv-role { margin: 0; font-size: 12.5px; color: var(--ink-2); }
 body[data-active-portal="Commercial"] .cv-role-links { white-space: nowrap; }
 body[data-active-portal="Commercial"] .cv-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--cv-gap); }
-body[data-active-portal="Commercial"] .cv-kpis .kpi { min-height: 128px; padding: var(--cv-pad); }
-body[data-active-portal="Commercial"] .cv-kpis .kpi .val { font-size: clamp(20px, 2vw, 30px); letter-spacing: -0.03em; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+body[data-active-portal="Commercial"] .cv-kpis .kpi { min-height: 0; padding: 0; container-type: inline-size; }
+body[data-active-portal="Commercial"] .cv-kpis .kpi .val { font-size: clamp(19px, 8.4cqi, 30px); line-height: 1.15; letter-spacing: -0.03em; white-space: nowrap; overflow: visible; text-overflow: clip; margin: 2px 0 0; }
 body[data-active-portal="Commercial"] .cv-support { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 body[data-active-portal="Commercial"] .cv-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; background: var(--cv-surface); border: 1px solid var(--cv-line); border-radius: var(--cv-radius); color: var(--cv-ink); text-decoration: none; min-width: 0; }
 body[data-active-portal="Commercial"] .cv-stat:hover { border-color: var(--cv-accent); }
@@ -138,9 +138,12 @@ body[data-active-portal="Commercial"] .cv-report-head .cv-context label { font-s
 body[data-active-portal="Commercial"] .cv-report-head .cv-context select { min-width: 130px; padding-top: 6px; padding-bottom: 6px; font-size: 12.5px; }
 body[data-active-portal="Commercial"] .cv-range-line { margin: 0; font-size: 13px; color: var(--cv-muted); }
 body[data-active-portal="Commercial"] .cv-kpi { display: flex; flex-direction: column; padding: 0; }
-body[data-active-portal="Commercial"] .cv-kpi .cv-kpi-main { display: flex; flex-direction: column; gap: 4px; padding: var(--cv-pad) var(--cv-pad) 10px; color: inherit; text-decoration: none; flex: 1; position: relative; }
-body[data-active-portal="Commercial"] .cv-kpi .cv-kpi-main .more { position: absolute; top: var(--cv-pad); right: var(--cv-pad); }
-body[data-active-portal="Commercial"] .cv-kpi-ctx { padding: 8px var(--cv-pad) 12px; border-top: 1px solid rgba(255, 255, 255, 0.22); font-size: 12px; }
+body[data-active-portal="Commercial"] .cv-kpi .cv-kpi-main { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 14px var(--cv-pad) 10px; color: inherit; text-decoration: none; flex: 1; min-height: 96px; }
+body[data-active-portal="Commercial"] .cv-kpi-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+body[data-active-portal="Commercial"] .cv-kpi-top .lbl { font-size: 13px; font-weight: 600; }
+body[data-active-portal="Commercial"] .cv-kpi-top .more { position: static; font-size: 11.5px; white-space: nowrap; }
+body[data-active-portal="Commercial"] .cv-kpi .sub { font-size: 12px; line-height: 1.35; }
+body[data-active-portal="Commercial"] .cv-kpi-ctx { padding: 8px var(--cv-pad) 10px; border-top: 1px solid rgba(255, 255, 255, 0.22); font-size: 12px; line-height: 1.35; }
 body[data-active-portal="Commercial"] .cv-kpi-ctx .cv-ctx { color: inherit; opacity: 0.95; }
 body[data-active-portal="Commercial"] .cv-ctx { text-decoration: none; }
 body[data-active-portal="Commercial"] .cv-ctx:hover b { text-decoration: underline; }
@@ -154,4 +157,109 @@ body[data-active-portal="Commercial"] .cv-foot { margin: 4px 0 0; }
   body[data-active-portal="Commercial"] .cv-report-head .cv-context { margin-left: 0; width: 100%; flex: 1 1 100%; }
   body[data-active-portal="Commercial"] .cv-report-head .cv-context label { flex: 1 1 0; }
   body[data-active-portal="Commercial"] .cv-report-head .cv-context select { min-width: 0; width: 100%; }
+}
+
+/* ---------- Overview refinement (V1.9 panel presentation, hawk.css tokens) ---------- */
+body[data-active-portal="Commercial"] .cv-panel > .card-head { min-height: 46px; padding: 12px var(--cv-pad); }
+body[data-active-portal="Commercial"] .cv-panel > .card-head a { font-size: 12px; }
+body[data-active-portal="Commercial"] .cv-body { display: flex; flex-direction: column; justify-content: flex-start; padding: 14px var(--cv-pad) 16px; }
+body[data-active-portal="Commercial"] .cv-note { margin: 8px 0 0; font-size: 11.5px; color: var(--cv-muted); line-height: 1.45; }
+body[data-active-portal="Commercial"] .cv-legend { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; margin: 0 0 10px; font-size: 12px; color: var(--cv-muted); }
+body[data-active-portal="Commercial"] .cv-legend a { color: inherit; text-decoration: none; }
+body[data-active-portal="Commercial"] .cv-legend a:hover { color: var(--cv-ink); }
+body[data-active-portal="Commercial"] .cv-legend i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
+body[data-active-portal="Commercial"] .cv-area { display: block; width: 100%; height: auto; }
+body[data-active-portal="Commercial"] .cv-annual-link { display: block; }
+body[data-active-portal="Commercial"] .cv-details { margin-top: 10px; font-size: 12.5px; }
+body[data-active-portal="Commercial"] .cv-details summary { cursor: pointer; color: var(--cv-muted); font-size: 12px; }
+body[data-active-portal="Commercial"] .cv-details[open] summary { margin-bottom: 8px; }
+body[data-active-portal="Commercial"] .cv-details .tbl-wrap + .tbl-wrap { margin-top: 10px; }
+body[data-active-portal="Commercial"] .cv-budget { display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap; }
+body[data-active-portal="Commercial"] .cv-budget svg { width: 140px; height: 140px; flex: none; }
+body[data-active-portal="Commercial"] .cv-budget dl { display: grid; gap: 8px; margin: 0; min-width: 0; }
+body[data-active-portal="Commercial"] .cv-budget dl div { display: grid; gap: 1px; }
+body[data-active-portal="Commercial"] .cv-budget dt { font-size: 11.5px; color: var(--cv-muted); display: flex; align-items: center; gap: 5px; }
+body[data-active-portal="Commercial"] .cv-budget dt i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+body[data-active-portal="Commercial"] .cv-budget dd { margin: 0; font-size: 13px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+body[data-active-portal="Commercial"] .cv-kicker { font-size: 11.5px; color: var(--cv-muted); }
+body[data-active-portal="Commercial"] .cv-value { font-size: 30px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; margin: 4px 0 2px; }
+body[data-active-portal="Commercial"] .cv-delta { font-size: 12px; }
+body[data-active-portal="Commercial"] .cv-mini { display: flex; gap: 14px; align-items: flex-end; height: 92px; margin: 8px 0 0; border-bottom: 1px solid var(--cv-line); }
+body[data-active-portal="Commercial"] .cv-mini > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 11px; color: var(--cv-muted); }
+body[data-active-portal="Commercial"] .cv-mini b { font-size: 11.5px; color: var(--cv-ink); margin-bottom: 3px; }
+body[data-active-portal="Commercial"] .cv-mini i { display: block; width: 62%; border-radius: 3px 3px 0 0; }
+body[data-active-portal="Commercial"] .cv-mini-x { display: flex; gap: 14px; font-size: 11px; color: var(--cv-muted); margin-top: 4px; }
+body[data-active-portal="Commercial"] .cv-mini-x span { flex: 1; text-align: center; }
+body[data-active-portal="Commercial"] .cv-annual .cv-body, body[data-active-portal="Commercial"] .cv-side .cv-body { justify-content: center; }
+body[data-active-portal="Commercial"] .cv-defs { display: grid; gap: 4px; margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--cv-line); font-size: 12px; }
+body[data-active-portal="Commercial"] .cv-defs div { display: flex; justify-content: space-between; gap: 10px; }
+body[data-active-portal="Commercial"] .cv-defs dt { color: var(--cv-muted); }
+body[data-active-portal="Commercial"] .cv-defs dd { margin: 0; text-align: right; font-weight: 600; }
+body[data-active-portal="Commercial"] .cv-defs small { font-weight: 400; color: var(--cv-muted); }
+body[data-active-portal="Commercial"] .cv-ranked { display: grid; grid-template-columns: minmax(110px, 0.8fr) minmax(0, 1.4fr); gap: 18px; align-items: center; }
+body[data-active-portal="Commercial"] .cv-ranked svg { width: 100%; max-width: 190px; height: auto; aspect-ratio: 1; margin: auto; }
+body[data-active-portal="Commercial"] .cv-ranked-list { min-width: 0; }
+body[data-active-portal="Commercial"] .cv-ranked-head { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--cv-muted); border-bottom: 1px solid var(--cv-line); padding-bottom: 6px; margin-bottom: 2px; }
+body[data-active-portal="Commercial"] .cv-ranked-list a { display: flex; align-items: center; gap: 7px; padding: 4px 0; font-size: 12px; line-height: 1.3; color: var(--cv-ink); text-decoration: none; }
+body[data-active-portal="Commercial"] .cv-ranked-list a:hover span { text-decoration: underline; }
+body[data-active-portal="Commercial"] .cv-ranked-list i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+body[data-active-portal="Commercial"] .cv-ranked-list span { min-width: 0; overflow-wrap: anywhere; }
+body[data-active-portal="Commercial"] .cv-ranked-list small { font-size: 10.5px; color: var(--cv-muted); margin-left: 3px; white-space: nowrap; }
+body[data-active-portal="Commercial"] .cv-ranked-list b { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+body[data-active-portal="Commercial"] .cv-hbars { display: grid; gap: 7px; }
+body[data-active-portal="Commercial"] .cv-hbar { display: grid; grid-template-columns: 118px minmax(0, 1fr) 34px; align-items: center; gap: 8px; color: var(--cv-ink); text-decoration: none; font-size: 11.5px; }
+body[data-active-portal="Commercial"] .cv-hbar:hover .cv-hbar-l { text-decoration: underline; }
+body[data-active-portal="Commercial"] .cv-hbar-l { text-align: right; color: var(--cv-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[data-active-portal="Commercial"] .cv-hbar-t { display: block; min-width: 0; }
+body[data-active-portal="Commercial"] .cv-hbar-s { display: flex; height: 18px; min-width: 4px; border-radius: 3px; overflow: hidden; }
+body[data-active-portal="Commercial"] .cv-hbar-s i { display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 10px; color: var(--ink); min-width: 0; overflow: hidden; }
+body[data-active-portal="Commercial"] .cv-hbar > b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--cv-muted); }
+body[data-active-portal="Commercial"] .cv-branch-bars .bar-link { display: block; margin: 0 0 10px; color: var(--cv-ink); text-decoration: none; }
+body[data-active-portal="Commercial"] .cv-branch-bars .metric-row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; margin-bottom: 4px; }
+body[data-active-portal="Commercial"] .cv-branch-bars .metric-row b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+body[data-active-portal="Commercial"] .cv-branch-bars .meter { display: block; height: 5px; border-radius: 4px; background: var(--line-2); overflow: hidden; }
+body[data-active-portal="Commercial"] .cv-branch-bars .meter > span { display: block; height: 100%; border-radius: 4px; background: var(--gold); }
+body[data-active-portal="Commercial"] .cv-branch .tbl-wrap { margin-top: 6px; border-top: 1px solid var(--cv-line); }
+body[data-active-portal="Commercial"] .cv-branch table { margin-top: 0; }
+body[data-active-portal="Commercial"] .cv-branch td:not(:first-child), body[data-active-portal="Commercial"] .cv-branch th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+body[data-active-portal="Commercial"] .cv-insights { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+body[data-active-portal="Commercial"] .cv-insights > div { border-left: 2px solid var(--gold); padding-left: 10px; font-size: 13px; }
+body[data-active-portal="Commercial"] .cv-insights b { display: block; margin-bottom: 3px; }
+body[data-active-portal="Commercial"] .cv-insights p { margin: 0; color: var(--ink-2); line-height: 1.45; }
+body[data-active-portal="Commercial"] .cv-insight-detail { margin-top: 14px; border-top: 1px solid var(--cv-line); padding-top: 10px; }
+body[data-active-portal="Commercial"] .cv-insight-detail summary { font-weight: 600; color: var(--cv-ink); }
+body[data-active-portal="Commercial"] .cv-date-scope { margin: 0; padding: 8px 12px; border-radius: var(--r-sm); font-size: 12.5px; border: 1px solid var(--cv-line); background: var(--cv-surface); }
+body[data-active-portal="Commercial"] .cv-date-scope.off { background: var(--warn-bg); border-color: var(--champagne); color: var(--ink-2); }
+/* global Start/End Date replaces the embedded report's own date fields */
+body[data-active-portal="Commercial"] .cv-embed[data-dates="month"] form#filters label:has(select[name="period"]),
+body[data-active-portal="Commercial"] .cv-embed[data-dates="month"] form#filters label:has(select[name="outlet"]),
+body[data-active-portal="Commercial"] .cv-embed[data-dates="day"] form[data-range="social"] label:has(select[name="range"]),
+body[data-active-portal="Commercial"] .cv-embed[data-dates="day"] form[data-range="social"] label:has(input[type="date"]) { display: none; }
+body[data-active-portal="Commercial"] .cv-embed[data-dates="day"] .active-filters .muted { display: none; }
+@media (max-width: 1250px) {
+  body[data-active-portal="Commercial"] .cv-side > .cv-panel { min-width: 0; }
+}
+@media (max-width: 720px) {
+  body[data-active-portal="Commercial"] .cv-ranked { grid-template-columns: 1fr; }
+  body[data-active-portal="Commercial"] .cv-ranked svg { max-width: 160px; }
+  body[data-active-portal="Commercial"] .cv-insights { grid-template-columns: 1fr; }
+  body[data-active-portal="Commercial"] .cv-hbar { grid-template-columns: 108px minmax(0, 1fr) 26px; gap: 6px; font-size: 11px; }
+  body[data-active-portal="Commercial"] .cv-annual-link { overflow-x: auto; }
+  body[data-active-portal="Commercial"] .cv-area { min-width: 560px; }
+  body[data-active-portal="Commercial"] .cv-kpi .cv-kpi-main { min-height: 0; }
+  body[data-active-portal="Commercial"] .cv-kpis .kpi .val { font-size: 26px; }
+  /* F05: findings table becomes labelled cards so nothing (incl. "Buat tindakan") is cut off at 390px */
+  body[data-active-portal="Commercial"] .cv-insight-detail .tbl-wrap { overflow: visible; border: 0; }
+  body[data-active-portal="Commercial"] .cv-insight-detail table, body[data-active-portal="Commercial"] .cv-insight-detail tbody, body[data-active-portal="Commercial"] .cv-insight-detail tr, body[data-active-portal="Commercial"] .cv-insight-detail td { display: block; width: 100%; }
+  body[data-active-portal="Commercial"] .cv-insight-detail thead { display: none; }
+  body[data-active-portal="Commercial"] .cv-insight-detail tr { border: 1px solid var(--cv-line); border-radius: var(--r-sm); padding: 8px 10px; margin-bottom: 10px; }
+  body[data-active-portal="Commercial"] .cv-insight-detail td { border: 0; padding: 3px 0; white-space: normal; }
+  body[data-active-portal="Commercial"] .cv-insight-detail td::before { display: block; font-size: 11px; color: var(--cv-muted); font-weight: 600; }
+  body[data-active-portal="Commercial"] .cv-insight-detail td:nth-child(1)::before { content: "Temuan"; }
+  body[data-active-portal="Commercial"] .cv-insight-detail td:nth-child(2)::before { content: "Hipotesis"; }
+  body[data-active-portal="Commercial"] .cv-insight-detail td:nth-child(3)::before { content: "Tindakan"; }
+  body[data-active-portal="Commercial"] .cv-insight-detail td:nth-child(4)::before { content: "PIC"; }
+  body[data-active-portal="Commercial"] .cv-insight-detail td:nth-child(5)::before { content: "Review"; }
+  body[data-active-portal="Commercial"] .cv-insight-detail td:nth-child(6)::before { content: "Status"; }
+  body[data-active-portal="Commercial"] .cv-insight-detail td .btn { margin-top: 2px; }
 }
