@@ -1160,6 +1160,7 @@ function pubCalendar(p) {
   return monthGrid('Publishing Calendar', (iso) => rs.filter(r => r.date === iso).map(r => [`${r.title} · ${r.platform} · ${r.stage}`, recHref(r), r.stage === 'Published' ? 'ok' : r.stage === 'Overdue' ? 'bad' : '']), p.m, 'Publication schedule per account/platform (WITA). Published requires an actual post reference; Overdue = scheduled before the demo reference date and not published.') + recordView('publication', rs);
 }
 function toolbar(k, mode, p) {
+  if (RESMODES.includes(mode)) return '';
   const work = WORKMODES.includes(mode);
   const search = `<input class="cvw-field cvw-search" type="search" name="q" placeholder="Search Records…" aria-label="Search Records" value="${esc(p.q || '')}">`;
   const note = '<span class="cvw-small cvo-local">Demo data · No live integration</span>';
@@ -1183,6 +1184,7 @@ function field(f, r, readonly) {
   return `<label class="${t === 'textarea' ? 'cvo-wide' : ''}">${esc(l)}${req && !readonly ? ' *' : ''}${inner}</label>`;
 }
 function overlay(menu, p) {
+  if (RESMODES.includes(tabOf(menu, p)[2])) return '';
   const close = U.href({ rec: '', add: '', tpl: '' });
   const wrap = (kicker, title, body) => `<div class="cvw-overlay" data-cvw-close="${esc(close)}"><aside class="cvw-drawer" role="dialog" aria-modal="true" aria-labelledby="cvw-dr-title"><div class="cvw-drawer-top"><span class="cvw-small">${esc(kicker)}</span><a class="btn ghost sm cvw-x" href="${close}" aria-label="Close" data-cvw-closebtn>×</a></div>${body.replace('%T%', `<h2 id="cvw-dr-title">${esc(title)}</h2>`)}</aside></div>`;
   if (p.add && DEFS[p.add]) {
@@ -1347,12 +1349,106 @@ Object.assign(PAGES, {
   'com-reporting': [['sources', 'Report Sources', 'rep', 'ads'], ['validation', 'Data Validation', 'rep', 'ads'], ['finance', 'Finance References', 'rep', 'finance'], ['preview', 'Report Preview', 'rep', 'ads'], ['export', 'Export', 'rep', 'ads']]
 });
 const MGMODES = ['bud', 'race', 'rep'];
+/* ---------- Resources = Master UI V1.9 (W1b Batch 3, Layout First) ----------
+   Asset Library reads the existing Content Studio assets, brand messages, campaign templates and versioned shared
+   work items (no duplicate asset master). Settings shows reference directories, workflow rules, the demo identity
+   and the nine system state presentations. Nothing is uploaded, shared, archived, deleted or saved here (W1c). */
+const RES_CATS = ['Brand Assets', 'Photo Library', 'Video Library', 'Design Assets', 'Templates & References', 'Message Library'];
+const RES_ST = ['All Statuses', 'Approved', 'Pending', 'Revision Requested', 'Raw', 'Reference'];
+const CAT_FMT = { Reels: 'Video Library', Video: 'Video Library', Carousel: 'Design Assets', Static: 'Design Assets', Logo: 'Brand Assets', Template: 'Templates & References' };
+const CAT_WT = { Photography: 'Photo Library', 'Portrait Video': 'Video Library', 'Landscape Video': 'Video Library', Video: 'Video Library', Design: 'Design Assets', Content: 'Design Assets' };
+const ST_OF = { approved: 'Approved', review: 'Pending' };
+function resAll() {
+  const c = C(), out = [];
+  c.assets.forEach(a => {
+    const cnt = c.content.find(x => x.id === a.content), last = cnt && cnt.reviews && cnt.reviews.slice(-1)[0];
+    const decision = ST_OF[a.status] || (last && last.decision === 'revise' ? 'Revision Requested' : 'Raw');
+    const versions = cnt ? (cnt.reviews || []).map(r => ({ n: r.version, decision: r.decision === 'approve' ? 'Approved' : 'Revision Requested', note: r.note, by: who(r.by), at: r.at })) : [];
+    out.push({ id: a.id, title: a.title, category: CAT_FMT[a.format] || 'Design Assets', brand: brandName(a.brand), owner: cnt ? who((cnt.pics || {}).creator || (cnt.pics || {}).planner) : '—', kind: decision === 'Raw' ? 'Raw' : 'Final', decision, version: a.version, reference: `Content Studio asset ${a.id} (v${a.version})`, work: cnt ? cnt.id : '', versions, archived: !!(cnt && cnt.archived), _open: ['#studio' + qs({ view: 'library' }), 'Content Studio · Library'] });
+  });
+  c.messages.forEach(m => out.push({ id: m.id, title: m.title, category: 'Message Library', brand: brandName(m.brand), owner: who(m.owner), kind: ST_OF[m.status] ? 'Final' : 'Raw', decision: ST_OF[m.status] || 'Raw', version: m.version, reference: m.text, work: '', versions: [], archived: false, _open: ['#brand' + qs({ view: 'messages' }), 'Brand · Message Library'] }));
+  CX.TEMPLATES.forEach(t => out.push({ id: t.id, title: t.name, category: 'Templates & References', brand: 'Jaens Spa', owner: 'Commercial Management', kind: 'Reference', decision: 'Reference', version: null, reference: t.objective, work: '', versions: [], archived: false, _open: ['#campaign' + qs({ view: 'templates' }), 'Campaign · Templates'] }));
+  /* versioned shared work items not already represented by a Content Studio asset */
+  WK.records().filter(t => t.source !== 'content' && (t.versions || []).length && CAT_WT[t.work_type]).forEach(t => { const v = t.versions.slice(-1)[0]; const d = v.decision === 'Approved' ? 'Approved' : v.decision === 'Revision Requested' ? 'Revision Requested' : 'Pending';
+    out.push({ id: 'AST-' + t.work_id, title: t.title, category: CAT_WT[t.work_type], brand: 'Unspecified', owner: U.nameOf(t.assignee_ref), kind: 'Final', decision: d, version: v.n || t.versions.length, reference: v.evidence || 'Work output', work: t.work_id, versions: t.versions.map((x, i) => ({ n: x.n || i + 1, decision: x.decision || 'Pending', note: x.note || x.evidence || '', by: '', at: x.at || '' })), archived: false, _open: null }); });
+  return out;
+}
+const resBrands = () => ['Unspecified', ...C().brands.map(b => b.name)];
+function resRows(tabCat, p) {
+  const q = (p.q || '').toLowerCase().trim();
+  return resAll().filter(a => (p.arc === '1' || !a.archived) && (!tabCat || a.category === tabCat) && (!p.st || p.st === 'All Statuses' || a.decision === p.st) && (!p.br || p.br === 'All Brands' || a.brand === p.br) && (!q || [a.title, a.id, a.owner, a.reference].join(' ').toLowerCase().includes(q)));
+}
+const resTag = (a) => U.tag(a.decision, a.decision === 'Approved' ? 'ok' : a.decision === 'Pending' ? 'warn' : a.decision === 'Revision Requested' ? 'bad' : '');
+const opt = (list, cur) => list.map(x => `<option${x === cur ? ' selected' : ''}>${esc(x)}</option>`).join('');
+function assetView(cat, p) {
+  const all = resAll().filter(a => !a.archived), rr = resRows(cat, p), mode = p.lv === 'list' ? 'list' : 'grid';
+  const st = stats([['Available Assets', all.length, 'Unique asset records'], ['Approved Outputs', all.filter(a => a.decision === 'Approved').length, 'Latest version approved'], ['Awaiting Review', all.filter(a => a.decision === 'Pending').length, 'Latest version pending'], ['Raw & References', all.filter(a => a.kind !== 'Final').length, 'Not publication-ready']]);
+  const bar = `<form class="cvw-toolbar cvw-filters cvo-toolbar" data-cvw-filters role="search" aria-label="Filter assets"><input class="cvw-field cvw-search" type="search" name="q" placeholder="Search Assets…" aria-label="Search Assets" value="${esc(p.q || '')}"><select class="cvw-field" name="st" aria-label="Asset Status">${opt(RES_ST, p.st || 'All Statuses')}</select><select class="cvw-field" name="br" aria-label="Asset Brand">${opt(['All Brands', ...resBrands()], p.br || 'All Brands')}</select><label class="cvr-check"><input type="checkbox" name="arc" value="1"${p.arc === '1' ? ' checked' : ''}> Include Archived</label><a class="btn ghost sm" href="${U.href({ q: '', st: '', br: '', arc: '', rec: '' })}">Reset</a><a class="btn ghost sm" href="${U.href({ lv: mode === 'grid' ? 'list' : '', rec: '' })}">${mode === 'grid' ? 'List View' : 'Grid View'}</a></form>`;
+  let res;
+  if (!rr.length) res = U.panel('No Matching Assets', `<div class="cvo-empty"><h3>No assets found</h3><p class="cvw-sub">${(cat && !resAll().some(a => a.category === cat)) ? 'No asset of this category is recorded in HAWK yet.' : 'Change the filters or add a reference you are authorized to manage.'}</p><a class="btn ghost sm" href="${U.href({ q: '', st: '', br: '', arc: '', rec: '' })}">Clear Filters</a></div>`);
+  else if (mode === 'list') res = U.panel('Assets', rtable(['Asset', 'Category', 'Owner', 'Status', 'Version'], rr.map(a => [`<a class="cvw-link" href="${U.href({ rec: a.id })}">${esc(a.title)}</a><div class="cvw-small">${esc(a.id)}</div>`, esc(a.category), esc(a.owner), resTag(a) + (a.archived ? ' ' + U.tag('Archived', '') : ''), a.version ? 'V' + a.version : '—'])));
+  else res = `<div class="cvr-grid">${rr.map(a => `<a class="cvw-panel cvr-card" href="${U.href({ rec: a.id })}"><div class="cvr-thumb"><span>${esc(a.category)}</span><small>Reference Preview</small></div><div class="cvr-body"><div class="cvw-small">${esc(a.id)} · ${esc(a.brand)}</div><h3>${esc(a.title)}</h3><div class="cvw-tags">${resTag(a)}${a.archived ? U.tag('Archived', '') : ''}</div><div class="cvw-small">${esc(a.owner)} · ${a.version ? 'Version ' + a.version : esc(a.kind)}</div></div></a>`).join('')}</div>`;
+  const src = [...new Map(rr.filter(a => a._open).map(a => [a._open[1], a._open])).values()];
+  return st + bar + res + `<p class="cvw-small cvo-note">Reference-only demo. Work output approvals come from the same Work Management version. Raw files and references are not approved publication assets. No file is uploaded, shared or deleted here.</p>` + (src.length ? `<p class="cvw-small cvo-source">Sumber data: record HAWK existing (dibaca tanpa diubah). Layar existing: ${src.map(([h, l]) => `<a class="cvw-link cvo-existing" href="${esc(h)}">${esc(l)} ›</a>`).join(' ')}</p>` : '') + resOverlay(p);
+}
+function resOverlay(p) {
+  const close = U.href({ rec: '', add: '' });
+  const wrap = (kicker, body) => `<div class="cvw-overlay" data-cvw-close="${esc(close)}"><aside class="cvw-drawer" role="dialog" aria-modal="true" aria-labelledby="cvw-dr-title"><div class="cvw-drawer-top"><span class="cvw-small">${esc(kicker)}</span><a class="btn ghost sm cvw-x" href="${close}" aria-label="Close" data-cvw-closebtn>×</a></div>${body}</aside></div>`;
+  if (p.add === 'ref') return wrap('Add Reference', `<h2 id="cvw-dr-title">Add Reference</h2><p class="cvw-sub">Register an existing file reference, not a new approved creative output.</p><form class="cvw-form" data-cvr-form novalidate><label>Title *<input class="cvw-field" name="title" required aria-required="true" maxlength="120"></label><div class="cvw-formrow cvo-form"><label>Category<select class="cvw-field" name="category">${opt(RES_CATS, 'Templates & References')}</select></label><label>Brand<select class="cvw-field" name="brand">${opt(resBrands().slice(1), 'Jaens Spa')}</select></label><label>Reference Type<select class="cvw-field" name="kind">${opt(['Raw', 'Reference'], 'Reference')}</select></label></div><label>File Reference *<textarea class="cvw-field" name="reference" rows="2" required aria-required="true"></textarea></label><p class="cvw-small">Form layout V1.9. No file is uploaded and no record is created until the asset service is connected (W1c).</p><p class="cvw-form-msg" role="status" aria-live="polite"></p><div class="cvw-actions"><button class="btn" type="submit">Save Reference</button><a class="btn ghost" href="${close}">Cancel</a></div></form>`);
+  if (!p.rec) return '';
+  const a = resAll().find(x => x.id === p.rec);
+  if (!a) return wrap('Asset Details', '<h2 id="cvw-dr-title">Asset Not Found</h2><p class="cvw-empty">Asset tidak ditemukan atau sudah tidak tersedia.</p>');
+  const vh = a.versions.length ? U.panel('Version History', `<div class="cvw-panelbody">${a.versions.map(v => `<div class="cvr-version"><b>Version ${esc(v.n)}</b> ${U.tag(v.decision, v.decision === 'Approved' ? 'ok' : 'bad')}<p class="cvw-small">${esc(v.note || '')}${v.by ? ' · ' + esc(v.by) : ''}${v.at ? ' · ' + esc(v.at) : ''}</p></div>`).join('')}</div>`) : '';
+  const wk = a.work && WK.records().find(x => x.work_id === a.work);
+  return wrap('Asset Details', `<h2 id="cvw-dr-title">${esc(a.title)}</h2><p class="cvw-sub">${esc(a.id)} · ${esc(a.category)} · ${esc(a.brand)}</p><div class="cvw-tags">${resTag(a)}${a.archived ? U.tag('Archived', '') : ''}</div><dl class="cvr-detail"><dt>Owner</dt><dd>${esc(a.owner)}</dd><dt>Source Reference</dt><dd>${esc(a.reference)}</dd><dt>Source Work</dt><dd>${wk ? `<a class="cvw-link" href="${U.href({ work: wk.work_id, rec: '' })}">${esc(wk.work_id)} · Open Work Item</a>` : 'Reference only'}</dd></dl>${vh}<h3>Linked Work</h3><p class="cvw-small">No reuse links recorded.</p><div class="cvw-actions">${DIS('Reuse Approved Version')}${DIS('Edit Metadata')}${DIS('Archive')}</div>${a._open ? `<p class="cvw-small">Aksi existing untuk aset ini tetap di <a class="cvw-link" href="${esc(a._open[0])}">${esc(a._open[1])} ›</a></p>` : ''}`);
+}
+document.addEventListener('submit', (e) => {
+  const f = e.target.closest && e.target.closest('[data-cvr-form]'); if (!f) return;
+  e.preventDefault();
+  const msg = f.querySelector('.cvw-form-msg'); f.querySelectorAll('.cvw-error').forEach(x => x.remove());
+  let first = null;
+  [...f.querySelectorAll('[required]')].forEach(el => { el.removeAttribute('aria-invalid'); if (!el.value.trim()) { el.setAttribute('aria-invalid', 'true'); el.insertAdjacentHTML('afterend', '<span class="cvw-error">Required.</span>'); first = first || el; } });
+  if (first) { msg.className = 'cvw-form-msg'; msg.textContent = 'Title and reference are required.'; first.focus(); return; }
+  const r = f.elements.reference.value.trim().toLowerCase();
+  if (resAll().some(a => String(a.reference).trim().toLowerCase() === r)) { msg.className = 'cvw-form-msg'; msg.textContent = 'Reference already exists. Use the existing asset.'; return; }
+  msg.className = 'cvw-form-msg on'; msg.textContent = 'Validasi lulus. Layanan aset belum terhubung (W1c): reference tidak disimpan dan tidak ada file yang diunggah.';
+});
+const STATES = { Empty: ['No Records Yet', 'Add a record when you have data.'], 'No Results': ['No Matching Results', 'Clear filters or try a different search.'], Loading: ['Loading Records…', 'Keep the existing layout while the request is in progress.'], 'Validation Error': ['Check Required Fields', 'Complete the required fields before saving. Preserve entered values.'], 'Permission Denied': ['Access Restricted', 'You do not have permission for this action. Contact an authorized administrator.'], 'Data Unavailable': ['Data Not Available', 'No verified data exists for this period. N/A is not zero.'], Success: ['Record Saved', 'Example of the confirmation shown after a real save. Nothing was saved in this preview.'], 'Connection Error': ['Unable to Load Data', 'Check the connection and retry. Do not create duplicate records.'], 'Unsaved Changes': ['Unsaved Changes', 'Save or discard your changes before leaving.'] };
+function settingsView(tab, p) {
+  if (tab === 'workflow') return U.panel('Workflow Rules', rtable(['Rule', 'Current Design', 'Change Policy'], [['Shared Work', esc((WK.STAGES || []).join(' → ')), 'Reuse approved transition rules'], ['Creative Approval', 'Manager approval for each final version', 'Mandatory before use / publication'], ['Revision', 'New version requires review again', 'Preserve prior evidence and decision'], ['Reporting', 'Input Once, Report Anywhere', 'Use validated metric mappings'], ['Report Period', `Demo: month start to demo reference date (${esc(U.dateLabel(TODAY))}); Final: month start to H-1 WITA`, 'First day: previous completed month (proposed)'], ['Finance', 'Finance-final separate from provisional', 'No ledger posting in Commercial'], ['Archive', 'Preserve references and history', 'No destructive deletion']].map(r => r.map(x => x)))) + notice('Rules shown for reference; changing workflow, approval gates or permissions needs an authorized decision and is not available here.');
+  if (tab === 'access') {
+    const roleName = typeof U.roleLabel === 'function' ? U.roleLabel() : 'Demo role', mgr = typeof U.isManager === 'function' ? U.isManager() : false;
+    return `<div class="cvm-two">${U.panel('My Profile', `<div class="cvw-panelbody"><dl class="cvr-detail"><dt>Demo Role</dt><dd>${esc(roleName)}</dd><dt>Team</dt><dd>Commercial</dd><dt>Business Role</dt><dd>${mgr ? 'Commercial Manager' : 'Team Member'}</dd></dl><p class="cvw-small">Asset View Preference</p><div class="cvw-toolbar"><a class="btn ghost sm" href="#com-asset-library">Grid View</a><a class="btn ghost sm" href="#com-asset-library?lv=list">List View</a></div><p class="cvw-small">The view is chosen per visit and is not stored as a user setting.</p></div>`)}${U.panel('Access Summary', '<div class="cvw-panelbody"><p>Business permissions follow identity, team, assignment and existing policy.</p><p class="cvw-sub">Manager approves creative versions. PIC/developer access does not automatically grant business approval, Finance posting or user administration.</p><p class="cvw-sub">Demo role selection is a demo control, not login or real role switching.</p></div>')}</div>`
+      + U.panel('Commercial Team Directory', rtable(['Team', 'Members'], XTEAMS.map(tm => [esc(tm), esc(WK.MEMBERS.filter(m => m.team === tm).map(m => m.name).join(', ') || '—')])));
+  }
+  if (tab === 'states') {
+    const s = STATES[p.sample] ? p.sample : 'Empty', [h, d] = STATES[s];
+    let extra = '';
+    if (s === 'Connection Error') extra = `<a class="btn ghost sm" href="${U.href({ sample: 'Loading' })}">Retry Simulation</a>`;
+    else if (s === 'Validation Error') extra = `<label class="cvr-invalid">Title *<input class="cvw-field" aria-invalid="true" placeholder="Required"></label><span class="cvw-error">Title is required.</span>`;
+    else if (s === 'Unsaved Changes') extra = `<div class="cvw-toolbar"><a class="btn sm" href="${U.href({ sample: 'Success' })}">Save Demo</a><a class="btn ghost sm" href="${U.href({ sample: 'Empty' })}">Discard Demo</a></div>`;
+    return U.panel('System State Preview', `<div class="cvw-panelbody"><div class="cvw-toolbar cvr-states" role="tablist" aria-label="System states">${Object.keys(STATES).map(x => `<a class="btn sm${x === s ? '' : ' ghost'}" role="tab" aria-selected="${x === s}" href="${U.href({ sample: x === 'Empty' ? '' : x })}">${esc(x)}</a>`).join('')}</div><div class="cvr-state" data-state="${esc(s)}" ${s === 'Loading' ? 'role="status" aria-busy="true"' : s.includes('Error') || s === 'Permission Denied' ? 'role="alert"' : 'role="status"'}><h2>${esc(h)}</h2><p class="cvw-sub">${esc(d)}</p>${extra}</div><p class="cvw-small">UI state examples only. Loading, connection and permission states are not connected to a server.</p></div>`)
+      + U.panel('Local Resource Activity', '<div class="cvw-panelbody cvw-small">No resource changes recorded in this session.</div>');
+  }
+  const brands = C().brands.map(b => b.name).join(', ');
+  return U.panel('Reference Directory', rtable(['Reference', 'Examples / Source', 'Ownership'], [['Teams & Members', esc(XTEAMS.join(', ')), 'Company identity / organization'], ['Brands / Business Units', esc(brands), 'Company master · verify IDs'], ['Outlets', 'Center, Shanti, Triloka, Bisma', 'Company outlet master'], ['Platforms', 'Meta Ads, Google Ads, TikTok Ads, Instagram, Facebook, TikTok', 'Commercial reference · verify IDs'], ['Financial Records', 'Budget, MRF, ledger, final revenue', 'Finance · read authorized references'], ['B2B Agents & Vouchers', 'Existing agent / voucher master', 'HAWK POS · no duplicate master'], ['KPI & X-Race', 'SER, Vegen, Beacon, scoring policy', 'Existing shared engine / company policy']]))
+    + notice('Reference preview only. Canonical IDs, ownership and changes must be verified in existing HAWK contracts. No new master is created here.');
+}
+Object.assign(PAGES, {
+  'com-asset-library': [['all', 'All Assets', 'asset', ''], ['brand', 'Brand Assets', 'asset', 'Brand Assets'], ['photo', 'Photo Library', 'asset', 'Photo Library'], ['video', 'Video Library', 'asset', 'Video Library'], ['design', 'Design Assets', 'asset', 'Design Assets'], ['templates', 'Templates & References', 'asset', 'Templates & References'], ['messages', 'Message Library', 'asset', 'Message Library']],
+  'com-settings': [['references', 'Master References', 'set', 'references'], ['workflow', 'Workflow Configuration', 'set', 'workflow'], ['access', 'User & Access Information', 'set', 'access'], ['states', 'System States', 'set', 'states']]
+});
+const RESMODES = ['asset', 'set'];
+Object.assign(MG_PURPOSE, { 'com-asset-library': 'Find, review and reuse shared assets and references.', 'com-settings': 'Reference information, preferences and system behavior.' });
+
 /* ---------- page ---------- */
 function body(menu, p) {
   const [, , mode, k] = tabOf(menu, p);
   let html;
   const tabKey = tabOf(menu, p)[0];
-  if (mode === 'bud') html = budgetView(tabKey, p);
+  if (mode === 'asset') html = assetView(k, p);
+  else if (mode === 'set') html = settingsView(k, p);
+  else if (mode === 'bud') html = budgetView(tabKey, p);
   else if (mode === 'race') html = raceView(tabKey, p);
   else if (mode === 'rep') html = reportView(tabKey, p);
   else if (WORKMODES.includes(mode)) html = workView(mode, k, p);
@@ -1367,6 +1463,8 @@ function body(menu, p) {
 function actions(menu, p) {
   const [, , mode, k] = tabOf(menu, p);
   if (MGMODES.includes(mode)) return '';
+  if (mode === 'asset') return `<a class="btn" href="${U.href({ add: 'ref', rec: '' })}">+ Add Reference</a>`;
+  if (mode === 'set') return '';
   if (WORKMODES.includes(mode)) { const req = mode === 'requests'; return `<a class="btn" href="${U.href({ new: req ? 'request' : 'task', newteam: k, work: '', wtab: '', rec: '', add: '' })}">+ ${req ? 'New Request' : 'New Task'}</a>`; }
   const key = mode === 'targets' ? 'b2b' : k;
   const add = `<a class="btn" href="${U.href({ add: key, rec: '', tpl: '', work: '', new: '' })}">+ Add ${esc(DEFS[key].label)}</a>`;

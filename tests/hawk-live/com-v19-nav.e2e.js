@@ -53,7 +53,7 @@ const V19 = {
   await p.goto(BASE + 'portal.html#digital?view=ads'); await p.waitForTimeout(250);
   ok('Baris view lama disembunyikan saat tab V1.9 menggantikannya', (await p.locator('nav.tabs[aria-label="Tampilan"]:visible').count()) === 0);
   await p.goto(BASE + 'portal.html#com-settings?cvtab=workflow'); await p.waitForTimeout(250);
-  ok('Tab tanpa fungsi: Under Development tanpa angka/aksi', (await p.locator('.cv-underdev').innerText()).includes('Under Development') && (await p.locator('.cv-underdev button, .cv-underdev form, .cv-underdev table').count()) === 0);
+  ok('Tab terakhir yang dulu Under Development kini berisi konten V1.9 (tanpa placeholder)', (await p.locator('.cv-underdev').count()) === 0 && (await p.locator('.cvo-body').innerText()).length > 60);
   const m = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await m.goto(BASE + 'portal.html#commercial'); await m.waitForTimeout(400);
   await m.click('#menu'); await m.waitForTimeout(350);
