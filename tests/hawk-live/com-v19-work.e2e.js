@@ -78,7 +78,7 @@ const ok = (name, cond, info = '') => { if (cond) { pass++; console.log('✓ ' +
   await go('com-work-management?cvtab=requests');
   ok('Requests: tabel request (shared record)', (await texts('.cvw-body th')).join('|') === 'Request|Requested by|Assigned to|Request Status|Work Status' && (await p.locator('.cvw-body tbody tr').count()) >= 3);
   await go('com-work-management?cvtab=review');
-  ok('Review & Approval: hanya versi Pending di In Review', (await p.locator('.cvw-body .cvw-item').count()) === 2);
+  ok('Review & Approval: hanya versi Pending di In Review (termasuk konten CNT-003 dari Content Studio)', (await p.locator('.cvw-body .cvw-item').count()) === 3 && (await p.locator('.cvw-body').innerText()).includes('CNT-003'));
 
   /* ---- Work Details drawer ---- */
   await go('com-work-management');

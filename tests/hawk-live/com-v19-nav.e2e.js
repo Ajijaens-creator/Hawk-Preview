@@ -1,6 +1,7 @@
 /* HAWK Commercial · W1b iterasi 2: struktur menu & navigasi = Master UI V1.9.
    14 menu datar dalam 4 grup, tab per halaman (nama, urutan, default), active state sidebar + tab,
    tab tanpa fungsi = Under Development, semua route/view Commercial existing tetap terjangkau
+   (menu Commercial Operations: layout V1.9 di tab, layar existing lewat baris "Existing" .cvo-subtabs)
    (My Workspace › My Tasks: tampilan tugas Content Creator lama dijangkau lewat tautan .cvw-existing). */
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:8811/hawk-live/';
@@ -51,7 +52,7 @@ const V19 = {
   }
   await p.goto(BASE + 'portal.html#digital?view=ads'); await p.waitForTimeout(250);
   ok('Baris view lama disembunyikan saat tab V1.9 menggantikannya', (await p.locator('nav.tabs[aria-label="Tampilan"]:visible').count()) === 0);
-  await p.goto(BASE + 'portal.html#digital?cvtab=website'); await p.waitForTimeout(250);
+  await p.goto(BASE + 'portal.html#com-reporting?cvtab=sources'); await p.waitForTimeout(250);
   ok('Tab tanpa fungsi: Under Development tanpa angka/aksi', (await p.locator('.cv-underdev').innerText()).includes('Under Development') && (await p.locator('.cv-underdev button, .cv-underdev form, .cv-underdev table').count()) === 0);
   const m = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await m.goto(BASE + 'portal.html#commercial'); await m.waitForTimeout(400);
