@@ -55,7 +55,7 @@
     const prio = stock.filter((x) => N38_PRIO[S.stockStatus(x)] !== undefined).sort((a, b) => N38_PRIO[S.stockStatus(a)] - N38_PRIO[S.stockStatus(b)] || (a.min ? a.onHand / a.min : 0) - (b.min ? b.onHand / b.min : 0) || String(a.wh + a.item).localeCompare(String(b.wh + b.item)));
     const poIn = (p) => whIds.includes(p.deliverTo) && linesOk(p.lines);
     const incPo = s.pos.filter((p) => ['SENT', 'PARTIAL'].includes(p.status) && poIn(p));
-    const incTr = s.transfers.filter((t) => ['REQUESTED', 'IN_TRANSIT'].includes(t.status) && whIds.includes(t.to) && linesOk(t.lines));
+    const incTr = s.transfers.filter((t) => ['REQUESTED', 'IN_TRANSIT', 'PARTIAL_RECEIVED', 'DISCREPANCY'].includes(t.status) && (t.status !== 'DISCREPANCY' || S.trCalc(t).inTransit + S.trCalc(t).remDispatch > 0) && whIds.includes(t.to) && linesOk(t.lines)); // NV-44 STOCK-TRANSFER-001: masih ada qty yang akan tiba
     const partPo = s.pos.filter((p) => poIn(p) && (p.status === 'PARTIAL' || p.lines.some((l) => l.received > 0 && l.received < l.qty)));
     const putaway = s.grns.filter((g) => g.status === 'POSTED' && whIds.includes(g.wh) && linesOk(g.lines));
     const ready = s.mrfs.filter((m) => m.status === 'IN_FULFILLMENT' && whIds.includes(m.wh) && ctx.inScope(m.branch) && linesOk(m.lines)).map((m) => ({ m, f: S.mrfFulfillment(s, m) })).filter((x) => x.f.ready > x.f.issued);
@@ -317,11 +317,11 @@
     render(ctx) {
       const { s } = ctx;
       const pos = s.pos.filter((p) => ['SENT', 'PARTIAL'].includes(p.status) && ctx.inScope(S.wh(s, p.deliverTo).org));
-      const tr = s.transfers.filter((t) => ['REQUESTED', 'IN_TRANSIT'].includes(t.status));
+      const tr = s.transfers.filter((t) => ['REQUESTED', 'IN_TRANSIT', 'PARTIAL_RECEIVED', 'DISCREPANCY'].includes(t.status) && S.trCalc(t).inTransit + S.trCalc(t).remDispatch > 0);
       const grnR = s.grns.filter((g) => g.status === 'RECEIVED');
       const grnP = s.grns.filter((g) => g.status === 'POSTED');
       const late = (p) => p.promised < s.meta.demoDate;
-      return `<div class="stack"><div class="grid g4 keep2">${ui.kpi('PO menunggu diterima', pos.length, pos.filter(late).length + ' lewat janji', 'g-gold', 'truck')}${ui.kpi('Transfer masuk', tr.length, tr.filter((t) => t.status === 'IN_TRANSIT').length + ' dalam perjalanan', '', 'arrow')}${ui.kpi('Fisik diterima, belum posting', grnR.length, 'GRN RECEIVED', '', 'check')}${ui.kpi('Menunggu put-away', grnP.length, 'GRN POSTED', '', 'rack')}</div>
+      return `<div class="stack"><div class="grid g4 keep2">${ui.kpi('PO menunggu diterima', pos.length, pos.filter(late).length + ' lewat janji', 'g-gold', 'truck')}${ui.kpi('Transfer masuk', tr.length, tr.filter((t) => S.trCalc(t).inTransit > 0).length + ' dalam perjalanan', '', 'arrow')}${ui.kpi('Fisik diterima, belum posting', grnR.length, 'GRN RECEIVED', '', 'check')}${ui.kpi('Menunggu put-away', grnP.length, 'GRN POSTED', '', 'rack')}</div>
         <div class="card"><h3>${ui.icon('truck', 16)} Purchase Order masuk</h3>${ui.table(
           [
             { h: 'PO', f: (p) => ui.id(p.id) + (p.emergency ? ' <span class="badge bad">DARURAT</span>' : '') },
@@ -340,10 +340,10 @@
           [
             { h: 'Transfer', f: (t) => ui.id(t.id) },
             { h: 'Rute', f: (t) => `${esc(S.whName(s, t.from).replace('Gudang ', ''))} → ${esc(S.whName(s, t.to).replace('Gudang ', ''))}` },
-            { h: 'Item', f: (t) => t.lines.map((l) => `${esc(S.itemName(s, l.item))} × ${l.qty}`).join(', ') },
+            { h: 'Item', f: (t) => t.lines.map((l) => { const x = S.trLine(t, l); return `${esc(S.itemName(s, l.item))} × ${U.num(l.qty)}${x.inTransit && x.inTransit !== l.qty ? ` <span class="tiny muted">(dalam perjalanan ${U.num(x.inTransit)})</span>` : ''}`; }).join(', ') },
             { h: 'MRF', f: (t) => ui.id(t.mrf) },
             { h: 'Status', f: (t) => ui.status(t.status) },
-            { h: '', f: (t) => (t.status === 'IN_TRANSIT' && ctx.can('transfer.receive') ? `<button class="btn sm ok" data-a="recv" data-p="${t.id}">Terima</button>` : t.status === 'REQUESTED' ? `<button class="btn sm ghost" data-nav="44">Kirim (NV-44)</button>` : '') },
+            { h: '', f: (t) => (S.trCalc(t).inTransit > 0 && ctx.can('transfer.receive') ? `<button class="btn sm ok" data-a="recv" data-p="${t.id}">Terima</button>` : t.status === 'REQUESTED' ? `<button class="btn sm ghost" data-nav="44">Kirim (NV-44)</button>` : '') },
           ],
           tr,
           { empty: 'Tidak ada transfer masuk.' }
@@ -499,51 +499,350 @@
     },
   };
 
-  /* ---------- NV-44 Inter-Branch Stock Transfer ---------- */
+  /* ---------- NV-44 Inter-Branch Stock Transfer ----------
+     NP-HAWK-FINANCE-NV44-STOCK-TRANSFER-001 (Aji "setuju" T1–T12, 17 Des 2026): satu render bersama untuk semua role NV-44
+     (WHS, SPV, OWN, AST). Aksi mengikuti kontrak + lingkup (T3 Supervisor = outlet asal untuk kirim, outlet tujuan untuk terima).
+     3 tab: Transfer Dashboard (6 kartu + register 14 kolom), Stock Transfer (header 10 field + baris 15 kolom), Transfer History (12 kolom).
+     Detail 4 bagian di modal. Stok dari NV-40 (S.available, min/max baris stok); data tidak ada = "Not available", bukan 0. */
+  const TRS = { DRAFT: ['Draft', ''], REQUESTED: ['Ready to Transfer', 'warn'], IN_TRANSIT: ['In Transit', 'info'], PARTIAL_RECEIVED: ['Partial Received', 'violet'], DISCREPANCY: ['Discrepancy', 'bad'], RECEIVED: ['Completed', 'ok'], CANCELLED: ['Cancelled', ''] };
+  const trBadge = (st) => `<span class="badge ${(TRS[st] || ['', ''])[1]} nv44-st" data-st="${st}">${esc((TRS[st] || [st])[0])}</span>`;
+  const SHIP = { NOT_DISPATCHED: ['Belum dikirim', ''], PARTIAL: ['Dikirim sebagian', 'warn'], DISPATCHED: ['Terkirim penuh', 'ok'] };
+  const RECV = { NOT_RECEIVED: ['Belum diterima', ''], PARTIAL: ['Diterima sebagian', 'warn'], RECEIVED: ['Diterima penuh', 'ok'], DISCREPANCY: ['Selisih', 'bad'] };
+  const lab = (M, k) => `<span class="badge ${(M[k] || ['', ''])[1]}">${esc((M[k] || [k])[0])}</span>`;
+  const N44_CARDS = [['REQUESTED', 'Ready to Transfer'], ['IN_TRANSIT', 'In Transit'], ['PARTIAL_RECEIVED', 'Partial Received'], ['DISCREPANCY', 'Discrepancy'], ['RECEIVED', 'Completed'], ['CANCELLED', 'Cancelled']];
+  const NA = '<span class="tiny muted nv44-na">Not available</span>';
+  const st44 = () => HAWK.store.state;
+  const qn = (n) => (n === null || n === undefined ? NA : U.num(n, Math.abs(n % 1) > 1e-9 ? 2 : 0));
+  const whShort = (s, id) => esc(S.whName(s, id).replace('Gudang ', ''));
+  const reqBy = (s, t) => (t.requestedBy && t.requestedBy.name) || (S.user(s, t.createdBy) || {}).name || (t.mrf ? 'Sistem (fulfillment MRF)' : ((t.history || [])[0] && (S.user(s, t.history[0].by) || {}).name) || '—');
+  const n44vis = (ctx, s) => s.transfers.filter((t) => ctx.inScope((S.wh(s, t.from) || {}).org) || ctx.inScope((S.wh(s, t.to) || {}).org));
+  const covers = (ctx, s, wh) => S.trCovers(s, ctx.user, (S.wh(s, wh) || {}).org);
+  const canDisp = (ctx, s, t) => ctx.can('transfer.dispatch') && (ctx.role !== 'SUPERVISOR' || covers(ctx, s, t.from)) && !['DRAFT', 'CANCELLED', 'RECEIVED'].includes(t.status) && S.trCalc(t).remDispatch > 0;
+  const canRecv = (ctx, s, t) => ctx.can('transfer.receive') && (!['STAFF', 'SUPERVISOR'].includes(ctx.role) || (ctx.user.scope || []).includes((S.wh(s, t.to) || {}).org)) && S.trCalc(t).inTransit > 0;
+  const n44f = (L) => (L.f = L.f || { bu: '', from: '', to: '', per: '', type: '', st: '', q: '' });
+  function n44filter(ctx, s, list, f, withSt) {
+    const qq = String(f.q || '').trim().toLowerCase();
+    return list.filter((t) => {
+      if (f.bu && S.buOf(s, (S.wh(s, t.from) || {}).org) !== f.bu && S.buOf(s, (S.wh(s, t.to) || {}).org) !== f.bu) return false;
+      if (f.from && t.from !== f.from) return false;
+      if (f.to && t.to !== f.to) return false;
+      if (f.per && String(t.date).slice(0, 7) !== f.per) return false;
+      if (f.type && S.trType(t) !== f.type) return false;
+      if (withSt && f.st && t.status !== f.st) return false;
+      if (qq && ![t.id, t.mrf, t.memo, S.whName(s, t.from), S.whName(s, t.to), ...t.lines.map((l) => S.itemName(s, l.item))].some((x) => x && String(x).toLowerCase().includes(qq))) return false;
+      return true;
+    });
+  }
+  function n44filters(ctx, s, f, hist) {
+    const whs = whsFor(ctx);
+    const bus = U.uniq(whs.map((w) => S.buOf(s, w.org))).filter(Boolean);
+    const pers = U.uniq(n44vis(ctx, s).map((t) => String(t.date).slice(0, 7))).sort().reverse();
+    const sts = hist ? ['RECEIVED', 'CANCELLED'] : ['DRAFT', 'REQUESTED', 'IN_TRANSIT', 'PARTIAL_RECEIVED', 'DISCREPANCY'];
+    const sel = (k, label, opts) => `<div class="field"><label>${label}</label><select class="inp" data-ch="n44f" data-k="${k}" id="nv44-f-${k}" aria-label="${label}"><option value="">Semua</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${f[k] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+    return `<div class="card" id="nv44-filters"><div class="nv44-fgrid">${sel('bu', 'Business Unit', bus.map((b) => [b, S.orgName(s, b)]))}${sel('from', 'Dari Gudang', whs.map((w) => [w.id, w.name]))}${sel('to', 'Ke Gudang', whs.map((w) => [w.id, w.name]))}${sel('per', 'Periode', pers.map((p) => [p, U.BULAN[+p.slice(5, 7) - 1] + ' ' + p.slice(0, 4)]))}${sel('type', 'Tipe Transfer', [['MRF', 'PR/MRF'], ['MANUAL', 'Manual']])}${sel('st', 'Status', sts.map((k) => [k, TRS[k][0]]))}
+      <div class="field"><label>Cari</label><input class="inp" id="nv44-f-q" data-ch="n44f" data-k="q" value="${esc(f.q || '')}" placeholder="No. transfer, item, MRF, memo"></div><div class="field"><label>&nbsp;</label><button class="btn ghost" data-a="n44reset" id="nv44-reset">Reset Filter</button></div></div>
+      <p class="tiny muted" style="margin:6px 0 0">Pilihan & hasil dibatasi lingkup akun (gudang asal atau tujuan dalam lingkup).</p></div>`;
+  }
+  const actBtn = (ctx, s, t) => {
+    const b = [`<button class="btn sm ghost" data-a="n44open" data-p="${t.id}">Detail</button>`];
+    if (t.status === 'DRAFT' && (ctx.can('transfer.confirm') || t.createdBy === ctx.user.id)) b.push(`<button class="btn sm" data-a="n44edit" data-p="${t.id}">${ctx.can('transfer.confirm') ? 'Edit & Confirm' : 'Edit'}</button>`);
+    /* tombol cepat (perilaku lama, dipakai Demo Center): kirim semua sisa / terima semua qty dalam perjalanan dalam kondisi baik */
+    if (canDisp(ctx, s, t)) b.push(`<button class="btn sm" data-a="disp" data-p="${t.id}" title="Kirim semua sisa (${qn(S.trCalc(t).remDispatch)})">Kirim semua</button><button class="btn sm ghost" data-a="n44open" data-p="${t.id}" data-sec="disp">Kirim sebagian…</button>`);
+    if (canRecv(ctx, s, t)) b.push(`<button class="btn sm ok" data-a="recv" data-p="${t.id}" title="Terima semua qty dalam perjalanan (${qn(S.trCalc(t).inTransit)}) dalam kondisi baik">Terima semua</button><button class="btn sm ghost" data-a="n44open" data-p="${t.id}" data-sec="recv">Terima sebagian / selisih…</button>`);
+    return `<div class="row" style="gap:4px;flex-wrap:wrap">${b.join('')}</div>`;
+  };
+  function n44register(ctx, s, list) {
+    return ui.table(
+      [
+        { h: 'Transfer Number', f: (t) => `<b class="mono">${esc(t.id)}</b>` },
+        { h: 'Transfer Date', f: (t) => U.date(t.date) },
+        { h: 'Required Date', f: (t) => (t.requiredDate ? U.date(t.requiredDate) : '<span class="tiny muted">—</span>') },
+        { h: 'Transfer Type', f: (t) => (t.mrf ? '<span class="badge info">PR/MRF</span>' : '<span class="badge">Manual</span>') },
+        { h: 'From Warehouse', f: (t) => whShort(s, t.from) },
+        { h: 'To Warehouse', f: (t) => `<b>${whShort(s, t.to)}</b>` },
+        { h: 'Total Items', num: true, f: (t) => `${t.lines.length} item` },
+        { h: 'PR/MRF Reference', f: (t) => (t.mrf ? ui.id(t.mrf) : '<span class="tiny muted">—</span>') },
+        { h: 'Shipment Status', f: (t) => (t.status === 'DRAFT' || t.status === 'CANCELLED' ? '<span class="tiny muted">—</span>' : lab(SHIP, S.trCalc(t).ship)) },
+        { h: 'Receiving Status', f: (t) => (t.status === 'DRAFT' || t.status === 'CANCELLED' ? '<span class="tiny muted">—</span>' : lab(RECV, S.trCalc(t).recv)) },
+        { h: 'Requested By', f: (t) => esc(reqBy(s, t)) },
+        { h: 'Reason / Memo', f: (t) => `<span class="small">${esc(t.memo || (t.mrf ? 'Fulfillment ' + t.mrf : '—'))}</span>${t.exception ? ' <span class="badge warn" title="' + esc(t.exception.reason) + '">Min Stock exception</span>' : ''}` },
+        { h: 'Transfer Status', f: (t) => trBadge(t.status) },
+        { h: 'Action', f: (t) => actBtn(ctx, s, t) },
+      ],
+      list,
+      { empty: 'Tidak ada transfer untuk filter ini.', rowAttr: (t) => `data-tr="${t.id}"` }
+    );
+  }
+  function n44history(ctx, s, list) {
+    const resMemo = (t) => {
+      if (t.status === 'CANCELLED') return 'Batal: ' + (t.cancelReason || '—');
+      const rs = (t.events || []).filter((e) => e.kind === 'RESOLUTION').map((e) => `${S.itemName(s, e.item)} ${e.dkind} → ${e.action} ${qn(e.qty)}${e.ref ? ' (' + e.ref + ')' : ''}`);
+      const cl = (t.events || []).filter((e) => e.kind === 'CLOSE_REMAINING').map((e) => 'Sisa ditutup: ' + e.note);
+      return [...rs, ...cl].join('; ') || t.memo || (t.mrf ? 'Fulfillment ' + t.mrf : '—');
+    };
+    const closed = (t) => t.closedAt || ((t.history || []).slice(-1)[0] || {}).ts || null;
+    return ui.table(
+      [
+        { h: 'Transfer Number', f: (t) => `<b class="mono">${esc(t.id)}</b>` },
+        { h: 'Transfer Date', f: (t) => U.date(t.date) },
+        { h: 'Completed / Cancelled Date', f: (t) => U.date(closed(t)) },
+        { h: 'Transfer Type', f: (t) => (t.mrf ? 'PR/MRF' : 'Manual') },
+        { h: 'From Warehouse', f: (t) => whShort(s, t.from) },
+        { h: 'To Warehouse', f: (t) => whShort(s, t.to) },
+        { h: 'Total Items', num: true, f: (t) => `${t.lines.length} item` },
+        { h: 'PR/MRF Reference', f: (t) => (t.mrf ? ui.id(t.mrf) : '—') },
+        { h: 'Requested By', f: (t) => esc(reqBy(s, t)) },
+        { h: 'Final Status', f: (t) => trBadge(t.status) },
+        { h: 'Resolution / Memo', f: (t) => `<span class="small">${esc(resMemo(t))}</span>` },
+        { h: 'Action', f: (t) => `<button class="btn sm ghost" data-a="n44open" data-p="${t.id}">Detail</button>` },
+      ],
+      list,
+      { empty: 'Belum ada transfer selesai / batal untuk filter ini.', rowAttr: (t) => `data-tr="${t.id}"` }
+    );
+  }
+  /* ---- form Stock Transfer (IMP-05/06/07/08/09/10/11) ---- */
+  const fmNew = (ctx) => ({ id: null, from: '', to: '', requiredDate: '', memo: '', lines: [{ item: '', qty: '' }], exr: '', exc: false });
+  const destOpts = (ctx, s, from) => {
+    const wf = S.wh(s, from);
+    return s.warehouses.filter((w) => w.id !== from && (!wf || S.buOf(s, w.org) === S.buOf(s, wf.org) || w.id === 'WH-PST' || wf.id === 'WH-PST') && (['SUPERVISOR', 'STAFF'].includes(ctx.role) ? covers(ctx, s, from) || covers(ctx, s, w.id) : covers(ctx, s, w.id) || ctx.user.superAdmin));
+  };
+  const fromOpts = (ctx, s) => (['SUPERVISOR', 'STAFF'].includes(ctx.role) ? s.warehouses.filter((w) => w.id !== 'WH-ZZZ' && (covers(ctx, s, w.id) || s.warehouses.some((x) => covers(ctx, s, x.id) && (S.buOf(s, x.org) === S.buOf(s, w.org) || w.id === 'WH-PST')))) : s.warehouses.filter((w) => covers(ctx, s, w.id) || ctx.user.superAdmin));
+  function n44lineCalc(s, fm, l, i) {
+    const r = fm.from && l.item ? S.stock(s, fm.from, l.item) : null;
+    const d = fm.to && l.item ? S.stock(s, fm.to, l.item) : null;
+    const qty = l.qty === '' || l.qty === null || l.qty === undefined ? null : +l.qty;
+    const dupOf = l.item ? fm.lines.findIndex((x, j) => j < i && x.item === l.item) : -1;
+    const sameQty = l.item ? U.sum(fm.lines.filter((x) => x.item === l.item), (x) => +x.qty || 0) : 0;
+    const avail = r ? Math.max(0, r.onHand - r.reserved) : null;
+    const rec = r ? Math.max(0, r.onHand - r.reserved - (r.min || 0)) : null;
+    const err = [], warn = [];
+    if (l.item && !r) err.push('Item tidak tercatat di gudang asal');
+    if (dupOf >= 0) err.push(`Item sama dengan baris ${dupOf + 1} — gabungkan qty (validasi memakai total ${qn(sameQty)})`);
+    if (qty !== null && l.item && !S.trQtyOk(s, l.item, qty)) err.push(`Qty harus > 0, maks ${S.trDec(s, l.item)} desimal (${(S.item(s, l.item) || {}).unit})`);
+    if (r && sameQty > avail + 1e-9) err.push(`Melebihi stok tersedia (${qn(avail)})`);
+    else if (r && qty && sameQty > rec + 1e-9) warn.push('MIN');
+    if (d && qty && d.max && d.onHand + qty > d.max) warn.push('MAX');
+    return { r, d, qty, avail, rec, err, warn, projO: r && qty ? r.onHand - qty : r ? r.onHand : null, projD: d ? d.onHand + (qty || 0) : qty ? qty : null, it: S.item(s, l.item) };
+  }
+  function n44form(ctx, s) {
+    const L = ctx.L;
+    const canDraft = ctx.can('transfer.saveDraft'), canConf = ctx.can('transfer.confirm'), canCreate = ctx.can('transfer.create');
+    if (!canDraft && !canCreate) return `<div class="card" id="nv44-form"><p class="small muted" id="nv44-form-ro">Role ${esc(HAWK.ROLE_LABEL[ctx.role])} hanya dapat memantau transfer (tanpa membuat transfer).</p></div>`;
+    const fm = (L.fm = L.fm || fmNew(ctx));
+    const froms = fromOpts(ctx, s);
+    const tos = fm.from ? destOpts(ctx, s, fm.from) : [];
+    const items = fm.from ? s.stock.filter((x) => x.wh === fm.from).map((x) => x.item) : [];
+    const calc = fm.lines.map((l, i) => n44lineCalc(s, fm, l, i));
+    const anyMin = calc.some((c) => c.warn.includes('MIN')), anyErr = calc.some((c) => c.err.length);
+    const head = (l, v) => `<div class="field"><label>${l}</label><div class="nv44-ro">${v}</div></div>`;
+    const me = S.assignment(s, ctx.user);
+    const rows = fm.lines.map((l, i) => {
+      const c = calc[i];
+      const opt = items.map((it) => `<option value="${it}" ${it === l.item ? 'selected' : ''}>${esc(S.itemName(s, it))}</option>`).join('');
+      return `<tr data-li="${i}" class="${c.err.length ? 'nv44-err' : c.warn.length ? 'nv44-warn' : ''}">
+        <td class="mono tiny">${c.it ? esc(c.it.barcode || '—') : '—'}</td>
+        <td><select class="inp" data-ch="n44li" data-i="${i}" aria-label="Item baris ${i + 1}" id="nv44-it-${i}"><option value="">${fm.from ? 'Pilih item' : 'Pilih gudang asal dulu'}</option>${opt}</select>${c.err.map((e) => `<div class="tiny nv44-msg bad">${esc(e)}</div>`).join('')}${c.warn.includes('MIN') ? `<div class="tiny nv44-msg warn">⚠ Melewati Recommended Transferable — Min Stock asal tidak terjaga (proyeksi ${qn(c.projO)} vs Min ${qn(c.r.min)})</div>` : ''}${c.warn.includes('MAX') ? `<div class="tiny nv44-msg warn">⚠ Proyeksi tujuan ${qn(c.projD)} melewati Max Stock ${qn(c.d.max)} (peringatan saja)</div>` : ''}</td>
+        <td>${c.it ? esc(c.it.unit) : '—'}</td>
+        <td class="num">${c.r ? qn(c.r.onHand) : l.item ? NA : '—'}</td><td class="num">${c.r ? qn(c.r.reserved) : l.item ? NA : '—'}</td><td class="num"><b>${c.r ? qn(c.avail) : l.item ? NA : '—'}</b></td><td class="num">${c.r ? qn(c.r.min) : l.item ? NA : '—'}</td>
+        <td class="num nv44-rec">${c.r ? qn(c.rec) : l.item ? NA : '—'}</td>
+        <td class="num">${c.d ? qn(c.d.onHand) : l.item && fm.to ? NA : '—'}</td><td class="num">${c.d ? qn(c.d.min) : l.item && fm.to ? NA : '—'}</td><td class="num">${c.d ? qn(c.d.max) : l.item && fm.to ? NA : '—'}</td>
+        <td><input class="inp nv44-qty" type="number" min="0" step="${l.item && S.trDec(s, l.item) ? '0.01' : '1'}" data-ch="n44lq" data-i="${i}" id="nv44-q-${i}" value="${esc(l.qty)}" aria-label="Transfer Qty baris ${i + 1}" style="width:90px"></td>
+        <td class="num"><i>${c.r && c.qty ? qn(c.projO) : '—'}</i></td><td class="num"><i>${c.qty ? (c.d ? qn(c.projD) : qn(c.qty) + ' <span class="tiny muted">(baru)</span>') : '—'}</i></td>
+        <td>${fm.lines.length > 1 ? `<button class="btn sm ghost" data-a="n44ldel" data-i="${i}" aria-label="Hapus baris ${i + 1}">✕</button>` : ''}</td></tr>`;
+    }).join('');
+    return `<div class="stack" id="nv44-form"><div class="card"><div class="card-head"><h3>${fm.id ? 'Draft ' + esc(fm.id) : 'Transfer baru'}</h3><span class="r tiny muted">Inventory PIC membuat & mengonfirmasi (Submit & Confirm) — tanpa review/approval terpisah</span></div>
+      <div class="nv44-hgrid">${head('1. Transfer Number', fm.id ? `<b class="mono">${esc(fm.id)}</b>` : '<span class="muted">Otomatis saat disimpan (TR + periode + urut)</span>')}${head('2. Employee', esc(me ? me.name : ctx.user.name) + ' <span class="tiny muted">(otomatis dari akun)</span>')}${head('3. Transfer Date', U.date(s.meta.demoDate) + ' <span class="tiny muted">(otomatis)</span>')}${head('4. Transfer Type', 'Manual <span class="tiny muted">(PR/MRF dibuat otomatis dari fulfillment MRF)</span>')}
+        <div class="field"><label>5. From Warehouse</label><select class="inp" data-ch="n44ff" id="nv44-from"><option value="">Pilih gudang asal</option>${froms.map((w) => `<option value="${w.id}" ${w.id === fm.from ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select></div>
+        <div class="field"><label>6. To Warehouse</label><select class="inp" data-ch="n44ft" id="nv44-to"><option value="">${fm.from ? 'Pilih gudang tujuan' : 'Pilih asal dulu'}</option>${tos.map((w) => `<option value="${w.id}" ${w.id === fm.to ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select><span class="hint">Lintas BU hanya via Gudang Pusat HQ (lintas entitas menunggu Accounting)</span></div>
+        <div class="field"><label>7. Required Date</label><input class="inp" type="date" id="nv44-rd" data-ch="n44rd" value="${esc(fm.requiredDate || '')}" min="${s.meta.demoDate}"></div>
+        ${head('8. PR/MRF Reference', '— <span class="tiny muted">(Manual)</span>')}
+        <div class="field"><label>9. Reason / Memo</label><input class="inp" id="nv44-memo" data-in="n44memo" value="${esc(fm.memo || '')}" placeholder="Mis. penyeimbangan stok"></div>
+        ${head('10. Status', fm.id ? trBadge('DRAFT') : '<span class="muted">Baru (belum disimpan)</span>')}</div></div>
+      <div class="card"><div class="card-head"><h3>Item transfer (multi-item)</h3><span class="r tiny muted">SOH / Reserved / Available / Min / Max dari NV-40 · Recommended = max(0, SOH − Reserved − Min)</span></div>
+      ${'<div class="tbl-wrap"><table class="tbl nv44-lines"><thead><tr>' + ['Barcode', 'Item Name', 'Unit', 'Origin SOH', 'Origin Reserved', 'Origin Available', 'Origin Min', 'Recommended Transferable', 'Destination SOH', 'Destination Min', 'Destination Max', 'Transfer Qty', 'Projected Origin', 'Projected Destination', 'Action'].map((h, k) => `<th class="${k >= 3 && k !== 11 && k !== 14 ? 'num' : ''}">${h}</th>`).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>'}
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm ghost" data-a="n44ladd" id="nv44-ladd">+ Tambah baris</button><span class="tiny muted">Saldo sekarang vs proyeksi (miring) dibedakan; proyeksi asal = SOH − qty setelah dikirim.</span></div>
+      ${anyMin ? `<div class="alert warn" id="nv44-minbox" style="margin-top:10px">${ui.icon('alert', 16)}<div style="flex:1"><b>Min Stock exception</b> — qty melewati Recommended Transferable namun masih ≤ stok tersedia.${canConf ? `<div class="field" style="margin-top:6px"><label>Alasan pengecualian (wajib)</label><textarea class="inp" rows="2" id="nv44-exr" data-in="n44exr">${esc(fm.exr || '')}</textarea></div><label class="row small" style="gap:6px"><input type="checkbox" id="nv44-exc" data-ch="n44exc" ${fm.exc ? 'checked' : ''}> Saya (Inventory PIC) mengonfirmasi pengecualian Min Stock ini</label>` : '<div class="small">Akun ini bukan Inventory PIC — simpan sebagai Draft agar dikonfirmasi Inventory PIC.</div>'}</div></div>` : ''}
+      <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">${canDraft ? `<button class="btn ghost" data-a="n44draft" id="nv44-draft">Simpan Draft</button>` : ''}${canConf ? `<button class="btn" data-a="n44confirm" id="nv44-confirm" ${anyErr ? 'disabled' : ''}>Submit & Confirm</button>` : canCreate ? `<button class="btn" data-a="n44create" id="nv44-create" ${anyErr || anyMin ? 'disabled' : ''}>Ajukan transfer</button>` : ''}<button class="btn ghost" data-a="n44fnew" id="nv44-fnew">Reset form</button></div></div></div>`;
+  }
+  /* ---- detail (IMP-24) ---- */
+  const SAMPLE44 = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><rect width="120" height="90" fill="#d9d4c7"/><rect x="25" y="25" width="70" height="40" rx="4" fill="#8a7b5a"/><text x="60" y="82" font-size="9" text-anchor="middle" fill="#333">contoh bukti</text></svg>');
+  const ph44 = (L, k) => ((L.ph = L.ph || {})[k] = L.ph[k] || []);
+  const picker44 = (L, k) => `<div class="nv44-ph" id="nv44-ph-${k}">${ph44(L, k).map((p, i) => `<span class="nv53-phi"><img src="${p}" alt="Bukti ${i + 1}"><button class="btn sm ghost" data-a="n44phDel" data-k="${k}" data-i="${i}" aria-label="Hapus foto">✕</button></span>`).join('')}${ph44(L, k).length < 3 ? `<label class="btn sm ghost">📷 Tambah foto<input type="file" accept="image/*" data-ch="n44phFile" data-k="${k}" hidden></label><button class="btn sm ghost" data-a="n44phSample" data-k="${k}" id="nv44-phs-${k}">🖼 Pakai foto contoh</button>` : ''}<span class="tiny muted">Foto DEMO (maks 3, disimpan di state browser)</span></div>`;
+  const phRef44 = (L, k) => { const b = document.getElementById('nv44-ph-' + k); if (b) b.outerHTML = picker44(L, k); };
+  function n44detail(ctx, id, sec) {
+    const s = st44();
+    const t = s.transfers.find((x) => x.id === id);
+    if (!t) return ui.toast('Transfer ' + id + ' tidak ditemukan', 'bad');
+    const L = ctx.L;
+    L.tok = 'tk' + Date.now() + Math.random().toString(36).slice(2, 6);
+    L.ph = {};
+    L.dt = id;
+    const k = S.trCalc(t);
+    const usr = (uid) => esc((S.user(s, uid) || {}).name || (uid === 'SYS-RULE' ? 'Sistem AR-13' : uid || '—'));
+    const info = [['Transfer Number', `<b class="mono">${esc(t.id)}</b>`], ['Transfer Date', U.datetime(t.date)], ['Transfer Type', t.mrf ? 'PR/MRF' : 'Manual'], ['PR/MRF Reference', t.mrf ? ui.id(t.mrf) : '—'], ['From Warehouse', esc(S.whName(s, t.from))], ['To Warehouse', esc(S.whName(s, t.to))], ['Required Date', t.requiredDate ? U.date(t.requiredDate) : '—'], ['Requested By', esc(reqBy(s, t))], ['Confirmed By', t.confirmedBy ? usr(t.confirmedBy) + ' · ' + U.datetime(t.confirmedAt) : '—'], ['Reason / Memo', esc(t.memo || '—')], ['Status', trBadge(t.status)], ['Shipment / Receiving', t.status === 'DRAFT' ? '—' : lab(SHIP, k.ship) + ' ' + lab(RECV, k.recv)]];
+    const lines = ui.table(
+      [
+        { h: 'Item', f: (x) => esc(S.itemName(s, x.l.item)) + `<div class="tiny muted mono">${esc((S.item(s, x.l.item) || {}).barcode || '')}</div>` },
+        { h: 'Unit', f: (x) => esc((S.item(s, x.l.item) || {}).unit || '') },
+        { h: 'Requested', num: true, f: (x) => qn(x.c.qty) },
+        { h: 'Dispatched', num: true, f: (x) => qn(x.c.dispatched) },
+        { h: 'Remaining to Dispatch', num: true, f: (x) => qn(x.c.remDispatch) },
+        { h: 'Received (fisik)', num: true, f: (x) => qn(x.c.received) },
+        { h: 'Damaged', num: true, f: (x) => qn(x.c.damaged) },
+        { h: 'Shortage', num: true, f: (x) => qn(x.c.shortage) },
+        { h: 'Excess (observasi)', num: true, f: (x) => qn(x.c.excess) },
+        { h: 'In Transit', num: true, f: (x) => `<b>${qn(x.c.inTransit)}</b>` },
+        { h: 'Posted to Destination', num: true, f: (x) => qn(x.c.good) },
+        { h: 'Closed / Resolved', num: true, f: (x) => `${qn(x.c.closed)} / ${qn(x.c.resolved)}` },
+      ],
+      t.lines.map((l) => ({ l, c: S.trLine(t, l) })),
+      { rowAttr: (x, i) => `data-li="${i}"` }
+    );
+    const exBox = t.exception ? `<div class="alert warn" id="nv44-d-ex">${ui.icon('alert', 16)}<span><b>Min Stock exception</b> oleh ${usr(t.exception.by)} · ${U.datetime(t.exception.ts)} — ${esc(t.exception.reason)} (${t.exception.lines.map((x) => `${esc(S.itemName(s, x.item))} qty ${qn(x.qty)} > rekomendasi ${qn(x.rec)}`).join('; ')})</span></div>` : '';
+    /* aksi */
+    const A = [];
+    if (canDisp(ctx, s, t)) {
+      A.push(`<div class="card nv44-act" id="nv44-disp"><h4>Transfer Out Confirmation (Outlet Asal)</h4>${ui.table([
+        { h: 'Item', f: (x) => esc(S.itemName(s, x.l.item)) }, { h: 'Unit', f: (x) => esc(S.item(s, x.l.item).unit) }, { h: 'Requested Qty', num: true, f: (x) => qn(x.c.qty) }, { h: 'Previously Dispatched', num: true, f: (x) => qn(x.c.dispatched) }, { h: 'Remaining to Dispatch', num: true, f: (x) => qn(x.c.remDispatch) },
+        { h: 'Actual Transfer Out Qty', f: (x) => (x.c.remDispatch > 0 ? `<input class="inp" type="number" min="0" step="${S.trDec(s, x.l.item) ? '0.01' : '1'}" id="nv44-dq-${x.i}" aria-label="Qty kirim ${esc(S.itemName(s, x.l.item))}" style="width:100px">` : '—') },
+      ], t.lines.map((l, i) => ({ l, i, c: S.trLine(t, l) })))}
+      <div class="nv44-hgrid"><div class="field"><label>Shipping Date & Time</label><input class="inp" type="datetime-local" id="nv44-dat"></div><div class="field"><label>Confirmed By</label><div class="nv44-ro">${esc(ctx.user.name)} <span class="tiny muted">(otomatis)</span></div></div><div class="field" style="grid-column:span 2"><label>Reason / Memo</label><input class="inp" id="nv44-dnote" placeholder="Opsional untuk pengiriman normal"></div></div>
+      <div class="field"><label>Shipping Evidence (opsional)</label>${picker44(L, 'disp')}</div><button class="btn" data-a="n44disp" data-p="${t.id}" id="nv44-dbtn">Konfirmasi kirim</button> <span class="tiny muted">Stok asal berkurang sejumlah qty kirim; sisa tetap menunggu pengiriman berikutnya.</span></div>`);
+    }
+    if (canRecv(ctx, s, t)) {
+      A.push(`<div class="card nv44-act" id="nv44-recv"><h4>Transfer Received Confirmation (Outlet Tujuan)</h4>${ui.table([
+        { h: 'Item', f: (x) => esc(S.itemName(s, x.l.item)) }, { h: 'Unit', f: (x) => esc(S.item(s, x.l.item).unit) }, { h: 'Actual Transfer Out', num: true, f: (x) => qn(x.c.dispatched) }, { h: 'Previously Received', num: true, f: (x) => qn(x.c.received) },
+        { h: 'Actual Received Qty', f: (x) => (x.c.inTransit > 0 ? `<input class="inp" type="number" min="0" step="${S.trDec(s, x.l.item) ? '0.01' : '1'}" id="nv44-rq-${x.i}" placeholder="kosong = belum" aria-label="Qty diterima ${esc(S.itemName(s, x.l.item))}" style="width:90px">` : '—') },
+        { h: 'Outstanding', num: true, f: (x) => qn(x.c.inTransit) },
+        { h: 'Damaged Qty', f: (x) => (x.c.inTransit > 0 ? `<input class="inp" type="number" min="0" id="nv44-rd-${x.i}" style="width:70px" aria-label="Qty rusak">` : '—') },
+        { h: 'Excess Qty', f: (x) => (x.c.inTransit > 0 ? `<input class="inp" type="number" min="0" id="nv44-rx-${x.i}" style="width:70px" aria-label="Qty lebih">` : '—') },
+        { h: 'Sisa dinyatakan kurang', f: (x) => (x.c.inTransit > 0 ? `<label class="small row" style="gap:4px"><input type="checkbox" id="nv44-rs-${x.i}"> Discrepancy</label>` : '—') },
+      ], t.lines.map((l, i) => ({ l, i, c: S.trLine(t, l) })))}
+      <p class="tiny muted">Kosong = belum dikonfirmasi (bukan 0). Sisa yang tidak dicentang tetap In Transit (pengiriman bertahap, bukan selisih). Rusak & kurang tidak masuk stok tujuan sampai diselesaikan Inventory PIC; kelebihan hanya dicatat. Item Condition diturunkan dari qty rusak.</p>
+      <div class="nv44-hgrid"><div class="field"><label>Receiving Date & Time</label><input class="inp" type="datetime-local" id="nv44-rat"></div><div class="field"><label>Confirmed By</label><div class="nv44-ro">${esc(ctx.user.name)} <span class="tiny muted">(otomatis)</span></div></div><div class="field" style="grid-column:span 2"><label>Reason / Receiving Note <span class="tiny muted">(wajib bila selisih/rusak/lebih)</span></label><input class="inp" id="nv44-rnote"></div></div>
+      <div class="field"><label>Receiving Evidence <span class="tiny muted">(wajib bila selisih/rusak/lebih)</span></label>${picker44(L, 'recv')}</div><button class="btn ok" data-a="n44recv" data-p="${t.id}" id="nv44-rbtn">Konfirmasi terima</button></div>`);
+    }
+    const ctl = [];
+    if (t.status === 'DRAFT' && (ctx.can('transfer.confirm') || t.createdBy === ctx.user.id)) ctl.push(`<button class="btn sm" data-a="n44edit" data-p="${t.id}" id="nv44-d-edit">${ctx.can('transfer.confirm') ? 'Edit & Submit & Confirm' : 'Edit Draft'}</button>`);
+    if (['DRAFT', 'REQUESTED'].includes(t.status) && !t.mrf && ctx.can('transfer.cancel') && (t.createdBy === ctx.user.id || ctx.role === 'ASSET')) ctl.push(`<button class="btn sm bad" data-a="n44cancel" data-p="${t.id}" id="nv44-d-cancel">Batalkan transfer</button>`);
+    if (ctx.can('transfer.closeRemaining') && !t.mrf && ['IN_TRANSIT', 'PARTIAL_RECEIVED', 'DISCREPANCY'].includes(t.status) && k.remDispatch > 0) ctl.push(`<button class="btn sm ghost" data-a="n44close" data-p="${t.id}" id="nv44-d-close">Tutup sisa kirim (${qn(k.remDispatch)})</button>`);
+    /* journey */
+    const evs = [...(t.history || []).map((h) => ({ ts: h.ts, by: h.by, t: h.action, note: h.note }))].sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+    const EVL = { AUTO_CREATE: 'Dibuat otomatis (MRF)', DRAFT: 'Draft disimpan', DRAFT_UPDATE: 'Draft diubah', CREATE: 'Submit & Confirm / dibuat (Ready to Transfer)', DISPATCH: 'Transfer Out (kirim)', RECEIVE: 'Transfer Received (terima)', INVESTIGATE: 'Catatan investigasi', EXPLAIN: 'Penjelasan outlet', RESOLVE: 'Penyelesaian selisih', CLOSE_REMAINING: 'Sisa kirim ditutup', CANCEL: 'Dibatalkan', AUTO_APPROVE: 'Auto' };
+    const journey = `<ol class="nv44-journey">${evs.map((e) => `<li><b>${esc(EVL[e.t] || e.t)}</b> <span class="tiny muted">${U.datetime(e.ts)} · ${usr(e.by)}</span>${e.note ? `<div class="small">${esc(e.note)}</div>` : ''}</li>`).join('') || '<li class="muted">Belum ada kejadian.</li>'}</ol>
+      ${(t.events || []).filter((e) => ['DISPATCH', 'RECEIPT'].includes(e.kind)).length ? ui.table([{ h: 'Event', f: (e) => esc(e.id) }, { h: 'Jenis', f: (e) => (e.kind === 'DISPATCH' ? 'Kirim' : 'Terima') }, { h: 'Waktu fisik', f: (e) => U.datetime(e.at) }, { h: 'Oleh', f: (e) => usr(e.by) }, { h: 'Qty', f: (e) => e.lines.map((x) => `${esc(S.itemName(s, x.item))} ${e.kind === 'DISPATCH' ? qn(x.qty) : qn(x.received) + (x.damaged ? ' (rusak ' + qn(x.damaged) + ')' : '') + (x.shortage ? ' kurang ' + qn(x.shortage) : '') + (x.excess ? ' lebih ' + qn(x.excess) : '')}`).join('<br>') }, { h: 'Catatan', f: (e) => esc(e.note || '—') }], t.events.filter((e) => ['DISPATCH', 'RECEIPT'].includes(e.kind))) : ''}`;
+    /* discrepancy */
+    const open = [];
+    t.lines.forEach((l, i) => { const c = S.trLine(t, l); [['DAMAGED', c.openDamaged], ['SHORTAGE', c.openShortage], ['EXCESS', c.openExcess]].forEach(([kd, q]) => q > 0 && open.push({ i, l, kd, q })); });
+    const KD = { DAMAGED: 'Rusak', SHORTAGE: 'Kurang (shortage)', EXCESS: 'Kelebihan (excess)' };
+    const discEv = (t.events || []).filter((e) => ['INVESTIGATION', 'EXPLANATION', 'RESOLUTION'].includes(e.kind));
+    const canRes = ctx.can('transfer.resolve') && t.status === 'DISCREPANCY';
+    const canExp = ctx.can('transfer.explain') && t.status === 'DISCREPANCY' && (ctx.role === 'WAREHOUSE' || covers(ctx, s, t.from) || covers(ctx, s, t.to));
+    const disc = `${open.length ? ui.table([
+      { h: 'Item', f: (x) => esc(S.itemName(s, x.l.item)) }, { h: 'Jenis selisih', f: (x) => `<span class="badge ${x.kd === 'EXCESS' ? 'info' : 'bad'}">${KD[x.kd]}</span>` }, { h: 'Requested / Dispatched / Received', f: (x) => { const c = S.trLine(t, x.l); return `${qn(c.qty)} / ${qn(c.dispatched)} / ${qn(c.received)}`; } }, { h: 'Qty terbuka', num: true, f: (x) => `<b>${qn(x.q)}</b>` },
+      { h: 'Penyelesaian (Inventory PIC)', f: (x) => (canRes ? `<div class="nv44-resf" data-li="${x.i}" data-kd="${x.kd}"><select class="inp" id="nv44-ra-${x.i}-${x.kd}">${(x.kd === 'EXCESS' ? ['NOTED'] : ['ACCEPT', 'WRITE_OFF']).map((a) => `<option value="${a}">${esc(S.TR.RES[a])}</option>`).join('')}</select><input class="inp" type="number" id="nv44-rqq-${x.i}-${x.kd}" value="${x.q}" style="width:80px" aria-label="Qty"><input class="inp" id="nv44-rref-${x.i}-${x.kd}" placeholder="Ref NV-46 / berita acara"><input class="inp" id="nv44-rn-${x.i}-${x.kd}" placeholder="Hasil investigasi (wajib)"><button class="btn sm" data-a="n44res" data-p="${t.id}" data-li="${x.i}" data-kd="${x.kd}">Simpan</button></div>` : '<span class="tiny muted">Menunggu Inventory PIC</span>') },
+    ], open) : '<p class="small muted" id="nv44-d-nodisc">Tidak ada selisih terbuka.</p>'}
+      ${ctx.can('transfer.investigate') && t.status === 'DISCREPANCY' ? `<div class="row" style="gap:6px;margin-top:8px"><input class="inp" id="nv44-inv" placeholder="Catatan investigasi Inventory PIC"><button class="btn sm ghost" data-a="n44inv" data-p="${t.id}">Catat investigasi</button></div>` : ''}
+      ${canExp ? `<div class="stack" style="margin-top:8px"><div class="row" style="gap:6px"><input class="inp" id="nv44-exp" placeholder="Penjelasan outlet"><button class="btn sm ghost" data-a="n44exp" data-p="${t.id}">Kirim penjelasan</button></div>${picker44(L, 'exp')}</div>` : ''}
+      ${discEv.length ? `<ul class="nv44-discev" id="nv44-d-discev">${discEv.map((e) => `<li data-kind="${e.kind}"><b>${e.kind === 'RESOLUTION' ? 'Resolusi: ' + esc(KD[e.dkind] || e.dkind) + ' → ' + esc(S.TR.RES[e.action] || e.action) : e.kind === 'INVESTIGATION' ? 'Investigasi Inventory PIC' : 'Penjelasan outlet ' + esc(e.side || '')}</b> <span class="tiny muted">${U.datetime(e.ts)} · ${usr(e.by)}</span><div class="small">${e.kind === 'RESOLUTION' ? `${esc(S.itemName(s, e.item))} ${qn(e.qty)}${e.ref ? ' · ref ' + esc(e.ref) : ''} — ` : ''}${esc(e.note || '')}</div></li>`).join('')}</ul>` : ''}`;
+    /* documents & audit */
+    const photos = (t.events || []).filter((e) => e.photos && e.photos.length);
+    const aud = s.audit.filter((a) => a.ref === t.id);
+    const docs = `${photos.length ? `<div class="row" style="gap:10px;flex-wrap:wrap">${photos.map((e) => `<div class="tiny"><b>${esc(e.id)}</b> ${esc(e.kind)}<div class="row" style="gap:4px">${e.photos.map((p, i) => `<img class="nv53-thumb" src="${p}" alt="Bukti ${esc(e.kind)} ${i + 1}">`).join('')}</div></div>`).join('')}</div>` : '<p class="small muted">Tidak ada bukti foto (opsional untuk transfer normal).</p>'}
+      ${ui.table([{ h: 'Waktu', f: (a) => U.datetime(a.ts) }, { h: 'Aktor', f: (a) => usr(a.user) + ` <span class="tiny muted">${esc(HAWK.ROLE_LABEL[a.role] || a.role || '')}</span>` }, { h: 'Aksi', f: (a) => `<span class="mono tiny">${esc(a.op)}</span>` }, { h: 'Detail', f: (a) => esc(a.detail || '') }], aud, { empty: 'Belum ada audit (record seed).' })}`;
+    const body = `<div class="nv44-detail" id="nv44-detail" data-tr="${esc(t.id)}" data-st="${t.status}">
+      <section id="nv44-d-info"><h4>1. Transfer Information</h4><div class="nv44-hgrid">${info.map(([a, b]) => `<div class="field"><label>${a}</label><div class="nv44-ro">${b}</div></div>`).join('')}</div>${exBox}${lines}${ctl.length ? `<div class="row" style="gap:6px;margin-top:8px">${ctl.join('')}</div>` : ''}${A.join('')}</section>
+      <section id="nv44-d-journey"><h4>2. Transfer Journey</h4>${journey}</section>
+      <section id="nv44-d-disc"><h4>3. Discrepancy & Resolution</h4>${disc}</section>
+      <section id="nv44-d-docs"><h4>4. Documents & Audit Trail</h4>${docs}</section></div>`;
+    ui.openModal(`Transfer ${esc(t.id)} ${trBadge(t.status)}`, body);
+    if (sec) setTimeout(() => { const e = document.getElementById(sec === 'disp' ? 'nv44-disp' : 'nv44-recv'); if (e) e.scrollIntoView({ block: 'start' }); }, 60);
+  }
+  const dtv = (id) => { const v = (document.getElementById(id) || {}).value; return v ? v.length === 16 ? v + ':00' : v : null; };
+  const reopen = (ctx, id) => () => setTimeout(() => n44detail(ctx, id), 0);
   V[44] = {
     render(ctx) {
-      const { s, L } = ctx;
-      const cur = L.t || 'OPEN';
-      const all = s.transfers.filter((t) => ctx.inScope(S.wh(s, t.from).org) || ctx.inScope(S.wh(s, t.to).org));
-      const list = all.filter((t) => (cur === 'OPEN' ? ['REQUESTED', 'IN_TRANSIT'].includes(t.status) : t.status === 'RECEIVED'));
-      const whs = whsFor(ctx);
-      const from = L.from || whs[0].id;
-      const avail = s.stock.filter((x) => x.wh === from && x.onHand - x.reserved > 0);
-      return `<div class="stack"><div class="alert info">${ui.icon('arrow', 16)}<span>Transfer otomatis dibuat dari rencana fulfillment MRF (surplus donor = on hand − reservasi − minimum). Transfer manual untuk penyeimbangan stok. Setara tombol <b>TRANSFER</b> di register PO Request HAWK ${ui.intBadge('TO VERIFY')}.</span></div>
-        <div class="grid g-2-1"><div><div style="margin-bottom:10px">${ui.tabs('t', [['OPEN', 'Berjalan', all.filter((t) => t.status !== 'RECEIVED').length], ['DONE', 'Selesai', all.filter((t) => t.status === 'RECEIVED').length]], cur)}</div><div class="card">${ui.table(
-          [
-            { h: 'Transfer', f: (t) => ui.id(t.id) },
-            { h: 'Tanggal', f: (t) => U.date(t.date) },
-            { h: 'Dari → Ke', f: (t) => `${esc(S.whName(s, t.from).replace('Gudang ', ''))} → <b>${esc(S.whName(s, t.to).replace('Gudang ', ''))}</b>` },
-            { h: 'Item', f: (t) => t.lines.map((l) => `${esc(S.itemName(s, l.item))} × ${l.qty}`).join('<br>') },
-            { h: 'MRF', f: (t) => (t.mrf ? ui.id(t.mrf) : '<span class="tiny muted">manual</span>') },
-            { h: 'Status', f: (t) => ui.status(t.status) },
-            { h: '', f: (t) => (t.status === 'REQUESTED' && ctx.can('transfer.dispatch') ? `<button class="btn sm" data-a="disp" data-p="${t.id}">Kirim</button>` : t.status === 'IN_TRANSIT' && ctx.can('transfer.receive') ? `<button class="btn sm ok" data-a="recv" data-p="${t.id}">Terima</button>` : '') },
-          ],
-          list,
-          { empty: 'Tidak ada transfer.' }
-        )}</div></div>
-        <div class="card" style="align-self:start"><h3>${ui.icon('plus', 16)} Transfer manual</h3>${ctx.can('transfer.create') ? `<div class="stack"><div class="field"><label>Dari gudang</label>${whSel(ctx, 'from', from)}</div>
-          <div class="field"><label>Ke gudang</label><select class="inp" id="tr-to">${s.warehouses.filter((w) => w.id !== from).map((w) => `<option value="${w.id}">${esc(w.name)}</option>`).join('')}</select></div>
-          <div class="field"><label>Item (tersedia)</label><select class="inp" id="tr-item">${avail.map((x) => `<option value="${x.item}">${esc(S.itemName(s, x.item))} — tersedia ${x.onHand - x.reserved}</option>`).join('') || '<option value="">Tidak ada stok tersedia</option>'}</select></div>
-          <div class="field"><label>Qty</label><input class="inp" type="number" id="tr-qty" value="1" min="1"></div><div class="field"><label>Memo</label><input class="inp" id="tr-memo" value="Penyeimbangan stok"></div>
-          <button class="btn block" data-a="create">Ajukan transfer</button></div>` : '<p class="small muted">Role ini tidak dapat membuat transfer.</p>'}</div></div></div>`;
+      const { L } = ctx;
+      const s = ctx.s;
+      const cur = L.t || 'DASH';
+      const f = n44f(L);
+      const vis = n44vis(ctx, s);
+      if (ctx.q && ctx.q.id && ctx.q.r !== L.lastR) { L.lastR = ctx.q.r; const id = ctx.q.id; setTimeout(() => n44detail(ctx, id), 30); }
+      const base = n44filter(ctx, s, vis, f, false);
+      const cnt = (k) => base.filter((t) => t.status === k).length;
+      const reg = n44filter(ctx, s, vis, f, true).filter((t) => !S.TR.FINAL.includes(t.status));
+      const hist = n44filter(ctx, s, vis, f, true).filter((t) => S.TR.FINAL.includes(t.status));
+      const tabs = ui.tabs('t', [['DASH', 'Transfer Dashboard', vis.filter((t) => !S.TR.FINAL.includes(t.status)).length], ['FORM', 'Stock Transfer'], ['HIST', 'Transfer History', vis.filter((t) => S.TR.FINAL.includes(t.status)).length]], cur);
+      let body = '';
+      if (cur === 'DASH')
+        body = `${n44filters(ctx, s, f, false)}<div class="nv40-cards nv44-cards" id="nv44-cards">${N44_CARDS.map(([k, l]) => `<button class="card nv40-card ${f.st === k ? 'on' : ''}" data-a="n44card" data-k="${k}" id="nv44-c-${k}"><span class="tiny muted">${l}</span><b class="nv40-cnum">${cnt(k)}</b><span class="tiny muted">dokumen</span></button>`).join('')}</div>
+          <div class="card" id="nv44-register"><div class="card-head"><h3>Transfer Register</h3><span class="r tiny muted">${reg.length} dokumen aktif (termasuk Draft: ${reg.filter((t) => t.status === 'DRAFT').length}) · kartu Completed/Cancelled membuka Transfer History</span></div>${n44register(ctx, s, reg)}</div>`;
+      else if (cur === 'FORM') body = n44form(ctx, s);
+      else body = `${n44filters(ctx, s, f, true)}<div class="card" id="nv44-history"><div class="card-head"><h3>Transfer History</h3><span class="r tiny muted">${hist.length} dokumen</span></div>${n44history(ctx, s, hist)}</div>`;
+      return `<div class="stack" id="nv44" data-cur="${cur}"><div class="alert info">${ui.icon('arrow', 16)}<span>Transfer otomatis dari rencana fulfillment MRF (surplus donor = on hand − reservasi − minimum) tetap berjalan. Transfer manual: Inventory PIC membuat & Submit & Confirm (tanpa approval terpisah) → Outlet Asal konfirmasi kirim → Outlet Tujuan konfirmasi terima → selisih diinvestigasi Inventory PIC. ${ui.intBadge('TO VERIFY')}</span></div>${tabs}${body}</div>`;
     },
     actions: {
-      from(el, ctx) {
-        ctx.L.from = el.value;
+      n44f(el, ctx) { n44f(ctx.L)[el.dataset.k] = el.value; ctx.rerender(); },
+      n44reset(el, ctx) { ctx.L.f = null; ctx.rerender(); },
+      n44card(el, ctx) { const f = n44f(ctx.L); const k = el.dataset.k; if (S.TR.FINAL.includes(k)) { ctx.L.t = 'HIST'; f.st = k; } else f.st = f.st === k ? '' : k; ctx.rerender(); },
+      n44open(el, ctx) { n44detail(ctx, el.dataset.p, el.dataset.sec); },
+      disp(el, ctx) { ctx.act('transfer.dispatch', { id: el.dataset.p, token: 'q-' + el.dataset.p + '-' + Date.now() }, (t) => `${t.id} dikirim — stok asal berkurang`); },
+      recv(el, ctx) { ctx.act('transfer.receive', { id: el.dataset.p, token: 'q-' + el.dataset.p + '-' + Date.now() }, (t) => `${t.id} diterima${t.mrf ? ' — siap diserahkan ke ' + t.mrf : ''}`); },
+      n44edit(el, ctx) {
+        const t = st44().transfers.find((x) => x.id === el.dataset.p);
+        if (!t) return;
+        ctx.L.fm = { id: t.id, from: t.from, to: t.to, requiredDate: t.requiredDate || '', memo: t.memo || '', lines: t.lines.map((l) => ({ item: l.item, qty: String(l.qty) })), exr: '', exc: false };
+        ctx.L.t = 'FORM';
+        ui.closeModal();
         ctx.rerender();
       },
-      create(el, ctx) {
-        const from = ctx.L.from || whsFor(ctx)[0].id;
-        ctx.act('transfer.create', { from, to: ctx.val('tr-to'), memo: ctx.val('tr-memo'), lines: [{ item: ctx.val('tr-item'), qty: +ctx.val('tr-qty') }] }, (t) => `${t.id} diajukan — stok asal direservasi`);
+      n44ff(el, ctx) { const fm = ctx.L.fm; fm.from = el.value; if (fm.to === fm.from || !destOpts(ctx, st44(), fm.from).some((w) => w.id === fm.to)) fm.to = ''; fm.lines = fm.lines.map((l) => ({ item: '', qty: l.qty })); ctx.rerender(); },
+      n44ft(el, ctx) { ctx.L.fm.to = el.value; ctx.rerender(); },
+      n44rd(el, ctx) { ctx.L.fm.requiredDate = el.value; },
+      n44memo(el, ctx) { ctx.L.fm.memo = el.value; },
+      n44exr(el, ctx) { ctx.L.fm.exr = el.value; },
+      n44exc(el, ctx) { ctx.L.fm.exc = el.checked; },
+      n44li(el, ctx) { ctx.L.fm.lines[+el.dataset.i].item = el.value; ctx.L.fm.exc = false; ctx.rerender(); },
+      n44lq(el, ctx) { ctx.L.fm.lines[+el.dataset.i].qty = el.value; ctx.L.fm.exc = false; ctx.rerender(); }, // IMP-10: konfirmasi exception diulang bila qty/item berubah
+      n44ladd(el, ctx) { ctx.L.fm.lines.push({ item: '', qty: '' }); ctx.rerender(); },
+      n44ldel(el, ctx) { ctx.L.fm.lines.splice(+el.dataset.i, 1); ctx.L.fm.exc = false; ctx.rerender(); },
+      n44fnew(el, ctx) { ctx.L.fm = fmNew(ctx); ctx.rerender(); },
+      n44draft(el, ctx) {
+        const fm = ctx.L.fm;
+        ctx.act('transfer.saveDraft', { id: fm.id || undefined, from: fm.from, to: fm.to, requiredDate: fm.requiredDate || null, memo: fm.memo, lines: fm.lines }, (t) => `${t.id} tersimpan sebagai Draft`, (t) => (fm.id = t.id));
       },
-      disp(el, ctx) {
-        ctx.act('transfer.dispatch', { id: el.dataset.p }, (t) => `${t.id} dikirim — stok asal berkurang`);
+      n44confirm(el, ctx) {
+        const fm = ctx.L.fm;
+        const d = ctx.act('transfer.saveDraft', { id: fm.id || undefined, from: fm.from, to: fm.to, requiredDate: fm.requiredDate || null, memo: fm.memo, lines: fm.lines }, null, (t) => (fm.id = t.id));
+        if (!d.ok) return;
+        ctx.act('transfer.confirm', { id: fm.id, exception: { reason: fm.exr, confirm: !!fm.exc } }, (t) => `${t.id} dikonfirmasi — Ready to Transfer (stok asal direservasi)`, (t) => { ctx.L.fm = fmNew(ctx); ctx.L.t = 'DASH'; });
       },
-      recv(el, ctx) {
-        ctx.act('transfer.receive', { id: el.dataset.p }, (t) => `${t.id} diterima${t.mrf ? ' — siap diserahkan ke ' + t.mrf : ''}`);
+      n44create(el, ctx) {
+        const fm = ctx.L.fm;
+        ctx.act('transfer.create', { from: fm.from, to: fm.to, requiredDate: fm.requiredDate || null, memo: fm.memo, lines: fm.lines }, (t) => `${t.id} diajukan — Ready to Transfer`, () => { ctx.L.fm = fmNew(ctx); ctx.L.t = 'DASH'; });
       },
+      n44disp(el, ctx) {
+        const t = st44().transfers.find((x) => x.id === el.dataset.p);
+        const lines = t.lines.map((l, i) => ({ li: i, qty: (document.getElementById('nv44-dq-' + i) || {}).value || '' })).filter((x) => x.qty !== '');
+        ctx.act('transfer.dispatch', { id: t.id, lines, shippedAt: dtv('nv44-dat'), note: ctx.val('nv44-dnote'), photos: ph44(ctx.L, 'disp'), token: ctx.L.tok }, (x) => `${x.id} dikirim — status ${TRS[x.status][0]}`, reopen(ctx, t.id));
+      },
+      n44recv(el, ctx) {
+        const t = st44().transfers.find((x) => x.id === el.dataset.p);
+        const g = (p, i) => (document.getElementById(p + i) || {});
+        const lines = t.lines.map((l, i) => ({ li: i, received: g('nv44-rq-', i).value === undefined ? '' : g('nv44-rq-', i).value, damaged: +g('nv44-rd-', i).value || 0, excess: +g('nv44-rx-', i).value || 0, short: !!g('nv44-rs-', i).checked })).filter((x) => x.received !== '' || x.excess > 0 || x.short);
+        ctx.act('transfer.receive', { id: t.id, lines, receivedAt: dtv('nv44-rat'), note: ctx.val('nv44-rnote'), photos: ph44(ctx.L, 'recv'), token: ctx.L.tok }, (x) => `${x.id} diterima — status ${TRS[x.status][0]}`, reopen(ctx, t.id));
+      },
+      n44res(el, ctx) {
+        const li = +el.dataset.li, kd = el.dataset.kd, k = li + '-' + kd;
+        ctx.act('transfer.resolve', { id: el.dataset.p, li, kind: kd, action: ctx.val('nv44-ra-' + k), qty: +ctx.val('nv44-rqq-' + k), ref: ctx.val('nv44-rref-' + k), note: ctx.val('nv44-rn-' + k) }, (x) => `Selisih diselesaikan — ${x.id} ${TRS[x.status][0]}`, reopen(ctx, el.dataset.p));
+      },
+      n44inv(el, ctx) { ctx.act('transfer.investigate', { id: el.dataset.p, note: ctx.val('nv44-inv') }, 'Catatan investigasi tersimpan', reopen(ctx, el.dataset.p)); },
+      n44exp(el, ctx) { ctx.act('transfer.explain', { id: el.dataset.p, note: ctx.val('nv44-exp'), photos: ph44(ctx.L, 'exp') }, 'Penjelasan outlet tersimpan', reopen(ctx, el.dataset.p)); },
+      n44cancel(el, ctx) { const id = el.dataset.p; ui.ask('Batalkan transfer ' + id, 'Alasan pembatalan (wajib)', (note) => ctx.act('transfer.cancel', { id, note }, (x) => `${x.id} dibatalkan — reservasi dilepas`), { danger: true, ok: 'Batalkan' }); },
+      n44close(el, ctx) { const id = el.dataset.p; ui.ask('Tutup sisa kirim ' + id, 'Alasan menutup sisa (wajib)', (note) => ctx.act('transfer.closeRemaining', { id, note }, (x) => `Sisa kirim ${x.id} ditutup`, reopen(ctx, id)), { ok: 'Tutup sisa' }); },
+      n44phSample(el, ctx) { const a = ph44(ctx.L, el.dataset.k); if (a.length < 3) a.push(SAMPLE44); phRef44(ctx.L, el.dataset.k); },
+      n44phDel(el, ctx) { ph44(ctx.L, el.dataset.k).splice(+el.dataset.i, 1); phRef44(ctx.L, el.dataset.k); },
+      n44phFile(el, ctx) { const f = el.files && el.files[0]; const k = el.dataset.k; if (!f || !/^image\//.test(f.type)) return ui.toast('Pilih file gambar', 'bad'); const r = new FileReader(); r.onload = () => { const a = ph44(ctx.L, k); if (a.length < 3) a.push(r.result); phRef44(ctx.L, k); }; r.readAsDataURL(f); },
     },
   };
 

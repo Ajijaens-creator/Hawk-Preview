@@ -50,7 +50,7 @@
   const ST = {
     DRAFT: ['Draft', ''], SUBMITTED: ['Menunggu approval', 'warn'], ESCALATED: ['Dieskalasi', 'violet'], REVISION: ['Perlu revisi', 'warn'], APPROVED: ['Disetujui', 'ok'], REJECTED: ['Ditolak', 'bad'],
     IN_FULFILLMENT: ['Dalam pemenuhan', 'info'], FULFILLED: ['Terpenuhi', 'ok'], CANCELLED: ['Dibatalkan', ''], PENDING_APPROVAL: ['Menunggu approval', 'warn'], SENT: ['Dikirim ke vendor', 'info'],
-    PARTIAL: ['Diterima sebagian', 'warn'], RECEIVED: ['Diterima', 'ok'], CLOSED: ['Selesai', ''], REQUESTED: ['Diminta', 'warn'], IN_TRANSIT: ['Dalam perjalanan', 'info'],
+    PARTIAL: ['Diterima sebagian', 'warn'], RECEIVED: ['Diterima', 'ok'], CLOSED: ['Selesai', ''], REQUESTED: ['Diminta', 'warn'], IN_TRANSIT: ['Dalam perjalanan', 'info'], PARTIAL_RECEIVED: ['Diterima sebagian', 'violet'], DISCREPANCY: ['Selisih', 'bad'],
     POSTED: ['Diposting', 'ok'], STORED: ['Tersimpan di rak', 'ok'], EXTRACTED: ['Diekstrak AI', 'violet'], MATCHED: ['Cocok', 'ok'], MISMATCH: ['Ada selisih', 'bad'], VERIFIED: ['Diverifikasi', 'ok'],
     PAID: ['Dibayar', 'ok'], PENDING_REVIEW: ['Menunggu review', 'warn'], LOCKED: ['Terkunci', 'dark'], ACTIVE: ['Aktif', 'ok'], ARCHIVED: ['Diarsipkan', ''], PENDING_DISPOSAL: ['Usul disposal', 'warn'],
     DISPOSED: ['Dilepas', ''], OPEN: ['Terbuka', 'info'], WAITING_PARTS: ['Menunggu suku cadang', 'warn'], COMPLETED: ['Selesai', 'ok'], IN_PROGRESS: ['Berjalan', 'info'], PROPOSED: ['Diusulkan', 'warn'],

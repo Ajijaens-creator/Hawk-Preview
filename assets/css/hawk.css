@@ -1570,3 +1570,28 @@ button.nv4-qa:hover,button.nv4-qa:focus-visible{border-color:#d9b75a;box-shadow:
   #hawk-print{display:block!important}
   #hawk-print .nv53-lbl{border:0;page-break-after:always;break-after:page}
 }
+
+/* NV-44 Inter-Branch Stock Transfer (NP NV44-STOCK-TRANSFER-001) */
+.nv44-fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.nv44-hgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0}
+.nv44-ro{padding:8px 0;font-size:14px}
+.nv44-lines td{vertical-align:top}
+.nv44-lines td:nth-child(2){min-width:260px}
+.nv44-lines td:nth-child(2) select{width:100%}
+.nv44-lines tr.nv44-err{background:#fdf0ee}
+.nv44-lines tr.nv44-warn{background:#fffaf0}
+.nv44-msg{margin-top:3px}
+.nv44-msg.bad{color:#b23b2e}
+.nv44-msg.warn{color:#8a6400}
+.nv44-act{margin-top:12px;border:1px solid var(--line)}
+.nv44-detail section{margin-bottom:16px}
+.nv44-detail h4{margin:0 0 8px}
+.nv44-journey{margin:0 0 8px 18px;padding:0}
+.nv44-journey li{margin-bottom:4px}
+.nv44-discev{margin:8px 0 0 18px;padding:0}
+.nv44-resf{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.nv44-resf .inp{max-width:200px}
+.nv44-ph{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.modal:has(#nv44-detail){width:min(1280px,calc(100vw - 24px))}
+@media (max-width:1100px){.nv44-fgrid,.nv44-hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.nv44-fgrid,.nv44-hgrid{grid-template-columns:1fr}}

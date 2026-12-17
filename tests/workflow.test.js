@@ -24,6 +24,7 @@ function fresh() {
   return { store, api, user, call, s: () => store.state };
 }
 const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 });
+const U_sum = (a) => a.reduce((x, y) => x + y, 0);
 
 /* ============ T1. Owner acceptance walkthrough (MP-HAWK-02 §14) — MRF → Budget 7P → Approval → Purchasing → Receiving → Warehouse → Finance → AI ============ */
 (function journey() {
@@ -1632,7 +1633,7 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
     check('S4: diterima → kode aset baru di tujuan, qty 1; asal sisa 3', pi.ok && pi.data.status === 'COMPLETED' && st().assets.length === n0 + 1 && na && na.org === 'BR-UBD' && na.qty === 1 && AS('AST-SHN-0001').qty === 3 && AS('AST-SHN-0001').org === 'BR-SHN', pi.error && pi.error.message);
     check('S4: nilai dibagi proporsional (cost/residual/akum. awal), total tetap; label DEMO', na && na.cost === 1550000 && AS('AST-SHN-0001').cost === 4650000 && na.fin.residual === 100000 && AS('AST-SHN-0001').fin.residual === 300000 && na.fin.openingAcc === 500000 && /DEMO/.test(na.splitPolicy) && na.splitFrom === 'AST-SHN-0001');
     check('S4: riwayat di kedua aset + event ASSET_SPLIT', na && /Dipecah dari AST-SHN-0001/.test(na.history[0].event) && /kode baru/.test(AS('AST-SHN-0001').history[0].event) && pi.data.events.some((e) => e.a === 'ASSET_SPLIT'));
-    { const cr = c('transfer.create', { from: 'WH-UBD', to: 'WH-SHN', memo: 'Penyeimbangan', lines: [{ item: 'BHP-001', qty: 1 }] }, ...AST); const id = cr.ok && cr.data.id; const dp = id && c('transfer.dispatch', { id }, ...AST); const rc = dp && dp.ok && c('transfer.receive', { id }, ...AST);
+    { const cr = c('transfer.create', { from: 'WH-UBD', to: 'WH-SHN', memo: 'Penyeimbangan', lines: [{ item: 'BHP-001', qty: 1 }], exception: { reason: 'Uji akses penuh ASSET (UBD di bawah Min)', confirm: true } }, ...AST); /* NV44-STOCK-TRANSFER-001: UBD Minyak 4 < Min 6 → pengecualian Min Stock wajib */ const id = cr.ok && cr.data.id; const dp = id && c('transfer.dispatch', { id }, ...AST); const rc = dp && dp.ok && c('transfer.receive', { id }, ...AST);
       check('Aji 15 Des: ASSET akses penuh Stock Transfer (NV-44): ajukan → kirim → terima', cr.ok && dp.ok && rc && rc.ok && rc.data.status === 'RECEIVED' && HAWK.canSee('ASSET', 44), [cr.error, dp && dp.error, rc && rc.error]); }
   check('S6: ASSET tidak lagi punya kontrak flow.review', !H.CONTRACTS.find((x) => x.id === 'flow.review').roles.includes('ASSET') && c('flow.review', { id: (st().flowIssues || [{}])[0].id }, ...AST).error.code === 'FORBIDDEN');
     check('S1: tanpa SLA → tidak ada due date', S.SLA_JOBS.every((k) => S.slaHours(st(), k) === null) && S.slaDue(st(), 'OPNAME', '2026-11-07T09:00:00') === null);
@@ -1741,6 +1742,109 @@ const stockOf = (s, wh, it) => (S.stock(s, wh, it) || { onHand: 0, reserved: 0 }
   check('Hanya ASSET yang scan opname', call('aop.scan', { id: oid, code: 'X' }, 'FINANCE').error.code === 'FORBIDDEN');
 })();
 
+/* ============ T23 NV-44 Inter-Branch Stock Transfer (NP-HAWK-FINANCE-NV44-STOCK-TRANSFER-001, Aji "setuju" T1–T12 17 Des 2026) ============ */
+(function nv44() {
+  console.log('T23 NV-44 Inter-Branch Stock Transfer');
+  const { call, s } = fresh();
+  const AST = ['ASSET', 'U-AST'];
+  const so = (wh, it) => stockOf(s(), wh, it);
+  const tr = (id) => s().transfers.find((t) => t.id === id);
+  const led = (ref) => s().ledger.filter((l) => l.ref === ref);
+  /* validasi (IMP-08) */
+  check('TC-11 asal = tujuan ditolak', call('transfer.saveDraft', { from: 'WH-SHN', to: 'WH-SHN', lines: [{ item: 'BHP-003', qty: 1 }] }, ...AST).error.code === 'VALIDATION');
+  check('TC-10 qty 0 / negatif / 1.5 pcs ditolak', ['0', -1, 1.5].every((q) => call('transfer.create', { from: 'WH-SHN', to: 'WH-UBD', lines: [{ item: 'BHP-003', qty: q }] }, 'WAREHOUSE').error.code === 'VALIDATION'));
+  s().stock.push({ wh: 'WH-PST', item: 'SP-002', onHand: 10.5, reserved: 0, min: 0, max: 20, bin: null });
+  const dec = call('transfer.create', { from: 'WH-PST', to: 'WH-UBD', memo: 'Uji desimal', lines: [{ item: 'SP-002', qty: 2.25 }] }, 'WAREHOUSE');
+  check('TC-09 desimal valid untuk kg (2 desimal) diterima; 3 desimal ditolak', dec.ok && dec.data.lines[0].qty === 2.25 && call('transfer.create', { from: 'WH-PST', to: 'WH-UBD', lines: [{ item: 'SP-002', qty: 1.125 }] }, 'WAREHOUSE').error.code === 'VALIDATION', dec.error && dec.error.message);
+  const r0 = so('WH-SHN', 'BHP-002').reserved;
+  const dup = call('transfer.create', { from: 'WH-SHN', to: 'WH-UBD', lines: [{ item: 'BHP-002', qty: 6 }, { item: 'BHP-002', qty: 6 }] }, 'WAREHOUSE');
+  check('TC-13 item sama diagregasi: 6 + 6 > tersedia 10 ditolak, reservasi tidak berubah', !dup.ok && dup.error.code === 'INSUFFICIENT' && so('WH-SHN', 'BHP-002').reserved === r0);
+  check('TC-12 melebihi stok tersedia ditolak', call('transfer.create', { from: 'WH-SHN', to: 'WH-UBD', lines: [{ item: 'BHP-003', qty: 96 }] }, 'WAREHOUSE').error.code === 'INSUFFICIENT');
+  check('T10 lintas BU (Shanti → Essence) diblokir; via Gudang Pusat diizinkan', call('transfer.create', { from: 'WH-SHN', to: 'WH-ESS', lines: [{ item: 'BHP-003', qty: 1 }] }, 'WAREHOUSE').error.code === 'CROSS_BU' && call('transfer.saveDraft', { from: 'WH-PST', to: 'WH-ESS', lines: [{ item: 'BHP-006', qty: 1 }] }, ...AST).ok);
+  check('T5 Supervisor Ubud tidak dapat membuat transfer Shanti → Triloka (bukan outletnya)', call('transfer.create', { from: 'WH-SHN', to: 'WH-TRK', lines: [{ item: 'BHP-003', qty: 1 }] }, 'SUPERVISOR', 'U-SPV').error.code === 'FORBIDDEN');
+  check('Item tanpa baris stok di asal → NO_STOCK (bukan dianggap 0)', call('transfer.create', { from: 'WH-SHN', to: 'WH-UBD', lines: [{ item: 'BHP-006', qty: 1 }] }, 'WAREHOUSE').error.code === 'NO_STOCK');
+  /* Min Stock exception (IMP-09/10) — Shanti BHP-005: 35 on hand, min 15 → rekomendasi 20 */
+  check('TC-16 Recommended Transferable = max(0, SOH − Reserved − Min) = 20', Math.max(0, so('WH-SHN', 'BHP-005').onHand - so('WH-SHN', 'BHP-005').reserved - so('WH-SHN', 'BHP-005').min) === 20);
+  check('TC-17 non-PIC melewati Min Stock → MIN_EXCEPTION (simpan Draft untuk PIC)', call('transfer.create', { from: 'WH-SHN', to: 'WH-UBD', lines: [{ item: 'BHP-005', qty: 25 }] }, 'WAREHOUSE').error.code === 'MIN_EXCEPTION');
+  const d1 = call('transfer.saveDraft', { from: 'WH-SHN', to: 'WH-UBD', memo: 'Ubud kurang sabun', lines: [{ item: 'BHP-005', qty: 25 }, { item: 'BHP-003', qty: 10 }] }, 'WAREHOUSE');
+  check('Draft disimpan tanpa reservasi, nomor TR mengikuti urutan yang sama (TC-06)', d1.ok && d1.data.status === 'DRAFT' && /^TR202611\d{5}$/.test(d1.data.id) && so('WH-SHN', 'BHP-005').reserved === 0, d1.error && d1.error.message);
+  check('TC-07 Employee & tanggal otomatis dari akun', d1.data.createdBy === 'U-WHS' && d1.data.requestedBy && d1.data.requestedBy.name === 'Supri' && !!d1.data.date);
+  check('Confirm hanya Inventory PIC (WAREHOUSE FORBIDDEN)', call('transfer.confirm', { id: d1.data.id }, 'WAREHOUSE').error.code === 'FORBIDDEN');
+  check('Required Date wajib saat confirm', /Required Date/.test(call('transfer.confirm', { id: d1.data.id }, ...AST).error.message));
+  call('transfer.saveDraft', { id: d1.data.id, from: 'WH-SHN', to: 'WH-UBD', requiredDate: '2026-11-12', memo: 'Ubud kurang sabun', lines: [{ item: 'BHP-005', qty: 25 }, { item: 'BHP-003', qty: 10 }] }, ...AST);
+  check('TC-18 tanpa alasan → ditolak', /Alasan pengecualian/.test(call('transfer.confirm', { id: d1.data.id }, ...AST).error.message));
+  check('TC-19 tanpa konfirmasi eksplisit → ditolak', /Konfirmasi eksplisit/.test(call('transfer.confirm', { id: d1.data.id, exception: { reason: 'Ubud habis untuk weekend', confirm: false } }, ...AST).error.message));
+  const c1 = call('transfer.confirm', { id: d1.data.id, exception: { reason: 'Ubud habis untuk weekend', confirm: true } }, ...AST);
+  check('TC-21 Submit & Confirm → Ready to Transfer tanpa approval terpisah; reservasi asal; tanpa posting fisik', c1.ok && c1.data.status === 'REQUESTED' && so('WH-SHN', 'BHP-005').reserved === 25 && so('WH-SHN', 'BHP-005').onHand === 35 && !led(c1.data.id).length, c1.error && c1.error.message);
+  check('Exception tercatat (alasan, PIC, proyeksi) + audit transfer.confirm', c1.data.exception && c1.data.exception.by === 'U-AST' && c1.data.exception.lines[0].rec === 20 && s().audit.some((a) => a.op === 'transfer.confirm' && a.ref === c1.data.id));
+  check('TC-14 transfer lain tidak bisa memakai qty yang sama (tersedia tinggal 10)', call('transfer.create', { from: 'WH-SHN', to: 'WH-TRK', lines: [{ item: 'BHP-005', qty: 11 }], exception: { reason: 'uji konkuren', confirm: true } }, ...AST).error.code === 'INSUFFICIENT');
+  const id = c1.data.id;
+  /* kirim (IMP-14/17, T3) */
+  check('T3 Supervisor tujuan (Ubud) tidak dapat mengirim', call('transfer.dispatch', { id }, 'SUPERVISOR', 'U-SPV').error.code === 'FORBIDDEN');
+  const dp1 = call('transfer.dispatch', { id, lines: [{ li: 0, qty: 20 }, { li: 1, qty: 10 }], note: 'Kirim tahap 1', token: 'tk-1' }, 'SUPERVISOR', 'U-SPV2');
+  check('TC-25/26 Supervisor asal (Shanti) kirim sebagian: In Transit, stok asal −, ledger TRANSFER_OUT', dp1.ok && dp1.data.status === 'IN_TRANSIT' && so('WH-SHN', 'BHP-005').onHand === 15 && so('WH-SHN', 'BHP-005').reserved === 5 && led(id).filter((l) => l.type === 'TRANSFER_OUT').length === 2, dp1.error && dp1.error.message);
+  check('TC-41 token ganda ditolak (tanpa posting ganda)', call('transfer.dispatch', { id, lines: [{ li: 0, qty: 1 }], token: 'tk-1' }, 'SUPERVISOR', 'U-SPV2').error.code === 'DUPLICATE' && led(id).length === 2);
+  check('Kirim melebihi sisa ditolak', call('transfer.dispatch', { id, lines: [{ li: 0, qty: 6 }] }, ...AST).error.code === 'OVER_DISPATCH');
+  const k1 = S.trCalc(tr(id));
+  check('TC-27 qty dalam perjalanan akurat (30) & sisa kirim 5', k1.inTransit === 30 && k1.remDispatch === 5 && k1.ship === 'PARTIAL');
+  /* terima (IMP-16/17/18) */
+  check('T3 Supervisor asal tidak dapat menerima', call('transfer.receive', { id, lines: [{ li: 0, received: 1 }] }, 'SUPERVISOR', 'U-SPV2').error.code === 'FORBIDDEN');
+  check('Kosong ≠ 0: tanpa baris terisi ditolak', call('transfer.receive', { id, lines: [{ li: 0, received: '' }] }, 'SUPERVISOR', 'U-SPV').error.code === 'VALIDATION');
+  const u0 = so('WH-UBD', 'BHP-005').onHand;
+  const rc1 = call('transfer.receive', { id, lines: [{ li: 0, received: 12 }] }, 'SUPERVISOR', 'U-SPV');
+  check('TC-28/29 terima sebagian normal tanpa bukti → Partial Received, stok tujuan +12, sisa tetap In Transit (bukan selisih)', rc1.ok && rc1.data.status === 'PARTIAL_RECEIVED' && so('WH-UBD', 'BHP-005').onHand === u0 + 12 && S.trCalc(tr(id)).inTransit === 18 && S.trCalc(tr(id)).openDisc === 0, rc1.error && rc1.error.message);
+  check('TC-33 bukti opsional untuk penerimaan normal', rc1.ok && !tr(id).events.slice(-1)[0].photos.length);
+  check('TC-34 selisih tanpa bukti ditolak', call('transfer.receive', { id, lines: [{ li: 0, received: 6, short: true }], note: 'Kurang 2 botol' }, 'SUPERVISOR', 'U-SPV').error.code === 'EVIDENCE');
+  check('TC-35 rusak tanpa alasan ditolak', call('transfer.receive', { id, lines: [{ li: 1, received: 10, damaged: 2 }], photos: ['data:image/png;base64,AA'] }, 'SUPERVISOR', 'U-SPV').error.code === 'EVIDENCE');
+  const u1 = so('WH-UBD', 'BHP-003').onHand;
+  const rc2 = call('transfer.receive', { id, lines: [{ li: 0, received: 6, short: true }, { li: 1, received: 10, damaged: 2 }], note: 'Kurang 2 botol, 2 handuk sobek', photos: ['data:image/png;base64,AA'] }, 'SUPERVISOR', 'U-SPV');
+  check('TC-30/32 kurang & rusak → Discrepancy; rusak tidak diposting (T8): tujuan +8 handuk saja', rc2.ok && rc2.data.status === 'DISCREPANCY' && so('WH-UBD', 'BHP-003').onHand === u1 + 8 && tr(id).lines[0].shortage === 2 && tr(id).lines[1].damaged === 2, rc2.error && rc2.error.message);
+  check('TC-40 tidak selesai prematur (masih ada selisih & sisa kirim)', tr(id).status !== 'RECEIVED');
+  check('TC-38 tidak ada adjustment otomatis dari NV-44', !(s().adjustments || []).some((a) => JSON.stringify(a).includes(id)) && !led(id).some((l) => l.type === 'ADJUST'));
+  /* investigasi & resolusi (IMP-19/20, T7a) */
+  check('Penjelasan outlet: Supervisor tujuan + investigasi PIC; Staff/Finance ditolak', call('transfer.explain', { id, note: 'Kardus basah saat hujan' }, 'SUPERVISOR', 'U-SPV').ok && call('transfer.investigate', { id, note: 'Cek CCTV gudang Shanti' }, ...AST).ok && call('transfer.investigate', { id, note: 'xxxxx' }, 'FINANCE').error.code === 'FORBIDDEN');
+  check('TC-36 resolve hanya Inventory PIC', call('transfer.resolve', { id, li: 1, kind: 'DAMAGED', action: 'ACCEPT', qty: 1, note: 'layak pakai' }, 'WAREHOUSE').error.code === 'FORBIDDEN');
+  check('WRITE_OFF wajib referensi', /Referensi/.test(call('transfer.resolve', { id, li: 1, kind: 'DAMAGED', action: 'WRITE_OFF', qty: 2, note: 'Sobek tidak layak' }, ...AST).error.message));
+  const rs1 = call('transfer.resolve', { id, li: 1, kind: 'DAMAGED', action: 'ACCEPT', qty: 1, note: 'Satu handuk masih layak setelah dicek' }, ...AST);
+  check('ACCEPT rusak → posting TRANSFER_IN 1 ke tujuan', rs1.ok && so('WH-UBD', 'BHP-003').onHand === u1 + 9, rs1.error && rs1.error.message);
+  check('TC-37 WRITE_OFF dengan ref NV-46 tanpa posting', call('transfer.resolve', { id, li: 1, kind: 'DAMAGED', action: 'WRITE_OFF', qty: 1, ref: 'BA-UBD-2611-01', note: 'Sobek, dihapus via berita acara' }, ...AST).ok && so('WH-UBD', 'BHP-003').onHand === u1 + 9);
+  check('Resolve qty melebihi selisih terbuka ditolak', call('transfer.resolve', { id, li: 0, kind: 'SHORTAGE', action: 'WRITE_OFF', qty: 3, ref: 'BA-1', note: 'hilang di jalan' }, ...AST).error.code === 'VALIDATION');
+  call('transfer.resolve', { id, li: 0, kind: 'SHORTAGE', action: 'WRITE_OFF', qty: 2, ref: 'BA-UBD-2611-02', note: 'Hilang di perjalanan, berita acara' }, ...AST);
+  check('Selisih selesai → kembali Partial Received (sisa kirim 5 masih ada)', tr(id).status === 'PARTIAL_RECEIVED' && S.trCalc(tr(id)).remDispatch === 5);
+  check('TC-25 Cancel ditolak setelah ada kiriman', call('transfer.cancel', { id, note: 'batal saja' }, ...AST).error.code === 'STATE');
+  const cl = call('transfer.closeRemaining', { id, note: 'Sisa tidak dikirim, Ubud sudah cukup' }, ...AST);
+  check('TC-39 tutup sisa → semua terekonsiliasi → Completed otomatis; reservasi asal dilepas', cl.ok && cl.data.status === 'RECEIVED' && !!cl.data.closedAt && so('WH-SHN', 'BHP-005').reserved === 0, cl.error && cl.error.message);
+  /* TC-42 konservasi stok (same entity): Σ asal keluar = Σ tujuan masuk + rusak/kurang dihapus */
+  const out = -U_sum(led(id).filter((l) => l.type === 'TRANSFER_OUT').map((l) => l.qty)), inn = U_sum(led(id).filter((l) => l.type === 'TRANSFER_IN').map((l) => l.qty));
+  check('TC-42 konservasi: keluar 30 = masuk 27 + write-off 3 (bukti referensi)', out === 30 && inn === 27);
+  /* excess */
+  const c2 = call('transfer.create', { from: 'WH-SHN', to: 'WH-TRK', requiredDate: '2026-11-15', memo: 'Uji lebih', lines: [{ item: 'BHP-003', qty: 5 }] }, ...AST);
+  call('transfer.dispatch', { id: c2.data.id }, 'WAREHOUSE');
+  const t0 = so('WH-TRK', 'BHP-003').onHand;
+  const ex = call('transfer.receive', { id: c2.data.id, lines: [{ li: 0, received: 5, excess: 1 }], note: 'Ada 1 handuk lebih', photos: ['data:image/png;base64,AA'] }, 'SUPERVISOR', 'U-SPV3');
+  check('TC-31 kelebihan dicatat saja (tujuan +5, bukan +6) → Discrepancy', ex.ok && ex.data.status === 'DISCREPANCY' && so('WH-TRK', 'BHP-003').onHand === t0 + 5, ex.error && ex.error.message);
+  check('Excess NOTED → Completed tanpa posting', call('transfer.resolve', { id: c2.data.id, li: 0, kind: 'EXCESS', action: 'NOTED', qty: 1, note: 'Dihitung pada opname NV-46 berikutnya' }, ...AST).data.status === 'RECEIVED' && so('WH-TRK', 'BHP-003').onHand === t0 + 5);
+  /* cancel (T6) */
+  const c3 = call('transfer.create', { from: 'WH-SHN', to: 'WH-BSM', requiredDate: '2026-11-15', lines: [{ item: 'BHP-004', qty: 2 }] }, 'WAREHOUSE');
+  check('TC-43 cancel Ready: hanya pembuat / PIC, alasan wajib, reservasi dilepas', !call('transfer.cancel', { id: c3.data.id, note: 'xx' }, 'WAREHOUSE').ok && call('transfer.cancel', { id: c3.data.id, note: 'Bisma tidak jadi' }, 'SUPERVISOR', 'U-SPV4').error.code === 'FORBIDDEN' && call('transfer.cancel', { id: c3.data.id, note: 'Bisma tidak jadi' }, 'WAREHOUSE').data.status === 'CANCELLED' && so('WH-SHN', 'BHP-004').reserved === 0);
+  /* MRF otomatis tetap (T9, TC-23/24/47) + data lama */
+  check('Record seed lama (RECEIVED) terbaca: dikirim = diterima = qty', S.trCalc(tr('TR20261100001')).good === 15 && S.trCalc(tr('TR20261100001')).recv === 'RECEIVED');
+  const m = call('mrf.create', { branch: 'BR-UBD', memo: 'Uji MRF transfer', lines: [{ item: 'BHP-001', qty: 10, reason: 'Pemakaian' }] }, 'STAFF');
+  call('mrf.decide', { id: m.data.id, decision: 'APPROVE', note: 'OK' }, 'SUPERVISOR', 'U-SPV');
+  const mt = s().transfers.filter((t) => t.mrf === m.data.id);
+  if (mt.length) {
+    const t = mt[0];
+    check('TC-23 transfer MRF otomatis langsung Ready (tanpa confirm PIC), tipe PR/MRF', t.status === 'REQUESTED' && S.trType(t) === 'MRF' && t.type === 'MRF');
+    check('TC-24 satu transfer per alokasi donor (tanpa duplikat)', mt.length === new Set(mt.map((x) => x.from)).size && mt.every((x) => s().mrfs.find((y) => y.id === m.data.id).lines.some((l) => l.alloc.filter((a) => a.ref === x.id).length === 1)));
+    check('Transfer MRF tidak dibatalkan / ditutup dari NV-44', call('transfer.cancel', { id: t.id, note: 'coba batal' }, ...AST).error.code === 'STATE');
+    call('transfer.dispatch', { id: t.id }, 'WAREHOUSE');
+    const q = t.lines[0].qty;
+    const pr = call('transfer.receive', { id: t.id, lines: [{ li: 0, received: q > 1 ? q - 1 : q }] }, 'SUPERVISOR', 'U-SPV');
+    const al = s().mrfs.find((y) => y.id === m.data.id).lines[0].alloc.find((a) => a.ref === t.id);
+    check('TC-47 MRF readyQty = qty baik yang benar-benar diterima (sebagian)', pr.ok && al.readyQty === (q > 1 ? q - 1 : q), pr.error && pr.error.message);
+  } else check('MRF menghasilkan transfer donor (data demo)', false, 'tidak ada transfer MRF');
+  check('Hak akses: Owner hanya melihat (tidak ada aksi tulis transfer)', ['transfer.saveDraft', 'transfer.confirm', 'transfer.dispatch', 'transfer.receive', 'transfer.resolve', 'transfer.cancel'].every((op) => !H.createApi(H.createStore({ storage: null })).can(op, { role: 'OWNER' })));
+})();
 
 console.log(`\n${pass} lulus, ${failN} gagal`);
 require('fs').writeFileSync(path.join(__dirname, 'workflow-results.json'), JSON.stringify({ pass, fail: failN, results }, null, 1));

@@ -148,11 +148,21 @@
       if (po.emergency && po.postApproval === 'PENDING' && role === 'BU_MANAGER') add({ type: 'PO DARURAT', ref: po.id, unit: S.whName(s, po.deliverTo), title: 'Approval susulan pembelian darurat', value: S.poTotals(s, po).total, status: 'PENDING', nv: 37, kind: 'approval' });
     });
     if (role === 'WAREHOUSE') {
-      s.transfers.filter((x) => x.status === 'REQUESTED').forEach((x) => add({ type: 'TRANSFER', ref: x.id, unit: `${S.whName(s, x.from)} → ${S.whName(s, x.to)}`, title: 'Kirim transfer', status: x.status, nv: 44, kind: 'dispatch' }));
-      s.transfers.filter((x) => x.status === 'IN_TRANSIT').forEach((x) => add({ type: 'TRANSFER', ref: x.id, unit: S.whName(s, x.to), title: 'Terima transfer masuk', status: x.status, nv: 41, kind: 'receive' }));
+      /* NV44-STOCK-TRANSFER-001 T11: sisa kirim & qty dalam perjalanan (sebagian) — tugas lama dipertahankan */
+      s.transfers.filter((x) => !['DRAFT', 'CANCELLED', 'RECEIVED'].includes(x.status) && S.trCalc(x).remDispatch > 0).forEach((x) => add({ type: 'TRANSFER', ref: x.id, unit: `${S.whName(s, x.from)} → ${S.whName(s, x.to)}`, title: 'Kirim transfer', status: x.status, nv: 44, q: { id: x.id }, kind: 'dispatch' }));
+      s.transfers.filter((x) => ['IN_TRANSIT', 'PARTIAL_RECEIVED', 'DISCREPANCY'].includes(x.status) && S.trCalc(x).inTransit > 0).forEach((x) => add({ type: 'TRANSFER', ref: x.id, unit: S.whName(s, x.to), title: 'Terima transfer masuk', status: x.status, nv: 41, kind: 'receive' }));
       s.pos.filter((x) => ['SENT', 'PARTIAL'].includes(x.status)).forEach((x) => add({ type: 'PO', ref: x.id, unit: S.whName(s, x.deliverTo), title: 'Terima barang (checklist)', status: x.status, nv: 42, kind: 'receive' }));
       s.grns.filter((g) => g.status === 'RECEIVED').forEach((g) => add({ type: 'GRN', ref: g.id, unit: S.whName(s, g.wh), title: 'Posting penerimaan ke inventory', status: g.status, nv: 42, kind: 'post' }));
       s.grns.filter((g) => g.status === 'POSTED').forEach((g) => add({ type: 'GRN', ref: g.id, unit: S.whName(s, g.wh), title: 'Put-away ke rak (scan QR)', status: g.status, nv: 43, kind: 'putaway' }));
+    }
+    /* NV44-STOCK-TRANSFER-001 T11: Inventory PIC (Draft, selisih) dan outlet asal / tujuan (Supervisor) */
+    if (role === 'ASSET') {
+      s.transfers.filter((x) => x.status === 'DRAFT').forEach((x) => add({ type: 'TRANSFER', ref: x.id, unit: `${S.whName(s, x.from)} → ${S.whName(s, x.to)}`, org: (S.wh(s, x.from) || {}).org, title: 'Submit & Confirm Draft transfer', status: x.status, nv: 44, q: { id: x.id }, kind: 'confirm' }));
+      s.transfers.filter((x) => x.status === 'DISCREPANCY').forEach((x) => add({ type: 'TRANSFER', ref: x.id, unit: `${S.whName(s, x.from)} → ${S.whName(s, x.to)}`, org: (S.wh(s, x.to) || {}).org, title: 'Investigasi selisih transfer', status: x.status, nv: 44, q: { id: x.id }, kind: 'investigation' }));
+    }
+    if (role === 'SUPERVISOR') {
+      s.transfers.filter((x) => !['DRAFT', 'CANCELLED', 'RECEIVED'].includes(x.status) && owns((S.wh(s, x.from) || {}).org) && S.trCalc(x).remDispatch > 0).forEach((x) => add({ type: 'TRANSFER', ref: x.id, unit: `${S.whName(s, x.from)} → ${S.whName(s, x.to)}`, org: (S.wh(s, x.from) || {}).org, title: 'Konfirmasi kirim transfer (outlet asal)', status: x.status, nv: 44, q: { id: x.id }, kind: 'dispatch' }));
+      s.transfers.filter((x) => ['IN_TRANSIT', 'PARTIAL_RECEIVED', 'DISCREPANCY'].includes(x.status) && owns((S.wh(s, x.to) || {}).org) && S.trCalc(x).inTransit > 0).forEach((x) => add({ type: 'TRANSFER', ref: x.id, unit: `${S.whName(s, x.from)} → ${S.whName(s, x.to)}`, org: (S.wh(s, x.to) || {}).org, title: 'Konfirmasi terima transfer (outlet tujuan)', status: x.status, nv: 44, q: { id: x.id }, kind: 'receive' }));
     }
     if (role === 'FINANCE') {
       s.docs.filter((d) => ['EXTRACTED', 'MATCHED', 'MISMATCH'].includes(d.status)).forEach((d) => add({ type: 'DOKUMEN', ref: d.id, unit: d.fields.supplierText, title: 'Verifikasi hasil ekstraksi AI', value: d.fields.total, status: d.status, nv: 49, kind: 'verify' }));
@@ -351,6 +361,13 @@
     'transfer.create': ['PRODUK', 'TRANSAKSI', () => 'Permintaan transfer stok'],
     'transfer.dispatch': ['PRODUK', 'STATUS', () => 'Transfer stok dikirim'],
     'transfer.receive': ['PRODUK', 'STATUS', () => 'Transfer stok diterima'],
+    'transfer.saveDraft': ['PRODUK', 'TRANSAKSI', () => 'Draft transfer stok disimpan'],
+    'transfer.confirm': ['PRODUK', 'STATUS', () => 'Transfer stok dikonfirmasi (Ready to Transfer)'],
+    'transfer.investigate': ['PRODUK', 'STATUS', () => 'Investigasi selisih transfer'],
+    'transfer.explain': ['PRODUK', 'STATUS', () => 'Penjelasan outlet atas selisih transfer'],
+    'transfer.resolve': ['PRODUK', 'STATUS', () => 'Selisih transfer diselesaikan'],
+    'transfer.closeRemaining': ['PRODUK', 'STATUS', () => 'Sisa kirim transfer ditutup'],
+    'transfer.cancel': ['PRODUK', 'STATUS', () => 'Transfer stok dibatalkan'],
     'grn.receive': ['PRODUK', 'TRANSAKSI', () => 'Barang diterima (GRN)'],
     'grn.post': ['PRODUK', 'STATUS', () => 'Penerimaan barang diposting ke inventory'],
     'grn.putaway': ['PRODUK', 'STATUS', () => 'Put-away barang ke rak'],

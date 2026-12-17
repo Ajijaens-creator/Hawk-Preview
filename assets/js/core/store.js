@@ -900,7 +900,7 @@
           const q = Math.min(rest, d.surplus);
           d.x.reserved += q;
           const tid = U.nextId(s, 'TR');
-          s.transfers.unshift({ id: tid, date: ctx.now, from: d.x.wh, to: m.wh, status: 'REQUESTED', mrf: m.id, lines: [{ item: l.item, qty: q }], history: [{ ts: ctx.now, by: ctx.user.id, action: 'AUTO_CREATE', note: 'Dari rencana fulfillment ' + m.id }] });
+          s.transfers.unshift({ id: tid, date: ctx.now, from: d.x.wh, to: m.wh, status: 'REQUESTED', mrf: m.id, type: 'MRF', createdBy: ctx.user.id, requiredDate: null, memo: 'Fulfillment ' + m.id, lines: [{ item: l.item, qty: q, dispatched: 0, received: 0, damaged: 0, shortage: 0, excess: 0, closed: 0, res: {} }], events: [], history: [{ ts: ctx.now, by: ctx.user.id, action: 'AUTO_CREATE', note: 'Dari rencana fulfillment ' + m.id }] });
           l.alloc.push({ path: 'TRANSFER', qty: q, fromWh: d.x.wh, ref: tid, readyQty: 0, issuedQty: 0 });
           rest -= q;
         }
@@ -979,54 +979,353 @@
     return m;
   };
 
-  /* ---- Transfers (Module G, NV-44) ---- */
+  /* ---- Transfers (Module G, NV-44) ----
+     NP-HAWK-FINANCE-NV44-STOCK-TRANSFER-001 (Aji "setuju" T1–T12, 17 Des 2026).
+     Status tersimpan: DRAFT → REQUESTED (= Ready to Transfer) → IN_TRANSIT → PARTIAL_RECEIVED / DISCREPANCY → RECEIVED (= Completed) | CANCELLED.
+     Kode lama REQUESTED/IN_TRANSIT/RECEIVED dipertahankan (T1: tanpa menulis ulang record historis); label tampilan dipetakan di UI.
+     Per baris: qty diminta, dispatched, received (fisik tiba, termasuk rusak), damaged, shortage (kurang yang dikonfirmasi), excess (observasi, tidak diposting),
+     closed (sisa kirim yang ditutup), res{} (penyelesaian per jenis). Stok: asal − saat kirim, tujuan + hanya qty baik saat terima (T8: rusak/kurang tidak diposting). */
+  S.TR = {
+    DEC: { kg: 2, l: 2, liter: 2, ml: 2 }, // T4: unit lain 0 desimal
+    OPEN: ['REQUESTED', 'IN_TRANSIT', 'PARTIAL_RECEIVED', 'DISCREPANCY'],
+    FINAL: ['RECEIVED', 'CANCELLED'],
+    COND: { GOOD: 'Baik', DAMAGED: 'Rusak', MIXED: 'Sebagian rusak' },
+    RES: { ACCEPT: 'Diterima sebagai stok layak (posting ke tujuan)', WRITE_OFF: 'Hapus / kerugian — referensi dokumen NV-46 / berita acara (tanpa posting dari NV-44)', NOTED: 'Dicatat — kelebihan fisik dihitung lewat opname NV-46 (tanpa posting)' },
+  };
+  S.trDec = (s, item) => S.TR.DEC[String((S.item(s, item) || {}).unit || '').toLowerCase()] || 0;
+  S.trQtyOk = (s, item, q) => { const d = S.trDec(s, item); const n = +q; return Number.isFinite(n) && n > 0 && Math.abs(Math.round(n * 10 ** d) - n * 10 ** d) < 1e-9; };
+  const rq = (n) => Math.round(n * 100) / 100; // presisi maks 2 desimal (T4)
+  S.trCovers = (s, user, org) => { // akun mencakup org (langsung atau lewat induk BU/divisi)
+    const sc = (user && user.scope) || [];
+    let o = S.org(s, org);
+    while (o) { if (sc.includes(o.id)) return true; o = S.org(s, o.parent); }
+    return false;
+  };
+  S.trType = (t) => (t.mrf ? 'MRF' : 'MANUAL');
+  /* angka per baris (record lama tanpa field turunan dibaca dari statusnya) */
+  S.trLine = (t, l) => {
+    const legacy = l.dispatched === undefined;
+    const dispatched = legacy ? (['IN_TRANSIT', 'RECEIVED'].includes(t.status) ? l.qty : 0) : l.dispatched;
+    const received = legacy ? (t.status === 'RECEIVED' ? l.qty : 0) : l.received || 0;
+    const damaged = l.damaged || 0, shortage = l.shortage || 0, excess = l.excess || 0, closed = l.closed || 0;
+    const res = l.res || {};
+    const resd = (k) => U.sum(res[k] || [], (r) => r.qty);
+    const good = rq(received - damaged + U.sum((res.DAMAGED || []).concat(res.SHORTAGE || []).filter((r) => r.action === 'ACCEPT'), (r) => r.qty));
+    return {
+      qty: l.qty, dispatched, received, damaged, shortage, excess, closed, good,
+      remDispatch: Math.max(0, rq(l.qty - dispatched - closed)),
+      inTransit: Math.max(0, rq(dispatched - received - shortage)),
+      openDamaged: Math.max(0, rq(damaged - resd('DAMAGED'))),
+      openShortage: Math.max(0, rq(shortage - resd('SHORTAGE'))),
+      openExcess: Math.max(0, rq(excess - resd('EXCESS'))),
+      resolved: rq(resd('DAMAGED') + resd('SHORTAGE')),
+    };
+  };
+  S.trCalc = (t) => {
+    const ls = t.lines.map((l) => S.trLine(t, l));
+    const sum = (k) => rq(U.sum(ls, (x) => x[k]));
+    const k = { lines: ls, qty: sum('qty'), dispatched: sum('dispatched'), received: sum('received'), good: sum('good'), remDispatch: sum('remDispatch'), inTransit: sum('inTransit'), openDisc: rq(sum('openDamaged') + sum('openShortage') + sum('openExcess')), closed: sum('closed') };
+    k.ship = !k.dispatched ? 'NOT_DISPATCHED' : k.remDispatch > 0 ? 'PARTIAL' : 'DISPATCHED';
+    k.recv = k.openDisc > 0 ? 'DISCREPANCY' : !k.received ? 'NOT_RECEIVED' : k.inTransit > 0 || k.remDispatch > 0 ? 'PARTIAL' : 'RECEIVED';
+    return k;
+  };
+  /* IMP-22: status dokumen diturunkan dari kuantitas (bukan diketik) */
+  const trStatus = (t) => {
+    if (['DRAFT', 'CANCELLED'].includes(t.status)) return t.status;
+    const k = S.trCalc(t);
+    if (!k.dispatched) return 'REQUESTED';
+    if (k.openDisc > 0) return 'DISCREPANCY';
+    if (!k.remDispatch && !k.inTransit) return 'RECEIVED';
+    return k.received > 0 ? 'PARTIAL_RECEIVED' : 'IN_TRANSIT';
+  };
+  const trNorm = (t) => { // isi field turunan record lama sekali (nilai identik dengan statusnya)
+    t.lines.forEach((l) => { if (l.dispatched === undefined) { const x = S.trLine(t, l); Object.assign(l, { dispatched: x.dispatched, received: x.received, damaged: 0, shortage: 0, excess: 0, closed: 0, res: {} }); } l.res = l.res || {}; });
+    t.events = t.events || [];
+    t.type = t.type || S.trType(t);
+  };
+  const trSet = (s, t, ctx) => {
+    const st = trStatus(t);
+    if (st !== t.status) { t.status = st; if (S.TR.FINAL.includes(st)) t.closedAt = ctx.now; }
+    return t;
+  };
+  const trEvent = (t, ctx, kind, e) => { const ev = { id: t.id + '-E' + String((t.events || []).length + 1).padStart(2, '0'), kind, ts: ctx.now, by: ctx.user.id, ...e }; (t.events = t.events || []).push(ev); return ev; };
+  const trToken = (t, p) => need(!p.token || !(t.events || []).some((e) => e.token === p.token), 'DUPLICATE', 'Aksi ini sudah tercatat (klik ganda / kirim ulang diabaikan)');
+  const trNote = (p) => String(p.note || '').trim();
+  const trPhotos = (p) => (Array.isArray(p.photos) ? p.photos.filter((x) => typeof x === 'string' && /^data:image\//.test(x)).slice(0, 3) : []);
+  /* T5 + T10: lingkup gudang & lintas BU */
+  const trRoute = (s, p, ctx) => {
+    need(p.from && p.to, 'VALIDATION', 'Gudang asal & tujuan wajib');
+    need(p.from !== p.to, 'VALIDATION', 'Gudang asal & tujuan harus berbeda');
+    const wf = S.wh(s, p.from), wt = S.wh(s, p.to);
+    need(wf && wt, 'VALIDATION', 'Gudang tidak dikenal');
+    const u = ctx.user;
+    if (u.role === 'SUPERVISOR' || u.role === 'STAFF') need(S.trCovers(s, u, wf.org) || S.trCovers(s, u, wt.org), 'FORBIDDEN', 'Supervisor hanya dapat membuat transfer dengan outlet sendiri sebagai asal atau tujuan');
+    else if (u.role !== 'SYSTEM' && !u.superAdmin && u.role !== 'ADMIN') need(S.trCovers(s, u, wf.org) && S.trCovers(s, u, wt.org), 'FORBIDDEN', 'Gudang asal / tujuan di luar lingkup akun');
+    const sameBu = S.buOf(s, wf.org) === S.buOf(s, wt.org);
+    need(sameBu || wf.id === 'WH-PST' || wt.id === 'WH-PST', 'CROSS_BU', 'Transfer lintas BU diblokir (kecuali dari/ke Gudang Pusat HQ) — perlakuan akuntansi lintas entitas belum dikonfirmasi Accounting');
+  };
+  /* IMP-08: baris valid + agregasi item yang sama */
+  const trLines = (s, p, strict) => {
+    const raw = (p.lines || []).filter((l) => l && l.item);
+    need(raw.length, 'VALIDATION', 'Minimal satu item');
+    const agg = {};
+    raw.forEach((l) => {
+      need(S.item(s, l.item), 'VALIDATION', `Item ${l.item} tidak ada di Product Master`);
+      if (strict || (l.qty !== '' && l.qty !== null && l.qty !== undefined)) need(S.trQtyOk(s, l.item, l.qty), 'VALIDATION', `Qty ${S.itemName(s, l.item)} harus > 0 dengan maks ${S.trDec(s, l.item)} desimal (${S.item(s, l.item).unit})`);
+      agg[l.item] = rq((agg[l.item] || 0) + (+l.qty || 0));
+    });
+    return Object.entries(agg).map(([item, qty]) => ({ item, qty }));
+  };
+  /* IMP-08/09/10: cek stok tersedia + pengecualian Min Stock */
+  const trCheck = (s, from, lines) => lines.map((l) => {
+    const r = S.stock(s, from, l.item);
+    need(r, 'NO_STOCK', `${S.itemName(s, l.item)} tidak tercatat di gudang asal (bukan nol — data stok tidak ada)`);
+    const avail = Math.max(0, rq(r.onHand - r.reserved));
+    need(l.qty <= avail, 'INSUFFICIENT', `Stok tersedia ${S.itemName(s, l.item)} ${U.num(avail)} ${S.item(s, l.item).unit} — qty ${U.num(l.qty)} melebihi`);
+    const rec = Math.max(0, rq(r.onHand - r.reserved - (r.min || 0)));
+    return { item: l.item, qty: l.qty, avail, rec, below: l.qty > rec, projected: rq(r.onHand - r.reserved - l.qty), min: r.min || 0 };
+  });
+  const trException = (s, p, ctx, chk) => {
+    const below = chk.filter((c) => c.below);
+    if (!below.length) return null;
+    need(ctx.user.role === 'ASSET', 'MIN_EXCEPTION', `Qty melewati Min Stock asal (${below.map((c) => S.itemName(s, c.item)).join(', ')}) — simpan sebagai Draft agar dikonfirmasi Inventory PIC`);
+    const ex = p.exception || {};
+    need(String(ex.reason || '').trim().length >= 5, 'MIN_EXCEPTION', 'Alasan pengecualian Min Stock wajib (min. 5 karakter)');
+    need(ex.confirm === true, 'MIN_EXCEPTION', 'Konfirmasi eksplisit Inventory PIC untuk pengecualian Min Stock wajib dicentang');
+    return { reason: String(ex.reason).trim(), by: ctx.user.id, ts: ctx.now, lines: below.map((c) => ({ item: c.item, qty: c.qty, rec: c.rec, min: c.min, projected: c.projected })) };
+  };
+  const trReserve = (s, t, chk) => chk.forEach((c) => (stockRow(s, t.from, c.item).reserved = rq(stockRow(s, t.from, c.item).reserved + c.qty)));
+  const trHeader = (s, p, ctx) => ({ requiredDate: p.requiredDate || null, memo: String(p.memo || '').trim() });
+
+  H['transfer.saveDraft'] = (s, p, ctx) => {
+    trRoute(s, p, ctx);
+    const lines = trLines(s, p, false);
+    if (p.requiredDate) need(/^\d{4}-\d{2}-\d{2}$/.test(p.requiredDate), 'VALIDATION', 'Required Date tidak valid');
+    let t;
+    if (p.id) {
+      t = get(s.transfers, p.id, 'Transfer');
+      need(t.status === 'DRAFT', 'STATE', 'Hanya Draft yang dapat diubah');
+      need(t.createdBy === ctx.user.id || ctx.user.role === 'ASSET', 'FORBIDDEN', 'Hanya pembuat Draft atau Inventory PIC');
+      Object.assign(t, { from: p.from, to: p.to, ...trHeader(s, p, ctx), lines: lines.map((l) => ({ item: l.item, qty: l.qty })) });
+      hist(t, ctx, 'DRAFT_UPDATE');
+    } else {
+      t = { id: U.nextId(s, 'TR'), date: ctx.now, from: p.from, to: p.to, status: 'DRAFT', mrf: null, type: 'MANUAL', createdBy: ctx.user.id, requestedBy: S.assignment(s, ctx.user), ...trHeader(s, p, ctx), lines: lines.map((l) => ({ item: l.item, qty: l.qty })), events: [], history: [] };
+      hist(t, ctx, 'DRAFT');
+      s.transfers.unshift(t);
+    }
+    log(s, ctx, 'transfer.saveDraft', t.id, 'Draft transfer disimpan');
+    return t;
+  };
+  /* IMP-12: Submit & Confirm oleh Inventory PIC — validasi penuh, reservasi, → Ready to Transfer (tanpa posting fisik) */
+  H['transfer.confirm'] = (s, p, ctx) => {
+    const t = get(s.transfers, p.id, 'Transfer');
+    need(t.status === 'DRAFT', 'STATE', 'Hanya Draft yang dapat dikonfirmasi');
+    trRoute(s, t, ctx);
+    need(t.requiredDate, 'VALIDATION', 'Required Date wajib');
+    const lines = trLines(s, t, true);
+    const chk = trCheck(s, t.from, lines);
+    const ex = trException(s, p, ctx, chk);
+    trReserve(s, t, chk);
+    t.lines = lines.map((l) => ({ item: l.item, qty: l.qty, dispatched: 0, received: 0, damaged: 0, shortage: 0, excess: 0, closed: 0, res: {} }));
+    t.status = 'REQUESTED';
+    t.confirmedBy = ctx.user.id; t.confirmedAt = ctx.now;
+    if (ex) t.exception = ex;
+    hist(t, ctx, 'CREATE', 'Submit & Confirm' + (ex ? ' · pengecualian Min Stock: ' + ex.reason : ''));
+    log(s, ctx, 'transfer.confirm', t.id, ex ? 'Dikonfirmasi dengan pengecualian Min Stock' : 'Dikonfirmasi — Ready to Transfer');
+    return t;
+  };
+  /* Jalur lama (Gudang/Supervisor/Inventory PIC): buat + langsung Ready; validasi baru berlaku */
   H['transfer.create'] = (s, p, ctx) => {
-    need(p.from && p.to && p.from !== p.to, 'VALIDATION', 'Gudang asal & tujuan harus berbeda');
-    const lines = (p.lines || []).filter((l) => l.qty > 0);
-    need(lines.length, 'VALIDATION', 'Minimal satu item');
-    lines.forEach((l) => need(S.available(s, p.from, l.item) >= l.qty, 'INSUFFICIENT', `Stok tersedia ${S.itemName(s, l.item)} tidak cukup`));
-    lines.forEach((l) => (stockRow(s, p.from, l.item).reserved += +l.qty));
+    trRoute(s, p, ctx);
+    const lines = trLines(s, p, true);
+    const chk = trCheck(s, p.from, lines);
+    const ex = trException(s, p, ctx, chk);
+    trReserve(s, p, chk);
     const id = U.nextId(s, 'TR');
-    const t = { id, date: ctx.now, from: p.from, to: p.to, status: 'REQUESTED', mrf: null, memo: p.memo, lines: lines.map((l) => ({ item: l.item, qty: +l.qty })), history: [] };
-    hist(t, ctx, 'CREATE', p.memo);
+    const t = { id, date: ctx.now, from: p.from, to: p.to, status: 'REQUESTED', mrf: null, type: 'MANUAL', createdBy: ctx.user.id, requestedBy: S.assignment(s, ctx.user), confirmedBy: ctx.user.id, confirmedAt: ctx.now, ...trHeader(s, p, ctx), lines: lines.map((l) => ({ item: l.item, qty: l.qty, dispatched: 0, received: 0, damaged: 0, shortage: 0, excess: 0, closed: 0, res: {} })), events: [], history: [] };
+    if (ex) t.exception = ex;
+    hist(t, ctx, 'CREATE', t.memo || (ex ? 'Pengecualian Min Stock: ' + ex.reason : ''));
     s.transfers.unshift(t);
     log(s, ctx, 'transfer.create', id, 'Transfer manual');
     return t;
   };
+  /* IMP-14/17: konfirmasi kirim (Outlet Asal) — sebagian diperbolehkan; tanpa lines = kirim semua sisa (jalur lama & otomatis MRF) */
   H['transfer.dispatch'] = (s, p, ctx) => {
     const t = get(s.transfers, p.id, 'Transfer');
-    need(t.status === 'REQUESTED', 'STATE', 'Transfer tidak menunggu pengiriman');
-    t.lines.forEach((l) => {
+    need(['REQUESTED', 'IN_TRANSIT', 'PARTIAL_RECEIVED', 'DISCREPANCY'].includes(t.status), 'STATE', 'Transfer tidak menunggu pengiriman');
+    trNorm(t);
+    trToken(t, p);
+    if (ctx.user.role === 'SUPERVISOR') need(S.trCovers(s, ctx.user, (S.wh(s, t.from) || {}).org), 'FORBIDDEN', 'Hanya Supervisor outlet asal yang dapat mengonfirmasi pengiriman');
+    const plan = p.lines ? p.lines.filter((x) => x && x.qty !== '' && x.qty !== null && x.qty !== undefined) : t.lines.map((l, li) => ({ li, qty: S.trLine(t, l).remDispatch })).filter((x) => x.qty > 0);
+    need(plan.length, 'VALIDATION', 'Tidak ada qty yang dikirim');
+    const done = [];
+    plan.forEach((x) => {
+      const l = t.lines[x.li];
+      need(l, 'VALIDATION', 'Baris transfer tidak dikenal');
+      const q = +x.qty;
+      need(S.trQtyOk(s, l.item, q), 'VALIDATION', `Qty kirim ${S.itemName(s, l.item)} harus > 0 (maks ${S.trDec(s, l.item)} desimal)`);
+      const rem = S.trLine(t, l).remDispatch;
+      need(q <= rem + 1e-9, 'OVER_DISPATCH', `Qty kirim ${S.itemName(s, l.item)} melebihi sisa yang harus dikirim (${U.num(rem)})`);
       const r = stockRow(s, t.from, l.item);
-      need(r.onHand >= l.qty, 'INSUFFICIENT', 'Stok fisik tidak cukup');
-      r.onHand -= l.qty;
-      r.reserved -= l.qty;
-      ledger(s, ctx, { type: 'TRANSFER_OUT', wh: t.from, item: l.item, qty: -l.qty, ref: t.id, note: 'Ke ' + S.whName(s, t.to) });
+      need(r.onHand >= q - 1e-9, 'INSUFFICIENT', 'Stok fisik tidak cukup'); // IMP-08: validasi ulang saat kirim
+      r.onHand = rq(r.onHand - q);
+      r.reserved = Math.max(0, rq(r.reserved - q));
+      l.dispatched = rq(l.dispatched + q);
+      ledger(s, ctx, { type: 'TRANSFER_OUT', wh: t.from, item: l.item, qty: -q, ref: t.id, note: 'Ke ' + S.whName(s, t.to) });
+      done.push({ li: x.li, item: l.item, qty: q });
     });
-    t.status = 'IN_TRANSIT';
-    hist(t, ctx, 'DISPATCH');
+    trEvent(t, ctx, 'DISPATCH', { token: p.token || null, at: p.shippedAt || ctx.now, lines: done, note: trNote(p), photos: trPhotos(p), by2: S.assignment(s, ctx.user) });
+    t.status = t.status === 'REQUESTED' ? 'IN_TRANSIT' : t.status;
+    trSet(s, t, ctx);
+    hist(t, ctx, 'DISPATCH', done.map((d) => `${S.itemName(s, d.item)} ${U.num(d.qty)}`).join(', '));
     log(s, ctx, 'transfer.dispatch', t.id, 'Dikirim');
     return t;
   };
+  /* IMP-16/17/18: konfirmasi terima (Outlet Tujuan) — kumulatif, kosong ≠ nol; rusak & kurang tidak diposting; kelebihan dicatat saja */
   H['transfer.receive'] = (s, p, ctx) => {
     const t = get(s.transfers, p.id, 'Transfer');
-    need(t.status === 'IN_TRANSIT', 'STATE', 'Transfer belum dikirim');
+    need(['IN_TRANSIT', 'PARTIAL_RECEIVED', 'DISCREPANCY'].includes(t.status), 'STATE', 'Transfer belum dikirim');
     if (['STAFF', 'SUPERVISOR'].includes(ctx.user.role)) need((ctx.user.scope || []).includes((S.wh(s, t.to) || {}).org), 'FORBIDDEN', 'Hanya akun di outlet tujuan yang bisa menerima transfer ini');
-    t.receivedBy = S.assignment(s, ctx.user);
-    t.lines.forEach((l) => {
-      const r = stockRow(s, t.to, l.item);
-      r.onHand += l.qty;
-      ledger(s, ctx, { type: 'TRANSFER_IN', wh: t.to, item: l.item, qty: l.qty, ref: t.id, note: 'Dari ' + S.whName(s, t.from) });
-      if (t.mrf) {
-        r.reserved += l.qty; // stays reserved for the originating MRF
-        const m = get(s.mrfs, t.mrf, 'MRF');
-        m.lines.forEach((ml) => ml.alloc.forEach((a) => a.ref === t.id && ml.item === l.item && (a.readyQty = a.qty)));
-        hist(m, ctx, 'TRANSFER_RECEIVED', `${t.id}: ${l.qty} ${S.item(s, l.item).unit} siap diserahkan`);
+    trNorm(t);
+    trToken(t, p);
+    const plan = p.lines ? p.lines.filter((x) => x && ((x.received !== '' && x.received !== null && x.received !== undefined) || +x.excess > 0)) : t.lines.map((l, li) => ({ li, received: S.trLine(t, l).inTransit })).filter((x) => x.received > 0);
+    need(plan.length, 'VALIDATION', 'Isi Actual Received Qty minimal satu baris (kosong tidak dianggap 0)');
+    let exc = false;
+    const done = [];
+    plan.forEach((x) => {
+      const l = t.lines[x.li];
+      need(l, 'VALIDATION', 'Baris transfer tidak dikenal');
+      const it = S.itemName(s, l.item);
+      const out = S.trLine(t, l).inTransit;
+      const got = x.received === '' || x.received === null || x.received === undefined ? 0 : +x.received;
+      const dmg = +x.damaged || 0, xs = +x.excess || 0;
+      need(Number.isFinite(got) && got >= 0 && (got === 0 || S.trQtyOk(s, l.item, got)), 'VALIDATION', `Qty diterima ${it} tidak valid (maks ${S.trDec(s, l.item)} desimal)`);
+      need(got <= out + 1e-9, 'OVER_RECEIPT', `Qty diterima ${it} melebihi qty dalam perjalanan (${U.num(out)}) — catat kelebihan di kolom Excess`);
+      need(dmg >= 0 && dmg <= got + 1e-9 && (dmg === 0 || S.trQtyOk(s, l.item, dmg)), 'VALIDATION', `Qty rusak ${it} harus 0–${U.num(got)}`);
+      need(xs >= 0 && (xs === 0 || S.trQtyOk(s, l.item, xs)), 'VALIDATION', `Qty kelebihan ${it} tidak valid`);
+      need(xs === 0 || got === out, 'VALIDATION', `Kelebihan ${it} hanya dicatat bila seluruh qty dalam perjalanan sudah diterima`);
+      const short = x.short ? rq(out - got) : 0; // T: sisa dinyatakan kurang (bukan sekadar belum tiba)
+      need(!(got === 0 && !short && !xs), 'VALIDATION', `Qty diterima ${it} = 0 hanya bila sisa dinyatakan kurang`);
+      if (dmg || short || xs) exc = true;
+      const good = rq(got - dmg);
+      l.received = rq(l.received + got); l.damaged = rq(l.damaged + dmg); l.shortage = rq(l.shortage + short); l.excess = rq(l.excess + xs);
+      if (good > 0) {
+        const r = stockRow(s, t.to, l.item);
+        r.onHand = rq(r.onHand + good);
+        ledger(s, ctx, { type: 'TRANSFER_IN', wh: t.to, item: l.item, qty: good, ref: t.id, note: 'Dari ' + S.whName(s, t.from) });
+        if (t.mrf) trMrfReady(s, t, l, good, ctx, r);
       }
+      done.push({ li: x.li, item: l.item, received: got, good, damaged: dmg, shortage: short, excess: xs, condition: dmg ? (dmg === got ? 'DAMAGED' : 'MIXED') : 'GOOD' });
     });
-    t.status = 'RECEIVED';
-    hist(t, ctx, 'RECEIVE');
-    log(s, ctx, 'transfer.receive', t.id, 'Diterima');
+    const note = trNote(p), photos = trPhotos(p);
+    if (exc) { // IMP-18: bukti wajib untuk selisih / rusak
+      need(note.length >= 5, 'EVIDENCE', 'Alasan / catatan penerimaan wajib untuk selisih, rusak, atau kelebihan (min. 5 karakter)');
+      need(photos.length >= 1, 'EVIDENCE', 'Bukti foto wajib untuk selisih, rusak, atau kelebihan');
+    }
+    t.receivedBy = S.assignment(s, ctx.user);
+    trEvent(t, ctx, 'RECEIPT', { token: p.token || null, at: p.receivedAt || ctx.now, lines: done, note, photos, exception: exc });
+    trSet(s, t, ctx);
+    hist(t, ctx, 'RECEIVE', done.map((d) => `${S.itemName(s, d.item)} ${U.num(d.received)}${d.damaged ? ' (rusak ' + U.num(d.damaged) + ')' : ''}${d.shortage ? ' kurang ' + U.num(d.shortage) : ''}${d.excess ? ' lebih ' + U.num(d.excess) : ''}`).join(', '));
+    log(s, ctx, 'transfer.receive', t.id, exc ? 'Diterima dengan selisih' : 'Diterima');
+    return t;
+  };
+  /* T9: MRF tetap otomatis; readyQty = qty baik yang benar-benar diterima */
+  const trMrfReady = (s, t, l, good, ctx, r) => {
+    r.reserved = rq(r.reserved + good); // stays reserved for the originating MRF
+    const m = get(s.mrfs, t.mrf, 'MRF');
+    m.lines.forEach((ml) => ml.item === l.item && ml.alloc.forEach((a) => { if (a.ref === t.id) a.readyQty = Math.min(a.qty, rq((a.readyQty || 0) + good)); }));
+    hist(m, ctx, 'TRANSFER_RECEIVED', `${t.id}: ${U.num(good)} ${S.item(s, l.item).unit} siap diserahkan`);
+  };
+  /* IMP-19: investigasi (Inventory PIC) & penjelasan outlet */
+  H['transfer.investigate'] = (s, p, ctx) => {
+    const t = get(s.transfers, p.id, 'Transfer');
+    need(t.status === 'DISCREPANCY', 'STATE', 'Tidak ada selisih terbuka');
+    need(trNote(p).length >= 5, 'VALIDATION', 'Catatan investigasi wajib (min. 5 karakter)');
+    trEvent(t, ctx, 'INVESTIGATION', { note: trNote(p), finding: p.finding || null, photos: trPhotos(p) });
+    hist(t, ctx, 'INVESTIGATE', trNote(p));
+    log(s, ctx, 'transfer.investigate', t.id, 'Catatan investigasi');
+    return t;
+  };
+  H['transfer.explain'] = (s, p, ctx) => {
+    const t = get(s.transfers, p.id, 'Transfer');
+    need(t.status === 'DISCREPANCY', 'STATE', 'Tidak ada selisih terbuka');
+    const side = S.trCovers(s, ctx.user, (S.wh(s, t.from) || {}).org) ? 'ASAL' : S.trCovers(s, ctx.user, (S.wh(s, t.to) || {}).org) ? 'TUJUAN' : null;
+    need(side || ctx.user.role === 'WAREHOUSE', 'FORBIDDEN', 'Hanya outlet asal / tujuan');
+    need(trNote(p).length >= 5, 'VALIDATION', 'Penjelasan wajib (min. 5 karakter)');
+    trEvent(t, ctx, 'EXPLANATION', { side: side || 'GUDANG', note: trNote(p), photos: trPhotos(p) });
+    hist(t, ctx, 'EXPLAIN', trNote(p));
+    log(s, ctx, 'transfer.explain', t.id, 'Penjelasan outlet ' + (side || 'gudang'));
+    return t;
+  };
+  /* IMP-20 (T7 opsi a): keputusan Inventory PIC; tidak ada posting adjustment dari NV-44 */
+  H['transfer.resolve'] = (s, p, ctx) => {
+    const t = get(s.transfers, p.id, 'Transfer');
+    need(t.status === 'DISCREPANCY', 'STATE', 'Tidak ada selisih terbuka');
+    trNorm(t);
+    const l = t.lines[p.li];
+    need(l, 'VALIDATION', 'Baris transfer tidak dikenal');
+    need(['DAMAGED', 'SHORTAGE', 'EXCESS'].includes(p.kind), 'VALIDATION', 'Jenis selisih tidak dikenal');
+    const allowed = p.kind === 'EXCESS' ? ['NOTED'] : ['ACCEPT', 'WRITE_OFF'];
+    need(allowed.includes(p.action), 'VALIDATION', 'Penyelesaian tidak sesuai jenis selisih');
+    const x = S.trLine(t, l);
+    const open = { DAMAGED: x.openDamaged, SHORTAGE: x.openShortage, EXCESS: x.openExcess }[p.kind];
+    const q = +p.qty;
+    need(S.trQtyOk(s, l.item, q) && q <= open + 1e-9, 'VALIDATION', `Qty penyelesaian 0 < qty ≤ ${U.num(open)}`);
+    need(trNote(p).length >= 5, 'VALIDATION', 'Hasil investigasi / alasan wajib (min. 5 karakter)');
+    const ref = String(p.ref || '').trim();
+    if (p.action === 'WRITE_OFF') need(ref.length >= 3, 'VALIDATION', 'Referensi dokumen NV-46 / berita acara wajib untuk penghapusan');
+    if (p.action === 'ACCEPT') {
+      const r = stockRow(s, t.to, l.item);
+      r.onHand = rq(r.onHand + q);
+      ledger(s, ctx, { type: 'TRANSFER_IN', wh: t.to, item: l.item, qty: q, ref: t.id, note: `Resolusi selisih (${p.kind === 'DAMAGED' ? 'rusak → layak' : 'kurang → ditemukan'}) dari ${S.whName(s, t.from)}` });
+      if (t.mrf) trMrfReady(s, t, l, q, ctx, r);
+    }
+    ((l.res = l.res || {})[p.kind] = l.res[p.kind] || []).push({ qty: q, action: p.action, ref: ref || null, note: trNote(p), by: ctx.user.id, ts: ctx.now });
+    trEvent(t, ctx, 'RESOLUTION', { li: p.li, item: l.item, dkind: p.kind, action: p.action, qty: q, ref: ref || null, note: trNote(p) });
+    trSet(s, t, ctx);
+    hist(t, ctx, 'RESOLVE', `${S.itemName(s, l.item)} ${p.kind} ${U.num(q)} → ${p.action}${ref ? ' (' + ref + ')' : ''}`);
+    log(s, ctx, 'transfer.resolve', t.id, `${p.kind} ${p.action}`);
+    return t;
+  };
+  /* IMP-17: tutup sisa yang tidak akan dikirim (Inventory PIC); reservasi sisa dilepas */
+  H['transfer.closeRemaining'] = (s, p, ctx) => {
+    const t = get(s.transfers, p.id, 'Transfer');
+    need(['IN_TRANSIT', 'PARTIAL_RECEIVED', 'DISCREPANCY'].includes(t.status), 'STATE', 'Sisa hanya dapat ditutup setelah ada pengiriman (sebelum kirim gunakan Batalkan)');
+    need(!t.mrf, 'STATE', 'Sisa transfer MRF mengikuti alokasi MRF — tidak ditutup dari NV-44');
+    need(trNote(p).length >= 5, 'VALIDATION', 'Alasan menutup sisa wajib (min. 5 karakter)');
+    trNorm(t);
+    const done = [];
+    t.lines.forEach((l, li) => {
+      if (p.li !== undefined && p.li !== null && +p.li !== li) return;
+      const rem = S.trLine(t, l).remDispatch;
+      if (rem <= 0) return;
+      const r = stockRow(s, t.from, l.item);
+      r.reserved = Math.max(0, rq(r.reserved - rem));
+      l.closed = rq(l.closed + rem);
+      done.push({ li, item: l.item, qty: rem });
+    });
+    need(done.length, 'VALIDATION', 'Tidak ada sisa yang perlu ditutup');
+    trEvent(t, ctx, 'CLOSE_REMAINING', { lines: done, note: trNote(p) });
+    trSet(s, t, ctx);
+    hist(t, ctx, 'CLOSE_REMAINING', trNote(p));
+    log(s, ctx, 'transfer.closeRemaining', t.id, 'Sisa kirim ditutup');
+    return t;
+  };
+  /* IMP-25 (T6): batal hanya Draft/Ready, belum ada kiriman, bukan transfer MRF */
+  H['transfer.cancel'] = (s, p, ctx) => {
+    const t = get(s.transfers, p.id, 'Transfer');
+    need(['DRAFT', 'REQUESTED'].includes(t.status), 'STATE', 'Transfer yang sudah dikirim tidak dapat dibatalkan — gunakan Tutup sisa / penyelesaian selisih');
+    need(!t.mrf, 'STATE', 'Transfer otomatis MRF tidak dibatalkan dari NV-44');
+    need(t.createdBy === ctx.user.id || ctx.user.role === 'ASSET', 'FORBIDDEN', 'Hanya pembuat atau Inventory PIC');
+    need(trNote(p).length >= 5, 'VALIDATION', 'Alasan pembatalan wajib (min. 5 karakter)');
+    trNorm(t);
+    if (t.status === 'REQUESTED') t.lines.forEach((l) => { const r = stockRow(s, t.from, l.item); r.reserved = Math.max(0, rq(r.reserved - S.trLine(t, l).remDispatch)); });
+    t.status = 'CANCELLED';
+    t.closedAt = ctx.now;
+    t.cancelReason = trNote(p);
+    trEvent(t, ctx, 'CANCEL', { note: trNote(p) });
+    hist(t, ctx, 'CANCEL', trNote(p));
+    log(s, ctx, 'transfer.cancel', t.id, 'Dibatalkan');
     return t;
   };
 
@@ -1819,7 +2118,7 @@
     if (['SUBMITTED', 'ESCALATED', 'REVISION', 'DRAFT'].includes(m.status)) return { key: 'WAIT', label: 'Menunggu persetujuan ' + (HAWK.ROLE_LABEL[S.mrfNextApprover(s, m)] || 'atasan'), step: 0 };
     if (m.status === 'FULFILLED') return { key: 'DONE', label: 'Selesai — barang sudah diterima', step: 3 };
     const f = S.mrfFulfillment(s, m);
-    const waiting = s.transfers.some((t) => t.mrf === m.id && t.status === 'IN_TRANSIT') || S.simplePOs(s, m).some((p) => ['SENT', 'PARTIAL'].includes(p.status)) || f.ready > f.issued;
+    const waiting = s.transfers.some((t) => t.mrf === m.id && ['IN_TRANSIT', 'PARTIAL_RECEIVED', 'DISCREPANCY'].includes(t.status)) || S.simplePOs(s, m).some((p) => ['SENT', 'PARTIAL'].includes(p.status)) || f.ready > f.issued;
     return waiting ? { key: 'ARRIVE', label: f.issued ? 'Sebagian diterima — sisa sedang dikirim' : 'Sedang dikirim — tekan "Barang diterima" saat sampai', step: 2 } : { key: 'PROC', label: 'Diproses', step: 1 };
   };
   const autoBill = (s, ctx, g, po) => {
@@ -1927,7 +2226,7 @@
       const nonPo = U.sum(l.alloc.filter((a) => a.path !== 'PURCHASE'), (a) => a.qty - a.issuedQty);
       got[l.item].received = Math.max(0, got[l.item].received - nonPo);
     });
-    s.transfers.filter((t) => t.mrf === m.id && t.status === 'IN_TRANSIT').forEach((t) => H['transfer.receive'](s, { id: t.id }, ctx));
+    s.transfers.filter((t) => t.mrf === m.id && ['IN_TRANSIT', 'PARTIAL_RECEIVED', 'DISCREPANCY'].includes(t.status) && S.trCalc(t).inTransit > 0).forEach((t) => H['transfer.receive'](s, { id: t.id }, ctx));
     S.simplePOs(s, m).filter((po) => ['SENT', 'PARTIAL'].includes(po.status)).forEach((po) => {
       const lines = po.lines.map((l) => {
         const out = l.qty - l.received;
