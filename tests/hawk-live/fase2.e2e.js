@@ -17,6 +17,8 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
 
   /* Executive Insight → tugas (idempoten) */
   await go('commercial');
+  /* Overview V1.9: findings & actions sit in the Executive Insight contextual detail */
+  if (await p.locator('.cv-insight-detail summary').count()) await p.click('.cv-insight-detail summary');
   const btn = p.locator('.insight [data-action="cx:task-create"]').first();
   const key = await btn.getAttribute('data-key');
   await btn.click(); await p.waitForTimeout(150);

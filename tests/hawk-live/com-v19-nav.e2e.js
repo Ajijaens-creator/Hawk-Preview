@@ -27,9 +27,9 @@ const V19 = {
     await p.goto(BASE + 'portal.html' + href); await p.waitForTimeout(250);
     const cur = (await p.locator('#nav a.cur').allInnerTexts()).map(s => s.trim());
     ok(`${name}: sidebar aktif`, cur.length === 1 && cur[0] === name, cur.join(','));
-    ok(`${name}: judul halaman`, (await p.locator('h1').innerText()) === (name === 'Overview' ? 'Executive Performance Summary' : name)); /* Overview content = existing dashboard, unchanged */
+    ok(`${name}: judul halaman`, (await p.locator('h1').innerText()) === name);
     const exp = want.includes(name) && Object.values(V19).find(g => name in g)[name];
-    if (!exp) { ok(`${name}: tanpa baris tab, dashboard existing tetap (4 KPI)`, (await p.locator('.cv-tabs').count()) === 0 && (await p.locator('.kpi-row .kpi').count()) === 4); continue; }
+    if (!exp) { ok(`${name}: tanpa baris tab (report navigation V1.9, 11 laporan)`, (await p.locator('.cv-tabs').count()) === 0 && (await p.locator('.cv-reports a').count()) === 11); continue; }
     const tabs = await p.$$eval('.cv-tabs a', as => as.map(a => [a.getAttribute('href'), a.innerText.trim(), a.classList.contains('on')]));
     ok(`${name}: tab, nama & urutan identik V1.9`, tabs.map(t => t[1]).join('|') === exp.join('|'), tabs.map(t => t[1]).join('|'));
     ok(`${name}: tab default = ${exp[0]}`, tabs[0] && tabs[0][2] && tabs.filter(t => t[2]).length === 1);

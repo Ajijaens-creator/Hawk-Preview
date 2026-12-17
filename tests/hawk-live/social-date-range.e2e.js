@@ -122,8 +122,8 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
 
   /* T13 layar lain tetap auto-apply (#filters global tidak berubah) */
   await go('commercial');
-  await p.selectOption('#filters [name=period]', '2026-07'); await p.waitForTimeout(200);
-  ok('T13 Executive Summary tetap auto-apply filter', /period=2026-07/.test(await hash()));
+  await p.selectOption('#filters [name=outlet]', 'ubud'); await p.waitForTimeout(200);
+  ok('T13 Executive Summary tetap auto-apply filter (Outlet, Overview V1.9)', /outlet=ubud/.test(await hash()));
 
   ok('Tanpa error JavaScript', errors.length === 0, errors.slice(0, 3).join(' | '));
   await browser.close();
