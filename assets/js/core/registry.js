@@ -168,13 +168,13 @@
     n(42, 'G', 'PO Receiving, Item Checklist & Document Scan', 'WHS OWN', 'Buka PO → cek item aktual → catat kurang/rusak → posting GRN. Fisik ≠ posting.', {
       components: 'Stepper 4 langkah, checklist qty, scan dokumen, ringkasan backorder', fields: 'Expected, diterima, rusak, catatan', actions: [['Konfirmasi penerimaan fisik', 'grn.receive'], ['Posting ke inventory', 'grn.post']], filters: 'PO', drawers: '—', responsive: 'Tablet-first, sentuh besar',
       inputs: 'Qty aktual', validation: 'Diterima ≤ sisa PO; rusak ≤ diterima', status: 'RECEIVED → POSTED', approval: '—', exceptions: 'Partial → backorder; rusak → received rejected', related: 'NV-43', ops: ['grn.receive', 'grn.post'], ids: 'GR…' }),
-    n(43, 'G', 'Put-Away / QR Storage Confirmation', 'WHS', 'Scan QR bin untuk menyimpan barang yang sudah diposting; melepaskan stok ke MRF.', {
+    n(43, 'G', 'Put-Away / QR Storage Confirmation', 'WHS AST', 'Scan QR bin untuk menyimpan barang yang sudah diposting; melepaskan stok ke MRF.', {
       components: 'Daftar tugas put-away, scan bin (simulasi), konfirmasi', fields: 'Item, qty, bin', actions: [['Konfirmasi simpan', 'grn.putaway']], filters: '—', drawers: '—', responsive: MOB,
       inputs: 'Kode bin', validation: 'Bin terdaftar', status: 'POSTED → STORED', approval: '—', exceptions: 'Bin salah ditolak', related: 'NV-28', ops: ['grn.putaway'], ids: 'GR…' }),
     n(44, 'G', 'Inter-Branch Stock Transfer', 'WHS SPV OWN AST', 'Transfer antar gudang (otomatis dari MRF atau manual).', {
       components: 'Form transfer, daftar masuk/keluar', fields: 'Dari, ke, item, qty', actions: [['Ajukan transfer', 'transfer.create'], ['Kirim', 'transfer.dispatch'], ['Terima', 'transfer.receive']], filters: 'Arah', drawers: '—', responsive: 'Tablet-first',
       inputs: 'Form', validation: 'Stok tersedia; asal ≠ tujuan', status: 'REQUESTED → IN_TRANSIT → RECEIVED', approval: '—', exceptions: '—', related: 'NV-28', ops: ['transfer.create', 'transfer.dispatch', 'transfer.receive'], ids: 'TR…' }),
-    n(45, 'G', 'Stock Issue, Usage & Return', 'WHS SPV OWN', 'Penyerahan ke pemohon MRF, pemakaian langsung, dan retur.', {
+    n(45, 'G', 'Stock Issue, Usage & Return', 'WHS SPV OWN AST', 'Penyerahan ke pemohon MRF, pemakaian langsung, dan retur.', {
       components: 'MRF siap diserahkan, form pemakaian, form retur', fields: 'Item, qty, gudang', actions: [['Serahkan MRF', 'mrf.issue'], ['Pemakaian langsung', 'stock.issueDirect'], ['Retur', 'stock.return']], filters: 'Gudang', drawers: '—', responsive: 'Tablet-first',
       inputs: 'Qty', validation: 'Tersedia cukup', status: 'Ledger ISSUE/RETURN', approval: '—', exceptions: '—', related: 'NV-23 (aktual)', ops: ['mrf.issue', 'stock.issueDirect', 'stock.return'], ids: 'LG-*' }),
     n(46, 'G', 'Inventory Accuracy Center', 'WHS FIN BUM OWN AST SPV', 'Monitoring, Stock Opname, Investigation & Adjustment.', {
