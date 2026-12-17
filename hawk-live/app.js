@@ -37,7 +37,7 @@ const homeHref = (g) => EXT(HOME[g]) ? HOME[g] : '#' + HOME[g];
 const ARCHIVED = (i) => i[3] === 'hidden' || i[3] === 'archived';
 const ROLES = [['owner', 'Owner'], ['commercial-manager', 'Commercial Manager'], ['sales-manager', 'Sales Manager'], ['reservation-staff', 'Staf Reservasi B2C'], ['b2b-staff', 'Sales B2B'], ['finance-manager', 'Finance Manager'], ['hrd', 'HRD (People Cost)']];
 const PURPOSE = {
-  commercial: 'Commercial Performance Overview, mengikuti susunan SER Monthly Report Komersial: revenue, target, pelanggan, budget marketing, ROMI, kanal, negara, dan pembatalan per periode dan outlet.',
+  commercial: 'Commercial reports and performance in one place.',
   'commercial-drill': 'Definisi metrik, pembanding, rincian outlet, dan transaksi POS pendukung.',
   'sales-home': 'Revenue B2C, B2B, dan referral dari dataset yang sama, plus pintu masuk tiap ruang kerja Sales.',
   screens: 'Semua kode layar empat portal (41) dan HRD, status, fase, role, dan link langsung.',
@@ -421,7 +421,7 @@ function screen(id, params) {
   }
 }
 function titleOf(id) {
-  if (id === 'commercial') return 'Executive Performance Summary';
+  if (id === 'commercial') return 'Overview';
   if (id === 'commercial-drill') return 'Rincian Executive Summary';
   if (id === 'screens') return 'Peta Preview';
   if (REGISTRY[id] && REGISTRY[id].title) return REGISTRY[id].title(parseHash().params);
@@ -592,7 +592,7 @@ view.addEventListener('click', (e) => {
 });
 window.addEventListener('hashchange', () => { render(); view.querySelector('h1').focus(); });
 window.addEventListener('storage', (e) => { if (e.key === KEY) { try { state = JSON.parse(e.newValue) || HAWK.fresh(); } catch (er) { state = HAWK.fresh(); } render(); } });
-window.HL = { get state() { return state; }, prefs, savePrefs, esc, num, rp, jt, pct, dec, link, button, table, card, hero, metrics, bar, qs, go, parseHash, apply, filtersOf, filterBar, activeFilters, donut, delta, outletName, campaignName, drillHref, teams, REGISTRY, HOOKS, PORTALS, HOME, LETTER, ROLES, SCREENS, STATUS_LABEL, PURPOSE, render, condSelect };
+window.HL = { get state() { return state; }, prefs, savePrefs, esc, num, rp, jt, pct, dec, link, button, table, card, hero, metrics, bar, qs, go, parseHash, apply, filtersOf, filterBar, activeFilters, donut, delta, outletName, campaignName, drillHref, trendChart, lostBars, insight, gauge, barLink, ROLE_SUMMARY, teams, REGISTRY, HOOKS, PORTALS, HOME, LETTER, ROLES, SCREENS, STATUS_LABEL, PURPOSE, render, condSelect };
 /* extension scripts (commercial.js, hrd.js …) run before DOMContentLoaded and may add portals, roles and routes */
 document.addEventListener('DOMContentLoaded', () => {
   HOOKS.boot?.forEach(fn => fn());

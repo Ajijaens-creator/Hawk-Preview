@@ -357,3 +357,226 @@ function portalSwitch() {
 }
 H.HOOKS.boot = [...(H.HOOKS.boot || []), wrapAll, portalSwitch];
 })();
+
+/* ================= Commercial Overview = Master UI V1.9 =================
+   Page header → report filters → report navigation (11 reports) → selected report, all inside Overview.
+   Executive Performance Summary is the default report; it reads the same SER summary, metric definitions,
+   drill-downs and Executive Insight actions as before (no formula changes). Reports backed by an existing
+   Commercial screen render that screen inside Overview (the user stays on Overview); reports without a data
+   source show "Data Not Available". Visual identity stays on hawk.css tokens (Design Lock D1); styling lives in
+   commercial-v19.css under body[data-active-portal="Commercial"]. */
+(() => {
+const H = window.HL;
+if (!H || typeof SER === 'undefined') return;
+const { esc, num, rp, jt, pct, dec, qs, table } = H;
+
+/* [key, V1.9 report name, existing screen rendered inside Overview: [route, params] | null, source label] */
+const REPORTS = [
+  ['exec', 'Executive Performance Summary', null, ''],
+  ['funnel', 'Marketing Funnel Overview', ['digital', { view: 'funnel' }], 'Digital Growth · Funnel (F2-05)'],
+  ['ads', 'Ads Performance & Profitability', ['digital', { view: 'ads' }], 'Digital Growth · Paid Advertising (F2-05)'],
+  ['seo', 'SEO Funnel Performance & Execution', ['digital', { view: 'seo' }], 'Digital Growth · SEO & SEM (F2-05)'],
+  ['social', 'Social Media Performance Overview', ['social', { view: 'analytics' }], 'Social Media · Analytics (F2-06)'],
+  ['units', 'Unit Business Social Growth', ['social', { view: 'units' }], 'Social Media · Unit Business Growth (F2-06)'],
+  ['content', 'Content Production Report', ['studio', { view: 'board' }], 'Content Creator · Production Board (F2-04)'],
+  ['design', 'Commercial Design Report', null, ''],
+  ['website', 'Website Project Execution', null, ''],
+  ['partnership', 'Sales & Partnership Development', null, ''],
+  ['kol', 'Media Partner & KOL Performance', ['kol', { view: 'performance' }], 'Social Media · KOL & Endorsement (F2-07)']
+];
+const NO_SOURCE = ['design', 'website', 'partnership'];
+
+/* ---- date range: agreed Commercial default = first day of the current month … yesterday (WITA);
+   on the 1st, the previous full month. "Today" is the demo reference date (CX.TODAY, read as WITA). ---- */
+const REF = (typeof CX !== 'undefined' && CX.TODAY) || '2026-08-22';
+const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
+const addDays = (v, n) => { const d = new Date(v + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const monthEnd = (m) => addDays(addDays(m + '-01', 32).slice(0, 8) + '01', -1);
+function defaultRange(ref = REF) {
+  if (ref.slice(8) === '01') { const end = addDays(ref, -1); return { start: end.slice(0, 8) + '01', end }; }
+  return { start: ref.slice(0, 8) + '01', end: addDays(ref, -1) };
+}
+/* → { start, end, period, error, partial, legacy }. SER data is monthly: a range inside one month reads that
+   month; a range across months has no data (no artificial split or aggregation). */
+function resolveRange(params) {
+  const yest = addDays(REF, -1);
+  if (!params.start && !params.end && /^\d{4}-\d{2}$/.test(params.period || '')) {
+    /* legacy/drill links: period=YYYY-MM (kept so every existing link back to Overview still works) */
+    const f = H.filtersOf(params), end = monthEnd(f.period);
+    return { start: f.period + '-01', end: end > yest && f.period + '-01' <= yest ? yest : end, period: f.period, error: '', legacy: true };
+  }
+  let start = params.start, end = params.end, error = '';
+  if (start || end) {
+    if (!isDate(start) || !isDate(end)) error = 'Isi Start Date dan End Date dengan benar.';
+    else if (start > end) error = 'Start Date tidak boleh setelah End Date.';
+    else if (end > yest) error = 'End Date paling lambat kemarin (' + yest + ', WITA).';
+  }
+  if (!start && !end || error) ({ start, end } = defaultRange());
+  const m = start.slice(0, 7) === end.slice(0, 7) ? start.slice(0, 7) : null;
+  return { start, end, period: m, error, partial: !!m && (start !== m + '-01' || end !== monthEnd(m)) };
+}
+
+const fmtD = (v) => { const [y, m, d] = v.split('-'); return `${Number(d)} ${SER.MONTHS[Number(m) - 1]} ${y}`; };
+const hiddenInputs = (o) => Object.entries(o).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`).join('');
+const ovParams = (R, f, params, extra = {}) => ({ start: R.start, end: R.end, outlet: f.outlet !== 'all' ? f.outlet : '', report: params.report && params.report !== 'exec' ? params.report : '', state: params.state && params.state !== 'normal' ? params.state : '', ...extra });
+
+function reportFilters(R, f, params) {
+  return `<form class="cv-filters" id="cv-range" aria-label="Filter laporan" data-cv-range>
+    <label>View by Team <select name="team" disabled aria-describedby="cv-scope-note"><option>All Commercial</option></select></label>
+    <label>View by Member <select name="member" disabled aria-describedby="cv-scope-note"><option>All Members</option></select></label>
+    <label>Start Date <input type="date" name="start" value="${R.start}" max="${addDays(REF, -1)}" required></label>
+    <label>End Date <input type="date" name="end" value="${R.end}" max="${addDays(REF, -1)}" required></label>
+    ${hiddenInputs({ outlet: f.outlet !== 'all' ? f.outlet : '', report: params.report && params.report !== 'exec' ? params.report : '', state: params.state && params.state !== 'normal' ? params.state : '' })}
+    <div class="cv-filter-actions"><button type="submit" class="btn primary">Apply</button><button type="button" class="btn ghost" data-action="nav:com-reset">Reset</button></div>
+  </form>
+  ${R.error ? `<p class="field-error" role="alert">${esc(R.error)} Rentang default dipakai.</p>` : ''}
+  <p class="cv-scope-note muted small" id="cv-scope-note">View by Team &amp; Member belum aktif: data per tim dan per anggota belum tersedia, jadi angka laporan adalah total Commercial (tidak diatribusikan ke individu).</p>`;
+}
+function reportNav(current, R, f, params) {
+  return `<nav class="cv-reports" aria-label="Report navigation">${REPORTS.map(([k, name]) => {
+    const on = k === current;
+    return `<a class="cv-report-link${on ? ' selected' : ''}" href="#commercial${qs(ovParams(R, f, params, { report: k === 'exec' ? '' : k, state: '' }))}" data-report="${k}" ${on ? 'aria-current="page"' : ''}>${esc(name)}</a>`;
+  }).join('')}</nav>`;
+}
+/* Outlet & data-condition filters (existing functions) sit in the report head, auto-applied by the existing #filters handler */
+function contextFilters(R, f, params) {
+  return `<form id="filters" class="filters cv-context" aria-label="Filter outlet dan kondisi data">${hiddenInputs({ start: R.legacy ? '' : R.start, end: R.legacy ? '' : R.end, period: R.legacy ? R.period : '', report: params.report && params.report !== 'exec' ? params.report : '' })}
+    <label>Outlet <select name="outlet"><option value="all">Semua outlet</option>${SER.OUTLETS.map(o => `<option value="${o.key}" ${o.key === f.outlet ? 'selected' : ''}>${o.name}</option>`).join('')}</select></label>
+    ${H.condSelect(params.state || 'normal')}
+  </form>`;
+}
+const panel = (title, more, body, cls = '') => `<section class="card cv-panel ${cls}"><div class="card-head"><h2>${title}</h2>${more || ''}</div><div class="cv-body">${body}</div></section>`;
+const more = (href) => `<a href="${href}">Rincian ›</a>`;
+function rangeLine(R, f) {
+  const out = f.outlet === 'all' ? 'Semua outlet' : SER.OUTLETS.find(o => o.key === f.outlet).name;
+  const per = R.period && SER.PERIODS.find(p => p.id === R.period);
+  const src = !R.period ? '' : per ? (R.partial ? ` · data SER per bulan: menampilkan ${per.label} (bulan penuh), rincian harian belum tersedia` : ` · ${per.label}`) : '';
+  return `<p class="cv-range-line">${R.start} – ${R.end} · WITA · ${esc(out)}${esc(src)} · dibandingkan bulan sebelumnya</p>`;
+}
+
+function execSummary(R, f, params) {
+  const state = H.state, S = SER.summary(state, f.period, f.outlet), c = S.cur, p = S.prev;
+  const role = H.prefs.role, roleName = (H.ROLES.find(r => r[0] === role) || [, role])[1];
+  const roleLine = `<p class="cv-role"><b>Ringkasan ${esc(roleName)}:</b> ${H.ROLE_SUMMARY[role] || ''} <span class="cv-role-links"><a href="${H.drillHref('revenue', f)}">Rincian revenue</a> · <a href="#commercial-budget${qs({ period: f.period, outlet: f.outlet })}">Commercial Budget</a> · <a href="#screens">Peta layar</a></span></p>`;
+  const head = `<div class="cv-report-head"><div><h2>Commercial Overview</h2>${rangeLine(R, f)}</div>${contextFilters(R, f, params)}<span class="badge demo">DATA DEMO</span></div>`;
+  const missing = c.missingTarget && c.missingTarget.length;
+  /* three V1.9 KPIs (full Rupiah); existing metrics kept as contextual detail lines, each with its own drill-down */
+  const ctx = (metric, label, value) => `<a class="cv-ctx" href="${H.drillHref(metric, f)}">${label} <b>${value}</b></a>`;
+  const k = (metric, title, value, delta, extra, cls) => `<div class="kpi ${cls} cv-kpi"><a class="kpi-btn cv-kpi-main" href="${H.drillHref(metric, f)}"><span class="lbl">${title}</span><span class="val">${value}</span><span class="sub">${delta}</span><span class="more">Rincian ›</span></a><div class="cv-kpi-ctx">${extra}</div></div>`;
+  const kpis = `<div class="kpis kpi-row cv-kpis">
+    ${k('revenue', 'Total Revenue', rp(c.hasData ? c.revenue : null), `${H.delta(c.hasData ? c.revenue : null, p.revenue)}${S.sameMonthLastYear ? ' · ' + H.delta(c.revenue, S.sameMonthLastYear, 'vs ' + SER.MONTHS[Number(f.period.slice(5)) - 1] + ' 2025') : ''}`,
+      ctx('etr', 'Revenue Target Attainment', c.hasData && c.target === null ? 'Belum ditetapkan' : `${pct(c.etr)} dari ${rp(c.hasData ? c.target : null)}${missing ? ` · ${missing} outlet tanpa target` : ''}`), 'g-teal')}
+    ${k('customers', 'Total Customers', c.hasData ? num(c.customers) : '—', `${H.delta(c.hasData ? c.customers : null, p.customers)}${c.hasData ? ' · ' + num(c.newCustomers) + ' pelanggan baru' : ''}`,
+      ctx('guests', 'Total Guests', `${c.hasData ? num(c.guests) : '—'}${c.hasData ? ' · ' + num(c.orders) + ' order' : ''}`), 'g-violet')}
+    ${k('rpg', 'Revenue per Guest', rp(c.rpg), H.delta(c.rpg, p.rpg),
+      ctx('aov', 'Average Order Value', rp(c.aov)), 'g-gold')}
+  </div>`;
+  if (!c.hasData) return head + roleLine + `<div class="card empty-state" role="status"><h2>Belum ada transaksi POS</h2><p>${esc(S.periodInfo?.note || 'Tidak ada data untuk filter ini.')}</p><p>Semua KPI ditampilkan “—”, bukan nol. Pilih rentang lain atau <button type="button" class="btn ghost sm" data-action="nav:com-reset">reset</button>.</p></div>` + kpis;
+  const sb = HAWK.totals(state);
+  const groups = S.groups.map(g => ({ key: g.key, label: g.key, value: g.revenue, href: H.drillHref('channel', f, { group: g.key }) }));
+  const topC = S.countries.slice(0, 6), restC = S.countries.slice(6).reduce((sum, x) => sum + x.customers, 0);
+  const countries = topC.map(x => ({ key: x.key, label: x.key, value: x.customers, href: H.drillHref('country', f, { country: x.key }) })).concat(restC ? [{ key: 'other', label: `${S.countries.length - 6} negara lain`, value: restC, href: H.drillHref('country', f) }] : []);
+  const comm = Math.min(100, SER.div(c.committed, c.pagu) * 100 || 0), real = Math.min(100, (c.realization || 0) * 100);
+  const budget = `<div class="budget"><div class="ring" style="background:conic-gradient(var(--gold) 0 ${real}%, var(--champagne) ${real}% ${real + comm}%, var(--line-2) 0)" role="img" aria-label="Realisasi ${pct(c.realization)} dari pagu"><b>${pct(c.realization)}</b></div><dl><dt>Pagu</dt><dd>${rp(c.pagu)}</dd><dt><i class="dot" style="background:var(--champagne)"></i> Komitmen terbuka</dt><dd>${rp(c.committed)}</dd><dt><i class="dot" style="background:var(--gold)"></i> Realisasi</dt><dd>${rp(c.actual)}</dd><dt>Sisa tersedia</dt><dd>${rp(c.remaining)}</dd></dl></div><p class="muted small">Sisa tersedia = pagu − komitmen − realisasi. ${c.ids.includes('OUT-UBD') && f.period === '2026-08' ? `Termasuk CMP-001 dari sandbox: komitmen ${rp(sb.committed)}, realisasi ${rp(sb.actual)}.` : ''} <a href="#commercial-budget${qs({ period: f.period, outlet: f.outlet })}">Buka Commercial Budget ›</a></p>`;
+  const romi = `<strong class="number">${dec(c.romi)}×</strong><div>${H.delta(c.romi, p.romi)}</div><p class="muted small">ROMI kontribusi = (kontribusi teratribusi − biaya marketing) ÷ biaya marketing. Kontribusi ${rp(c.contribution)} · biaya ${rp(c.actual)}.</p><dl class="def compact"><dt>ROMI warisan SER</dt><dd>${dec(c.romiLegacy)}× <small class="muted">(revenue ÷ biaya marketing)</small></dd><dt>ROAS iklan</dt><dd>${dec(c.roas)}×</dd><dt>CAC</dt><dd>${rp(c.cac)} · ${num(c.newCustomers)} pelanggan baru</dd></dl>`;
+  /* Revenue by Branch: the same SER slice per outlet (paid POS revenue, guests) as the outlet filter */
+  const outs = (f.outlet === 'all' ? SER.OUTLETS : SER.OUTLETS.filter(o => o.key === f.outlet)).map(o => ({ o, x: SER.slice(S.ds, f.period, o.key) }));
+  const maxRev = Math.max(1, ...outs.map(r => r.x.revenue || 0));
+  const branch = outs.map(({ o, x }) => H.barLink(H.drillHref('revenue', { period: f.period, outlet: o.key }), esc(o.name), x.hasData ? rp(x.revenue) : '—', (x.revenue || 0) / maxRev)).join('') +
+    table(['Branch', 'Revenue', 'Guests'], outs.map(({ o, x }) => [esc(o.name), x.hasData ? rp(x.revenue) : '—', x.hasData ? num(x.guests) : '—']));
+  return head + roleLine + kpis + `
+  <div class="cv-grid">
+    ${panel('Annual Revenue Comparison', more(H.drillHref('annual', f)), H.trendChart(S.annual, f), 'cv-span7 cv-annual')}
+    <div class="cv-side cv-span5">
+      ${panel('Budget Realization', more(H.drillHref('budget', f)), budget)}
+      ${panel('Return on Marketing Investment', more(H.drillHref('romi', f)), romi)}
+    </div>
+    ${panel('Tracking by Channel Group', more(H.drillHref('channel', f)), `<p class="muted small">Revenue POS dibayar per grup sumber akuisisi · penyebut ${rp(c.revenue)}</p>${H.donut(groups, c.revenue, (v, t) => t ? num(v / 1e6, 0) + ' jt' : jt(v), 'Revenue per grup channel')}<p class="cv-panel-foot">${ctx('channel', 'Coverage atribusi', `${pct(c.coverage)} <small class="muted">(revenue bersumber ÷ total revenue)</small>`)}</p>`, 'cv-span6')}
+    ${panel('Tracking by Country', more(H.drillHref('country', f)), `<p class="muted small">Pelanggan unik per negara · penyebut ${num(c.customers)}</p>${H.donut(countries, c.customers, v => num(v), 'Pelanggan per negara')}<p class="cv-panel-foot">${ctx('forecast', 'Country Forecast Accuracy', `${pct(c.forecastAccuracy)} <small class="muted">bias ${c.forecastBias === null ? '—' : (c.forecastBias >= 0 ? '+' : '') + pct(c.forecastBias)} · ${num(c.forecastTotal)} forecast vs ${num(c.forecastActual)} aktual</small>`)}</p>`, 'cv-span6')}
+    ${panel('Cancellation Reason by Branch', more(H.drillHref('cancel', f)), `<p class="muted small">Inquiry lost + booking batal per outlet dan reason code</p>${H.lostBars(S.cancel, f)}`, 'cv-span6')}
+    ${panel('Revenue by Branch', more(H.drillHref('revenue', f)), `<p class="muted small">Revenue POS dibayar per outlet · periode dan definisi sama dengan Total Revenue</p>${branch}`, 'cv-span6 cv-branch')}
+    ${panel('Executive Insight <span class="badge demo">SIMULASI</span>', '', H.insight(S, f), 'cv-span12 insight')}
+  </div>
+  <p class="cv-foot muted small">Data demo / simulasi dari dataset SER HAWK-Preview. Revenue = transaksi POS dibayar (Finance); performa X-Race/Commercial tetap provisional dan tidak dicampur dengan revenue Finance.</p>`;
+}
+function unavailable(name, why) {
+  return `<section class="card empty-state cv-unavailable" role="status"><h2>${esc(name)}</h2><p><b>${why === 'range' ? 'Data Not Available untuk rentang ini.' : 'Data Not Available.'}</b> ${why === 'range' ? 'Data SER tersedia per bulan kalender. Rentang lintas bulan tidak dibagi atau dijumlahkan secara artifisial; pilih rentang di dalam satu bulan.' : why === 'period' ? 'Belum ada data SER untuk bulan pada rentang ini.' : 'Laporan ini belum punya layar dan sumber data di HAWK-Preview, jadi tidak ada angka yang ditampilkan.'}</p><p class="muted small">Struktur laporan mengikuti Master UI V1.9${why ? '' : ' dan diisi setelah sumber datanya disetujui'}.</p></section>`;
+}
+/* existing screen rendered inside Overview (user stays on Overview; its own view row is hidden) */
+function embedded(rep, R, params) {
+  const [route, p] = rep[2];
+  const fn = (H.REGISTRY[route] && H.REGISTRY[route].__cvOrig) || H.REGISTRY[route];
+  if (!fn) return unavailable(rep[1]);
+  const inner = {}; Object.entries(params).forEach(([k, v]) => { if (k.startsWith('r_')) inner[k.slice(2)] = v; });
+  return `<div class="cv-report-head"><div><h2>${esc(rep[1])}</h2><p class="cv-range-line">Sumber: ${esc(rep[3])} · data demo · filter laporan ini milik layar sumber</p></div><a class="btn ghost sm" href="#${route}${qs(p)}">Buka di ${esc(rep[3].split(' · ')[0])} ›</a></div>
+  <div class="cv-embed" data-report="${rep[0]}">${fn({ ...inner, ...p })}</div>`;
+}
+function overview(params) {
+  const R = resolveRange(params);
+  const known = SER.PERIODS.some(p => p.id === R.period);
+  const f = { period: known ? R.period : '2026-08', outlet: H.filtersOf(params).outlet };
+  const cond = params.state || 'normal';
+  const rep = REPORTS.find(r => r[0] === params.report) || REPORTS[0];
+  const top = reportFilters(R, f, params) + reportNav(rep[0], R, f, params);
+  if (cond === 'loading') { setTimeout(() => { if (H.parseHash().params.state === 'loading') H.go('commercial', { ...ovParams(R, f, params), state: '' }, true); }, 1200); return `<div class="cv-overview">${top}<div class="loading" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span> Memuat data POS dan budget (simulasi)…</div><div class="skeleton-grid" aria-hidden="true">${'<div class="card skeleton"></div>'.repeat(10)}</div></div>`; }
+  if (cond === 'error') return `<div class="cv-overview">${top}<div class="card error-state" role="alert"><h2>Data belum dapat dimuat (simulasi)</h2><p>Sumber POS demo tidak merespons. Tidak ada angka yang ditampilkan agar tidak menyesatkan.</p><button type="button" class="btn" data-action="nav:com-retry">Coba lagi</button></div></div>`;
+  let body;
+  if (rep[0] !== 'exec') body = rep[2] ? embedded(rep, R, params) : unavailable(rep[1]);
+  else if (!R.period) body = `<div class="cv-report-head"><div><h2>Commercial Overview</h2>${rangeLine(R, f)}</div>${contextFilters(R, f, params)}</div>` + unavailable('Executive Performance Summary', 'range');
+  else if (!known) body = `<div class="cv-report-head"><div><h2>Commercial Overview</h2>${rangeLine(R, f)}</div>${contextFilters(R, f, params)}</div>` + unavailable('Executive Performance Summary', 'period');
+  else body = execSummary(R, f, params);
+  return `<div class="cv-overview">${top}<div class="cv-report-content">${body}</div></div>`;
+}
+H.REGISTRY.commercial = overview;
+
+/* Apply (V1.9: dates apply on submit, not on change) */
+document.addEventListener('submit', (e) => {
+  const form = e.target.closest('[data-cv-range]');
+  if (!form) return;
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(form));
+  H.go('commercial', { start: d.start, end: d.end, outlet: d.outlet, report: d.report, state: d.state });
+});
+/* Reset / retry keep the selected report and stay on Overview */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-action="nav:com-reset"], [data-action="nav:com-retry"]');
+  if (!b || H.parseHash().id !== 'commercial') return;
+  const { params } = H.parseHash();
+  if (b.dataset.action === 'nav:com-reset') H.go('commercial', { report: params.report });
+  else H.go('commercial', { start: params.start, end: params.end, period: params.period, outlet: params.outlet, report: params.report });
+});
+/* A report rendered inside Overview keeps its own filters: they are stored as r_* params so Overview stays the route */
+document.addEventListener('change', (e) => {
+  const form = e.target.closest('.cv-embed form#filters');
+  if (!form) return;
+  e.stopImmediatePropagation();
+  const { params } = H.parseHash();
+  const keep = {}; Object.entries(params).forEach(([k, v]) => { if (!k.startsWith('r_')) keep[k] = v; });
+  const inner = {}; Object.entries(Object.fromEntries(new FormData(form))).forEach(([k, v]) => { if (k !== 'view') inner['r_' + k] = v; });
+  H.go('commercial', { ...keep, ...inner }, true);
+}, true);
+/* Social Media date-range form inside Overview: same validation as the source screen, result kept on Overview */
+document.addEventListener('submit', (e) => {
+  const form = e.target.closest && e.target.closest('.cv-embed form[data-range="social"]');
+  if (!form || typeof MK === 'undefined') return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const d = Object.fromEntries(new FormData(form));
+  const ref = (typeof CX !== 'undefined' && CX.TODAY) || REF;
+  if (d.range === 'custom') {
+    const msg = MK.validateRange(d.start, d.end, ref);
+    form.querySelector('.field-error')?.remove();
+    if (msg) { form.insertAdjacentHTML('beforeend', `<p class="field-error" role="alert">${esc(msg)}</p>`); return; }
+  }
+  const { params } = H.parseHash();
+  const keep = {}; Object.entries(params).forEach(([k, v]) => { if (!k.startsWith('r_')) keep[k] = v; });
+  H.go('commercial', { ...keep, r_range: d.range, r_start: d.range === 'custom' ? d.start : '', r_end: d.range === 'custom' ? d.end : '', r_platform: d.platform });
+}, true);
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.cv-embed [data-action="filter-reset"]');
+  if (!b) return;
+  e.stopImmediatePropagation();
+  const { params } = H.parseHash();
+  const keep = {}; Object.entries(params).forEach(([k, v]) => { if (!k.startsWith('r_')) keep[k] = v; });
+  H.go('commercial', keep);
+}, true);
+})();
