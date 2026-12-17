@@ -28,7 +28,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   const nav = await p.locator('.mob-nav a').allInnerTexts();
   ok('Lima menu: Beranda, Pekerjaan, Presensi, Inbox, Saya', nav.map(s => s.trim()).join('|') === 'Beranda|Pekerjaan|Presensi|Inbox|Saya', nav.join('|'));
   const s0 = await scr();
-  ok('Beranda: nama, peran, outlet, shift hari ini, status Belum masuk, aksi Check-in kerja', /Ayu\./.test(s0) && /Spa Therapist/.test(s0) && /Spa Ubud/.test(s0) && /Pagi · 09:00–17:00/.test(s0) && /Belum masuk/.test(s0) && /Check-in kerja/.test(s0));
+  ok('Beranda: nama, peran, outlet, shift hari ini, status Belum masuk, aksi Check-in kerja', /Ayu\./.test(s0) && /Spa Therapist/.test(s0) && /Jaens Spa Center/.test(s0) && /Pagi · 09:00–17:00/.test(s0) && /Belum masuk/.test(s0) && /Check-in kerja/.test(s0));
 
   /* 1. check-in lewat UI → F2 + Supervisor */
   await p.click('.mob-att [data-m="flow"][data-kind="in"]');

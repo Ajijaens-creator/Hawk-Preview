@@ -17,8 +17,8 @@ const TEAM = [
 const FLOW = [
   { id: 'owner', name: 'Owner', role: 'owner', title: 'Owner' },
   { id: 'eni', emp: 'EMP-0151', role: 'ops-manager', title: 'Operational Manager' },
-  { id: 'mila', emp: 'EMP-0153', role: 'outlet-spv', title: 'Supervisor Spa Ubud' },
-  { id: 'ari', emp: 'EMP-0001', role: 'therapist', title: 'Therapist Spa Ubud (ESS)' },
+  { id: 'mila', emp: 'EMP-0153', role: 'outlet-spv', title: 'Spa Supervisor — Center' },
+  { id: 'ari', emp: 'EMP-0001', role: 'therapist', title: 'Therapist Jaens Spa Center (ESS)' },
   { id: 'asri', emp: 'EMP-0121', role: 'finance-manager', title: 'Finance Manager' }
 ];
 const ALL = [...TEAM, ...FLOW];

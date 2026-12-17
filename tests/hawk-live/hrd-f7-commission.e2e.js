@@ -38,7 +38,7 @@ const num = (s) => Number(String(s).replace(/[^\d-]/g, '')) || 0;
   await shot('NV03-01-halaman');
   ok('TC-02 Default: November 2026 · All Outlet', await p.locator('#filters [name=m]').inputValue() === '11' && await p.locator('#filters [name=y]').inputValue() === '2026' && await p.locator('#filters [name=outlet]').inputValue() === '');
   ok('TC-03 Periode November 2026 = 26 Oktober 2026 – 25 November 2026', /Periode: 26 Oktober 2026 – 25 November 2026/.test(t1));
-  ok('TC-06 Outlet: All Outlet, Spa Ubud, Spa Shanti, Spa Triloka, Spa Bisma', JSON.stringify(await p.locator('#filters [name=outlet] option').allInnerTexts()) === JSON.stringify(['All Outlet', 'Spa Ubud', 'Spa Shanti', 'Spa Triloka', 'Spa Bisma']));
+  ok('TC-06 Outlet: All Outlet, Spa Ubud, Spa Shanti, Spa Triloka, Spa Bisma', JSON.stringify(await p.locator('#filters [name=outlet] option').allInnerTexts()) === JSON.stringify(['All Outlet', 'Jaens Spa Center', 'Jaens Spa Shanti', 'Jaens Spa Triloka', 'Jaens Spa Bisma']));
   const oct = await recon(10, 2026), nov = await recon(11, 2026), dec = await recon(12, 2026);
   const has = (r, d) => r.lines.some(l => l[1] === d);
   ok('TC-04 Batas tanggal: 25 Okt masuk Oktober, 26 Okt masuk November, 25 Nov masuk November, 26 Nov masuk Desember', has(oct, '2026-10-25') && !has(oct, '2026-10-26') && has(nov, '2026-10-26') && has(nov, '2026-11-25') && !has(nov, '2026-11-26') && has(dec, '2026-11-26'));
@@ -58,7 +58,7 @@ const num = (s) => Number(String(s).replace(/[^\d-]/g, '')) || 0;
   ok('TC-12 Kartu Transaksi Refund: Transaction ID unik + "Komisi tetap jika treatment selesai"', /Transaksi Refund/.test(k3) && num(k3.split('\n')[1]) === nov.c.refundTx && /Komisi tetap jika treatment selesai/.test(k3));
   ok('TC-13 Kartu Penyesuaian Komisi: penambahan − pengurangan + "Koreksi sebelum pembayaran"', /Penyesuaian Komisi/.test(k4) && /Rp\s?0/.test(k4) && /Koreksi sebelum pembayaran/.test(k4));
   await p.selectOption('#filters [name=outlet]', 'OUT-UBD'); await p.waitForTimeout(200);
-  ok('TC-07 Filter outlet Spa Ubud memperbarui kartu & rekap', num((await kpi(0)).split('\n')[1]) === outs[0].c.total && /Rekap Per Therapist · Spa Ubud/.test(await text()));
+  ok('TC-07 Filter outlet Spa Ubud memperbarui kartu & rekap', num((await kpi(0)).split('\n')[1]) === outs[0].c.total && /Rekap Per Therapist · Jaens Spa Center/.test(await text()));
 
   /* Four Hands & refund */
   const fh = await M((h) => HR7.recon(h, { month: 11, year: 2026, outlet: 'OUT-BSM' }).lines.filter(l => l.tx === 'TRX-FX-261120-4H').map(l => [l.emp, l.grade, l.mins, l.amount]));
@@ -83,7 +83,7 @@ const num = (s) => Number(String(s).replace(/[^\d-]/g, '')) || 0;
   let R = await rows(); const tot = R[R.length - 1];
   ok('TC-22 Baris TOTAL = kartu Total Komisi Outlet', tot[0] === 'TOTAL' && num(tot[6]) === nov.c.total && num(tot[3]) === nov.c.treatments);
   await shot('NV03-05-rekap');
-  ok('TC-23 Grade demo & Outlet Induk tampil (EMP-0002 B, Spa Ubud)', (await rowOf('EMP-0002'))[2] === 'B' && /Spa Ubud/.test((await rowOf('EMP-0002'))[1]));
+  ok('TC-23 Grade demo & Outlet Induk tampil (EMP-0002 B, Spa Ubud)', (await rowOf('EMP-0002'))[2] === 'B' && /Jaens Spa Center/.test((await rowOf('EMP-0002'))[1]));
   await p.fill('[data-nv03-q]', 'Gede Ari'); await p.waitForTimeout(600);
   R = await rows();
   ok('TC-24 Search nama therapist memfilter rekap', R.length >= 2 && R.slice(0, -1).every(r => /Gede Ari/i.test(r[0])), String(R.length - 1));
@@ -92,9 +92,9 @@ const num = (s) => Number(String(s).replace(/[^\d-]/g, '')) || 0;
   ok('TC-25 Pencarian tanpa hasil → pesan "Data therapist tidak ditemukan"', /Data therapist tidak ditemukan/.test(await text()));
   await go('hrd-pay-commission');
   await p.selectOption('[data-nv03-tools] [name=outlet]', 'OUT-SHT'); await p.waitForTimeout(250);
-  ok('TC-26 Dropdown outlet di rekap tersinkron dengan filter global', await p.locator('#filters [name=outlet]').inputValue() === 'OUT-SHT' && /Rekap Per Therapist · Spa Shanti/.test(await text()));
+  ok('TC-26 Dropdown outlet di rekap tersinkron dengan filter global', await p.locator('#filters [name=outlet]').inputValue() === 'OUT-SHT' && /Rekap Per Therapist · Jaens Spa Shanti/.test(await text()));
   await go('hrd-pay-commission?outlet=OUT-UBD');
-  ok('TC-27 Lintas outlet: bantuan Shanti di Ubud dihitung di outlet aktual (chip Bantuan)', /Bantuan Spa Shanti/.test((await rowOf('EMP-0007'))[1]) && (await M((h) => { const a = HR7.recon(h, { month: 11, year: 2026 }).rows.filter(r => r.emp === 'EMP-0007'); return a.length === 1 && a[0].outlets.length === 2; })));
+  ok('TC-27 Lintas outlet: bantuan Shanti di Ubud dihitung di outlet aktual (chip Bantuan)', /Bantuan Jaens Spa Shanti/.test((await rowOf('EMP-0007'))[1]) && (await M((h) => { const a = HR7.recon(h, { month: 11, year: 2026 }).rows.filter(r => r.emp === 'EMP-0007'); return a.length === 1 && a[0].outlets.length === 2; })));
 
   /* Rincian */
   await go('hrd-pay-commission');

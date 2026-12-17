@@ -42,7 +42,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('A11 Kategori Lembur hanya Mulai/Selesai Lembur, page reset', tLembur.length > 0 && tLembur.every(t => /Lembur/.test(t)) && !/page=2/.test(p.url()));
   await p.selectOption('#filters [name=bu]', 'ENT-HQ'); await p.waitForTimeout(400);
   const buTxt = await p.locator('#view tbody').innerText().catch(() => '');
-  ok('A12 Filter Business Unit Office / HQ', (await rows().count()) === 0 || (await p.locator('#view tbody .nv05-sub').allInnerTexts()).filter(t => /·/.test(t) && /EMP-/.test(t)).every(t => t.startsWith('Office / HQ')), buTxt.slice(0, 60));
+  ok('A12 Filter Business Unit Office / HQ', (await rows().count()) === 0 || (await p.locator('#view tbody .nv05-sub').allInnerTexts()).filter(t => /·/.test(t) && /EMP-/.test(t)).every(t => t.startsWith('Corporate')), buTxt.slice(0, 60));
   await go('hrd-att-approval?tab=ok&from=2026-11-12&to=2026-11-12');
   const dates = await p.locator('.nv05-time').allInnerTexts();
   ok('A13 Filter periode 12 Nov + tab Disetujui', dates.length > 0 && dates.every(t => /12 Nov 2026/.test(t)) && (await p.locator('.nv05-tabs a.on').innerText()).startsWith('Disetujui'));

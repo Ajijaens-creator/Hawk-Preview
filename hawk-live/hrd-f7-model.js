@@ -297,7 +297,8 @@ const HR7 = (() => {
      slip(), NV05 Slip, NV07 Laporan dan NV08 Handoff TIDAK diubah dan tidak membaca lapisan ini.
      Rumus komponen memakai aturan existing (RUL-GAPOK kalibrasi, RUL-TUNJ, RUL-LBR, RUL-BPJS, RUL-PPH, RUL-UNP, RUL-PRO) dengan rentang 26–25;
      komisi dari simulasi NV03 (recon). Master BU & siklus kerja (baru/resign) = simulasi demo, master F2 tidak diubah. */
-  const NV04_BU0 = [['ENT-SPA', 'Jaens Spa'], ['ENT-ACD', 'Jaens Academy'], ['ENT-CARE', 'Care Estate'], ['ENT-JFR', 'J Fresh'], ['ENT-PRD', 'Jaens Production'], ['ENT-HQ', 'Corporate']];
+  /* T1-d (NP-HAWK-HRD-F1-NV02-001): nama BU dari satu sumber H.BU; urutan & ID batch F7 tetap. LE overlay & employer map TIDAK diubah. */
+  const NV04_BU0 = ['ENT-SPA', 'ENT-ACD', 'ENT-CARE', 'ENT-JFR', 'ENT-PRD', 'ENT-HQ'].map(id => [id, H.buName ? H.buName(id) : id]);
   /* siklus kerja simulasi (P-RES/P-PRO TO VERIFY): tidak mengubah master karyawan */
   const NV04_LIFE = { 'EMP-0016': { resign: '2026-11-13' }, 'EMP-0026': { resign: '2026-10-20' }, 'EMP-0130': { join: '2026-11-03' } };
   const NV04_FLEX = ['RUL-TRP-D', 'RUL-MKN-D', 'RUL-INC-D', 'RUL-COM-D', 'RUL-BON-D', 'RUL-KSB', 'RUL-KOP-D', 'RUL-DND-D'];
@@ -322,6 +323,7 @@ const HR7 = (() => {
     if (!f7.nv04) f7.nv04 = { bu: NV04_BU0.map(([id, name]) => ({ id, name, status: 'Aktif', master: H.ENTITIES.some(e => e.id === id) })), life: {}, batches: [], seq: 0 };
     for (const e of H.ENTITIES) if (!f7.nv04.bu.some(b => b.id === e.id)) f7.nv04.bu.push({ id: e.id, name: e.name, status: 'Aktif', master: true });
     const st = f7.nv04;
+    if (H.buName) for (const b of st.bu) b.name = H.buName(b.id); /* label tampilan dari master; ID tetap */
     for (const b of st.bu) if (NV04_OPS[b.id] && !b.ops) b.ops = NV04_OPS[b.id];
     if (!st.le) st.le = NV04_LE0.map(x => ({ ...x, status: 'Aktif', sim: true }));
     /* pemetaan pemberi kerja sintetis, dibuat SEKALI: badan hukum = lokasi kontrak awal (penempatan pertama). Pindah outlet sesudahnya tidak mengubah pemberi kerja. */

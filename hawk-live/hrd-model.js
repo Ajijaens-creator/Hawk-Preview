@@ -10,15 +10,23 @@ const HR = (() => {
   const COMPANY = { id: 'CO-JAENS', name: 'JAENS Enterprises' };
   /* unit bisnis di bawah perusahaan (unit usaha tambahan menunggu keputusan F1) */
   const ENTITIES = [
-    { id: 'ENT-SPA', name: 'JAENS Spa', kind: 'Unit bisnis spa · 4 outlet' },
-    { id: 'ENT-HQ', name: 'Office / HQ', kind: 'Kantor pusat · divisi pendukung' }
+    { id: 'ENT-SPA', name: 'Jaens Spa', kind: 'Unit bisnis spa · 4 outlet' },
+    { id: 'ENT-HQ', name: 'Corporate', kind: 'Kantor pusat · divisi pendukung' }
   ];
+  /* NP-HAWK-HRD-F1-NV02-001 D2: enam Business Unit (satu sumber untuk Dashboard, Presensi, Jadwal, v2.2 dan Payroll).
+     ENTITIES di atas tetap dua unit yang memiliki data penempatan; empat BU lain memakai ID yang sudah dipakai F7 (tanpa data karyawan = Data Unavailable). */
+  const BU = [
+    { id: 'ENT-SPA', code: 'SPA', name: 'Jaens Spa' }, { id: 'ENT-HQ', code: 'CORP', name: 'Corporate' }, { id: 'ENT-CARE', code: 'CARE', name: 'Care Estate' },
+    { id: 'ENT-ACD', code: 'ACD', name: 'Jaens Academy' }, { id: 'ENT-JFR', code: 'JFR', name: 'J Fresh' }, { id: 'ENT-PRD', code: 'PRD', name: 'Jaens Production' }
+  ];
+  /* nama BU dari master (overlay hr.org bila ada, lalu master kode) */
+  const buName = (id) => BU.find(b => b.id === id)?.name || ENTITIES.find(e => e.id === id)?.name || id;
   /* id outlet sama dengan SER (ser-data.js) supaya POS, jadwal dan KPI memakai outlet yang sama */
   const OUTLETS = [
-    { id: 'OUT-UBD', entity: 'ENT-SPA', name: 'Spa Ubud', ser: 'Jaens Spa Center', code: 'UBD' },
-    { id: 'OUT-SHT', entity: 'ENT-SPA', name: 'Spa Shanti', ser: 'Jaens Spa Shanti', code: 'SHT' },
-    { id: 'OUT-TRL', entity: 'ENT-SPA', name: 'Spa Triloka', ser: 'Jaens Spa Triloka', code: 'TRL' },
-    { id: 'OUT-BSM', entity: 'ENT-SPA', name: 'Spa Bisma', ser: 'Jaens Spa Bisma', code: 'BSM' }
+    { id: 'OUT-UBD', entity: 'ENT-SPA', name: 'Jaens Spa Center', ser: 'Jaens Spa Center', code: 'UBD', legacy: ['Spa Ubud', 'Spa Center'] },
+    { id: 'OUT-SHT', entity: 'ENT-SPA', name: 'Jaens Spa Shanti', ser: 'Jaens Spa Shanti', code: 'SHT', legacy: ['Spa Shanti'] },
+    { id: 'OUT-TRL', entity: 'ENT-SPA', name: 'Jaens Spa Triloka', ser: 'Jaens Spa Triloka', code: 'TRL', legacy: ['Spa Triloka'] },
+    { id: 'OUT-BSM', entity: 'ENT-SPA', name: 'Jaens Spa Bisma', ser: 'Jaens Spa Bisma', code: 'BSM', legacy: ['Spa Bisma'] }
   ];
   const HQ = { id: 'LOC-HQ', entity: 'ENT-HQ', name: 'Office Ubud', code: 'HQ' };
   const DIVISIONS = [
@@ -33,13 +41,14 @@ const HR = (() => {
   /* level: staff | supervisor | manager · thp = take-home pay contoh (bukan biaya tenaga kerja) */
   const POSITIONS = [
     ['POS-THR', 'Therapist', 'DIV-OPS', 'staff', 3000000], ['POS-RCP', 'Receptionist', 'DIV-OPS', 'staff', 3200000],
-    ['POS-SPV', 'Supervisor Outlet', 'DIV-OPS', 'supervisor', 5200000], ['POS-OM', 'Operational Manager', 'DIV-OPS', 'manager', 7200000],
+    ['POS-SPV', 'Spa Supervisor', 'DIV-OPS', 'supervisor', 5200000], ['POS-OM', 'Operational Manager', 'DIV-OPS', 'manager', 7200000],
     ['POS-AOM', 'Assistant Operational Manager', 'DIV-OPS', 'manager', 6400000], ['POS-OPS', 'Staf Operations', 'DIV-OPS', 'staff', 3600000],
     ['POS-FM', 'Finance Manager', 'DIV-FA', 'manager', 7000000], ['POS-ACC', 'Staf Accounting', 'DIV-FA', 'staff', 3800000], ['POS-FIN', 'Staf Finance', 'DIV-FA', 'staff', 3600000],
     ['POS-MM', 'Marketing Manager', 'DIV-MKT', 'manager', 7000000], ['POS-CRT', 'Content Creator', 'DIV-MKT', 'staff', 3600000], ['POS-SOC', 'Social Media Admin', 'DIV-MKT', 'staff', 3400000], ['POS-FV', 'Foto & Video', 'DIV-MKT', 'staff', 3600000],
     ['POS-HRM', 'Manager HRD', 'DIV-HRD', 'manager', 7100000], ['POS-HRO', 'Admin HRD', 'DIV-HRD', 'staff', 3800000], ['POS-HGL', 'Human Growth Lead', 'DIV-HRD', 'supervisor', 5400000], ['POS-REC', 'Koordinator Rekrutmen', 'DIV-HRD', 'staff', 3700000],
     ['POS-PDM', 'Production Lead', 'DIV-PRD', 'supervisor', 5000000], ['POS-PDS', 'Staf Production', 'DIV-PRD', 'staff', 3200000]
-  ].map(([id, name, division, level, thp]) => ({ id, name, division, level, thp }));
+  ].map(([id, name, division, level, thp]) => ({ id, name, division, level, thp, ...(id === 'POS-SPV' ? { legacy: ['Supervisor Outlet'] } : {}) }));
+  /* legacy: nama lama sebelum NP-HAWK-HRD-F1-NV02-001 (D1, N5), hanya untuk mencocokkan file impor/teks lama; tidak ditampilkan */
   const pos = (id) => POSITIONS.find(p => p.id === id);
 
   /* ---------- nama sintetis (deterministik) ---------- */
@@ -126,17 +135,17 @@ const HR = (() => {
   /* ---------- peran, izin dan cakupan ---------- */
   /* scope: all | division:<id> | outlet:<id> | self · payroll: detail | aggregate | none */
   const ROLE_DEFS = {
-    owner: { label: 'Owner', scope: 'all', payroll: 'aggregate', perms: ['dashboard', 'org', 'people', 'settings.view', 'access.view', 'audit.view', 'dummy.view', 'payroll.view', 'report.view'] },
-    hrd: { label: 'Manager HRD', scope: 'all', payroll: 'detail', perms: ['dashboard', 'org', 'people', 'settings.view', 'settings.edit', 'settings.payroll', 'access.view', 'access.edit', 'audit.view', 'dummy.view', 'dummy.delete', 'payroll.view', 'report.view'] },
+    owner: { label: 'Owner', scope: 'all', payroll: 'aggregate', perms: ['dashboard', 'org', 'org.manage', 'people', 'settings.view', 'access.view', 'audit.view', 'dummy.view', 'payroll.view', 'report.view'] },
+    hrd: { label: 'Manager HRD', scope: 'all', payroll: 'detail', perms: ['dashboard', 'org', 'org.manage', 'people', 'settings.view', 'settings.edit', 'settings.payroll', 'access.view', 'access.edit', 'audit.view', 'dummy.view', 'dummy.delete', 'payroll.view', 'report.view'] },
     'hrd-ops': { label: 'Staf HRD', scope: 'all', payroll: 'none', perms: ['dashboard', 'org', 'people', 'settings.view', 'access.view', 'audit.view', 'dummy.view'] },
     'hg-lead': { label: 'Human Growth Lead', scope: 'all', payroll: 'none', perms: ['dashboard', 'org', 'people', 'settings.view'] },
     'ops-manager': { label: 'Operational Manager', scope: 'division:DIV-OPS', payroll: 'none', perms: ['dashboard', 'org', 'people'] },
-    'outlet-spv': { label: 'Supervisor Spa Ubud', scope: 'outlet:OUT-UBD', payroll: 'none', perms: ['dashboard', 'people'] },
+    'outlet-spv': { label: 'Spa Supervisor — Center', scope: 'outlet:OUT-UBD', payroll: 'none', perms: ['dashboard', 'people'] },
     therapist: { label: 'Therapist · ESS', scope: 'self', payroll: 'none', perms: ['ess'] },
     'finance-manager': { label: 'Finance Manager', scope: 'none', payroll: 'aggregate', perms: [] }
   };
   const PERM_LABEL = {
-    dashboard: 'Beranda HRD', org: 'Organisasi & penempatan', people: 'Data orang sesuai cakupan', 'settings.view': 'Lihat pengaturan', 'settings.edit': 'Ubah pengaturan',
+    dashboard: 'Beranda HRD', org: 'Organisasi & penempatan', 'org.manage': 'Kelola Master Organisasi', people: 'Data orang sesuai cakupan', 'settings.view': 'Lihat pengaturan', 'settings.edit': 'Ubah pengaturan',
     'settings.payroll': 'Pengaturan payroll, layout slip & template export', 'payroll.view': 'Payroll', 'report.view': 'Laporan payroll/PPH/BPJS/Coretax',
     'access.view': 'Lihat peran & akses', 'access.edit': 'Ubah peran akun', 'audit.view': 'Audit log', 'dummy.view': 'Rekonsiliasi dummy', 'dummy.delete': 'Hapus dataset dummy', ess: 'Self service (ESS) data sendiri'
   };
@@ -413,6 +422,6 @@ const HR = (() => {
     }
   }
 
-  return { EXT, audit: (hr, ...a) => audit(hr, ...a), TODAY, COMPANY, supervisorOf, ENTITIES, OUTLETS, HQ, DIVISIONS, POSITIONS, EXPECTED, ROLE_DEFS, PERM_LABEL, pos, roleDef, can, fresh, ensure, placementOn, upcomingOf, joiners, locName, inScope, people, reconcile, summary, update };
+  return { EXT, audit: (hr, ...a) => audit(hr, ...a), TODAY, COMPANY, supervisorOf, ENTITIES, BU, buName, OUTLETS, HQ, DIVISIONS, POSITIONS, EXPECTED, ROLE_DEFS, PERM_LABEL, pos, roleDef, can, fresh, ensure, placementOn, upcomingOf, joiners, locName, inScope, people, reconcile, summary, update };
 })();
 if (typeof module !== 'undefined') module.exports = HR;

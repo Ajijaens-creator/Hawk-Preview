@@ -58,7 +58,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await p.click('.hr-empty [data-action=filter-reset]'); await p.waitForTimeout(150);
   ok('Reset filter kembali ke 158', (await p.locator('.active-filters').innerText()).startsWith('158 orang'));
   await go('hrd-roster?emp=EMP-0007');
-  ok('Histori penempatan EMP-0007 (Ubud → Shanti)', /Spa Ubud[\s\S]*2026-09-30/.test(await text()) && /Spa Shanti/.test(await text()));
+  ok('Histori penempatan EMP-0007 (Ubud → Shanti)', /Jaens Spa Center[\s\S]*2026-09-30/.test(await text()) && /Jaens Spa Shanti/.test(await text()));
   ok('Manager HRD melihat THP di profil', (await text()).includes('Take-home pay contoh'));
 
   /* NV04 → NV07: ganti peran, akses ditolak */

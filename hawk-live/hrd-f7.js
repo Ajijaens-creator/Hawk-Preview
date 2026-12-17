@@ -134,7 +134,7 @@ document.addEventListener('submit', (e) => {
 
 /* ---------- NV03 Rekonsiliasi Komisi POS (NP F7-NV03 · DEMO) ----------
    Periode komisi 26–25 (khusus NV03, keputusan Owner 2026-12-02). Simulasi: tidak mengubah slip/batch/POS. */
-const NV03_OUT = [['', 'All Outlet'], ['OUT-UBD', 'Spa Ubud'], ['OUT-SHT', 'Spa Shanti'], ['OUT-TRL', 'Spa Triloka'], ['OUT-BSM', 'Spa Bisma']];
+const NV03_OUT = [['', 'All Outlet'], ...HR.OUTLETS.map(o => [o.id, o.name])]; /* D1: nama outlet dari master */
 const nv03Def = () => { const d = HR.TODAY || '2026-11-13'; let m = +d.slice(5, 7), y = +d.slice(0, 4); if (+d.slice(8, 10) > 25) { m += 1; if (m > 12) { m = 1; y += 1; } } return { m, y }; };
 const nv03Q = (params) => { const d = nv03Def(); const m = +params.m >= 1 && +params.m <= 12 ? +params.m : d.m, y = [2025, 2026, 2027].includes(+params.y) ? +params.y : d.y, outlet = NV03_OUT.some(o => o[0] === params.outlet) ? params.outlet || '' : ''; return { m, y, outlet }; };
 const jam = (mins) => `${(mins / 60).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jam`;

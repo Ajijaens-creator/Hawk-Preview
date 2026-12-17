@@ -17,8 +17,8 @@ const PERSONAS = [
   { id: 'hg', emp: 'EMP-0144', role: 'hg-lead', title: 'Lead Human Growth', home: 'hrd-training', does: 'Pelatihan, 9-Box, rencana pengembangan dan coaching.' },
   { id: 'asri', emp: 'EMP-0121', role: 'finance-manager', title: 'Finance Manager', home: 'hrd-pay-handoff?period=2610', does: 'Menerima jurnal payroll agregat dan memantau biaya tenaga kerja.' },
   { id: 'eni', emp: 'EMP-0151', role: 'ops-manager', title: 'Operational Manager', home: 'hrd-manpower', does: 'Memantau kapasitas 4 outlet, menyetujui kebutuhan tenaga dari Supervisor.' },
-  { id: 'mila', emp: 'EMP-0153', role: 'outlet-spv', title: 'Supervisor Spa Ubud', home: 'hrd-mp-utility?outlet=OUT-UBD', does: 'Mengajukan kebutuhan therapist/receptionist, menilai praktik, verifikasi pelatihan.' },
-  { id: 'ari', emp: 'EMP-0001', role: 'therapist', title: 'Therapist Spa Ubud (ESS)', home: 'hrd-myday', does: 'Melihat tugas, jadwal dan XScore miliknya sendiri.' },
+  { id: 'mila', emp: 'EMP-0153', role: 'outlet-spv', title: 'Spa Supervisor — Center', home: 'hrd-mp-utility?outlet=OUT-UBD', does: 'Mengajukan kebutuhan therapist/receptionist, menilai praktik, verifikasi pelatihan.' },
+  { id: 'ari', emp: 'EMP-0001', role: 'therapist', title: 'Therapist Jaens Spa Center (ESS)', home: 'hrd-myday', does: 'Melihat tugas, jadwal dan XScore miliknya sendiri.' },
   { id: 'owner', emp: null, name: 'Owner', role: 'owner', title: 'Owner', home: 'hrd-race', does: 'Melihat agregat, Race Vegen dan e-Deck tanpa nominal personal.' },
   { id: 'cand', emp: null, name: 'Kandidat (publik)', role: 'public', title: 'Pelamar via halaman karier', home: null, does: 'Melamar dan merespons penawaran lewat karier publik.' }
 ];
@@ -45,9 +45,9 @@ const PAYFLOW = (U, h, le, target) => {
   return `${cur().id} · ${cur().status}`;
 };
 const SC = [
-  { id: 'rekrut', name: 'Kebutuhan → penempatan therapist Spa Ubud', why: 'Utility Ubud di atas 100%: Supervisor mengajukan kebutuhan, OM & HRD menyetujui, rekrutmen berjalan sampai penempatan dan coaching.', steps: [
-    { who: 'eni', title: 'Lihat utility Spa Ubud di atas kapasitas', route: () => 'hrd-mp-utility?outlet=OUT-UBD', run: view() },
-    { who: 'mila', title: 'Ajukan kebutuhan 2 therapist Spa Ubud', route: (c) => 'hrd-recruit', run: (U, c) => { c.req = U('req-create', { position: 'POS-THR', outlet: 'OUT-UBD', count: '2', shift: 'Pagi/Sore', skills: 'Balinese, hot stone' }); return c.req; } },
+  { id: 'rekrut', name: 'Kebutuhan → penempatan therapist Jaens Spa Center', why: 'Utility Ubud di atas 100%: Supervisor mengajukan kebutuhan, OM & HRD menyetujui, rekrutmen berjalan sampai penempatan dan coaching.', steps: [
+    { who: 'eni', title: 'Lihat utility Jaens Spa Center di atas kapasitas', route: () => 'hrd-mp-utility?outlet=OUT-UBD', run: view() },
+    { who: 'mila', title: 'Ajukan kebutuhan 2 therapist Jaens Spa Center', route: (c) => 'hrd-recruit', run: (U, c) => { c.req = U('req-create', { position: 'POS-THR', outlet: 'OUT-UBD', count: '2', shift: 'Pagi/Sore', skills: 'Balinese, hot stone' }); return c.req; } },
     { who: 'eni', title: 'Setujui permintaan sebagai Operational Manager', route: () => 'hrd-recruit', run: (U, c) => U('req-approve', { id: c.req }) },
     { who: 'made', title: 'Setujui permintaan sebagai Manager HRD', route: () => 'hrd-recruit', run: (U, c) => U('req-approve', { id: c.req }) },
     { who: 'harja', title: 'Publikasikan lowongan dari formasi disetujui', route: (c) => 'hrd-rec-jobs', run: (U, c) => { c.vac = U('vac-publish', { req: c.req }); return c.vac; } },
@@ -57,10 +57,10 @@ const SC = [
     { who: 'made', title: 'Putuskan Diterima & kirim penawaran (mulai 16 Nov)', route: (c) => `hrd-rec-offer?id=${c.app}`, run: (U, c) => { U('rec-decide', { id: c.app, value: 'Diterima', reason: 'Rubric praktik baik' }); return U('offer-send', { id: c.app, start: '2026-11-16' }); } },
     { who: 'cand', title: 'Kandidat menerima penawaran', route: (c) => `hrd-rec-offer?id=${c.app}`, run: (U, c) => U('offer-respond', { id: c.app, answer: 'accept' }) },
     { who: 'ayu', title: 'Verifikasi dokumen, tanda tangan kontrak & onboarding', route: (c) => `hrd-rec-onboard`, run: (U, c) => { U('doc-verify', { id: c.app, kind: 'KTP' }); U('doc-verify', { id: c.app, kind: 'Foto' }); c.emp = U('contract-sign', { id: c.app }); c.onb = U('onboard-create', { id: c.app }); return `${c.emp} · ${c.onb}`; } },
-    { who: 'made', title: 'Setujui penempatan Spa Ubud & akun ESS', route: () => 'hrd-rec-place', run: (U, c) => U('place-approve', { id: c.app, accRole: 'ess' }) },
+    { who: 'made', title: 'Setujui penempatan Jaens Spa Center & akun ESS', route: () => 'hrd-rec-place', run: (U, c) => U('place-approve', { id: c.app, accRole: 'ess' }) },
     { who: 'hg', title: 'Buat coaching 30 hari untuk therapist baru', route: (c) => c.coach ? `hrd-task?id=${c.coach}` : 'hrd-tasks', run: (U, c) => { c.coach = U('weekly-action', { ws: 'HG', title: `Coaching 30 hari ${empName(c.emp)}`, pic: 'EMP-0144', due: '2026-12-16', sourceId: `ONB-${c.emp}` }); return c.coach; } }
   ] },
-  { id: 'reception', name: 'Receptionist Spa Bisma shift Sore', why: 'Celah antrean check-in sore di Bisma: OM mengajukan 1 receptionist, HRD menyetujui dan lowongan dibuka.', steps: [
+  { id: 'reception', name: 'Receptionist Jaens Spa Bisma shift Sore', why: 'Celah antrean check-in sore di Bisma: OM mengajukan 1 receptionist, HRD menyetujui dan lowongan dibuka.', steps: [
     { who: 'eni', title: 'Lihat celah reception Bisma 17–21', route: () => 'hrd-mp-reception?outlet=OUT-BSM', run: view() },
     { who: 'eni', title: 'Ajukan 1 receptionist shift Sore Bisma', route: () => 'hrd-recruit', run: (U, c) => { c.req = U('req-create', { position: 'POS-RCP', outlet: 'OUT-BSM', count: '1', shift: 'Sore', skills: 'Check-in, bahasa Inggris' }); return c.req; } },
     { who: 'eni', title: 'Setujui sebagai Operational Manager', route: () => 'hrd-recruit', run: (U, c) => U('req-approve', { id: c.req }) },

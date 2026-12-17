@@ -27,8 +27,8 @@ const hr = () => { const h = HR.ensure(H.state); HR2.ensure(h); return h; };
 const role = () => H.prefs.role;
 const chip = (t, tone = '') => `<span class="status-chip ${tone}">${esc(t)}</span>`;
 const NA = '<span class="prs-na" title="Sumber data belum tersedia">Data Unavailable</span>';
-const BU = [['Jaens Spa', 'ENT-SPA'], ['Corporate / Office', 'ENT-HQ'], ['Care Estate', null], ['Jaens Academy', null], ['J Fresh Laundry', null], ['Jaens Production', null]];
-const buName = (p) => (BU.find(b => b[1] && b[1] === p.placement.entity) || ['Unassigned'])[0];
+const BU_ = () => HR.BU.map(b => [b.name, HR.ENTITIES.some(e => e.id === b.id) ? b.id : null]); /* NP-HAWK-HRD-F1-NV02-001 T1-d: satu sumber BU (hrd-model.js HR.BU / Master Organisasi); BU tanpa data penempatan = Data Unavailable */
+const buName = (p) => (BU_().find(b => b[1] && b[1] === p.placement.entity) || ['Unassigned'])[0];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const MONL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const DOWS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
@@ -114,7 +114,7 @@ function filterForm(h, f, tab) {
   const locs = [...HR.OUTLETS, HR.HQ].filter(o => all.some(x => x.placement.location === o.id));
   const dateF = tab === 'daily' ? `<label>Tanggal<input type="date" name="date" value="${f.date}" data-prs-date></label>` : `<label>Dari<input type="date" name="from" value="${f.from}"></label><label>Sampai<input type="date" name="to" value="${f.to}"></label>`;
   return `<form id="filters" class="filters prs-filters" aria-label="Filter presensi">${dateF}
-    <label>Business Unit<select name="bu"><option value="">Semua Business Unit</option>${BU.filter(b => b[1]).map(([l, id]) => `<option value="${id}" ${id === f.bu ? 'selected' : ''}>${esc(l)}</option>`).join('')}<option value="unassigned" ${f.bu === 'unassigned' ? 'selected' : ''}>Unassigned</option></select></label>
+    <label>Business Unit<select name="bu"><option value="">Semua Business Unit</option>${BU_().filter(b => b[1]).map(([l, id]) => `<option value="${id}" ${id === f.bu ? 'selected' : ''}>${esc(l)}</option>`).join('')}<option value="unassigned" ${f.bu === 'unassigned' ? 'selected' : ''}>Unassigned</option></select></label>
     <label>Outlet<select name="outlet"><option value="">Semua lokasi</option>${locs.map(o => `<option value="${o.id}" ${o.id === f.outlet ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>
     <label>Shift<select name="shift"><option value="">Semua shift</option>${Object.keys(HR2.SHIFTS).map(s => `<option ${s === f.shift ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
     <label class="hr-search">Search<span class="hr-search-box"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" name="q" value="${esc(f.qRaw)}" placeholder="Cari nama / ID / Attendance ID" autocomplete="off" spellcheck="false" data-live-search></span></label>
@@ -453,7 +453,7 @@ function exportData(kind, f, scopeSel) {
 function exportDlg(kind, scope) {
   const rep = REPORTS[kind], p = H.parseHash().params, f = filtersOf(p);
   const from = f.tab === 'daily' ? f.date : f.from, to = f.tab === 'daily' ? f.date : f.to;
-  const fl = [['Business Unit', f.bu ? (BU.find(b => b[1] === f.bu) || ['Unassigned'])[0] : 'Semua'], ['Outlet', f.outlet ? HR.locName(f.outlet) : 'Semua lokasi'], ['Shift', f.shift || 'Semua shift'], ['Search', f.qRaw || '—'], ['Role', HR.roleDef(role()).label]];
+  const fl = [['Business Unit', f.bu ? (BU_().find(b => b[1] === f.bu) || ['Unassigned'])[0] : 'Semua'], ['Outlet', f.outlet ? HR.locName(f.outlet) : 'Semua lokasi'], ['Shift', f.shift || 'Semua shift'], ['Search', f.qRaw || '—'], ['Role', HR.roleDef(role()).label]];
   const body = `<form class="nv03-form prs-expform" data-prs-expform data-kind="${kind}"><p>Jenis laporan: <b data-prs-expkind>${rep.group} · ${rep.label}</b></p>
     <div class="nv03-two"><label>Periode dari<input type="date" name="from" value="${from}"></label><label>Sampai<input type="date" name="to" value="${to}"></label></div>
     <p class="muted small">Filter aktif: ${fl.map(([k, v]) => `${k} <b>${esc(v)}</b>`).join(' · ')}. ${scope === 'sel' ? `<b>Hanya ${SEL.size} baris terpilih.</b>` : ''} Data di luar periode presensi demo (${fmtDate(HR2.DAYS[0])} – ${fmtDate(HR2.DAYS[HR2.DAYS.length - 1])}) tidak diekspor.</p>

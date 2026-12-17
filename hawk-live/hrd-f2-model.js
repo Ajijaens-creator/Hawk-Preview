@@ -364,8 +364,8 @@ const HR2 = (() => {
   }
 
   /* ---------- impor ---------- */
-  const posByName = (n) => H.POSITIONS.find(p => p.name.toLowerCase() === String(n || '').trim().toLowerCase());
-  const locByName = (n) => [...H.OUTLETS, H.HQ].find(o => o.name.toLowerCase() === String(n || '').trim().toLowerCase() || o.id === n);
+  const posByName = (n) => H.POSITIONS.find(p => [p.name, ...(p.legacy || [])].some(x => x.toLowerCase() === String(n || '').trim().toLowerCase()));
+  const locByName = (n) => [...H.OUTLETS, H.HQ].find(o => [o.name, ...(o.legacy || [])].some(x => x.toLowerCase() === String(n || '').trim().toLowerCase()) || o.id === n);
   const SAMPLE_FILES = {
     'karyawan-baru-nov.csv': 'nama,posisi,outlet,shift,mulai,telepon\nKadek Ayu Lestari,Therapist,Spa Ubud,Pagi,2026-11-20,081200000001\nKomang Sri Wahyuni,Receptionist,Spa Bisma,Sore,2026-11-20,081200000002\nPutu Ari,Therapist,Spa Shanti,Pagi,2026-11-20,081200000003\nGede Surya,Therapist,Spa Sanur,Pagi,2026-11-20,081200000004\nKadek Ayu Lestari,Therapist,Spa Ubud,Pagi,2026-11-20,081200000001',
     'kolom-berbeda.csv': 'Nama Lengkap;Jabatan;Lokasi;Shift;Tgl Mulai;HP\nNyoman Budi Santika;Staf Accounting;Office Ubud;Kantor;2026-11-24;081200000005'

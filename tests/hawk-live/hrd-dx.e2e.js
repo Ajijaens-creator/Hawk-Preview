@@ -61,7 +61,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   const st = await S(), h = st.hr, c = st.dxlab.HRD.runs.rekrut.ctx;
   ok('Rekrutmen: karyawan baru, penempatan Spa Ubud terjadwal', h.placements.some(pl => pl.emp === c.emp && pl.location === 'OUT-UBD'));
   ok('Audit atas nama persona (Harja, Ayu, Made)', ['Harja (Koordinator Rekrutmen)', 'Ayu (Admin HRD)', 'Made Gunarsa (Manager HRD)'].every(n => h.audit.some(a => a.by === n)));
-  ok('Langkah divisi lain berjalan otomatis (Mila, Eni Restini, Asri)', ['Mila (Supervisor Spa Ubud)', 'Eni Restini (Operational Manager)'].every(n => h.audit.some(a => a.by === n)) && st.dxlab.HRD.runs.payroll.log.some(l => /Asri/.test(l.by)));
+  ok('Langkah divisi lain berjalan otomatis (Mila, Eni Restini, Asri)', ['Mila (Spa Supervisor — Center)', 'Eni Restini (Operational Manager)'].every(n => h.audit.some(a => a.by === n)) && st.dxlab.HRD.runs.payroll.log.some(l => /Asri/.test(l.by)));
   ok('Payroll: Finance Manager menerima jurnal November', h.f7.batches.find(b => b.period === '2611').handoff.status === 'Diterima Finance');
   ok('Reflection: keputusan STRACON + Workplan', !!st.dxlab.HRD.runs.reflection.ctx.dec && !!st.dxlab.HRD.runs.reflection.ctx.wp);
   const lf2 = await frameOf('.dx-cell[data-cell="lab"] iframe');
