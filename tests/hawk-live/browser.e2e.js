@@ -38,7 +38,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('F1-02 revenue Agustus semua outlet Rp 4.130 jt', (await rev()) === 'Rp 4.130 jt', await rev());
   ok('F1-02 Total Guests 5.574 (KPI ke-2)', (await p.locator('.kpi-row .kpi').nth(1).locator('.val').innerText()) === '5.574');
   ok('F1-02 KPI audit: Revenue Target Attainment dan Country Forecast Accuracy terpisah', (await text('.kpi-row')).includes('Revenue Target Attainment') && (await text('.support-row')).includes('Country Forecast Accuracy'));
-  ok('F1-02 sidebar: Commercial Budget tepat setelah Executive Summary', (await p.locator('#nav .nav-mod.active a > span:nth-child(2)').allInnerTexts()).slice(0, 2).map(s => s.split('\n')[0]).join('|') === 'Executive Summary|Commercial Budget');
+  { const nv = (await p.locator('#nav .nav-mod.active a > span:nth-child(2)').allInnerTexts()).map(s => s.split('\n')[0].trim()).join('|'); ok('F1-02 sidebar V1.9: 14 menu Workspace → Commercial Operations → Management & Performance → Resources', nv === 'Overview|My Workspace|Work Management|Campaign Management|Digital Growth|Social Media|Content Creator|Branding|Sales B2B|Budget Management|X-Race & KPI|Reporting Center|Asset Library|Settings', nv); }
   ok('F1-02 label DATA DEMO / SIMULASI tampil', (await p.locator('.badge').first().innerText()).includes('DEMO'));
   ok('F1-02 susunan: 4 KPI, 3 panel tengah, 3 panel bawah, insight', (await p.locator('.kpi-row > *').count()) === 4 && (await p.locator('.g-mid > section').count()) === 3 && (await p.locator('.g-bottom > section').count()) === 3 && (await p.locator('.insight').count()) === 1);
   await p.selectOption('#filters [name=outlet]', 'ubud'); await p.waitForTimeout(150);

@@ -254,3 +254,106 @@ register('brand', (params) => {
   return `<div class="heading-row">${bar}</div>` + tabs + body;
 }, () => 'Brand & Communications');
 })();
+
+/* ================= Commercial sidebar & navigation = Master UI V1.9 =================
+   Scope: sidebar + navigation only. Dashboard/screen content is unchanged; existing screens are reached
+   through the V1.9 menu and tab structure. Commercial-only styling lives in commercial-v19.css under
+   body[data-active-portal="Commercial"] (colours from hawk.css variables, Design Lock). */
+(() => {
+const H = window.HL;
+if (!H) return;
+const { esc, qs, card } = H;
+/* shells without a static <link> still get the Commercial stylesheet (it is inert outside Commercial) */
+if (!document.querySelector('link[href="commercial-v19.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'commercial-v19.css'; document.head.appendChild(l); }
+const T = (route, params = {}, label = '', ctx = false) => [route, params, label, ctx];
+const MENUS = [
+  ['com-my-workspace', 'My Workspace', [['tasks', 'My Tasks', [T('studio', { view: 'tasks' })]], ['requests', 'My Requests'], ['calendar', 'My Calendar'], ['approvals', 'My Approvals'], ['performance', 'My Performance']]],
+  ['com-work-management', 'Work Management', [['board', 'Board'], ['list', 'List'], ['calendar', 'Calendar'], ['requests', 'Requests'], ['review', 'Review & Approval']]],
+  ['campaign', 'Campaign Management', [['planner', 'Campaign Planner', [T('campaign', { view: 'overview' }, 'Overview'), T('campaign', { view: 'list' }, 'List'), T('campaign-detail', {}, '', true)]], ['board', 'Campaign Board', [T('campaign', { view: 'board' })]], ['calendar', 'Campaign Calendar', [T('campaign', { view: 'calendar' })]], ['performance', 'Campaign Performance'], ['templates', 'Templates', [T('campaign', { view: 'templates' })]]]],
+  ['digital', 'Digital Growth', [['ads', 'Paid Advertising', [T('digital', { view: 'ads' })]], ['seo', 'SEO & SEM', [T('digital', { view: 'seo' })]], ['website', 'Website Management'], ['reputation', 'Online Reputation'], ['attribution', 'Audience & Attribution', [T('attribution', {}, 'Audience & Attribution'), T('digital', { view: 'funnel' }, 'Funnel')]], ['research', 'Research & Experiments', [T('digital', { view: 'experiments' }, 'Experiment Board'), T('mentor', {}, 'AI Marketing Mentor')]]]],
+  ['com-social', 'Social Media', [['planning', 'Content Planning', [T('brand', { view: 'calendar' }, 'Kalender komunikasi')]], ['publishing', 'Publishing Calendar', [T('social', { view: 'calendar' })]], ['analytics', 'Social Media Analytics', [T('social', { view: 'analytics' }, 'Analytics'), T('social', { view: 'units' }, 'Unit Business Growth')]], ['kol', 'KOL & Endorsement', [T('kol')]], ['inquiries', 'Partnership Inquiries'], ['community', 'Community Management', [T('social', { view: 'inbox' })]]]],
+  ['studio', 'Content Creator', [['board', 'Production Board', [T('studio', { view: 'board' })]], ['calendar', 'Production Calendar', [T('studio', { view: 'calendar' })]], ['projects', 'Photo & Video Projects', [T('studio', { view: 'list' })]], ['review', 'Review & Revision']]],
+  ['com-branding', 'Branding', [['design-board', 'Design Board'], ['design-requests', 'Design Requests'], ['identity', 'Brand Identity', [T('brand', { view: 'foundation' })]], ['placement', 'Brand Placement', [T('brand', { view: 'visibility' })]], ['design-performance', 'Design Performance']]],
+  ['com-sales-b2b', 'Sales B2B', [['activities', 'Sales Activities'], ['visits', 'Partner Visits & Follow-up'], ['target', 'Target & Realization'], ['performance', 'B2B Performance']]],
+  ['commercial-budget', 'Budget Management', [['overview', 'Budget Overview', [T('commercial-budget', { view: 'overview' }, 'Overview'), T('commercial-budget', { view: 'campaign' }, 'Campaign Budget')]], ['plan', 'Budget Plan', [T('budget-2027')]], ['finance', 'Finance Status', [T('commercial-budget', { view: 'requests' }, 'Pengajuan'), T('commercial-budget', { view: 'timeline' }, 'Approval Timeline')]], ['recon', 'Reconciliation', [T('commercial-budget', { view: 'recon' })]]]],
+  ['com-xrace', 'X-Race & KPI', [['ser', 'SER'], ['vegen', 'Race Vegen'], ['beacon', 'Race Beacon'], ['daily', 'Daily Race', [T('commercial-team')]], ['race2re', 'Race 2 Re'], ['kpi', 'KPI Realization', [T('commercial-kpi')]], ['performance', 'Performance', [T('commercial-status')]]]],
+  ['com-reporting', 'Reporting Center', [['sources', 'Report Sources'], ['validation', 'Data Validation', [T('digital', { view: 'quality' })]], ['finance', 'Finance References'], ['preview', 'Report Preview'], ['export', 'Export']]],
+  ['com-asset-library', 'Asset Library', [['all', 'All Assets', [T('studio', { view: 'library' })]], ['brand', 'Brand Assets', [T('brand', { view: 'assets' })]], ['photo', 'Photo Library'], ['video', 'Video Library'], ['design', 'Design Assets'], ['templates', 'Templates & References'], ['messages', 'Message Library', [T('brand', { view: 'messages' })]]]],
+  ['com-settings', 'Settings', [['references', 'Master References'], ['workflow', 'Workflow Configuration'], ['access', 'User & Access Information'], ['states', 'System States']]]
+];
+/* default view of each existing route when ?view is absent (read from the screens themselves) */
+const DEFAULT_VIEW = { campaign: 'overview', digital: 'funnel', social: 'calendar', studio: 'board', brand: 'foundation', 'commercial-budget': 'overview' };
+const isMenu = (route) => MENUS.some(m => m[0] === route);
+const routesOf = new Set(MENUS.flatMap(m => (m[2] || []).flatMap(t => (t[2] || []).map(x => x[0]))).concat(MENUS.map(m => m[0])));
+const matches = (target, id, params) => {
+  if (target[0] !== id) return 0;
+  const keys = Object.keys(target[1]);
+  if (!keys.length) return 1;
+  const eff = { ...params, view: params.view || DEFAULT_VIEW[id] };
+  if (id === 'social' && !['calendar', 'inbox', 'analytics', 'units'].includes(eff.view)) eff.view = 'calendar';
+  return keys.every(k => String(eff[k]) === String(target[1][k])) ? 2 : 0;
+};
+/* where am I? → { menu, tab, target, ud } for the current route + params */
+function locate(id, params) {
+  if (isMenu(id) && !params.cvtab && !params.view && !params.id && !params.content) {
+    const m = MENUS.find(x => x[0] === id), t0 = m[2][0];
+    return { menu: m, tab: t0, target: t0[2] ? t0[2][0] : null, ud: !t0[2], dflt: true };
+  }
+  if (isMenu(id) && params.cvtab) { const m = MENUS.find(x => x[0] === id), t = m[2].find(x => x[0] === params.cvtab); if (t && !t[2]) return { menu: m, tab: t, target: null, ud: true }; }
+  let best = null;
+  MENUS.forEach(m => (m[2] || []).forEach(t => (t[2] || []).forEach(x => { const sc = matches(x, id, params); if (sc && (!best || sc > best.sc)) best = { sc, menu: m, tab: t, target: x }; })));
+  if (best) return { menu: best.menu, tab: best.tab, target: best.target, ud: false };
+  if (isMenu(id)) { const m = MENUS.find(x => x[0] === id), t0 = m[2][0]; return { menu: m, tab: t0, target: t0[2] ? t0[2][0] : null, ud: !t0[2], dflt: true }; }
+  return null;
+}
+/* keep filters (range/period/outlet…) when the target tab stays on the current route; drop tab-identity params */
+const KEEP_OFF = ['view', 'cvtab', 'id', 'content', 'ctab'];
+const carry = (route, p) => { const cur = H.parseHash(); if (cur.id !== route) return p; const kept = {}; Object.entries(cur.params).forEach(([k, v]) => { if (!KEEP_OFF.includes(k)) kept[k] = v; }); return { ...kept, ...p }; };
+const linkOf = (route, p) => '#' + route + qs(carry(route, p));
+const hrefOf = (menu, tab) => tab[2] ? linkOf(tab[2][0][0], tab[2][0][1]) : linkOf(menu[0], { cvtab: tab[0] });
+function tabBar(loc) {
+  const [, name, tabs] = loc.menu;
+  const row = `<nav class="tabs cv-tabs" aria-label="${esc(name)}">${tabs.map(t => { const on = t === loc.tab; return `<a class="tab${on ? ' on' : ''}" href="${hrefOf(loc.menu, t)}" data-cvtab="${t[0]}" ${on ? 'aria-current="page"' : ''}>${esc(t[1])}</a>`; }).join('')}</nav>`;
+  const list = (loc.tab[2] || []).filter(x => !x[3]);
+  const sub = list.length > 1 ? `<nav class="cv-subtabs" aria-label="${esc(loc.tab[1])}">${list.map(x => { const on = x === loc.target; return `<a class="${on ? 'on' : ''}" href="${linkOf(x[0], x[1])}" ${on ? 'aria-current="page"' : ''}>${esc(x[2])}</a>`; }).join('')}</nav>` : '';
+  return row + sub;
+}
+const underDev = (menu, tab) => `<section class="card empty-state cv-unavailable cv-underdev" role="status"><h2>Under Development</h2><p>Tab <b>${esc(tab[1])}</b> di menu <b>${esc(menu[1])}</b> sudah tersedia di struktur navigasi Master UI V1.9, tetapi fungsinya belum dikembangkan. Halaman ini tidak menampilkan data atau aksi.</p></section>`;
+const plannedCard = (code) => { const s = (H.SCREENS || []).find(x => x[0] === code); return card('Belum dibuat', `<p>Layar ${code} termasuk kontrak Fase ${s ? s[2] : '—'}. Belum ada interaksi di layar ini.</p>`); };
+H.HOOKS.navParent = (id) => { if (id === 'commercial-drill') return 'commercial'; const l = locate(id, H.parseHash().params); return l ? l.menu[0] : null; };
+/* wrap after every Commercial script has registered its screens (marketing.js, budget2027.js load later) */
+const FALLBACK = { 'commercial-team': () => H.teams('Commercial'), 'commercial-kpi': () => plannedCard('F6-04'), 'commercial-status': () => plannedCard('F6-07') };
+function wrapAll() {
+  routesOf.forEach(route => {
+    const orig = H.REGISTRY[route] || FALLBACK[route] || null;
+    const page = (params) => {
+      const loc = locate(route, params);
+      if (!loc) return orig ? orig(params) : '';
+      if (loc.ud) return tabBar(loc) + underDev(loc.menu, loc.tab);
+      const [r, p] = loc.target;
+      const fn = r === route ? orig : (H.REGISTRY[r] && H.REGISTRY[r].__cvOrig) || H.REGISTRY[r] || FALLBACK[r];
+      const args = loc.dflt ? { ...params, ...p } : params;
+      const hide = Object.keys(p).length > 0;
+      return tabBar(loc) + `<div class="cv-tab-content${hide ? ' cv-hide-inner' : ''}">${fn ? fn(args) : ''}</div>`;
+    };
+    if (orig) Object.keys(orig).forEach(k => { page[k] = orig[k]; });
+    page.__cvOrig = orig;
+    const detail = (p) => (route === 'campaign-detail') || (route === 'kol' && p.id);
+    page.title = (p) => { const l = locate(route, p || {}); return detail(p || {}) && orig && orig.title ? orig.title(p) : l ? l.menu[1] : (orig && orig.title ? orig.title(p) : route); };
+    H.REGISTRY[route] = page;
+  });
+}
+/* V1.9 sidebar portal switcher ("Commercial ⌄" under the HAWK ERP brand). Opens the existing portal picker;
+   shown only on the Commercial portal (CSS). */
+function portalSwitch() {
+  const brand = document.querySelector('#sidebar #portal');
+  if (!brand || document.querySelector('.cv-portal-switch')) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'cv-portal-switch';
+  b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-controls', 'picker'); b.setAttribute('aria-label', 'Portal aktif Commercial, pilih portal');
+  b.innerHTML = '<span>Commercial</span><span class="cv-chev" aria-hidden="true">⌄</span>';
+  b.addEventListener('click', () => brand.click());
+  brand.insertAdjacentElement('afterend', b);
+}
+H.HOOKS.boot = [...(H.HOOKS.boot || []), wrapAll, portalSwitch];
+})();

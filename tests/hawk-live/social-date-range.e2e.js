@@ -103,7 +103,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await go('social?view=calendar&range=custom&start=2026-08-03&end=2026-08-06');
   await p.reload(); await p.waitForTimeout(200);
   ok('T10 Refresh mempertahankan rentang', (await val('start')) === '2026-08-03' && (await val('end')) === '2026-08-06');
-  await p.click('.tabs a:has-text("Inbox")'); await p.waitForTimeout(150);
+  await p.click('.cv-tabs a:has-text("Community Management")'); /* V1.9: Inbox = tab Community Management */ await p.waitForTimeout(150);
   ok('T10 Pindah tab mempertahankan rentang', /start=2026-08-03/.test(await hash()) && (await val('end')) === '2026-08-06');
   await p.goBack(); await p.waitForTimeout(150);
   ok('T10 Back kembali ke Calendar dengan rentang sama', /view=calendar/.test(await hash()) && (await val('start')) === '2026-08-03');
