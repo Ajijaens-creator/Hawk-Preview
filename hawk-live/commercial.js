@@ -294,7 +294,12 @@ const matches = (target, id, params) => {
   return keys.every(k => String(eff[k]) === String(target[1][k])) ? 2 : 0;
 };
 /* where am I? → { menu, tab, target, ud } for the current route + params */
+const V19 = (menu) => !!(H.cvOps && H.cvOps.PAGES[menu]);
 function locate(id, params) {
+  if (isMenu(id) && V19(id) && (params.cvtab || (!params.view && !params.id && !params.content))) {
+    const m = MENUS.find(x => x[0] === id), t = m[2].find(x => x[0] === params.cvtab) || m[2][0];
+    return { menu: m, tab: t, target: null, ud: false, v19: true };
+  }
   if (isMenu(id) && !params.cvtab && !params.view && !params.id && !params.content) {
     const m = MENUS.find(x => x[0] === id), t0 = m[2][0];
     return { menu: m, tab: t0, target: t0[2] ? t0[2][0] : null, ud: !t0[2], dflt: true };
@@ -310,11 +315,18 @@ function locate(id, params) {
 const KEEP_OFF = ['view', 'cvtab', 'id', 'content', 'ctab'];
 const carry = (route, p) => { const cur = H.parseHash(); if (cur.id !== route) return p; const kept = {}; Object.entries(cur.params).forEach(([k, v]) => { if (!KEEP_OFF.includes(k)) kept[k] = v; }); return { ...kept, ...p }; };
 const linkOf = (route, p) => '#' + route + qs(carry(route, p));
-const hrefOf = (menu, tab) => tab[2] ? linkOf(tab[2][0][0], tab[2][0][1]) : linkOf(menu[0], { cvtab: tab[0] });
+/* V1.9 pages link tabs to their V1.9 layout; on an existing screen (e.g. #social?view=calendar) tabs keep the existing
+   target and carried filters (Social G2/G3 date range), so existing navigation behaves exactly as before. */
+const hrefOf = (menu, tab, loc) => V19(menu[0]) && (!loc || loc.v19 || !tab[2]) ? '#' + menu[0] + qs({ cvtab: tab[0] }) : tab[2] ? linkOf(tab[2][0][0], tab[2][0][1]) : linkOf(menu[0], { cvtab: tab[0] });
 function tabBar(loc) {
   const [, name, tabs] = loc.menu;
-  const row = `<nav class="tabs cv-tabs" aria-label="${esc(name)}">${tabs.map(t => { const on = t === loc.tab; return `<a class="tab${on ? ' on' : ''}" href="${hrefOf(loc.menu, t)}" data-cvtab="${t[0]}" ${on ? 'aria-current="page"' : ''}>${esc(t[1])}</a>`; }).join('')}</nav>`;
+  const row = `<nav class="tabs cv-tabs${V19(loc.menu[0]) ? ' cvw-tabs' : ''}" aria-label="${esc(name)}">${tabs.map(t => { const on = t === loc.tab; return `<a class="tab${on ? ' on' : ''}" href="${hrefOf(loc.menu, t, loc)}" data-cvtab="${t[0]}" ${on ? 'aria-current="page"' : ''}>${esc(t[1])}</a>`; }).join('')}</nav>`;
   const list = (loc.tab[2] || []).filter(x => !x[3]);
+  if (V19(loc.menu[0]) && list.length) {
+    /* V1.9 layout first, then the existing screens of this tab (kept reachable with their own actions) */
+    const v = `<a class="${loc.v19 ? 'on' : ''}" href="#${loc.menu[0]}${qs({ cvtab: loc.tab[0] })}" ${loc.v19 ? 'aria-current="page"' : ''}>${esc(loc.tab[1])}</a>`;
+    return row + `<nav class="cv-subtabs cvo-subtabs" aria-label="${esc(loc.tab[1])}">${v}<span class="cvo-subsep" aria-hidden="true">·</span><span class="cvo-sublabel">Existing</span>${list.map(x => { const on = x === loc.target; return `<a class="${on ? 'on' : ''}" href="${linkOf(x[0], x[1])}" ${on ? 'aria-current="page"' : ''}>${esc(x[2] || 'Existing screen')}</a>`; }).join('')}</nav>`;
+  }
   const sub = list.length > 1 ? `<nav class="cv-subtabs" aria-label="${esc(loc.tab[1])}">${list.map(x => { const on = x === loc.target; return `<a class="${on ? 'on' : ''}" href="${linkOf(x[0], x[1])}" ${on ? 'aria-current="page"' : ''}>${esc(x[2])}</a>`; }).join('')}</nav>` : '';
   return row + sub;
 }
@@ -329,6 +341,7 @@ function wrapAll() {
     const page = (params) => {
       const loc = locate(route, params);
       if (!loc) return orig ? orig(params) : '';
+      if (loc.v19) return tabBar(loc) + H.cvOps.body(route, params);
       if (loc.ud) return tabBar(loc) + underDev(loc.menu, loc.tab);
       const [r, p] = loc.target;
       const fn = r === route ? orig : (H.REGISTRY[r] && H.REGISTRY[r].__cvOrig) || H.REGISTRY[r] || FALLBACK[r];
@@ -340,6 +353,10 @@ function wrapAll() {
     page.__cvOrig = orig;
     const detail = (p) => (route === 'campaign-detail') || (route === 'kol' && p.id);
     page.title = (p) => { const l = locate(route, p || {}); return detail(p || {}) && orig && orig.title ? orig.title(p) : l ? l.menu[1] : (orig && orig.title ? orig.title(p) : route); };
+    /* V1.9 head (description + tab actions) only on the V1.9 layout; existing screens keep their own */
+    const v19 = (p) => { const l = locate(route, p || {}); return l && l.v19 ? l : null; };
+    page.purpose = (p) => v19(p) ? H.cvOps.purpose(route, p || {}) : (orig && orig.purpose ? orig.purpose(p) : undefined);
+    if (V19(route) || (orig && orig.actions)) page.actions = (p) => v19(p) ? H.cvOps.actions(route, p || {}) : (orig && orig.actions ? orig.actions(p) : '');
     H.REGISTRY[route] = page;
   });
 }
@@ -779,7 +796,21 @@ function existing() {
   const cx = H.state.cx || CX.fresh();
   return (cx.tasks || []).map(t => W({ work_id: t.id, title: t.action, team_ref: TYPE_TEAM[t.type] || 'Commercial Management', assignee_ref: t.pic, brief: `Work item from ${t.source || 'HAWK'} (existing record).`, expected_output: t.output || 'Documented work result', due_at: t.due || '', status: t.status === 'done' ? 'Done' : 'To Do', source: 'existing', log: [{ by: t.source || 'HAWK', text: `Existing work item ${t.id} (${t.status}).` }] }));
 }
-const records = () => [...existing(), ...FIXTURE];
+/* Content Studio production items (CNT-*) are the same work records seen from Work Management (no second task
+   system): stage → work status, stage PIC → assignee, reviews → exact-version decisions. Read-only projection. */
+const CNT_STATUS = { Reference: 'Backlog', Idea: 'Backlog', 'Approved Idea': 'Backlog', Planned: 'To Do', 'Pre-production': 'In Progress', Production: 'In Progress', Editing: 'In Progress', Review: 'In Review', Approved: 'Done', Scheduled: 'Done', Published: 'Done', Analysed: 'Done' };
+const CNT_TYPE = { Reels: 'Video', Video: 'Video', Carousel: 'Content', Static: 'Design', Photo: 'Photo' };
+const CNT_PRIO = { Tinggi: 'High', Sedang: 'Normal', Rendah: 'Low' };
+function contentWork() {
+  const cx = H.state.cx || CX.fresh();
+  return (cx.content || []).filter(c => !c.archived).map(c => {
+    const asset = (cx.assets || []).find(a => c.assets.includes(a.id));
+    const versions = (c.reviews || []).map(r => ({ version_label: 'V' + r.version, file_reference: asset ? asset.id : '', decision: r.decision === 'approve' ? 'Approved' : 'Revision Requested', note: r.note || '' }));
+    if (c.stage === 'Review') versions.push({ version_label: 'V' + (asset ? asset.version : versions.length + 1), file_reference: asset ? asset.id : '', decision: 'Pending', note: '' });
+    return W({ work_id: c.id, title: c.title, team_ref: 'Content Creator', work_type: CNT_TYPE[c.format] || 'Content', requester_ref: c.pics.planner || '', assignee_ref: CX.stagePic(c) || '', collaborators: [...new Set(Object.values(c.pics || {}))].filter(x => x && x !== CX.stagePic(c)), brief: `${c.pillar} · ${c.format} · ${c.channels.join(', ')}`, expected_output: 'Approved ' + c.format.toLowerCase(), priority: CNT_PRIO[c.priority] || 'Normal', due_at: c.due, campaign_ref: c.campaign || '', checklist: (c.checklist || []).map(([label, done]) => ({ label, done: !!done, assignee_ref: CX.stagePic(c) || '' })), versions, comments: [], log: (c.log || []).map(l => ({ at: l.at, by: member(l.by)?.name || l.by, text: l.text })), source: 'content', stage: c.stage, ext_href: '#studio' + qs({ view: 'board', content: c.id }), status: CNT_STATUS[c.stage] || 'Backlog' });
+  });
+}
+const records = () => [...existing(), ...contentWork(), ...FIXTURE];
 const creative = (t) => t.work_type !== 'Routine / Other';
 const latest = (t) => t.versions[t.versions.length - 1];
 const overdue = (t) => !!t.due_at && t.due_at < TODAY && t.status !== 'Done';
@@ -814,8 +845,8 @@ function approvalPanel(ts) {
   const note = isManager() ? 'Manager view: work awaiting your decision is listed here. Approve and Request Revision open in Review Details and become active with the W1c approval engine.' : 'Member view: review progress is visible; only the Commercial Manager can approve.';
   return panel('Review & Approval', `<div class="cvw-panelbody"><p class="cvw-small cvw-lead">${note}</p>${ts.map(t => `<div class="cvw-item"><div><strong>${esc(t.title)}</strong><span class="cvw-small">${esc(t.work_id)} · ${esc(nameOf(t.assignee_ref))} · Version ${esc(latest(t)?.version_label || '—')}</span></div><a class="btn ghost sm" href="${openHref(t, 'review')}">Review Details</a></div>`).join('') || '<p class="cvw-empty">No pending approvals in this view.</p>'}</div>`);
 }
-function board(ts) {
-  return `<div class="cvw-board" role="region" aria-label="Board" tabindex="0">${STAGES.map(s => { const lane = ts.filter(t => t.status === s); return `<section class="cvw-lane" aria-label="${s}"><div class="cvw-lanehead">${status(s)}<span class="cvw-small">${lane.length}</span></div>${lane.map(t => `<a class="cvw-card" href="${openHref(t)}"><span class="cvw-small">${esc(t.work_id)} · ${esc(t.team_ref)}</span><b>${esc(t.title)}</b>${(t.priority === 'High' || t.priority === 'Urgent' || t.request || t.blocked_reason || overdue(t)) ? `<span class="cvw-card-meta">${t.priority === 'High' || t.priority === 'Urgent' ? tag(t.priority, 'warn') : ''}${t.request ? tag('Request') : ''}${flags(t)}</span>` : ''}<span class="cvw-cardfoot"><span class="cvw-who">${avatar(t.assignee_ref)}<span class="cvw-small">${esc(nameOf(t.assignee_ref))}</span></span><span class="cvw-small">${dateShort(t.due_at)}</span></span></a>`).join('')}${lane.length ? '' : '<p class="cvw-lane-empty">No work items</p>'}${s === 'Backlog' ? `<a class="cvw-lane-add" href="${href({ new: 'task', work: '', wtab: '' })}">+ New Task</a>` : ''}</section>`; }).join('')}</div>`;
+function board(ts, team) {
+  return `<div class="cvw-board" role="region" aria-label="Board" tabindex="0">${STAGES.map(s => { const lane = ts.filter(t => t.status === s); return `<section class="cvw-lane" aria-label="${s}"><div class="cvw-lanehead">${status(s)}<span class="cvw-small">${lane.length}</span></div>${lane.map(t => `<a class="cvw-card" href="${openHref(t)}"><span class="cvw-small">${esc(t.work_id)} · ${esc(t.team_ref)}</span><b>${esc(t.title)}</b>${(t.priority === 'High' || t.priority === 'Urgent' || t.request || t.blocked_reason || overdue(t)) ? `<span class="cvw-card-meta">${t.priority === 'High' || t.priority === 'Urgent' ? tag(t.priority, 'warn') : ''}${t.request ? tag('Request') : ''}${flags(t)}</span>` : ''}<span class="cvw-cardfoot"><span class="cvw-who">${avatar(t.assignee_ref)}<span class="cvw-small">${esc(nameOf(t.assignee_ref))}</span></span><span class="cvw-small">${dateShort(t.due_at)}</span></span></a>`).join('')}${lane.length ? '' : '<p class="cvw-lane-empty">No work items</p>'}${s === 'Backlog' ? `<a class="cvw-lane-add" href="${href({ new: 'task', newteam: team || '', work: '', wtab: '' })}">+ New Task</a>` : ''}</section>`; }).join('')}</div>`;
 }
 function calendar(ts, monthParam) {
   const m0 = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam || '') ? monthParam : TODAY.slice(0, 7);
@@ -850,7 +881,7 @@ function drawerBody(t, tab) {
   if (tab === 'activity') {
     return `<div class="cvw-section"><h3>Comments</h3>${t.comments.map(c => `<div class="cvw-item"><div><strong>${esc(c.by)}</strong><p>${esc(c.text)}</p></div></div>`).join('') || '<p class="cvw-empty">No comments yet.</p>'}<label class="cvw-formlabel">Comment<textarea class="cvw-field" rows="3" disabled></textarea></label><div class="cvw-actions">${off('Post Comment')}</div><hr><h3>Activity Log</h3>${t.log.slice().reverse().map(l => `<div class="cvw-item"><div><strong>${esc(l.by)}</strong><span class="cvw-small">${esc(l.text)}</span></div></div>`).join('')}</div>`;
   }
-  return `<div class="cvw-formrow">${ro('Requested by', nameOf(t.requester_ref))}${ro('Assigned to', nameOf(t.assignee_ref))}${ro('Due Date', dateLabel(t.due_at))}${ro('Priority', t.priority)}</div><div class="cvw-section"><h3>Brief</h3><p>${esc(t.brief || 'Not Specified')}</p><h3>Expected Output</h3><p>${esc(t.expected_output || 'Not Specified')}</p><h3>Collaborators</h3><p>${esc(t.collaborators.map(nameOf).join(', ') || 'None')}</p><div class="cvw-actions">${off('Edit Work Details')}</div><p class="cvw-small">Campaign: ${esc(campaign)} · KPI: ${esc(t.kpi_ref || 'Not Linked')}</p></div>${t.request ? `<div class="cvw-notice">Request: ${esc(t.request.request_state)}. This is the same shared work record.${t.request.request_state === 'Pending' ? `<div class="cvw-actions">${off('Accept Request')}</div>` : ''}</div>` : ''}<div class="cvw-formrow"><label>Status<select class="cvw-field" disabled>${[t.status, ...(ALLOWED[t.status] || [])].map(s => `<option${s === t.status ? ' selected' : ''}>${s}</option>`).join('')}</select></label><label><span aria-hidden="true">&nbsp;</span>${off('Save Status')}</label></div><label class="cvw-formlabel">Blocker or Reason<textarea class="cvw-field" rows="2" readonly>${esc(t.blocked_reason)}</textarea></label><div class="cvw-actions">${off('Save Blocker')}${t.status === 'Done' ? off('Reopen Work') : ''}</div><p class="cvw-small cvw-rules">Completion requires evidence, a completed checklist, approval of the exact version and delivery when required. Completed work is not automatically KPI achievement.</p>${t.source === 'existing' ? '<p class="cvw-small">Sumber: work item HAWK existing (Insight / Daily Race), dibaca tanpa diubah.</p>' : ''}`;
+  return `<div class="cvw-formrow">${ro('Requested by', nameOf(t.requester_ref))}${ro('Assigned to', nameOf(t.assignee_ref))}${ro('Due Date', dateLabel(t.due_at))}${ro('Priority', t.priority)}</div><div class="cvw-section"><h3>Brief</h3><p>${esc(t.brief || 'Not Specified')}</p><h3>Expected Output</h3><p>${esc(t.expected_output || 'Not Specified')}</p><h3>Collaborators</h3><p>${esc(t.collaborators.map(nameOf).join(', ') || 'None')}</p><div class="cvw-actions">${off('Edit Work Details')}</div><p class="cvw-small">Campaign: ${esc(campaign)} · KPI: ${esc(t.kpi_ref || 'Not Linked')}</p></div>${t.request ? `<div class="cvw-notice">Request: ${esc(t.request.request_state)}. This is the same shared work record.${t.request.request_state === 'Pending' ? `<div class="cvw-actions">${off('Accept Request')}</div>` : ''}</div>` : ''}<div class="cvw-formrow"><label>Status<select class="cvw-field" disabled>${[t.status, ...(ALLOWED[t.status] || [])].map(s => `<option${s === t.status ? ' selected' : ''}>${s}</option>`).join('')}</select></label><label><span aria-hidden="true">&nbsp;</span>${off('Save Status')}</label></div><label class="cvw-formlabel">Blocker or Reason<textarea class="cvw-field" rows="2" readonly>${esc(t.blocked_reason)}</textarea></label><div class="cvw-actions">${off('Save Blocker')}${t.status === 'Done' ? off('Reopen Work') : ''}</div><p class="cvw-small cvw-rules">Completion requires evidence, a completed checklist, approval of the exact version and delivery when required. Completed work is not automatically KPI achievement.</p>${t.source === 'existing' ? '<p class="cvw-small">Sumber: work item HAWK existing (Insight / Daily Race), dibaca tanpa diubah.</p>' : ''}${t.ext_href ? `<p class="cvw-small">Sumber: record Content Studio (tahap ${esc(t.stage)}), dibaca tanpa diubah. Aksi produksi yang sudah ada tetap di <a class="cvw-link" href="${esc(t.ext_href)}">Content Studio ›</a></p>` : ''}`;
 }
 function drawer(t, tab) {
   const tb = DTABS.some(x => x[0] === tab) ? tab : 'details';
@@ -858,21 +889,23 @@ function drawer(t, tab) {
   return `<div class="cvw-overlay" data-cvw-close="${esc(close)}"><aside class="cvw-drawer" role="dialog" aria-modal="true" aria-labelledby="cvw-dr-title"><div class="cvw-drawer-top"><span class="cvw-small">Work Details</span><a class="btn ghost sm cvw-x" href="${close}" aria-label="Close details" data-cvw-closebtn>×</a></div><div class="cvw-small cvw-drid">${esc(t.work_id)} · ${esc(t.team_ref)}</div><h2 id="cvw-dr-title">${esc(t.title)}</h2><div class="cvw-tags">${status(t.status)}${flags(t)}</div><nav class="cvw-dtabs" aria-label="Work Details">${DTABS.map(([k, n]) => `<a href="${href({ wtab: k === 'details' ? '' : k })}" class="${k === tb ? 'on' : ''}" ${k === tb ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav>${SHELL_NOTE}${drawerBody(t, tb)}</aside></div>`;
 }
 /* ---------- New Task / New Request (shared form, validate-only) ---------- */
-function newForm(kind) {
+function newForm(kind, preset) {
   const request = kind === 'request', a = actor();
-  const team = member(a)?.team || 'Digital Growth';
+  const team = TEAMS.includes(preset) ? preset : member(a)?.team || 'Digital Growth';
   const opts = (xs, v) => xs.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
   const people = (tm) => ['Unassigned', ...MEMBERS.filter(m => m.team === tm).map(m => m.name)];
   const close = href({ new: '' });
   return `<div class="cvw-overlay" data-cvw-close="${esc(close)}"><aside class="cvw-drawer" role="dialog" aria-modal="true" aria-labelledby="cvw-dr-title"><div class="cvw-drawer-top"><span class="cvw-small">${request ? 'New Request' : 'New Task'}</span><a class="btn ghost sm cvw-x" href="${close}" aria-label="Close" data-cvw-closebtn>×</a></div><h2 id="cvw-dr-title">${request ? 'New Request' : 'New Task'}</h2><p class="cvw-sub">${request ? 'Create a request in the shared work record.' : 'Create a shared work item.'} New work starts in Backlog.</p><form class="cvw-form" data-cvw-form="${kind}" novalidate><label class="cvw-formlabel">Title *<input name="title" class="cvw-field" maxlength="100" required aria-required="true"></label><div class="cvw-formrow"><label>Team *<select name="team" class="cvw-field" data-cvw-team>${opts(TEAMS, team)}</select></label><label>Assigned to<select class="cvw-field" name="person">${opts(people(team), request || !a ? 'Unassigned' : nameOf(a))}</select></label><label>Work Type *<select class="cvw-field" name="type">${opts(WORK_TYPES, 'Routine / Other')}</select></label><label>Priority<select class="cvw-field" name="priority">${opts(PRIORITIES, 'Normal')}</select></label><label>Due Date<input name="due" type="date" class="cvw-field"></label><label>Collaborator<select class="cvw-field" name="collab">${opts(['None', ...MEMBERS.map(m => m.name)], 'None')}</select></label></div><label class="cvw-formlabel">Brief<textarea name="brief" class="cvw-field" rows="3"></textarea></label><label class="cvw-formlabel">Expected Output<input name="output" class="cvw-field"></label><label class="cvw-check"><input type="checkbox" name="delivery" ${request ? 'checked' : ''}> Delivery Required</label><p class="cvw-small">Design, photo, video and content require Manager approval. Campaign and KPI links are optional and will use verified records in later modules.</p><p class="cvw-form-msg" role="status" aria-live="polite"></p><button class="btn" type="submit">${request ? 'Create Request' : 'Create Task'}</button></form></aside></div>`;
 }
 H.cvWork = { records, TEAMS, STAGES, MEMBERS, ALLOWED, TODAY, people: (tm) => ['Unassigned', ...MEMBERS.filter(m => m.team === tm).map(m => m.name)] };
+/* shared components for the other Commercial menus (Operations, Management, Resources): one implementation */
+H.cvWork.ui = { panel, stat, tag, status, flags, avatar, href, openHref, workLink, taskTable, requestTable, approvalPanel, board: (ts, team) => board(ts, team), calendar: (ts, m) => calendar(ts, m), overlay: (p, all) => overlay(p, all), nameOf, member, dateLabel, dateShort, overdue, pendingReview, creative, latest, actor, isManager, roleLabel, MONTHS, SHELL_NOTE, off };
 
 /* ---------- pages ---------- */
 const WS_TABS = [['tasks', 'My Tasks'], ['requests', 'My Requests'], ['calendar', 'My Calendar'], ['approvals', 'My Approvals'], ['performance', 'My Performance']];
 const WM_TABS = [['board', 'Board'], ['list', 'List'], ['calendar', 'Calendar'], ['requests', 'Requests'], ['review', 'Review & Approval']];
 function overlay(params, all) {
-  if (params.new === 'task' || params.new === 'request') return newForm(params.new);
+  if (params.new === 'task' || params.new === 'request') return newForm(params.new, params.newteam);
   const t = params.work && all.find(x => x.work_id === params.work);
   if (params.work && !t) return `<div class="cvw-overlay" data-cvw-close="${esc(href({ work: '', wtab: '' }))}"><aside class="cvw-drawer" role="dialog" aria-modal="true" aria-label="Work Details"><div class="cvw-drawer-top"><span class="cvw-small">Work Details</span><a class="btn ghost sm cvw-x" href="${href({ work: '', wtab: '' })}" aria-label="Close details" data-cvw-closebtn>×</a></div><section class="card empty-state" role="status"><h2>Work item tidak ditemukan</h2><p>ID <b>${esc(params.work)}</b> tidak ada di work record Commercial.</p></section></aside></div>`;
   return t ? drawer(t, params.wtab) : '';
@@ -955,4 +988,248 @@ document.addEventListener('keydown', (e) => {
 });
 /* drawer focus: after the shell focuses the page title, move focus into an open drawer */
 window.addEventListener('hashchange', () => requestAnimationFrame(() => { const x = document.querySelector('#view .cvw-overlay [data-cvw-closebtn]'); if (x) x.focus(); }));
+})();
+
+/* ================= Commercial Operations = Master UI V1.9 (W1b Batch 1, Layout First) =================
+   Campaign Management · Digital Growth · Social Media · Content Creator · Branding · Sales B2B.
+   Every tab follows the final V1.9 render (page head, tabs, toolbar, summary cards, records / board / calendar
+   panels, record drawer and form). Data comes from the EXISTING Commercial sources, read-only:
+     campaigns, publications, content, brands, offline design requests (CX) · ads, SEO, social metrics,
+     experiments, KOL partners, conversations (MK) · shared work records (H.cvWork, incl. Content Studio items).
+   Tabs without an existing source use a small synthetic fixture (OPS-DEMO-*) or "Data Not Available".
+   Existing screens (Campaign Detail, Content Studio, KOL, Social, Digital, Brand) stay reachable from each tab
+   and keep their own authorized demo actions; the V1.9 forms here validate only and write nothing (W1c).
+   Metric definitions are not changed: values are the stored observations; ratios are only shown inside one
+   observation (CTR = clicks ÷ impressions, CPC = spend ÷ clicks) exactly as the existing Digital screen does. */
+(() => {
+const H = window.HL;
+if (!H || typeof CX === 'undefined' || !H.cvWork || !H.cvWork.ui) return;
+const { esc, qs } = H;
+const WK = H.cvWork, U = WK.ui, TODAY = WK.TODAY;
+const DEFS = {"campaign":{"label":"Campaign","desc":"Campaign planning is distinct from platform setup and Finance approval.","cols":["title","outlet","channel","pic","start","end","budget","status"],"fields":[["title","Title","text",1],["objective","Objective","textarea",1],["start","Start Date","date",1],["end","End Date","date",1],["outlet","Outlet","select",1,["All Outlets","Center","Shanti","Triloka","Bisma"]],["channel","Channel","text",1],["pic","PIC","person",1],["target","Target / KPI","text",1],["budget","Planned Budget (Rp)","number",0],["utm","UTM Code","text",0],["note","Notes","textarea",0]]},"ads":{"label":"Ads Performance","desc":"Use non-overlapping campaign rows or one platform total, never both. Platform conversions are not paid bookings.","cols":["date","period","platform","outlet","campaign","impressions","clicks","spend","pic"],"fields":[["date","Date","date",1],["period","Period","select",1,["Daily","Monthly"]],["outlet","Outlet","select",1,["All Outlets","Center","Shanti","Triloka","Bisma"]],["platform","Platform","select",1,["Meta Ads","Google Ads","TikTok Ads"]],["campaign","Platform Campaign ID / Scope","text",1],["pic","PIC","person",1],["impressions","Impressions","number",0],["clicks","Clicks","number",0],["spend","Ads Spend (Rp)","number",0],["conversions","Platform Conversions","number",0],["source","Data Source","text",1],["cutoff","Data Cutoff","date",1],["evidence","Evidence / Reference","text",0]]},"funnel":{"label":"Funnel Observation","desc":"Use GASS / Analytics / approved source; keep platform conversions, leads and deals separate.","cols":["date","period","outlet","metric","value","source","pic"],"fields":[["date","Date","date",1],["period","Period","select",1,["Daily","Monthly"]],["outlet","Outlet","select",1,["All Outlets","Center","Shanti","Triloka","Bisma"]],["metric","Metric","select",1,["Meta Reach","TikTok Reach","Website Sessions","Meta Interactions","TikTok Interactions","Engaged Website Sessions","Booking Page Views","Linktree Clicks","Inquiries / DM","WhatsApp Leads","WhatsApp Deals"]],["value","Observed Value","number",0],["pic","PIC","person",1],["source","Data Source","text",1],["cutoff","Data Cutoff","date",1],["evidence","Evidence / Reference","text",0]]},"seo":{"label":"SEO Observation","desc":"Record query-level or site-level observations separately. Averages must not be summed.","cols":["date","period","site","query","impressions","clicks","position","sessions","pic"],"fields":[["date","Date","date",1],["period","Period","select",1,["Daily","Monthly"]],["site","Website","text",1],["pic","PIC","person",1],["query","Query / Scope","text",1],["url","Landing Page","text",0],["impressions","Organic Impressions","number",0],["clicks","Organic Clicks","number",0],["position","Average Position","number",0],["sessions","Engaged Sessions","number",0],["seconds","Average Time (Seconds)","number",0],["source","Data Source","text",1],["cutoff","Data Cutoff","date",1],["evidence","Evidence / Reference","text",0]]},"site":{"label":"Website Milestone","desc":"A milestone can reference an existing work item; completion needs evidence.","cols":["title","site","pic","date","stage","work"],"fields":[["title","Title","text",1],["site","Website","text",1],["pic","PIC","person",1],["date","Due Date","date",1],["stage","Milestone Status","select",1,["Planned","In Progress","Completed"]],["work","Related Work","work",0],["evidence","Evidence / Reference","text",0],["note","Notes","textarea",0]]},"reputation":{"label":"Review / Listing Activity","desc":"Escalation to Operational is recorded, not automatically sent.","cols":["date","outlet","channel","kind","rating","stage","pic"],"fields":[["date","Date","date",1],["outlet","Outlet","select",1,["All Outlets","Center","Shanti","Triloka","Bisma"]],["channel","Channel","select",1,["Google Business Profile","Tripadvisor"]],["kind","Activity","select",1,["Review Response","Offer Update","Asset Update","Escalation"]],["rating","Rating (1–5)","number",0],["pic","PIC","person",1],["stage","Status","select",1,["Pending","Responded","Escalated","Completed"]],["evidence","Evidence / Reference","text",0],["note","Notes","textarea",0]]},"experiment":{"label":"Experiment","desc":"Keep baseline, variant, result and decision as separate evidence.","cols":["title","pic","metric","baseline","variant","result","decision"],"fields":[["title","Title","text",1],["pic","PIC","person",1],["start","Start Date","date",1],["end","End Date","date",1],["hypothesis","Hypothesis","textarea",1],["metric","Metric","text",1],["baseline","Baseline","text",1],["variant","Variant","text",1],["result","Result","text",0],["decision","Decision","select",1,["Pending","Continue","Revise","Stop"]],["work","Related Work","work",0],["evidence","Evidence / Reference","text",0]]},"publication":{"label":"Publication","desc":"One record per account/platform. Published requires actual date, reference and approved creative version.","cols":["title","unit","platform","account","date","stage","pic","work"],"fields":[["title","Title","text",1],["unit","Business Unit","select",1,["Jaens Spa","Jaens Essence","Jaens Academy","Care Estate"]],["platform","Platform","select",1,["Instagram","Facebook","TikTok"]],["account","Account","text",1],["work","Approved Creative Work","work",1],["pic","PIC","person",1],["date","Scheduled Date","date",1],["stage","Publication Status","select",1,["Planned","Scheduled","Published"]],["actual","Actual Published Date","date",0],["evidence","Post Link / ID","text",0],["note","Notes","textarea",0]]},"social":{"label":"Social Analytics","desc":"Reach may overlap across platforms. Net followers may be negative. Do not sum daily reach as unique monthly reach.","cols":["date","period","unit","platform","account","reach","interactions","newFollowers","pic"],"fields":[["date","Date","date",1],["period","Period","select",1,["Daily","Monthly"]],["unit","Business Unit","select",1,["Jaens Spa","Jaens Essence","Jaens Academy","Care Estate"]],["platform","Platform","select",1,["Instagram","Facebook","TikTok"]],["account","Account","text",1],["pic","PIC","person",1],["reach","Reach","number",0],["interactions","Interactions","number",0],["newFollowers","New Followers","number",0],["netFollowers","Net Followers","number",0],["profileVisits","Profile Visits","number",0],["source","Data Source","text",1],["cutoff","Data Cutoff","date",1],["evidence","Evidence / Reference","text",0]]},"kol":{"label":"KOL / Paid Promotion","desc":"Fee is a proposal, not posted cost. Manager approval and Finance process remain separate.","cols":["title","kind","platform","pic","stage","fee","date"],"fields":[["title","Partner / Collaboration","text",1],["unit","Business Unit","select",1,["Jaens Spa","Jaens Essence","Jaens Academy","Care Estate"]],["platform","Platform","select",1,["Instagram","Facebook","TikTok"]],["pic","PIC","person",1],["kind","Collaboration Type","select",1,["Endorsement","Paid Promote","Media Partner"]],["stage","Stage","select",1,["Shortlist","Brief","Proposal","Awaiting Approval","Production","Publication","Review"]],["fee","Proposed Fee (Rp)","number",0],["terms","Terms & Deliverables","textarea",1],["date","Date","date",1],["work","Related Work","work",0],["evidence","Evidence / Reference","text",0],["note","Notes","textarea",0]]},"inquiry":{"label":"Partnership Inquiry","desc":"Non-KOL offers are recorded separately from endorsement and B2B.","cols":["date","title","channel","pic","stage","routing"],"fields":[["date","Date","date",1],["title","Title","text",1],["channel","Channel","text",1],["pic","PIC","person",1],["stage","Follow-up Status","select",1,["New","Following Up","Closed"]],["routing","Routing","select",1,["Commercial","Operational","Reservation","Finance","Other"]],["evidence","Evidence / Reference","text",0],["note","Notes","textarea",0]]},"community":{"label":"Community Activity","desc":"Reservation inquiries are referred to Reservation; no new lead or automatic message is sent.","cols":["date","unit","platform","kind","value","stage","pic"],"fields":[["date","Date","date",1],["unit","Business Unit","select",1,["Jaens Spa","Jaens Essence","Jaens Academy","Care Estate"]],["platform","Platform","select",1,["Instagram","Facebook","TikTok"]],["kind","Activity","select",1,["Direct Message","Comment","Daily Greeting","Engagement","Reservation Inquiry"]],["pic","PIC","person",1],["value","Count","number",0],["stage","Status","select",1,["Open","Responded","Handed Off","Completed"]],["evidence","Evidence / Reference","text",0],["note","Notes","textarea",0]]},"identity":{"label":"Brand Identity Element","desc":"Approval is derived from the linked creative work, not a free-text status.","cols":["unit","title","version","pic","work","approval"],"fields":[["unit","Business Unit","select",1,["Jaens Spa","Jaens Essence","Jaens Academy","Care Estate"]],["title","Identity Element","text",1],["pic","PIC","person",1],["version","Version","text",1],["work","Related Creative Work","work",1],["evidence","Evidence / Reference","text",0],["note","Notes","textarea",0]]},"placement":{"label":"Brand Placement","desc":"Count distinct approved designs separately from individual placements.","cols":["date","unit","outlet","title","work","pic"],"fields":[["date","Date","date",1],["unit","Business Unit","select",1,["Jaens Spa","Jaens Essence","Jaens Academy","Care Estate"]],["outlet","Outlet","select",1,["All Outlets","Center","Shanti","Triloka","Bisma"]],["work","Approved Design Work","work",1],["title","Placement / Recipient","text",1],["pic","PIC","person",1],["evidence","Evidence / Reference","text",0],["note","Notes","textarea",0]]},"sales":{"label":"Sales Activity","desc":"Activity log only. Agent registration, voucher and transactions stay in HAWK POS.","cols":["date","title","kind","pic","stage","pos"],"fields":[["date","Date","date",1],["title","Partner / Prospect Reference","text",1],["pic","PIC","person",1],["kind","Activity","select",1,["Canvassing","Visit","Follow-up","Negotiation","Voucher Distribution","Contract Coordination"]],["pos","HAWK POS Reference","text",0],["stage","Outcome","select",1,["Open","Follow-up Required","Completed"]],["evidence","Evidence / Reference","text",0],["note","Notes","textarea",0]]},"b2b":{"label":"B2B Performance Observation","desc":"Rekap POS / Finance. Do not add visits from this table to activity log counts. Revenue is not final Finance by default.","cols":["date","period","scope","partners","visits","guests","revenue","source"],"fields":[["date","Date","date",1],["period","Period","select",1,["Daily","Monthly"]],["scope","Partner / Outlet / Total Scope","text",1],["pic","PIC","person",1],["partners","New Partners","number",0],["visits","Visits","number",0],["guests","Guests","number",0],["revenue","Reported Revenue (Rp)","number",0],["source","Data Source","text",1],["cutoff","Data Cutoff","date",1],["evidence","Evidence / Reference","text",0]]}};
+const HAS_MK = typeof MK !== 'undefined';
+/* read-only source: the live sandbox state when it exists, otherwise a fresh seed copy (nothing is written) */
+const C = () => (H.state.cx && (!HAS_MK || H.state.cx.mk)) ? H.state.cx : CX.ensure({});
+const M = () => (HAS_MK && C().mk) || null;
+const who = (id) => { if (!id) return '—'; const n = U.nameOf(id); return n !== 'Unassigned' ? n : (CX.person && CX.person(id)?.name) || id; };
+const outlet = (ids) => (ids || []).length >= 4 ? 'All Outlets' : (ids || []).map(x => (H.outletName ? H.outletName(x) : x)).join(', ');
+const brandName = (id) => (C().brands.find(b => b.id === id) || {}).name || id || '—';
+const nf = (n) => (n === null || n === undefined || n === '' || Number.isNaN(Number(n))) ? '—' : Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const rpf = (n) => (n === null || n === undefined || n === '') ? '—' : 'Rp ' + Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+const ratio = (a, b) => (a !== null && a !== undefined && b > 0) ? (a / b * 100).toFixed(2) + '%' : '—';
+const pctOrNum = (v) => typeof v === 'number' && v > 0 && v < 1 ? (v * 100).toFixed(1) + '%' : (v === null || v === undefined || v === '' ? '—' : v);
+const addDays = (v, n) => { const d = new Date(v + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const monthEnd = (v) => addDays(addDays(v.slice(0, 8) + '01', 32).slice(0, 8) + '01', -1);
+const METRIC = ['ads', 'funnel', 'seo', 'social', 'b2b'];
+const MONEY = ['budget', 'spend', 'fee', 'revenue'];
+
+/* ---------- synthetic layout fixture where no Commercial source exists yet (no real names / records) ---------- */
+const F = (o) => ({ _src: 'demo', ...o });
+const FIX = {
+  site: [F({ id: 'OPS-DEMO-01', title: 'Booking page refresh', site: 'Website (demo)', pic: 'MBR-C02', date: addDays(TODAY, 6), stage: 'In Progress', work: 'WRK-DEMO-04', evidence: '', note: 'Linked to the shared work item.' }),
+    F({ id: 'OPS-DEMO-02', title: 'Treatment page copy update', site: 'Website (demo)', pic: 'MBR-C02', date: addDays(TODAY, 20), stage: 'Planned', work: '', evidence: '', note: '' })],
+  reputation: [F({ id: 'OPS-DEMO-03', date: addDays(TODAY, -2), outlet: 'Center', channel: 'Google Business Profile', kind: 'Review Response', rating: 4, pic: 'MBR-C05', stage: 'Responded', evidence: 'demo://review-response', note: '' }),
+    F({ id: 'OPS-DEMO-04', date: addDays(TODAY, -1), outlet: 'Triloka', channel: 'Tripadvisor', kind: 'Escalation', rating: 2, pic: 'MBR-C05', stage: 'Escalated', evidence: '', note: 'Recorded for Operational follow-up; nothing is sent automatically.' })],
+  inquiry: [F({ id: 'OPS-DEMO-05', date: addDays(TODAY, -3), title: 'Venue collaboration offer (demo)', channel: 'Email', pic: 'MBR-C01', stage: 'Following Up', routing: 'Commercial', evidence: '', note: '' }),
+    F({ id: 'OPS-DEMO-06', date: addDays(TODAY, -6), title: 'Event sponsorship request (demo)', channel: 'Instagram DM', pic: 'MBR-C05', stage: 'New', routing: 'Finance', evidence: '', note: '' })],
+  sales: [F({ id: 'OPS-DEMO-07', date: addDays(TODAY, -4), title: '', kind: 'Visit', pic: 'MBR-S01', pos: 'Managed in HAWK POS', stage: 'Follow-up Required', evidence: 'demo://visit-notes', note: '' }),
+    F({ id: 'OPS-DEMO-08', date: addDays(TODAY, -1), title: '', kind: 'Follow-up', pic: 'MBR-S01', pos: 'Managed in HAWK POS', stage: 'Open', evidence: '', note: '' }),
+    F({ id: 'OPS-DEMO-09', date: addDays(TODAY, -9), title: 'Partner prospect (demo)', kind: 'Voucher Distribution', pic: 'MBR-S01', pos: 'Managed in HAWK POS', stage: 'Completed', evidence: '', note: 'Voucher master stays in HAWK POS.' })]
+};
+
+/* ---------- record sources (existing data first) ---------- */
+const SRC = {
+  campaign: () => C().campaigns.map(c => ({ id: c.id, title: c.name, objective: c.objective, start: c.start, end: c.end, outlet: outlet(c.outlets), channel: c.channels.join(', '), pic: c.pic, target: c.target ? `Leads ${nf(c.target.leads)} · Bookings ${nf(c.target.bookings)}` : '', budget: c.budgetPlan, utm: c.utm, note: c.retro || '', status: c.status, _src: 'existing', _open: ['#campaign-detail' + qs({ id: c.id }), 'Campaign Detail'] })),
+  ads: () => { const m = M(); if (!m) return []; return MK.ADS.map(a => { const imp = m.imports.find(i => i.platform === a.platform && i.period === '2026-08'); const cp = C().campaigns.find(c => c.id === a.campaign); return { id: a.id, date: '2026-08-01', period: 'Monthly', platform: a.platform, outlet: cp ? outlet(cp.outlets) : 'All Outlets', campaign: `${a.campaign || '(no UTM)'} · ${a.name}`, pic: cp ? cp.pic : '', impressions: a.impressions, clicks: a.clicks, spend: a.spend, conversions: a.platformConv, source: imp ? imp.id : 'Not imported', cutoff: imp ? imp.through : '', evidence: '', _src: 'existing', _open: ['#digital' + qs({ view: 'ads', campaign: a.campaign || '' }), 'Digital · Paid Ads'] }; }); },
+  funnel: () => { const m = M(); if (!m || typeof SER === 'undefined') return []; const all = MK.adsView(SER.dataset(H.state), '2026-08'); const t = all.reduce((s, r) => ({ i: s.i + r.impressions, c: s.c + r.clicks, l: s.l + r.leads, b: s.b + r.bookings }), { i: 0, c: 0, l: 0, b: 0 });
+    return [['Impressions (platform)', t.i, 'Platform snapshot'], ['Clicks (platform)', t.c, 'Platform snapshot'], ['Leads recorded (HAWK)', t.l, 'HAWK lead records'], ['Paid bookings (POS)', t.b, 'HAWK POS (paid)']].map(([metric, value, source], i) => ({ id: 'FNL-2608-' + (i + 1), date: '2026-08-01', period: 'Monthly', outlet: 'All Outlets', metric, value, pic: 'MBR-C02', source, cutoff: '', evidence: '', _src: 'existing', _open: ['#digital' + qs({ view: 'funnel' }), 'Digital · Funnel'] })); },
+  seo: () => HAS_MK ? MK.SEO.map((q, i) => ({ id: 'SEO-2608-' + (i + 1), date: '2026-08-01', period: 'Monthly', site: 'Website (demo)', pic: 'MBR-C02', query: q.query, url: q.url, impressions: q.impressions, clicks: q.clicks, position: q.rank, sessions: q.engaged, seconds: null, source: 'GSC / GA4 snapshot (demo)', cutoff: '', evidence: '', _src: 'existing', _open: ['#digital' + qs({ view: 'seo' }), 'Digital · SEO'] })) : [],
+  site: () => FIX.site,
+  reputation: () => FIX.reputation,
+  experiment: () => { const m = M(); if (!m) return []; return m.experiments.map(e => { const [start, end] = String(e.window || '').split(' – '); return { id: e.id, title: e.title, pic: e.pic, start: start || '', end: end || '', hypothesis: e.variant, metric: e.metric, baseline: pctOrNum(e.baseline), variant: e.variant, result: pctOrNum(e.result), decision: e.decision || 'Pending', work: '', evidence: e.note || '', _src: 'existing', _open: ['#digital' + qs({ view: 'experiments' }), 'Digital · Experiment Board'] }; }); },
+  publication: () => C().publications.map(p => { const c = C().content.find(x => x.id === p.content) || {}; const st = HAS_MK ? MK.pubStatus(p, TODAY) : (p.status === 'published' ? 'Published' : 'Scheduled'); return { id: p.id, title: c.title || p.content, unit: brandName(c.brand), platform: p.platform, account: p.account, work: p.content, pic: (c.pics || {}).publisher || '', date: String(p.scheduledAt || '').slice(0, 10), stage: st === 'Draft' ? 'Planned' : st, actual: String(p.publishedAt || '').slice(0, 10), evidence: p.postId || '', note: p.utm ? 'utm_campaign=' + p.utm : '', _src: 'existing', _open: ['#social' + qs({ view: 'calendar' }), 'Social · Calendar'] }; }),
+  social: () => { const m = M(); if (!m) return []; return m.social.map((r, i) => { const a = m.accounts.find(x => x.id === r.account) || {}; return { id: `SOC-${r.period}-${r.account}`, date: r.period + '-01', period: 'Monthly', unit: a.unit || '—', platform: a.platform || '—', account: a.handle || r.account, pic: 'MBR-C05', reach: r.reach, interactions: r.interactions, newFollowers: r.newFollowers, netFollowers: r.netFollowers, profileVisits: r.visits, source: 'Platform export (demo)', cutoff: monthEnd(r.period + '-01'), evidence: '', _src: 'existing', _open: ['#social' + qs({ view: 'analytics' }), 'Social · Analytics'] }; }); },
+  kol: () => { const m = M(); if (!m) return []; const KIND = { KOL: 'Endorsement', 'Media partner': 'Media Partner' }; return m.partners.map(p => ({ id: p.id, title: p.name, unit: p.unit, platform: p.channel, pic: p.pic, kind: KIND[p.type] || p.type, stage: p.stage, fee: p.fee, terms: p.term || '', date: p.codeValid || '', work: '', evidence: p.agreement ? 'Agreement ' + p.agreement : '', note: p.brief || '', _src: 'existing', _open: ['#kol' + qs({ id: p.id }), 'KOL Detail'] })); },
+  inquiry: () => FIX.inquiry,
+  community: () => { const m = M(); if (!m) return []; const ST = { open: 'Open', hidden: 'Completed', handoff: 'Handed Off', done: 'Completed' }; return m.convs.map(v => { const a = m.accounts.find(x => x.id === v.account) || {}; return { id: v.id, date: String(v.at || '').slice(0, 10), unit: a.unit || '—', platform: v.channel, kind: v.category || 'Uncategorised', pic: 'MBR-C05', value: 1, stage: ST[v.status] || v.status, evidence: v.lead ? 'Lead ' + v.lead : '', note: '', _src: 'existing', _open: ['#social' + qs({ view: 'inbox' }), 'Social · Inbox'] }; }); },
+  identity: () => C().brands.flatMap(b => CX.BRAND_ELEMENTS.filter(([k]) => b.els[k] && b.els[k][0] !== 'none').map(([k, l]) => { const [s, v] = b.els[k]; return { id: `${b.id}-${k}`, unit: b.name, title: l, pic: 'MBR-C06', version: 'v' + v, work: '', evidence: '', note: '', approval: s === 'approved' ? 'Approved' : s === 'review' ? 'Awaiting Approval' : 'Draft', _src: 'existing', _open: ['#brand' + qs({ view: 'foundation', open: b.id }), 'Brand Foundation'] }; })),
+  placement: () => C().offline.filter(r => r.status === 'Terdistribusi').map(r => ({ id: r.id + '-P', date: r.done, unit: 'Jaens Spa', outlet: '—', work: r.id, title: `${r.type} · ${r.dept}`, pic: r.pic, placements: r.placements, evidence: '', note: '', _src: 'existing', _open: ['#brand' + qs({ view: 'visibility' }), 'Brand Visibility'] })),
+  sales: () => { const p = (H.state.b2b && H.state.b2b.name) || 'Partner prospect (demo)'; return FIX.sales.map(r => ({ ...r, title: r.title || p })); },
+  b2b: () => []
+};
+
+/* ---------- filters ---------- */
+const range = (p) => { if (p.all === '1') return { all: true }; const r = HAS_MK ? MK.socialRange(p.start || p.end ? { range: 'custom', start: p.start, end: p.end } : {}, TODAY) : { start: TODAY.slice(0, 8) + '01', end: TODAY, error: '' }; return r; };
+function rows(k, p) {
+  const q = (p.q || '').toLowerCase().trim();
+  let rs = SRC[k]().filter(r => !q || Object.entries(r).filter(([x]) => !x.startsWith('_')).map(([, v]) => v).join(' ').toLowerCase().includes(q));
+  if (METRIC.includes(k)) { const r = range(p); if (!r.all) rs = rs.filter(x => x.period === 'Monthly' ? (x.date <= r.end && monthEnd(x.date) >= r.start) : (x.date >= r.start && x.date <= r.end)); }
+  else if (/^\d{4}-(0[1-9]|1[0-2])$/.test(p.mo || '')) rs = rs.filter(x => k === 'campaign' ? (x.start <= p.mo + '-31' && x.end >= p.mo + '-01') : String(x.date || x.start || '').startsWith(p.mo));
+  return rs;
+}
+
+/* ---------- UI atoms ---------- */
+const GREEN = ['Approved', 'Published', 'Completed', 'Running', 'Responded', 'Continue', 'Lanjut', 'Selesai'], AMBER = ['Draft', 'Scheduled', 'Pending', 'Awaiting Approval', 'Follow-up Required', 'Following Up', 'Proposal', 'Paused', 'Open', 'Approval'], RED = ['Overdue', 'Escalated', 'Stop', 'Revise'];
+const tone = (s) => GREEN.includes(s) ? 'ok' : AMBER.includes(s) ? 'warn' : RED.includes(s) ? 'bad' : '';
+const val = (r, k) => {
+  if (k === 'pic') return esc(who(r.pic));
+  if (k === 'work') { const t = r.work && WK.records().find(x => x.work_id === r.work); return t ? `<a class="cvw-link" href="${U.href({ work: t.work_id, wtab: '', rec: '', add: '' })}">${esc(t.title)}</a>` : r.work ? esc(r.work) : '—'; }
+  if (k === 'approval') return U.tag(r.approval || 'Awaiting Approval', tone(r.approval || 'Awaiting Approval'));
+  const v = r[k];
+  if (v === null || v === undefined || v === '') return '—';
+  if (MONEY.includes(k)) return esc(rpf(v));
+  if (typeof v === 'number') return esc(nf(v));
+  if (['status', 'stage', 'decision'].includes(k)) return U.tag(v, tone(v));
+  return esc(v);
+};
+const label = (k, f) => (DEFS[k].fields.find(x => x[0] === f) || [, ['approval', 'status'].includes(f) ? 'Approval / Status' : f])[1];
+const stats = (items) => `<div class="cvw-stats cvo-stats">${items.map(x => U.stat(...x)).join('')}</div>`;
+const recHref = (r) => U.href({ rec: r.id, work: '', wtab: '', add: '', new: '' });
+function table(k, rs) {
+  const d = DEFS[k];
+  return `<div class="cvw-tablewrap"><table class="cvw-table cvo-table"><thead><tr>${d.cols.map(c => `<th>${esc(label(k, c))}</th>`).join('')}<th>Details</th></tr></thead><tbody>${rs.map(r => `<tr>${d.cols.map(c => `<td>${val(r, c)}</td>`).join('')}<td><a class="cvw-link" href="${recHref(r)}">Open</a></td></tr>`).join('') || `<tr><td colspan="${d.cols.length + 1}"><div class="cvo-empty"><h3>No Records Yet</h3><p class="cvw-sub">No ${esc(d.label.toLowerCase())} records match this view.</p><a class="btn ghost sm" href="${U.href({ add: k, rec: '' })}">+ Add Record</a></div></td></tr>`}</tbody></table></div>`;
+}
+function kpis(k, rs) {
+  const items = [['Records', rs.length, rs.some(r => r._src === 'existing') ? 'Existing HAWK records' : 'Local demo records']];
+  if (k === 'campaign') items.push(['Running', rs.filter(r => r.status === 'Running').length, 'Campaign lifecycle'], ['Awaiting Approval', rs.filter(r => r.status === 'Draft').length, 'Manager review']);
+  else if (k === 'publication') items.push(['Published', rs.filter(r => r.stage === 'Published').length, 'Actual recorded posts'], ['Scheduled', rs.filter(r => r.stage === 'Scheduled').length, 'Planned publications']);
+  else if (k === 'sales') items.push(['Visits', rs.filter(r => r.kind === 'Visit').length, 'Activity log'], ['Follow-up Required', rs.filter(r => r.stage === 'Follow-up Required').length, 'Open follow-up']);
+  else if (k === 'placement') items.push(['Unique Designs', new Set(rs.map(r => r.work)).size, 'Distinct work references'], ['Placements', rs.reduce((s, r) => s + (r.placements || 0), 0), 'Recorded placements']);
+  else if (METRIC.includes(k)) items.push(['Daily Records', rs.filter(r => r.period === 'Daily').length, 'Separate grain'], ['Monthly Records', rs.filter(r => r.period === 'Monthly').length, 'Separate grain']);
+  else items.push(['With Reference', rs.filter(r => r.evidence || r.work).length, 'Evidence or work link']);
+  return stats(items);
+}
+const existingLinks = (rs) => { const s = [...new Map(rs.filter(r => r._open).map(r => [r._open[1], r._open])).values()]; return s.length ? `<p class="cvw-small cvo-source">Sumber data: record HAWK existing (dibaca tanpa diubah). Layar existing: ${s.map(([h, l]) => `<a class="cvw-link cvo-existing" href="${esc(h.replace(/[?&](id|campaign|open)=[^&]*/g, '').replace(/\?$/, ''))}">${esc(l)} ›</a>`).join(' · ')}</p>` : '<p class="cvw-small cvo-source">Sumber data: fixture demo sintetis (belum ada sumber Commercial untuk tab ini); tidak ada data aktual.</p>'; };
+const DATAFLOW = U.panel('Reporting Data Flow', '<div class="cvw-panelbody"><p>Recorded observations → source and period validation → Reporting Center → Overview / KPI where eligible.</p><p class="cvw-small">Observations are shown as stored. Platform conversions are not paid bookings; final revenue stays with HAWK POS / Finance.</p></div>');
+function snapshot(k, rs) {
+  if (!METRIC.includes(k)) return '';
+  const DNA = 'Data Not Available';
+  let r, vals, meta, n = nf, money = rpf;
+  if (k === 'b2b') return U.panel('Latest Recorded Snapshot', `<div class="cvw-panelbody"><p class="cvw-small">No validated B2B observation source is connected. Values are not inferred; N/A is not zero.</p><div class="cvo-grid">${['New Partners', 'Visits', 'Guests', 'Reported Revenue'].map(x => U.stat(x, DNA, 'Source pending')).join('')}</div></div>`);
+  if (!rs.length) return '';
+  if (k === 'ads') { const m = M(), imp = m.imports.filter(i => rs.some(x => x.source === i.id)).sort((a, b) => b.at.localeCompare(a.at))[0]; if (!imp) return ''; const xs = rs.filter(x => x.source === imp.id); r = xs.reduce((s, x) => ({ impressions: s.impressions + x.impressions, clicks: s.clicks + x.clicks, spend: s.spend + x.spend, conversions: s.conversions + x.conversions }), { impressions: 0, clicks: 0, spend: 0, conversions: 0 }); meta = `${imp.id} · Monthly · ${imp.platform} · through ${imp.through} · One platform snapshot, not a cross-platform total.`; vals = [['Impressions', n(r.impressions)], ['Clicks', n(r.clicks)], ['Ads Spend', money(r.spend)], ['CTR', ratio(r.clicks, r.impressions)], ['CPC', r.clicks > 0 ? money(r.spend / r.clicks) : '—'], ['Platform Conversions', n(r.conversions)]]; }
+  else { r = rs.slice().sort((a, b) => b.date.localeCompare(a.date))[0]; meta = [r.date, r.period, r.platform || r.site || r.outlet, r.account || r.query || ''].filter(Boolean).join(' · ') + ' · One observation only, not a period total.';
+    if (k === 'social') vals = [['Reach', n(r.reach)], ['Interactions', n(r.interactions)], ['Engagement Rate', ratio(r.interactions, r.reach)], ['New Followers', n(r.newFollowers)], ['Net Followers', n(r.netFollowers)], ['Profile Visits', n(r.profileVisits)]];
+    else if (k === 'seo') vals = [['Organic Impressions', n(r.impressions)], ['Organic Clicks', n(r.clicks)], ['Organic CTR', ratio(r.clicks, r.impressions)], ['Average Position', n(r.position)], ['Engaged Sessions', n(r.sessions)], ['Average Time (Seconds)', r.seconds == null ? DNA : n(r.seconds)]];
+    else vals = [[r.metric, n(r.value)]]; }
+  return U.panel('Latest Recorded Snapshot', `<div class="cvw-panelbody"><p class="cvw-small">${esc(meta)}</p><div class="cvo-grid">${vals.map(([l, v]) => U.stat(esc(l), esc(v), 'Recorded observation')).join('')}</div></div>`, `<a class="btn ghost sm" href="${r.id ? recHref(r) : recHref(rs[0])}">View Source</a>`);
+}
+function recordView(k, rs, title) {
+  const d = DEFS[k];
+  return snapshot(k, rs) + kpis(k, rs) + U.panel(title || d.label + ' Records', `<div class="cvw-panelbody"><p class="cvw-small">${esc(d.desc)}</p></div>${table(k, rs)}`, `<a class="btn sm" href="${U.href({ add: k, rec: '' })}">+ Add Record</a>`) + (METRIC.includes(k) ? DATAFLOW : '') + existingLinks(rs);
+}
+function monthGrid(title, items, m, note) {
+  const m0 = /^\d{4}-(0[1-9]|1[0-2])$/.test(m || '') ? m : TODAY.slice(0, 7), [y, mo] = m0.split('-').map(Number);
+  const offset = (new Date(Date.UTC(y, mo - 1, 1)).getUTCDay() + 6) % 7, days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const shift = (n) => { const x = new Date(Date.UTC(y, mo - 1 + n, 1)); return `${x.getUTCFullYear()}-${String(x.getUTCMonth() + 1).padStart(2, '0')}`; };
+  const cells = Array.from({ length: Math.ceil((offset + days) / 7) * 7 }, (_, i) => i - offset + 1);
+  return U.panel(title, `<div class="cvw-panelbody"><div class="cvw-calbar"><b>${U.MONTHS[mo - 1]} ${y}</b><div class="cvw-toolbar"><a class="btn ghost sm" href="${U.href({ m: shift(-1) })}" aria-label="Previous Month">‹</a><a class="btn ghost sm" href="${U.href({ m: '' })}" title="Demo reference date ${U.dateLabel(TODAY)}">Today</a><a class="btn ghost sm" href="${U.href({ m: shift(1) })}" aria-label="Next Month">›</a></div></div><div class="cvw-calscroll" tabindex="0" role="region" aria-label="${esc(title)} ${U.MONTHS[mo - 1]} ${y}"><div class="cvw-calgrid">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<div class="cvw-dayhead">${x}</div>`).join('')}${cells.map(n => { if (n < 1 || n > days) return '<div class="cvw-cell cvw-blank"></div>'; const iso = `${y}-${String(mo).padStart(2, '0')}-${String(n).padStart(2, '0')}`; return `<div class="cvw-cell${iso === TODAY ? ' cvw-today' : ''}"${iso === TODAY ? ' aria-current="date"' : ''}><span class="cvw-small">${n}</span>${items(iso).map(([l, h, t]) => `<a class="cvw-caltask" href="${h}"><span class="cvw-caldot ${t || ''}" aria-hidden="true"></span>${esc(l)}</a>`).join('')}</div>`; }).join('')}</div></div>${note ? `<p class="cvw-small cvw-calnote">${note}</p>` : ''}</div>`);
+}
+
+/* ---------- tab configuration: [key, V1.9 tab name, mode, source / team] ---------- */
+const PAGES = {
+  campaign: [['planner', 'Campaign Planner', 'rec', 'campaign'], ['board', 'Campaign Board', 'cboard', 'campaign'], ['calendar', 'Campaign Calendar', 'ccal', 'campaign'], ['performance', 'Campaign Performance', 'cperf', 'campaign'], ['templates', 'Templates', 'templates', 'campaign']],
+  digital: [['ads', 'Paid Advertising', 'rec', 'ads'], ['seo', 'SEO & SEM', 'rec', 'seo'], ['website', 'Website Management', 'rec', 'site'], ['reputation', 'Online Reputation', 'rec', 'reputation'], ['attribution', 'Audience & Attribution', 'rec', 'funnel'], ['research', 'Research & Experiments', 'rec', 'experiment']],
+  'com-social': [['planning', 'Content Planning', 'work', 'Social Media'], ['publishing', 'Publishing Calendar', 'pubcal', 'publication'], ['analytics', 'Social Media Analytics', 'rec', 'social'], ['kol', 'KOL & Endorsement', 'rec', 'kol'], ['inquiries', 'Partnership Inquiries', 'rec', 'inquiry'], ['community', 'Community Management', 'rec', 'community']],
+  studio: [['board', 'Production Board', 'board', 'Content Creator'], ['calendar', 'Production Calendar', 'cal', 'Content Creator'], ['projects', 'Photo & Video Projects', 'work', 'Content Creator'], ['review', 'Review & Revision', 'review', 'Content Creator']],
+  'com-branding': [['design-board', 'Design Board', 'board', 'Branding'], ['design-requests', 'Design Requests', 'requests', 'Branding'], ['identity', 'Brand Identity', 'rec', 'identity'], ['placement', 'Brand Placement', 'rec', 'placement'], ['design-performance', 'Design Performance', 'workperf', 'Branding']],
+  'com-sales-b2b': [['activities', 'Sales Activities', 'rec', 'sales'], ['visits', 'Partner Visits & Follow-up', 'visits', 'sales'], ['target', 'Target & Realization', 'targets', 'b2b'], ['performance', 'B2B Performance', 'rec', 'b2b']]
+};
+const WORKMODES = ['board', 'cal', 'work', 'review', 'requests', 'workperf'];
+const tabOf = (menu, p) => { const t = PAGES[menu]; return t.find(x => x[0] === p.cvtab) || t[0]; };
+
+function workView(mode, team, p) {
+  const q = (p.q || '').toLowerCase().trim();
+  const ts = WK.records().filter(t => t.team_ref === team && (!q || (t.work_id + ' ' + t.title).toLowerCase().includes(q)));
+  const top = stats([['Open Work', ts.filter(t => t.status !== 'Done').length, 'Shared records'], ['In Review', ts.filter(t => t.status === 'In Review').length, 'Awaiting review'], ['Done', ts.filter(t => t.status === 'Done').length, 'Work completion, not KPI']]);
+  const body = mode === 'board' ? U.board(ts, team) : mode === 'cal' ? U.calendar(ts, p.m) : mode === 'review' ? U.approvalPanel(ts.filter(t => t.status === 'In Review' || t.status === 'Revision')) : mode === 'requests' ? U.panel('Design Requests', U.requestTable(ts.filter(t => t.request))) : U.panel(mode === 'workperf' ? 'Design Completion' : 'Shared Work', U.taskTable(ts));
+  return top + body + '<p class="cvw-small cvo-note">Uses the same work IDs, versions and Manager approval as Work Management. No duplicate task records.</p>';
+}
+function campaignView(mode, p) {
+  const rs = rows('campaign', p);
+  if (mode === 'cboard') return kpis('campaign', rs) + `<div class="cvw-board cvo-board" role="region" aria-label="Campaign Board" tabindex="0">${CX.CAMPAIGN_FLOW.map(s => { const lane = rs.filter(r => r.status === s); return `<section class="cvw-lane" aria-label="${s}"><div class="cvw-lanehead">${U.tag(s, tone(s))}<span class="cvw-small">${lane.length}</span></div>${lane.map(r => `<a class="cvw-card" href="${recHref(r)}"><span class="cvw-small">${esc(r.outlet)}</span><b>${esc(r.title)}</b><span class="cvw-cardfoot"><span class="cvw-who">${U.avatar(r.pic)}<span class="cvw-small">${esc(who(r.pic))}</span></span><span class="cvw-small">${U.dateShort(r.start)}</span></span></a>`).join('') || '<p class="cvw-lane-empty">No campaigns</p>'}</section>`; }).join('')}</div>` + existingLinks(rs);
+  if (mode === 'ccal') return monthGrid('Campaign Calendar', (iso) => rs.filter(r => r.start <= iso && r.end >= iso).map(r => [`${r.title} · ${r.status}`, recHref(r), r.status === 'Running' ? 'ok' : '']), p.m, 'Campaign date ranges · separate from task deadlines and publication schedules.') + existingLinks(rs);
+  if (mode === 'templates') return `<div class="cvo-grid cvo-templates">${CX.TEMPLATES.map(t => U.panel(esc(t.name), `<div class="cvw-panelbody"><p class="cvw-sub">${esc(t.objective)}</p><p class="cvw-small">${esc(t.channels.join(', '))} · ${t.days} days · attribution window ${t.window} days</p><a class="btn ghost sm" href="${U.href({ add: 'campaign', tpl: t.id, rec: '' })}">Use Template</a></div>`)).join('')}</div><p class="cvw-small cvo-source">Template dari CX.TEMPLATES (existing). Pembuatan campaign tersimpan tetap lewat <a class="cvw-link cvo-existing" href="#campaign?view=templates">Campaign Planner existing · Templates ›</a></p>`;
+  return kpis('campaign', rs) + U.panel('Campaign Performance', `<div class="cvw-panelbody"><p class="cvw-small">Targets are planning references; actual campaign results require matching observations and validated attribution. Per-campaign results (leads, paid bookings, POS revenue) stay in Campaign Detail.</p></div>${table('campaign', rs)}`) + existingLinks(rs);
+}
+function pubCalendar(p) {
+  const rs = rows('publication', p);
+  return monthGrid('Publishing Calendar', (iso) => rs.filter(r => r.date === iso).map(r => [`${r.title} · ${r.platform} · ${r.stage}`, recHref(r), r.stage === 'Published' ? 'ok' : r.stage === 'Overdue' ? 'bad' : '']), p.m, 'Publication schedule per account/platform (WITA). Published requires an actual post reference; Overdue = scheduled before the demo reference date and not published.') + recordView('publication', rs);
+}
+function toolbar(k, mode, p) {
+  const work = WORKMODES.includes(mode);
+  const search = `<input class="cvw-field cvw-search" type="search" name="q" placeholder="Search Records…" aria-label="Search Records" value="${esc(p.q || '')}">`;
+  const note = '<span class="cvw-small cvo-local">Demo data · No live integration</span>';
+  if (work) return `<form class="cvw-toolbar cvw-filters cvo-toolbar" data-cvw-filters role="search" aria-label="Filter records">${search}${note}</form>`;
+  if (METRIC.includes(k)) { const r = range(p); return `<form class="cvw-toolbar cvw-filters cvo-toolbar" data-cvw-filters role="search" aria-label="Filter records">${search}<label class="cvo-date">Start Date<input class="cvw-field" type="date" name="start" value="${esc(r.all ? '' : r.start)}" max="${TODAY}"></label><label class="cvo-date">End Date<input class="cvw-field" type="date" name="end" value="${esc(r.all ? '' : r.end)}" max="${TODAY}"></label><button class="btn ghost sm" type="submit">Apply</button><a class="btn ghost sm" href="${U.href({ start: '', end: '', all: '', rec: '' })}">Reset Demo Period</a><a class="btn ghost sm${r.all ? ' on' : ''}" href="${U.href({ start: '', end: '', all: '1', rec: '' })}">All Dates</a>${note}</form>${r.error ? `<p class="cvw-notice" role="alert">${esc(r.error)} Rentang kembali ke bulan berjalan demo.</p>` : ''}`; }
+  return `<form class="cvw-toolbar cvw-filters cvo-toolbar" data-cvw-filters role="search" aria-label="Filter records">${search}<input class="cvw-field" type="month" name="mo" aria-label="Filter Month" value="${esc(p.mo || '')}"><a class="btn ghost sm" href="${U.href({ q: '', mo: '', rec: '' })}">Reset Filters</a>${note}</form>`;
+}
+
+/* ---------- record drawer (read-only) and V1.9 record form (validate-only) ---------- */
+const DIS = (l) => `<button type="button" class="btn sm" disabled aria-disabled="true" title="Aktif di W1c">${l}</button>`;
+function field(f, r, readonly) {
+  const [k, l, t, req, o] = f; let v = r[k];
+  if (k === 'pic') v = readonly ? who(v) : v;
+  const attrs = `name="${k}" class="cvw-field" ${req ? 'required aria-required="true"' : ''} ${readonly ? 'readonly' : ''}`;
+  let inner;
+  if (readonly) inner = t === 'textarea' ? `<textarea ${attrs} rows="2">${esc(v ?? '')}</textarea>` : `<input ${attrs} value="${esc(v === null || v === undefined || v === '' ? '—' : (MONEY.includes(k) ? rpf(v) : typeof v === 'number' ? nf(v) : v))}">`;
+  else if (t === 'select' || t === 'person') { const list = t === 'person' ? WK.MEMBERS.map(m => [m.id, m.name]) : (o || []).map(x => [x, x]); inner = `<select ${attrs}>${t === 'select' ? '' : '<option value="">Select</option>'}${list.map(([a, b]) => `<option value="${esc(a)}"${a === v ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>`; }
+  else if (t === 'work') inner = `<select ${attrs}><option value="">Select Work</option>${WK.records().map(x => `<option value="${esc(x.work_id)}"${x.work_id === v ? ' selected' : ''}>${esc(x.work_id + ' · ' + x.title)}</option>`).join('')}</select>`;
+  else if (t === 'textarea') inner = `<textarea ${attrs} rows="2">${esc(v ?? '')}</textarea>`;
+  else inner = `<input ${attrs} type="${t}" ${t === 'number' ? 'min="0" step="any"' : ''} value="${esc(v ?? '')}">`;
+  return `<label class="${t === 'textarea' ? 'cvo-wide' : ''}">${esc(l)}${req && !readonly ? ' *' : ''}${inner}</label>`;
+}
+function overlay(menu, p) {
+  const close = U.href({ rec: '', add: '', tpl: '' });
+  const wrap = (kicker, title, body) => `<div class="cvw-overlay" data-cvw-close="${esc(close)}"><aside class="cvw-drawer" role="dialog" aria-modal="true" aria-labelledby="cvw-dr-title"><div class="cvw-drawer-top"><span class="cvw-small">${esc(kicker)}</span><a class="btn ghost sm cvw-x" href="${close}" aria-label="Close" data-cvw-closebtn>×</a></div>${body.replace('%T%', `<h2 id="cvw-dr-title">${esc(title)}</h2>`)}</aside></div>`;
+  if (p.add && DEFS[p.add]) {
+    const k = p.add, d = DEFS[k], tp = k === 'campaign' && p.tpl ? CX.TEMPLATES.find(t => t.id === p.tpl) : null;
+    const preset = tp ? { title: tp.name, objective: tp.objective, channel: tp.channels.join(', ') } : {};
+    return wrap('Add ' + d.label, 'Add ' + d.label, `%T%<p class="cvw-sub">${esc(d.desc)}</p><form class="cvw-form" data-cvo-form="${k}" novalidate><div class="cvw-formrow cvo-form">${d.fields.map(f => field(f, preset, false)).join('')}</div><p class="cvw-small">Form layout V1.9. Penyimpanan record belum terhubung (W1c): validasi berjalan, tetapi tidak ada record yang dibuat.${k === 'campaign' ? ' Campaign tersimpan tetap dibuat lewat <a class="cvw-link" href="#campaign?view=templates">form existing ›</a>' : ''}</p><p class="cvw-form-msg" role="status" aria-live="polite"></p><div class="cvw-actions"><button class="btn" type="submit">Save Demo Record</button><a class="btn ghost" href="${close}">Cancel</a></div></form>`);
+  }
+  if (p.rec) {
+    const k = (tabOf(menu, p)[3]), list = DEFS[k] ? SRC[k]() : [], r = list.find(x => x.id === p.rec);
+    if (!r) return wrap('Record Details', 'Record Not Found', '%T%<p class="cvw-empty">Record tidak ditemukan atau sudah tidak tersedia.</p>');
+    const d = DEFS[k];
+    return wrap(d.label + ' Details', r.title || r.query || r.metric || r.account || r.id, `<div class="cvw-small cvw-drid">${esc(r.id)} · ${r._src === 'existing' ? 'Existing HAWK record' : 'Synthetic demo record'}</div>%T%${r.status || r.stage ? `<div class="cvw-tags">${U.tag(r.status || r.stage, tone(r.status || r.stage))}</div>` : ''}${U.SHELL_NOTE}<div class="cvw-formrow cvo-form">${d.fields.map(f => field(f, r, true)).join('')}</div>${r.work ? `<p class="cvw-small">Related work: ${val(r, 'work')}</p>` : ''}${r._open ? `<p class="cvw-small">Aksi yang sudah ada untuk record ini tetap di <a class="cvw-link" href="${esc(r._open[0])}">${esc(r._open[1])} ›</a></p>` : ''}<div class="cvw-actions">${DIS('Save Demo Record')}${k === 'campaign' ? DIS('Change Status') : ''}</div><p class="cvw-small">${esc(d.desc)}</p>`);
+  }
+  return '';
+}
+
+/* ---------- page ---------- */
+function body(menu, p) {
+  const [, , mode, k] = tabOf(menu, p);
+  let html;
+  if (WORKMODES.includes(mode)) html = workView(mode, k, p);
+  else if (['cboard', 'ccal', 'cperf', 'templates'].includes(mode)) html = campaignView(mode, p);
+  else if (mode === 'pubcal') html = pubCalendar(p);
+  else if (mode === 'visits') html = recordView('sales', rows('sales', p).filter(r => ['Visit', 'Follow-up', 'Canvassing'].includes(r.kind)), 'Partner Visits & Follow-up');
+  else if (mode === 'targets') html = U.panel('Target & Realization', `<div class="cvw-panelbody"><p>Approved targets will come from X-Race & KPI. No target or achievement is inferred from activity records.</p><p class="cvw-small">B2B agents, vouchers, transactions and final revenue stay with the Sales Portal, Reservation and HAWK POS. <a class="cvw-link cvo-existing" href="#b2b">Sales B2B (Sales Portal) ›</a></p></div>${table('b2b', rows('b2b', p))}`);
+  else html = recordView(k, rows(k, p));
+  const all = WK.records();
+  return `<div class="cvw cvo" data-cvo="${esc(menu)}">${toolbar(k, mode, p)}<div class="cvw-body cvo-body">${html}</div>${overlay(menu, p)}${U.overlay(p, all)}</div>`;
+}
+function actions(menu, p) {
+  const [, , mode, k] = tabOf(menu, p);
+  if (WORKMODES.includes(mode)) { const req = mode === 'requests'; return `<a class="btn" href="${U.href({ new: req ? 'request' : 'task', newteam: k, work: '', wtab: '', rec: '', add: '' })}">+ ${req ? 'New Request' : 'New Task'}</a>`; }
+  const key = mode === 'targets' ? 'b2b' : k;
+  const add = `<a class="btn" href="${U.href({ add: key, rec: '', tpl: '', work: '', new: '' })}">+ Add ${esc(DEFS[key].label)}</a>`;
+  return menu === 'com-sales-b2b' ? `<a class="btn ghost" href="${U.href({ new: 'request', newteam: 'Branding', rec: '', add: '' })}">+ Voucher Design Request</a>${add}` : add;
+}
+H.cvOps = { PAGES, body, actions, purpose: () => 'Daily operations, shared work and evidence for reporting.', DEFS, SRC, rows };
+
+/* form presentation: required-field validation only; nothing is created */
+document.addEventListener('submit', (e) => {
+  const form = e.target.closest && e.target.closest('[data-cvo-form]');
+  if (!form) return;
+  e.preventDefault();
+  const msg = form.querySelector('.cvw-form-msg'); form.querySelectorAll('.cvw-error').forEach(x => x.remove());
+  let first = null;
+  [...form.querySelectorAll('[required]')].forEach(el => { el.removeAttribute('aria-invalid'); if (!String(el.value || '').trim()) { el.setAttribute('aria-invalid', 'true'); el.insertAdjacentHTML('afterend', '<span class="cvw-error">Required.</span>'); first = first || el; } });
+  const s = form.elements.start, en = form.elements.end;
+  if (!first && s && en && s.value && en.value && s.value > en.value) { en.setAttribute('aria-invalid', 'true'); en.insertAdjacentHTML('afterend', '<span class="cvw-error">End Date must follow Start Date.</span>'); first = en; }
+  if (first) { msg.className = 'cvw-form-msg'; msg.textContent = 'Lengkapi field wajib.'; first.focus(); return; }
+  msg.className = 'cvw-form-msg on';
+  msg.textContent = 'Validasi lulus. Penyimpanan record belum terhubung (W1c): record tidak dibuat dan tidak ada data yang diubah.';
+});
 })();
