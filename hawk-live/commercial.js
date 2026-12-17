@@ -688,6 +688,8 @@ function overview(params) {
 H.REGISTRY.commercial = overview;
 /* exposed for regression tests (date rules F02/F03, report date capability F01) */
 H.cvDates = { CLOCK, witaToday, refDate, isDate, isMonth, defaultRange, resolveRange, DATES };
+/* report list shared with Reporting Center › Report Preview (W1b Batch 2) */
+H.cvReports = REPORTS;
 
 /* Apply (V1.9: dates apply on submit, not on change) */
 document.addEventListener('submit', (e) => {
@@ -1075,6 +1077,7 @@ const val = (r, k) => {
   if (k === 'pic') return esc(who(r.pic));
   if (k === 'work') { const t = r.work && WK.records().find(x => x.work_id === r.work); return t ? `<a class="cvw-link" href="${U.href({ work: t.work_id, wtab: '', rec: '', add: '' })}">${esc(t.title)}</a>` : r.work ? esc(r.work) : '—'; }
   if (k === 'approval') return U.tag(r.approval || 'Awaiting Approval', tone(r.approval || 'Awaiting Approval'));
+  if (k === 'validation') return U.tag(r.validation || 'Not Validated', r.validation === 'Validated' || r.validation === 'Verified Done' ? 'ok' : 'warn');
   const v = r[k];
   if (v === null || v === undefined || v === '') return '—';
   if (MONEY.includes(k)) return esc(rpf(v));
@@ -1082,7 +1085,7 @@ const val = (r, k) => {
   if (['status', 'stage', 'decision'].includes(k)) return U.tag(v, tone(v));
   return esc(v);
 };
-const label = (k, f) => (DEFS[k].fields.find(x => x[0] === f) || [, ['approval', 'status'].includes(f) ? 'Approval / Status' : f])[1];
+const label = (k, f) => (DEFS[k].fields.find(x => x[0] === f) || [, ['approval', 'status'].includes(f) ? 'Approval / Status' : f === 'id' ? 'ID' : f === 'validation' ? 'Validation' : f])[1];
 const stats = (items) => `<div class="cvw-stats cvo-stats">${items.map(x => U.stat(...x)).join('')}</div>`;
 const recHref = (r) => U.href({ rec: r.id, work: '', wtab: '', add: '', new: '' });
 function table(k, rs) {
@@ -1161,7 +1164,7 @@ function toolbar(k, mode, p) {
   const search = `<input class="cvw-field cvw-search" type="search" name="q" placeholder="Search Records…" aria-label="Search Records" value="${esc(p.q || '')}">`;
   const note = '<span class="cvw-small cvo-local">Demo data · No live integration</span>';
   if (work) return `<form class="cvw-toolbar cvw-filters cvo-toolbar" data-cvw-filters role="search" aria-label="Filter records">${search}${note}</form>`;
-  if (METRIC.includes(k)) { const r = range(p); return `<form class="cvw-toolbar cvw-filters cvo-toolbar" data-cvw-filters role="search" aria-label="Filter records">${search}<label class="cvo-date">Start Date<input class="cvw-field" type="date" name="start" value="${esc(r.all ? '' : r.start)}" max="${TODAY}"></label><label class="cvo-date">End Date<input class="cvw-field" type="date" name="end" value="${esc(r.all ? '' : r.end)}" max="${TODAY}"></label><button class="btn ghost sm" type="submit">Apply</button><a class="btn ghost sm" href="${U.href({ start: '', end: '', all: '', rec: '' })}">Reset Demo Period</a><a class="btn ghost sm${r.all ? ' on' : ''}" href="${U.href({ start: '', end: '', all: '1', rec: '' })}">All Dates</a>${note}</form>${r.error ? `<p class="cvw-notice" role="alert">${esc(r.error)} Rentang kembali ke bulan berjalan demo.</p>` : ''}`; }
+  if (METRIC.includes(k) || MGMODES.includes(mode)) { const r = range(p); return `<form class="cvw-toolbar cvw-filters cvo-toolbar" data-cvw-filters role="search" aria-label="Filter records">${search}<label class="cvo-date">Start Date<input class="cvw-field" type="date" name="start" value="${esc(r.all ? '' : r.start)}" max="${TODAY}"></label><label class="cvo-date">End Date<input class="cvw-field" type="date" name="end" value="${esc(r.all ? '' : r.end)}" max="${TODAY}"></label><button class="btn ghost sm" type="submit">Apply</button><a class="btn ghost sm" href="${U.href({ start: '', end: '', all: '', rec: '' })}">Reset Demo Period</a><a class="btn ghost sm${r.all ? ' on' : ''}" href="${U.href({ start: '', end: '', all: '1', rec: '' })}">All Dates</a>${note}</form>${r.error ? `<p class="cvw-notice" role="alert">${esc(r.error)} Rentang kembali ke bulan berjalan demo.</p>` : ''}`; }
   return `<form class="cvw-toolbar cvw-filters cvo-toolbar" data-cvw-filters role="search" aria-label="Filter records">${search}<input class="cvw-field" type="month" name="mo" aria-label="Filter Month" value="${esc(p.mo || '')}"><a class="btn ghost sm" href="${U.href({ q: '', mo: '', rec: '' })}">Reset Filters</a>${note}</form>`;
 }
 
@@ -1188,7 +1191,7 @@ function overlay(menu, p) {
     return wrap('Add ' + d.label, 'Add ' + d.label, `%T%<p class="cvw-sub">${esc(d.desc)}</p><form class="cvw-form" data-cvo-form="${k}" novalidate><div class="cvw-formrow cvo-form">${d.fields.map(f => field(f, preset, false)).join('')}</div><p class="cvw-small">Form layout V1.9. Penyimpanan record belum terhubung (W1c): validasi berjalan, tetapi tidak ada record yang dibuat.${k === 'campaign' ? ' Campaign tersimpan tetap dibuat lewat <a class="cvw-link" href="#campaign?view=templates">form existing ›</a>' : ''}</p><p class="cvw-form-msg" role="status" aria-live="polite"></p><div class="cvw-actions"><button class="btn" type="submit">Save Demo Record</button><a class="btn ghost" href="${close}">Cancel</a></div></form>`);
   }
   if (p.rec) {
-    const k = (tabOf(menu, p)[3]), list = DEFS[k] ? SRC[k]() : [], r = list.find(x => x.id === p.rec);
+    const t0 = tabOf(menu, p), k = t0[0] === 'validation' && SKEYS.includes(p.src) ? p.src : t0[3], list = DEFS[k] ? SRC[k]() : [], r = list.find(x => x.id === p.rec);
     if (!r) return wrap('Record Details', 'Record Not Found', '%T%<p class="cvw-empty">Record tidak ditemukan atau sudah tidak tersedia.</p>');
     const d = DEFS[k];
     return wrap(d.label + ' Details', r.title || r.query || r.metric || r.account || r.id, `<div class="cvw-small cvw-drid">${esc(r.id)} · ${r._src === 'existing' ? 'Existing HAWK record' : 'Synthetic demo record'}</div>%T%${r.status || r.stage ? `<div class="cvw-tags">${U.tag(r.status || r.stage, tone(r.status || r.stage))}</div>` : ''}${U.SHELL_NOTE}<div class="cvw-formrow cvo-form">${d.fields.map(f => field(f, r, true)).join('')}</div>${r.work ? `<p class="cvw-small">Related work: ${val(r, 'work')}</p>` : ''}${r._open ? `<p class="cvw-small">Aksi yang sudah ada untuk record ini tetap di <a class="cvw-link" href="${esc(r._open[0])}">${esc(r._open[1])} ›</a></p>` : ''}<div class="cvw-actions">${DIS('Save Demo Record')}${k === 'campaign' ? DIS('Change Status') : ''}</div><p class="cvw-small">${esc(d.desc)}</p>`);
@@ -1196,11 +1199,163 @@ function overlay(menu, p) {
   return '';
 }
 
+/* ---------- Management & Performance = Master UI V1.9 (W1b Batch 2, Layout First) ----------
+   Budget Management, X-Race & KPI and Reporting Center. Budget reads the existing SER budget lines (monthly plan
+   envelope per outlet, never prorated) and the existing MRF requests (Finance status references; no ledger).
+   X-Race has no Commercial source yet: illustrative XR-DEMO records only, Official Achievement / Score stay N/A
+   (no XScore, RSF, weighting or cap). Reporting Center lists the shared source records, previews the existing
+   Overview reports and exports the selected source as a local CSV (not an official released report). */
+const CATS = ['Digital Advertising', 'Online Tools', 'Outsourcing', 'Offline Marketing', 'Branding', 'Website', 'Other'];
+const RACES = ['Race 1', 'Race 2', 'Race 3', 'Race 4', 'Race 5'];
+const XTEAMS = WK.TEAMS || ['Commercial Management', 'Digital Growth', 'Social Media', 'Content Creator', 'Branding', 'Sales B2B'];
+const MNAMES = ['Ads Impressions', 'Ads Clicks', 'Ads Spend', 'WhatsApp Leads', 'WhatsApp Deals', 'Social Interactions', 'New Followers', 'Publications', 'Completed Creative Work', 'Brand Placements', 'B2B Visits', 'B2B Guests', 'B2B Revenue', 'Finance Revenue', 'Manual Evidence'];
+const OUTLETS = ['All Outlets', 'Center', 'Shanti', 'Triloka', 'Bisma'];
+const AGG = ['Period Only', 'Cumulative', 'Snapshot', 'Fixed', 'Pending Definition'];
+Object.assign(DEFS, {
+  finance: { label: 'Finance Report Reference', desc: 'Record an authorized Finance reference, not a ledger transaction. Final view requires validated Finance-confirmed reference.', cols: ['date', 'period', 'outlet', 'basis', 'revenue', 'guests', 'marketingCost', 'validation'], fields: [['date', 'Date', 'date', 1], ['period', 'Grain', 'select', 1, ['Daily', 'Monthly']], ['outlet', 'Outlet', 'select', 1, OUTLETS], ['pic', 'PIC', 'person', 1], ['basis', 'Revenue Basis', 'select', 1, ['Operational Provisional', 'Finance-confirmed Reference']], ['revenue', 'Revenue (Rp)', 'number', 0], ['guests', 'Guests', 'number', 0], ['marketingCost', 'Marketing Cost (Rp)', 'number', 0], ['source', 'Data Source', 'text', 1], ['cutoff', 'Data Cutoff', 'date', 1], ['evidence', 'Evidence / Reference', 'text', 0]] },
+  budgetPlan: { label: 'Budget Plan', desc: 'Plan references only; no Finance authorization or posting.', cols: ['id', 'title', 'start', 'end', 'outlet', 'category', 'budget', 'validation'], fields: [['title', 'Budget Line', 'text', 1], ['start', 'Period Start', 'date', 1], ['end', 'Period End', 'date', 1], ['outlet', 'Outlet', 'select', 1, OUTLETS], ['category', 'Category', 'select', 1, CATS], ['pic', 'PIC', 'person', 1], ['budget', 'Planned Budget (Rp)', 'number', 1], ['source', 'Plan Reference', 'text', 1], ['note', 'Notes', 'textarea', 0]] },
+  budgetActual: { label: 'Budget / Finance Status', desc: 'One current status per Finance reference; change status on the same record, not a new posting.', cols: ['id', 'date', 'ref', 'line', 'outlet', 'category', 'stage', 'amount', 'validation'], fields: [['date', 'Status Date', 'date', 1], ['ref', 'MRF / Finance Reference', 'text', 1], ['line', 'Budget Line Reference', 'text', 1], ['outlet', 'Outlet', 'select', 1, OUTLETS], ['category', 'Category', 'select', 1, CATS], ['pic', 'PIC', 'person', 1], ['stage', 'Finance Status', 'select', 1, ['Requested', 'Committed', 'Posted', 'Cancelled']], ['amount', 'Amount (Rp)', 'number', 1], ['source', 'Finance Source', 'text', 1], ['evidence', 'Evidence / Reference', 'text', 1]] },
+  ser: { label: 'SER Expectation', desc: 'Stakeholder expectation reference; Manager review in demo does not replace Stakeholder acceptance.', cols: ['id', 'title', 'start', 'end', 'team', 'pic', 'target', 'validation'], fields: [['title', 'Expectation', 'text', 1], ['start', 'Period Start', 'date', 1], ['end', 'Period End', 'date', 1], ['team', 'Team', 'select', 1, XTEAMS], ['pic', 'PIC', 'person', 1], ['target', 'Agreed Target', 'text', 1], ['source', 'Stakeholder Meeting Reference', 'text', 1], ['note', 'Notes', 'textarea', 0]] },
+  vegen: { label: 'Race Vegen KPI', desc: 'KPI definition and target; official weight, cap, inclusion and score formula remain pending policy.', cols: ['id', 'title', 'serRef', 'team', 'pic', 'target', 'weight', 'aggregation', 'validation'], fields: [['title', 'KPI Name', 'text', 1], ['serRef', 'SER Reference', 'text', 1], ['start', 'Period Start', 'date', 1], ['end', 'Period End', 'date', 1], ['team', 'Team', 'select', 1, XTEAMS], ['pic', 'PIC', 'person', 1], ['metric', 'Realization Source', 'select', 1, MNAMES], ['unit', 'Unit', 'text', 1], ['target', 'Monthly Target', 'number', 1], ['weight', 'Weight (%)', 'number', 0], ['direction', 'Direction', 'select', 1, ['Higher is Better', 'Lower is Better', 'Pending Definition']], ['aggregation', 'Aggregation', 'select', 1, AGG], ['note', 'Definition / Evidence', 'textarea', 0]] },
+  beacon: { label: 'Race Beacon Target', desc: 'Weekly targets reference Vegen; cumulative targets are not summed.', cols: ['id', 'race', 'title', 'vegenRef', 'pic', 'start', 'end', 'target', 'aggregation', 'validation'], fields: [['title', 'KPI Name', 'text', 1], ['vegenRef', 'Race Vegen Reference', 'text', 1], ['start', 'Race Start', 'date', 1], ['end', 'Race End', 'date', 1], ['race', 'Race', 'select', 1, RACES], ['team', 'Team', 'select', 1, XTEAMS], ['pic', 'PIC', 'person', 1], ['metric', 'Realization Source', 'select', 1, MNAMES], ['unit', 'Unit', 'text', 1], ['target', 'Race Target', 'number', 1], ['aggregation', 'Target Basis', 'select', 1, AGG], ['note', 'Definition / Evidence', 'textarea', 0]] },
+  daily: { label: 'Daily Race Note', desc: 'Use linked work instead of recording the same output twice. Notes supplement work and evidence.', cols: ['id', 'date', 'team', 'pic', 'title', 'work', 'validation'], fields: [['date', 'Date', 'date', 1], ['team', 'Team', 'select', 1, XTEAMS], ['pic', 'PIC', 'person', 1], ['work', 'Linked Work', 'work', 0], ['title', 'Progress / Activity', 'text', 1], ['note', 'Result / Blocker', 'textarea', 0], ['evidence', 'Evidence / Reference', 'text', 0]] },
+  realization: { label: 'KPI Realization Evidence', desc: 'Manual evidence for KPI not directly mapped. Not official scoring.', cols: ['id', 'date', 'kpiRef', 'pic', 'value', 'source', 'validation'], fields: [['date', 'Observation Date', 'date', 1], ['kpiRef', 'KPI / Beacon Reference', 'text', 1], ['pic', 'PIC', 'person', 1], ['value', 'Actual Value', 'number', 1], ['source', 'Source', 'text', 1], ['evidence', 'Evidence / Reference', 'text', 1]] },
+  retrospective: { label: 'Race 2 Re', desc: 'Weekly review and stakeholder direction; follow-up references shared work.', cols: ['id', 'race', 'start', 'end', 'team', 'title', 'work', 'validation'], fields: [['start', 'Race Start', 'date', 1], ['end', 'Race End', 'date', 1], ['race', 'Race', 'select', 1, RACES], ['team', 'Team', 'select', 1, XTEAMS], ['pic', 'PIC', 'person', 1], ['title', 'Review Summary', 'text', 1], ['note', 'Blockers & Solutions', 'textarea', 1], ['work', 'Follow-up Work', 'work', 0], ['evidence', 'Meeting Reference', 'text', 0]] }
+});
+MONEY.push('amount', 'marketingCost');
+const MGK = ['finance', 'budgetPlan', 'budgetActual', 'ser', 'vegen', 'beacon', 'daily', 'realization', 'retrospective'];
+const NV = 'Not Validated', ILL = 'Illustrative Demo';
+const OUT_SHORT = (id) => ({ 'OUT-UBD': 'Center', 'OUT-SHT': 'Shanti', 'OUT-TRL': 'Triloka', 'OUT-BSM': 'Bisma' })[id] || id;
+const CAT_OF = { ads: 'Digital Advertising', kol: 'Outsourcing', brand: 'Branding' };
+const ds = () => (typeof SER !== 'undefined' ? SER.dataset(H.state) : null);
+const lineCat = (id) => { const d = ds(), l = d && d.budgetLines.find(b => b.id === id); return l ? (CAT_OF[l.type] || 'Other') : 'Other'; };
+const XF = (o) => ({ _src: 'demo', validation: ILL, ...o });
+const M0 = TODAY.slice(0, 8) + '01', M1 = monthEnd(TODAY);
+const XFIX = {
+  ser: [XF({ id: 'XR-DEMO-SER-1', title: 'Consistent weekly publishing for every business unit (demo)', start: M0, end: M1, team: 'Social Media', pic: 'MBR-C05', target: 'At least 3 published posts per unit per week', source: 'demo://stakeholder-meeting', note: '' }),
+    XF({ id: 'XR-DEMO-SER-2', title: 'Creative backlog kept small (demo)', start: M0, end: M1, team: 'Content Creator', pic: 'MBR-C03', target: 'No more than 5 open creative requests', source: 'demo://stakeholder-meeting', note: '' })],
+  vegen: [XF({ id: 'XR-DEMO-VG-1', title: 'Published posts (demo)', serRef: 'XR-DEMO-SER-1', start: M0, end: M1, team: 'Social Media', pic: 'MBR-C05', metric: 'Publications', unit: 'posts', target: 12, weight: null, direction: 'Higher is Better', aggregation: 'Period Only', note: '' }),
+    XF({ id: 'XR-DEMO-VG-2', title: 'Completed creative work (demo)', serRef: 'XR-DEMO-SER-2', start: M0, end: M1, team: 'Content Creator', pic: 'MBR-C03', metric: 'Completed Creative Work', unit: 'items', target: 10, weight: null, direction: 'Higher is Better', aggregation: 'Period Only', note: '' }),
+    XF({ id: 'XR-DEMO-VG-3', title: 'New followers (demo)', serRef: 'XR-DEMO-SER-1', start: M0, end: M1, team: 'Social Media', pic: 'MBR-C05', metric: 'New Followers', unit: 'followers', target: 500, weight: null, direction: 'Higher is Better', aggregation: 'Pending Definition', note: 'Aggregation pending company KPI rules.' })],
+  beacon: [XF({ id: 'XR-DEMO-BC-1', race: 'Race 3', title: 'Published posts (demo)', vegenRef: 'XR-DEMO-VG-1', start: addDays(M0, 14), end: addDays(M0, 20), team: 'Social Media', pic: 'MBR-C05', metric: 'Publications', unit: 'posts', target: 3, aggregation: 'Period Only', note: '' }),
+    XF({ id: 'XR-DEMO-BC-2', race: 'Race 3', title: 'Completed creative work (demo)', vegenRef: 'XR-DEMO-VG-2', start: addDays(M0, 14), end: addDays(M0, 20), team: 'Content Creator', pic: 'MBR-C03', metric: 'Completed Creative Work', unit: 'items', target: 3, aggregation: 'Period Only', note: '' })],
+  retrospective: [XF({ id: 'XR-DEMO-R2R-1', race: 'Race 2', start: addDays(M0, 7), end: addDays(M0, 13), team: 'Content Creator', pic: 'MBR-C03', title: 'Review backlog moved to shared board (demo)', note: 'Blocker: late briefs. Solution: brief template in Work Management.', work: '', evidence: '' })],
+  realization: []
+};
+Object.assign(SRC, {
+  budgetPlan: () => { const d = ds(); if (!d) return []; return d.budgetLines.map(b => ({ id: b.id, title: b.name, start: b.period + '-01', end: monthEnd(b.period + '-01'), outlet: OUT_SHORT(b.outlet), category: CAT_OF[b.type] || 'Other', pic: 'MBR-C02', budget: b.pagu, source: 'Budget 7P · Promotion', note: b.campaign ? 'Campaign ' + b.campaign : '', validation: NV, _src: 'existing', _open: ['#commercial-budget' + qs({ view: 'overview' }), 'Commercial Budget (existing)'] })); },
+  budgetActual: () => {
+    const d = ds(); if (!d) return [];
+    /* posted references already recorded on budget lines (actual known) + sandbox MRF requests; the sandbox line has no posted actual of its own, so nothing is counted twice */
+    const posted = d.budgetLines.filter(b => b.actual !== null && b.actual > 0).map(b => ({ id: b.mrf, date: monthEnd(b.period + '-01'), ref: b.mrf, line: b.id, outlet: OUT_SHORT(b.outlet), category: CAT_OF[b.type] || 'Other', pic: 'MBR-C02', stage: 'Posted', amount: b.actual, source: 'Budget 7P realisasi', evidence: b.mrf, validation: NV, _src: 'existing', _open: ['#commercial-budget' + qs({ view: 'overview' }), 'Commercial Budget (existing)'] }));
+    const ST = { submitted: 'Requested', approved: 'Committed', posted: 'Posted', rejected: 'Cancelled' };
+    const req = (H.state.requests || []).map(r => { const last = (r.history || []).slice(-1)[0] || {}; return { id: r.id, date: last.at || TODAY, ref: r.id, line: r.line || '', outlet: 'Center', category: lineCat(r.line), pic: 'MBR-C02', stage: ST[r.status] || r.status, amount: r.amount, source: 'MRF (shared with Finance)', evidence: last.ref || '', validation: NV, _src: 'existing', _open: ['#commercial-budget' + qs({ view: 'requests' }), 'Pengajuan MRF (existing)'] }; });
+    return [...req, ...posted];
+  },
+  finance: () => {
+    const d = ds(); if (!d) return [];
+    return SER.PERIODS.flatMap(pr => SER.OUTLETS.map(o => { const s = SER.slice(d, pr.id, o.id); if (!s.hasData) return null; const incomplete = s.lines.some(b => b.actual === null);
+      return { id: `FIN-${pr.id}-${o.code}`, date: pr.id + '-01', period: 'Monthly', outlet: OUT_SHORT(o.id), pic: 'MBR-C01', basis: 'Operational Provisional', revenue: s.revenue, guests: s.guests, marketingCost: incomplete ? null : s.actual, source: 'HAWK POS demo (paid transactions)', cutoff: monthEnd(pr.id + '-01'), evidence: '', validation: NV, _src: 'existing', _open: ['#commercial' + qs({ period: pr.id }), 'Overview · Executive Summary'] }; }).filter(Boolean));
+  },
+  ser: () => XFIX.ser, vegen: () => XFIX.vegen, beacon: () => XFIX.beacon, retrospective: () => XFIX.retrospective, realization: () => XFIX.realization,
+  daily: () => (H.state.tasks || []).filter(t => t.team === 'Commercial').map(t => ({ id: t.id, date: '', team: 'Commercial Management', pic: t.person, title: t.label, work: '', note: t.group, evidence: '', validation: t.status === 'done' ? 'Verified Done' : NV, _src: 'existing', _open: ['#commercial-team', 'Ambidex & XRace · Daily Race'] }))
+});
+/* management records follow the selected Start/End range by overlap (plans and targets) or date; undated sources stay visible */
+const mgIn = (x, r) => r.all ? true : x.start ? (x.start <= r.end && (x.end || x.start) >= r.start) : !x.date ? true : x.period === 'Monthly' ? (x.date <= r.end && monthEnd(x.date) >= r.start) : (x.date >= r.start && x.date <= r.end);
+const mgRows = (k, p) => { const q = (p.q || '').toLowerCase().trim(), r = range(p); return SRC[k]().filter(x => mgIn(x, r) && (!q || Object.entries(x).filter(([y]) => !y.startsWith('_')).map(([, v]) => v).join(' ').toLowerCase().includes(q))); };
+const sumKnown = (a) => { const xs = a.filter(v => v !== null && v !== undefined); return xs.length ? xs.reduce((s, v) => s + v, 0) : null; };
+const NA = (v) => v === null ? 'N/A' : rpf(v);
+const rtable = (heads, body) => `<div class="cvw-tablewrap"><table class="cvw-table cvo-table"><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.length ? body.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${heads.length}"><div class="cvo-empty"><h3>No Records Yet</h3><p class="cvw-sub">No records in the selected period.</p></div></td></tr>`}</tbody></table></div>`;
+const notice = (t) => `<p class="cvw-notice cvm-notice">${t}</p>`;
+const mgSection = (k, rs, title) => U.panel(title || DEFS[k].label + ' Records', table(k, rs), `<a class="btn sm" href="${U.href({ add: k, rec: '' })}">+ Add ${esc(DEFS[k].label)}</a>`);
+
+function budgetView(tab, p) {
+  const plans = mgRows('budgetPlan', p), rr = mgRows('budgetActual', p);
+  if (tab === 'plan') return mgSection('budgetPlan', plans) + existingLinks(plans);
+  if (tab === 'finance') return mgSection('budgetActual', rr) + existingLinks(rr);
+  if (tab === 'recon') {
+    const ids = new Set(SRC.budgetPlan().map(x => x.id));
+    return U.panel('Budget Line Reconciliation', rtable(['Budget Line', 'Planned Envelope', 'Posted Reference', 'Committed Reference'], plans.map(pl => { const a = rr.filter(x => x.line === pl.id); return [esc(pl.id + ' · ' + pl.title), esc(rpf(pl.budget)), esc(NA(sumKnown(a.filter(x => x.stage === 'Posted').map(x => x.amount)))), esc(NA(sumKnown(a.filter(x => x.stage === 'Committed').map(x => x.amount))))]; })))
+      + U.panel('Unmatched Finance References', table('budgetActual', rr.filter(x => !ids.has(x.line))))
+      + notice('Only references are reconciled here. Actual posting, MRF approval and ledger ownership remain in Finance.') + existingLinks(rr);
+  }
+  const cats = [...new Set(plans.map(x => x.category))];
+  return stats([['Planned Envelope', NA(sumKnown(plans.map(x => x.budget))), 'Overlapping plan periods, not prorated'], ['Posted Actual', NA(sumKnown(rr.filter(x => x.stage === 'Posted').map(x => x.amount))), 'Finance references in range'], ['Open Commitment', NA(sumKnown(rr.filter(x => x.stage === 'Committed').map(x => x.amount))), 'Recorded commitment status in range']])
+    + `<div class="cvm-two">${U.panel('Budget Plan by Category', rtable(['Category', 'Planned Envelope'], cats.map(c => [esc(c), esc(NA(sumKnown(plans.filter(x => x.category === c).map(x => x.budget))))])))}${U.panel('Finance Status', rtable(['Status', 'References', 'Amount'], ['Requested', 'Committed', 'Posted', 'Cancelled'].map(s => { const xs = rr.filter(x => x.stage === s); return [s, nf(xs.length), esc(NA(sumKnown(xs.map(x => x.amount))))]; })))}</div>`
+    + mgSection('budgetPlan', plans) + notice('Budget envelope is not prorated for a partial date range. No remaining balance is inferred from incomplete status data. Budget and Finance are separate authorities.') + existingLinks([...plans, ...rr]);
+}
+const XINFO = { ser: 'Agreed next-month stakeholder expectations. Stakeholder approval remains outside this local simulation.', vegen: 'Monthly KPI targets, reference SER record IDs.', beacon: 'Weekly targets, reference Vegen record IDs.', daily: 'Progress, blockers and shared work references.', retrospective: 'Weekly evaluation and follow-up work.', realization: 'Manual evidence for metrics that cannot be derived.' };
+function kpiPreview(x, p) {
+  if (x.aggregation !== 'Period Only') return null;
+  const within = (v) => v && v >= x.start && v <= x.end;
+  if (x.metric === 'Publications') return SRC.publication().filter(z => z.stage === 'Published' && within(z.actual || z.date)).length;
+  if (x.metric === 'Completed Creative Work') return WK.records().filter(t => t.team_ref === x.team && t.status === 'Done' && within(String(t.due_at || '').slice(0, 10))).length;
+  return null;
+}
+function raceView(tab, p) {
+  if (tab === 'performance') {
+    const rr = [...mgRows('vegen', p), ...mgRows('beacon', p)];
+    return stats([['SER Expectations', mgRows('ser', p).length, 'Selected period · Illustrative'], ['Monthly KPI Records', mgRows('vegen', p).length, 'Race Vegen'], ['Weekly Targets', mgRows('beacon', p).length, 'Race Beacon'], ['Official Achievement', 'N/A', 'Company KPI rules pending']])
+      + U.panel('Target & Realization Preview', rtable(['KPI', 'Period', 'PIC', 'Target', 'Actual Preview', 'Basis', 'Official Score'], rr.map(x => { const a = kpiPreview(x, p); return [esc(x.title), esc(x.start + ' – ' + x.end), esc(who(x.pic)), esc(nf(x.target) + ' ' + x.unit), a === null ? 'Data Not Available' : esc(nf(a)), x.metric === 'Completed Creative Work' || x.metric === 'Publications' ? 'Assigned / linked evidence' : 'Team metric, not personal', U.tag('Pending Policy', 'warn')]; })))
+      + notice('Only period-only KPI previews are calculated. Cumulative, snapshot, weighting, cap, XScore and RSF are not inferred; approved company definitions required. A completed task is not a KPI achievement.') + `<p class="cvw-small cvo-source">Layar existing: <a class="cvw-link cvo-existing" href="#commercial-status">Status Tim ›</a> <a class="cvw-link cvo-existing" href="#commercial-kpi">Kinerja & KPI ›</a></p>`;
+  }
+  const k = { ser: 'ser', vegen: 'vegen', beacon: 'beacon', daily: 'daily', race2re: 'retrospective', kpi: 'realization' }[tab];
+  const rs = mgRows(k, p);
+  let extra = '';
+  if (k === 'daily') { const r = range(p), day = (t) => String(t.due_at || '').slice(0, 10), done = WK.records().filter(t => t.status === 'Done' && day(t) && (r.all || (day(t) >= r.start && day(t) <= r.end))); extra = U.panel('Dated Completed Work (Shared Records)', rtable(['Work Item', 'Due', 'Status'], done.map(t => [`<a class="cvw-link" href="${U.href({ work: t.work_id, wtab: '', rec: '', add: '' })}">${esc(t.title)}</a>`, esc(day(t)), U.tag('Done', 'ok')]))); }
+  return notice(esc(XINFO[k])) + mgSection(k, rs) + extra + existingLinks(rs) + (k === 'realization' ? `<p class="cvw-small cvo-source">Layar existing: <a class="cvw-link cvo-existing" href="#commercial-kpi">Kinerja & KPI ›</a></p>` : '');
+}
+const GROUPS = [['Digital Growth', ['ads', 'funnel', 'seo', 'site', 'reputation', 'experiment']], ['Social Media', ['publication', 'social', 'kol', 'inquiry', 'community']], ['Branding', ['identity', 'placement']], ['Sales B2B', ['sales', 'b2b']], ['Commercial Management', ['campaign', 'budgetPlan', 'budgetActual', 'finance']], ['X-Race & KPI', ['ser', 'vegen', 'beacon', 'daily', 'realization', 'retrospective']]];
+const SKEYS = GROUPS.flatMap(g => g[1]);
+const anyRows = (k, p) => MGK.includes(k) ? mgRows(k, p) : rows(k, { ...p, mo: '' }).filter(x => { const r = range(p); return METRIC.includes(k) || mgIn(x, r); });
+const isValidated = (x) => x.validation === 'Validated';
+function srcSelect(name, cur) { return `<label class="cvo-date">Source<select class="cvw-field" name="${name}" data-cvm-src>${SKEYS.map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(DEFS[k].label)}</option>`).join('')}</select></label>`; }
+function reportView(tab, p) {
+  if (tab === 'finance') { const rs = mgRows('finance', p); return mgSection('finance', rs) + notice('Operational Provisional = paid HAWK POS demo transactions. Marketing Cost is N/A when a budget line has no posted actual yet; it is never inferred.') + existingLinks(rs); }
+  const src = SKEYS.includes(p.src) ? p.src : 'ads';
+  if (tab === 'validation') return `<form class="cvw-toolbar cvw-filters cvo-toolbar cvm-srcbar" data-cvw-filters aria-label="Validation source">${srcSelect('src', src)}<span class="cvw-small">Validation workflow is not connected yet (W1c): records show their stored status and nothing is validated here.</span></form>` + mgSection(src, anyRows(src, p)) + `<div class="cvw-actions">${DIS('Validate Selected')}${DIS('Reopen Validation')}</div>`;
+  if (tab === 'preview') {
+    const reps = H.cvReports || [['exec', 'Executive Performance Summary']];
+    const rep = reps.find(x => x[0] === p.rep) || reps[0];
+    const r = range(p), ov = { report: rep[0] === 'exec' ? '' : rep[0], ...(r.all ? {} : { start: r.start, end: r.end }) };
+    const html = H.REGISTRY.commercial ? H.REGISTRY.commercial(ov) : '';
+    return `<form class="cvw-toolbar cvw-filters cvo-toolbar cvm-srcbar" data-cvw-filters aria-label="Report preview"><label class="cvo-date">Report<select class="cvw-field" name="rep">${reps.map(x => `<option value="${x[0]}"${x[0] === rep[0] ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</select></label><a class="btn sm" href="#commercial${qs(ov)}">Open in Overview</a><span class="cvw-small">Preview of the existing Overview report for the selected period; not an official released report.</span></form><div class="cvm-preview">${html}</div>`;
+  }
+  if (tab === 'export') return U.panel('Export Source Records', `<div class="cvw-panelbody"><p>Export the selected source and period as a local CSV. This is not an official released report, and actual export permissions require server enforcement.</p><form class="cvw-toolbar cvo-toolbar" data-cvm-export>${srcSelect('src', src)}<button class="btn sm" type="submit">Export CSV</button></form><p class="cvw-small">${nf(anyRows(src, p).length)} record(s) in the selected period.</p></div>`);
+  const counts = GROUPS.flatMap(([team, ks]) => ks.map(k => { const rs = anyRows(k, p); return [team, k, rs.length, rs.filter(isValidated).length]; }));
+  const total = counts.reduce((s, x) => s + x[2], 0);
+  return stats([['Observation Types', METRIC.length + 1, 'Selected period · Demo'], ['Records in Range', nf(total), 'Shared source records'], ['Pending Validation', nf(total - counts.reduce((s, x) => s + x[3], 0)), 'Validation workflow in W1c']])
+    + U.panel('Source & Coverage', rtable(['Team / Area', 'Source', 'Records in Range', 'Validated'], counts.map(([t, k, n, v]) => [esc(t), esc(DEFS[k].label), nf(n), nf(v)])))
+    + notice('Operational inputs feed the matching Overview report. Validate records here once the workflow is connected; do not re-enter the same figures. Finance-final reports require Finance-confirmed references.');
+}
+function exportCsv(k, p) {
+  const rs = anyRows(k, p), keys = ['id', ...DEFS[k].fields.map(f => f[0]), 'validation'];
+  const cell = (v) => { let s = String(v ?? ''); if (/^[=+@-]/.test(s) && typeof v !== 'number') s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const data = [keys, ...rs.map(r => keys.map(x => r[x]))].map(a => a.map(cell).join(',')).join('\r\n');
+  const r = range(p), a = document.createElement('a'), url = URL.createObjectURL(new Blob(['\ufeff' + data], { type: 'text/csv;charset=utf-8' }));
+  a.href = url; a.download = `${k}_${r.all ? 'all' : r.start + '_' + r.end}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+document.addEventListener('submit', (e) => {
+  const f = e.target.closest && e.target.closest('[data-cvm-export]'); if (!f) return;
+  e.preventDefault(); exportCsv(f.elements.src.value, H.parseHash().params);
+});
+const MG_PURPOSE = { 'commercial-budget': 'Planning and authorized Finance references.', 'com-xrace': 'Targets, daily evidence and weekly evaluation.', 'com-reporting': 'Shared source records and report validation.' };
+
+Object.assign(PAGES, {
+  'commercial-budget': [['overview', 'Budget Overview', 'bud', 'budgetPlan'], ['plan', 'Budget Plan', 'bud', 'budgetPlan'], ['finance', 'Finance Status', 'bud', 'budgetActual'], ['recon', 'Reconciliation', 'bud', 'budgetActual']],
+  'com-xrace': [['ser', 'SER', 'race', 'ser'], ['vegen', 'Race Vegen', 'race', 'vegen'], ['beacon', 'Race Beacon', 'race', 'beacon'], ['daily', 'Daily Race', 'race', 'daily'], ['race2re', 'Race 2 Re', 'race', 'retrospective'], ['kpi', 'KPI Realization', 'race', 'realization'], ['performance', 'Performance', 'race', 'vegen']],
+  'com-reporting': [['sources', 'Report Sources', 'rep', 'ads'], ['validation', 'Data Validation', 'rep', 'ads'], ['finance', 'Finance References', 'rep', 'finance'], ['preview', 'Report Preview', 'rep', 'ads'], ['export', 'Export', 'rep', 'ads']]
+});
+const MGMODES = ['bud', 'race', 'rep'];
 /* ---------- page ---------- */
 function body(menu, p) {
   const [, , mode, k] = tabOf(menu, p);
   let html;
-  if (WORKMODES.includes(mode)) html = workView(mode, k, p);
+  const tabKey = tabOf(menu, p)[0];
+  if (mode === 'bud') html = budgetView(tabKey, p);
+  else if (mode === 'race') html = raceView(tabKey, p);
+  else if (mode === 'rep') html = reportView(tabKey, p);
+  else if (WORKMODES.includes(mode)) html = workView(mode, k, p);
   else if (['cboard', 'ccal', 'cperf', 'templates'].includes(mode)) html = campaignView(mode, p);
   else if (mode === 'pubcal') html = pubCalendar(p);
   else if (mode === 'visits') html = recordView('sales', rows('sales', p).filter(r => ['Visit', 'Follow-up', 'Canvassing'].includes(r.kind)), 'Partner Visits & Follow-up');
@@ -1211,12 +1366,13 @@ function body(menu, p) {
 }
 function actions(menu, p) {
   const [, , mode, k] = tabOf(menu, p);
+  if (MGMODES.includes(mode)) return '';
   if (WORKMODES.includes(mode)) { const req = mode === 'requests'; return `<a class="btn" href="${U.href({ new: req ? 'request' : 'task', newteam: k, work: '', wtab: '', rec: '', add: '' })}">+ ${req ? 'New Request' : 'New Task'}</a>`; }
   const key = mode === 'targets' ? 'b2b' : k;
   const add = `<a class="btn" href="${U.href({ add: key, rec: '', tpl: '', work: '', new: '' })}">+ Add ${esc(DEFS[key].label)}</a>`;
   return menu === 'com-sales-b2b' ? `<a class="btn ghost" href="${U.href({ new: 'request', newteam: 'Branding', rec: '', add: '' })}">+ Voucher Design Request</a>${add}` : add;
 }
-H.cvOps = { PAGES, body, actions, purpose: () => 'Daily operations, shared work and evidence for reporting.', DEFS, SRC, rows };
+H.cvOps = { PAGES, body, actions, purpose: () => MG_PURPOSE[H.parseHash().id] || 'Daily operations, shared work and evidence for reporting.', DEFS, SRC, rows };
 
 /* form presentation: required-field validation only; nothing is created */
 document.addEventListener('submit', (e) => {
