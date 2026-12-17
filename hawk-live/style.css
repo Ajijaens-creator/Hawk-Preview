@@ -1320,3 +1320,15 @@ dialog.nv044-pfdlg, dialog[data-nv044-canceldlg] { width: min(560px, calc(100vw 
 @media (max-width: 900px) { .workflow-form.pk-form { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .workflow-form.pk-form { grid-template-columns: 1fr; } }
 .workflow-form.pk-form > p { margin: 0; }
+/* NP-HAWK-HRD-F4-NV05-004 · Manajemen Kandidat × proses rekrutmen */
+.nv054-dlg { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(620px, calc(100% - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; margin: 0; z-index: 61; box-shadow: 0 12px 36px rgba(0, 0, 0, .22); }
+.nv054-dlg .nv04-dhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.nv054-dlg .nv04-dhead h2 { margin: 0; }
+.nv054-dlg .workflow-form.pk-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nv054-dlg .workflow-form .wide { grid-column: 1 / -1; margin: 0; }
+.nv054-dlg input[readonly], [data-nv054-pf-ro] { background: var(--soft, #f5f3ee); color: inherit; }
+@media (max-width: 560px) { .nv054-dlg .workflow-form.pk-form { grid-template-columns: 1fr; } }
+.nv054-menu .pk-menu-list [role=menuitem] span[aria-hidden] { display: inline-block; width: 1.4em; text-align: center; }
+.nv054-hist td { vertical-align: top; }
+.nv05-tbl .status-chip { white-space: normal; text-align: center; }
+[data-nv054-other][hidden] { display: none; }

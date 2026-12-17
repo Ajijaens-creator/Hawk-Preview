@@ -1,0 +1,222 @@
+[
+ {
+  "name": "T01 Submenu Manajemen Kandidat tetap (tidak di-rename/hide)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T02 5 summary card tetap",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T03/T04 2 tombol tetap",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T06 Kolom tabel sesuai NP (Platform)",
+  "ok": true,
+  "info": "No.|Application ID|Nama Kandidat|Lowongan|Outlet/Lokasi|Platform|Status Kandidat|Tanggal Interview|Aksi"
+ },
+ {
+  "name": "T06 Tanggal Interview format WITA",
+  "ok": true,
+  "info": "16 Nov 2026, 10.00 WITA"
+ },
+ {
+  "name": "T05 Filter Periode, Lowongan, Outlet, Platform, Status",
+  "ok": true,
+  "info": "Periode,Lowongan,Outlet/Lokasi,Platform,Status Kandidat"
+ },
+ {
+  "name": "T07 Filter Platform berisi 7 pilihan",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T05 Filter Platform JobStreet",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "P07 Summary tidak mengikuti filter Platform",
+  "ok": true,
+  "info": "80/2/0/0/0 vs 80/2/0/0/0"
+ },
+ {
+  "name": "P08 Kode lama QR/WhatsApp tampil & difilter sebagai Lainnya",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T04 Label Platform (bukan Sumber Lamaran), tanpa Website Karier",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T09 Tambah Kandidat memakai date & time picker",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T07 Field nama platform tersembunyi sebelum memilih Lainnya",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T07 Pilih Lainnya → field nama platform muncul & wajib",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T07 Kandidat baru: Lainnya · Komunitas Spa Bali, 24 Nov 2026 09.30 WITA, Diundang",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T08.1 Menu Diundang",
+  "ok": true,
+  "info": "detail,edit,cv,resched,attend,noshow,hist"
+ },
+ {
+  "name": "T08.2 Tandai Tidak Hadir lewat konfirmasi",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T08.2 Menu Tidak Hadir",
+  "ok": true,
+  "info": "detail,edit,cv,resched,hist"
+ },
+ {
+  "name": "T09 Pop-up Reschedule: nama, Application ID, posisi, jadwal sebelumnya read-only",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T09 Date picker & time picker, minimal besok",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T09 Jadwal sama dengan sebelumnya ditolak (tidak ada perubahan)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T09 Status kembali Diundang & tanggal baru tampil",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T09 Event ID & Interview ID sama (tanpa event ganda)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T09 Jumlah Diundang tidak bertambah",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T13 Manajemen Interview ikut berubah (19 Nov 13.30, Menunggu Interview)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T12 Riwayat Kandidat: kolom Jadwal Sebelumnya & Jadwal Baru",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T12 Riwayat lama tetap ada (undangan & tidak hadir)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T10 Tandai Diinterview",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T08.3 Menu Diinterview: Isi Penilaian, Keputusan nonaktif sebelum rubric",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T10 Isi Penilaian membuka form rubric existing",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T10 Setelah rubric: Keputusan aktif (Manager HRD)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "RBAC Staf HRD: Keputusan nonaktif",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T08.4 Diterima → Penawaran Kerja",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T11 Menunggu Bergabung: Kontrak, Onboarding, Konfirmasi Bergabung (nonaktif sebelum kontrak)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T11 Setelah kontrak & onboarding: Konfirmasi Bergabung aktif",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T11 Konfirmasi Bergabung membuka Penempatan dengan tanggal bergabung aktual",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T11 Bergabung + tanggal bergabung aktual tercatat",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T08.6 Bergabung: menu read-only",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T02 Summary Bergabung bertambah",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "T14 Fulfilment Manajemen Rekrutmen ikut bertambah",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "Mobile 390 px: hrd-rec-candidates",
+  "ok": true,
+  "info": "390"
+ },
+ {
+  "name": "Mobile 390 px: hrd-rec-candidates?app=APP-2611-0101&view=resched",
+  "ok": true,
+  "info": "390"
+ },
+ {
+  "name": "Mobile 390 px: hrd-rec-candidates?app=APP-2611-0003&view=hist",
+  "ok": true,
+  "info": "390"
+ },
+ {
+  "name": "Tanpa error console",
+  "ok": true,
+  "info": ""
+ }
+]

@@ -37,7 +37,7 @@
  {
   "name": "T06 Judul Daftar Kandidat + 9 kolom, tanpa kolom Screening",
   "ok": true,
-  "info": "No.|Application ID|Nama Kandidat|Lowongan|Outlet/Lokasi|Sumber Lamaran|Status Kandidat|Tanggal Interview|Aksi"
+  "info": "No.|Application ID|Nama Kandidat|Lowongan|Outlet/Lokasi|Platform|Status Kandidat|Tanggal Interview|Aksi"
  },
  {
   "name": "AC11 Pelamar belum diundang tetap tersimpan & bisa dibuka",
@@ -110,7 +110,7 @@
   "info": ""
  },
  {
-  "name": "T06 Baris baru: sumber JobStreet, status Diundang, tanggal interview",
+  "name": "T06 Baris baru: platform JobStreet, status Diundang, tanggal interview WITA",
   "ok": true,
   "info": ""
  },
@@ -120,7 +120,7 @@
   "info": ""
  },
  {
-  "name": "T07 Menu ⋯ berisi 5 aksi + Tandai Tidak Hadir, tanpa hapus",
+  "name": "T07 Menu ⋯ Diundang (NV05-004 T08.1), tanpa hapus",
   "ok": true,
   "info": ""
  },
