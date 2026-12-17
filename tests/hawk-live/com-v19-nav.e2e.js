@@ -1,6 +1,7 @@
 /* HAWK Commercial · W1b iterasi 2: struktur menu & navigasi = Master UI V1.9.
    14 menu datar dalam 4 grup, tab per halaman (nama, urutan, default), active state sidebar + tab,
-   tab tanpa fungsi = Under Development, semua route/view Commercial existing tetap terjangkau. */
+   tab tanpa fungsi = Under Development, semua route/view Commercial existing tetap terjangkau
+   (My Workspace › My Tasks: tampilan tugas Content Creator lama dijangkau lewat tautan .cvw-existing). */
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:8811/hawk-live/';
 let pass = 0, fail = 0;
@@ -35,7 +36,7 @@ const V19 = {
     ok(`${name}: tab default = ${exp[0]}`, tabs[0] && tabs[0][2] && tabs.filter(t => t[2]).length === 1);
     for (const [th, tn] of tabs) {
       await p.goto(BASE + 'portal.html' + th); await p.waitForTimeout(220);
-      const st = await p.evaluate(() => ({ on: [...document.querySelectorAll('.cv-tabs a.on')].map(a => a.innerText.trim()), cur: [...document.querySelectorAll('#nav a.cur')].map(a => a.innerText.trim()), ud: !!document.querySelector('.cv-underdev'), len: document.querySelector('#view').innerText.length, subs: [...document.querySelectorAll('.cv-subtabs a')].map(a => a.getAttribute('href')) }));
+      const st = await p.evaluate(() => ({ on: [...document.querySelectorAll('.cv-tabs a.on')].map(a => a.innerText.trim()), cur: [...document.querySelectorAll('#nav a.cur')].map(a => a.innerText.trim()), ud: !!document.querySelector('.cv-underdev'), len: document.querySelector('#view').innerText.length, subs: [...document.querySelectorAll('.cv-subtabs a, .cvw-existing')].map(a => a.getAttribute('href')) }));
       ok(`${name} › ${tn}: dapat dibuka, tab & sidebar aktif`, st.on.length === 1 && st.on[0] === tn && st.cur.join() === name && (st.ud || st.len > 150), JSON.stringify(st));
       reach.add(th.replace(/^#/, '')); st.subs.forEach(h => reach.add(h.replace(/^#/, '')));
     }

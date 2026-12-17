@@ -718,3 +718,241 @@ document.addEventListener('click', (e) => {
   H.go('commercial', keep);
 }, true);
 })();
+
+/* ================= Commercial Work: My Workspace + Work Management = Master UI V1.9 (W1b, Layout First) =================
+   Two views of ONE set of shared work records (Input Once, Report Anywhere):
+     • My Workspace    = personal view (work assigned to / requested by / awaiting review for the active demo role)
+     • Work Management = team-level view (Board · List · Calendar · Requests · Review & Approval)
+   Shared components (stats, tables, board, calendar, review queue, Work Details drawer, New Task/Request form)
+   are used by both pages. Field names follow the W1a WorkItem/Request/Checklist/AssetVersion contract
+   (work_id, team_ref, requester_ref, assignee_ref, due_at, blocked_reason, request_state …) so the read
+   source can later be swapped for the W1a DAL without changing the UI.
+   Data: existing Commercial work items (state.cx.tasks, read-only) + a synthetic layout fixture (WRK-DEMO-*,
+   personas from CX.PEOPLE). Nothing here writes state: status, checklist, version, approval, delivery,
+   comment and create actions are shown disabled or validate-only until the W1c data provider and
+   authorization exist. Business rules (new work starts in Backlog, request = same work record, completion ≠
+   KPI achievement, approval per exact version, new version → new review, completion gates) are encoded as
+   read-only display rules only. Styling: commercial-v19.css (.cvw-*, hawk.css tokens, Design Lock D1). */
+(() => {
+const H = window.HL;
+if (!H || typeof CX === 'undefined') return;
+const { esc, qs } = H;
+const TODAY = CX.TODAY || '2026-08-22';
+const STAGES = ['Backlog', 'To Do', 'In Progress', 'In Review', 'Revision', 'Done'];
+const PRIORITIES = ['Low', 'Normal', 'High', 'Urgent'];
+const WORK_TYPES = ['Routine / Other', 'Design', 'Photo', 'Video', 'Content'];
+const TEAMS = ['Commercial Management', 'Digital Growth', 'Social Media', 'Content Creator', 'Branding', 'Sales B2B'];
+/* V1.9 workflow: allowed next stages (display only in this phase) */
+const ALLOWED = { Backlog: ['To Do'], 'To Do': ['Backlog', 'In Progress'], 'In Progress': ['In Review', 'Done', 'To Do'], 'In Review': ['Revision', 'Done'], Revision: ['In Progress', 'In Review'], Done: [] };
+/* members = existing synthetic Commercial personas + the Commercial Manager role (manager persona) */
+const TEAM_OF = { 'MBR-C01': 'Content Creator', 'MBR-C02': 'Digital Growth', 'MBR-C03': 'Content Creator', 'MBR-C04': 'Content Creator', 'MBR-C05': 'Social Media', 'MBR-C06': 'Branding', 'MBR-S01': 'Sales B2B' };
+const MEMBERS = [{ id: 'ROLE-CM', name: 'Commercial Manager', team: 'Commercial Management' }, ...CX.PEOPLE.map(p => ({ id: p.id, name: p.name, team: TEAM_OF[p.id] || 'Commercial Management' }))];
+const member = (id) => MEMBERS.find(m => m.id === id);
+const nameOf = (id) => member(id)?.name || 'Unassigned';
+/* active user = existing demo role selector (no hard-coded persona) */
+const ROLE_ACTOR = { 'commercial-manager': 'ROLE-CM', 'reservation-staff': 'MBR-S01', 'b2b-staff': 'MBR-S01' };
+const roleKey = () => H.prefs.role;
+const roleLabel = () => (H.ROLES.find(r => r[0] === roleKey()) || [, roleKey()])[1];
+const actor = () => ROLE_ACTOR[roleKey()] || null;
+const isManager = () => roleKey() === 'commercial-manager';
+
+/* ---------- synthetic layout fixture (WRK-DEMO-*): no real names, briefs or company records ---------- */
+const d = (n) => { const x = new Date(TODAY + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const W = (o) => ({ work_type: 'Routine / Other', requester_ref: 'ROLE-CM', assignee_ref: '', collaborators: [], brief: '', expected_output: '', priority: 'Normal', due_at: '', campaign_ref: '', kpi_ref: '', blocked_reason: '', request: null, checklist: [], versions: [], evidence_ref: '', delivery_required: false, delivered: false, comments: [], log: [{ by: 'System', text: 'Work item created (demo layout record).' }], source: 'demo', ...o });
+const FIXTURE = [
+  W({ work_id: 'WRK-DEMO-01', title: 'Partner voucher artwork', team_ref: 'Branding', work_type: 'Design', requester_ref: 'MBR-S01', assignee_ref: 'MBR-C06', brief: 'Voucher artwork for a B2B partner offer (demo brief).', expected_output: 'Approved voucher design', due_at: d(3), request: { request_state: 'Pending' }, delivery_required: true, log: [{ by: 'Dewa', text: 'Request created.' }] }),
+  W({ work_id: 'WRK-DEMO-02', title: 'Q4 content pillar refresh', team_ref: 'Social Media', priority: 'Low', brief: '', expected_output: '' }),
+  W({ work_id: 'WRK-DEMO-03', title: 'Monthly commercial review deck', team_ref: 'Commercial Management', assignee_ref: 'ROLE-CM', requester_ref: 'ROLE-CM', brief: 'Summarise the month for the leadership review (demo).', expected_output: 'Review deck', due_at: d(0), checklist: [{ label: 'Collect channel figures', assignee_ref: 'MBR-C02', done: true }, { label: 'Draft insights', assignee_ref: 'ROLE-CM', done: false }] }),
+  W({ work_id: 'WRK-DEMO-12', title: 'Next month campaign plan sign-off', team_ref: 'Commercial Management', assignee_ref: 'ROLE-CM', priority: 'High', brief: 'Confirm the campaign plan before budget submission (demo).', expected_output: 'Signed-off plan', due_at: d(2), campaign_ref: 'CMP-005' }),
+  W({ work_id: 'WRK-DEMO-04', title: 'Landing page speed check', team_ref: 'Digital Growth', assignee_ref: 'MBR-C02', priority: 'High', brief: 'Check page speed and record the changes (demo).', expected_output: 'Documented work result', due_at: d(-4), campaign_ref: 'CMP-003' }),
+  W({ work_id: 'WRK-DEMO-05', title: 'Treatment showcase video', team_ref: 'Content Creator', work_type: 'Video', assignee_ref: 'MBR-C03', request: { request_state: 'Accepted' }, collaborators: ['MBR-C04'], brief: 'Portrait video of a treatment (demo brief).', expected_output: 'Approved portrait video', due_at: d(4), campaign_ref: 'CMP-001', checklist: [{ label: 'Shot list', assignee_ref: 'MBR-C03', done: true }, { label: 'Shooting', assignee_ref: 'MBR-C03', done: false }, { label: 'Rough cut', assignee_ref: 'MBR-C04', done: false }] }),
+  W({ work_id: 'WRK-DEMO-06', title: 'Ads placement review', team_ref: 'Digital Growth', assignee_ref: 'MBR-C02', brief: 'Review placements and record decisions (demo).', expected_output: 'Documented work result', due_at: d(-2), blocked_reason: 'Waiting for the platform export (demo).', campaign_ref: 'CMP-007' }),
+  W({ work_id: 'WRK-DEMO-07', title: 'Promotion artwork set', team_ref: 'Branding', work_type: 'Design', requester_ref: 'MBR-C05', assignee_ref: 'MBR-C06', collaborators: ['MBR-C05'], priority: 'High', brief: 'Promotional artwork for social and digital (demo brief).', expected_output: 'Approved promotion design', due_at: d(1), campaign_ref: 'CMP-006', request: { request_state: 'Accepted' }, delivery_required: true, checklist: [{ label: 'Check promotion brief', assignee_ref: 'MBR-C06', done: true }, { label: 'Prepare design concept', assignee_ref: 'MBR-C06', done: true }, { label: 'Review layout', assignee_ref: 'MBR-C05', done: true }], versions: [{ version_label: 'V1', file_reference: 'demo://artwork-v1', decision: 'Revision Requested', note: 'Adjust spacing' }, { version_label: 'V2', file_reference: 'demo://artwork-v2', decision: 'Pending' }], evidence_ref: 'demo://artwork-v2', comments: [{ by: 'Wulan', text: 'V2 follows the revision note (demo).' }], log: [{ by: 'Wulan', text: 'Request created.' }, { by: 'Made', text: 'Request accepted (same work record).' }, { by: 'Made', text: 'Version V1 submitted for review.' }, { by: 'Commercial Manager', text: 'V1: revision requested.' }, { by: 'Made', text: 'Version V2 submitted for review.' }] }),
+  W({ work_id: 'WRK-DEMO-08', title: 'Carousel wellness tips', team_ref: 'Social Media', work_type: 'Content', assignee_ref: 'MBR-C05', brief: 'Five-slide carousel (demo).', expected_output: 'Approved carousel', due_at: d(-1), versions: [{ version_label: 'V1', file_reference: 'demo://carousel-v1', decision: 'Pending' }], evidence_ref: 'demo://carousel-v1' }),
+  W({ work_id: 'WRK-DEMO-09', title: 'Couple retreat reel (revision)', team_ref: 'Content Creator', work_type: 'Video', assignee_ref: 'MBR-C04', brief: 'Re-edit with the requested pacing (demo).', expected_output: 'Approved reel', due_at: d(5), campaign_ref: 'CMP-005', versions: [{ version_label: 'V1', file_reference: 'demo://reel-v1', decision: 'Revision Requested', note: 'Shorter intro' }] }),
+  W({ work_id: 'WRK-DEMO-10', title: 'Monthly ads report', team_ref: 'Digital Growth', assignee_ref: 'MBR-C02', brief: 'Summarise last month advertising (demo).', expected_output: 'Documented work result', due_at: d(-17), evidence_ref: 'demo://ads-report' }),
+  W({ work_id: 'WRK-DEMO-11', title: 'Brand guideline photo set', team_ref: 'Content Creator', work_type: 'Photo', assignee_ref: 'MBR-C03', brief: 'Photo set for the guideline (demo).', expected_output: 'Approved photo set', due_at: d(-9), versions: [{ version_label: 'V1', file_reference: 'demo://photo-v1', decision: 'Approved' }], evidence_ref: 'demo://photo-v1', delivery_required: true, delivered: true })
+].map(t => ({ ...t, status: { 'WRK-DEMO-01': 'Backlog', 'WRK-DEMO-02': 'Backlog', 'WRK-DEMO-03': 'In Progress', 'WRK-DEMO-04': 'To Do', 'WRK-DEMO-05': 'In Progress', 'WRK-DEMO-06': 'In Progress', 'WRK-DEMO-07': 'In Review', 'WRK-DEMO-08': 'In Review', 'WRK-DEMO-09': 'Revision', 'WRK-DEMO-10': 'Done', 'WRK-DEMO-11': 'Done', 'WRK-DEMO-12': 'To Do' }[t.work_id] }));
+/* existing Commercial work items (Insight / Daily Race actions) shown as the same shared record type — read-only */
+const TYPE_TEAM = { content: 'Content Creator', lead: 'Sales B2B', campaign: 'Digital Growth', insight: 'Commercial Management' };
+function existing() {
+  const cx = H.state.cx || CX.fresh();
+  return (cx.tasks || []).map(t => W({ work_id: t.id, title: t.action, team_ref: TYPE_TEAM[t.type] || 'Commercial Management', assignee_ref: t.pic, brief: `Work item from ${t.source || 'HAWK'} (existing record).`, expected_output: t.output || 'Documented work result', due_at: t.due || '', status: t.status === 'done' ? 'Done' : 'To Do', source: 'existing', log: [{ by: t.source || 'HAWK', text: `Existing work item ${t.id} (${t.status}).` }] }));
+}
+const records = () => [...existing(), ...FIXTURE];
+const creative = (t) => t.work_type !== 'Routine / Other';
+const latest = (t) => t.versions[t.versions.length - 1];
+const overdue = (t) => !!t.due_at && t.due_at < TODAY && t.status !== 'Done';
+const mine = (t, a) => !!a && (t.assignee_ref === a || t.collaborators.includes(a));
+const pendingReview = (t) => creative(t) && t.status === 'In Review' && latest(t)?.decision === 'Pending';
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const dateLabel = (s) => { if (!s) return 'No Due Date'; const [y, m, dd] = s.split('-').map(Number); return `${dd} ${MON[m - 1]} ${y}`; };
+const dateShort = (s) => s ? dateLabel(s).replace(/ \d{4}$/, '') : '—';
+
+/* ---------- shared UI atoms ---------- */
+const TONE = { Done: 'ok', 'In Review': 'warn', 'In Progress': 'info', Revision: 'bad' };
+const tag = (s, tone = '') => `<span class="cvw-tag ${tone}"><span class="cvw-dot" aria-hidden="true"></span>${esc(s)}</span>`;
+const status = (s) => tag(s, TONE[s] || '');
+const flags = (t) => `${t.blocked_reason ? tag('Blocked', 'bad') : ''}${overdue(t) ? tag('Overdue', 'bad') : ''}`;
+const panel = (title, body, right = '') => `<section class="cvw-panel"><div class="cvw-panelhead"><h2>${title}</h2>${right}</div>${body}</section>`;
+const stat = (label, n, sub, cl = '') => `<section class="cvw-panel cvw-stat"><span class="cvw-stat-label">${label}</span><strong>${n}</strong><span class="cvw-small ${cl}">${sub}</span></section>`;
+const avatar = (id) => `<span class="cvw-avatar" aria-hidden="true">${esc((nameOf(id) || '?')[0])}</span>`;
+const stats = (ts) => `<div class="cvw-stats">${stat('Open Work', ts.filter(t => t.status !== 'Done').length, 'Not Completed')}${stat('Due Today', ts.filter(t => t.due_at === TODAY && t.status !== 'Done').length, `${dateLabel(TODAY)} · Demo`)}${stat('Awaiting Review', ts.filter(t => t.status === 'In Review').length, 'Review Queue')}${stat('Overdue', ts.filter(overdue).length, 'Not Completed', 'cvw-neg')}</div>`;
+/* links keep the current page/filters and only change the given params */
+const href = (patch) => { const { id, params } = H.parseHash(); const p = { ...params, ...patch }; Object.keys(p).forEach(k => { if (p[k] === '' || p[k] == null) delete p[k]; }); return '#' + id + qs(p); };
+const openHref = (t, tab) => href({ work: t.work_id, wtab: tab || '', new: '' });
+const workLink = (t) => `<a class="cvw-link" href="${openHref(t)}">${esc(t.title)}</a>`;
+
+function taskTable(ts) {
+  return `<div class="cvw-tablewrap"><table class="cvw-table"><thead><tr><th>Work Item</th><th>Team</th><th>Assignee</th><th>Due Date</th><th>Priority</th><th>Status</th></tr></thead><tbody>${ts.map(t => `<tr><td>${workLink(t)}<div class="cvw-small">${esc(t.work_id)}${t.request ? ' · Request' : ''}</div></td><td>${esc(t.team_ref)}</td><td>${esc(nameOf(t.assignee_ref))}</td><td>${dateLabel(t.due_at)}</td><td>${esc(t.priority)}</td><td><span class="cvw-tags">${status(t.status)}${flags(t)}</span></td></tr>`).join('') || '<tr><td colspan="6" class="cvw-empty-row">No matching work items.</td></tr>'}</tbody></table></div>`;
+}
+function requestTable(ts) {
+  return `<div class="cvw-tablewrap"><table class="cvw-table"><thead><tr><th>Request</th><th>Requested by</th><th>Assigned to</th><th>Request Status</th><th>Work Status</th></tr></thead><tbody>${ts.map(t => `<tr><td>${workLink(t)}<div class="cvw-small">${esc(t.work_id)}</div></td><td>${esc(nameOf(t.requester_ref))}</td><td>${esc(nameOf(t.assignee_ref))}</td><td>${tag(t.request.request_state, t.request.request_state === 'Accepted' ? 'ok' : 'warn')}</td><td>${status(t.status)}</td></tr>`).join('') || '<tr><td colspan="5" class="cvw-empty-row">No matching requests.</td></tr>'}</tbody></table></div>`;
+}
+function approvalPanel(ts) {
+  const note = isManager() ? 'Manager view: work awaiting your decision is listed here. Approve and Request Revision open in Review Details and become active with the W1c approval engine.' : 'Member view: review progress is visible; only the Commercial Manager can approve.';
+  return panel('Review & Approval', `<div class="cvw-panelbody"><p class="cvw-small cvw-lead">${note}</p>${ts.map(t => `<div class="cvw-item"><div><strong>${esc(t.title)}</strong><span class="cvw-small">${esc(t.work_id)} · ${esc(nameOf(t.assignee_ref))} · Version ${esc(latest(t)?.version_label || '—')}</span></div><a class="btn ghost sm" href="${openHref(t, 'review')}">Review Details</a></div>`).join('') || '<p class="cvw-empty">No pending approvals in this view.</p>'}</div>`);
+}
+function board(ts) {
+  return `<div class="cvw-board" role="region" aria-label="Board" tabindex="0">${STAGES.map(s => { const lane = ts.filter(t => t.status === s); return `<section class="cvw-lane" aria-label="${s}"><div class="cvw-lanehead">${status(s)}<span class="cvw-small">${lane.length}</span></div>${lane.map(t => `<a class="cvw-card" href="${openHref(t)}"><span class="cvw-small">${esc(t.work_id)} · ${esc(t.team_ref)}</span><b>${esc(t.title)}</b>${(t.priority === 'High' || t.priority === 'Urgent' || t.request || t.blocked_reason || overdue(t)) ? `<span class="cvw-card-meta">${t.priority === 'High' || t.priority === 'Urgent' ? tag(t.priority, 'warn') : ''}${t.request ? tag('Request') : ''}${flags(t)}</span>` : ''}<span class="cvw-cardfoot"><span class="cvw-who">${avatar(t.assignee_ref)}<span class="cvw-small">${esc(nameOf(t.assignee_ref))}</span></span><span class="cvw-small">${dateShort(t.due_at)}</span></span></a>`).join('')}${lane.length ? '' : '<p class="cvw-lane-empty">No work items</p>'}${s === 'Backlog' ? `<a class="cvw-lane-add" href="${href({ new: 'task', work: '', wtab: '' })}">+ New Task</a>` : ''}</section>`; }).join('')}</div>`;
+}
+function calendar(ts, monthParam) {
+  const m0 = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam || '') ? monthParam : TODAY.slice(0, 7);
+  const [y, m] = m0.split('-').map(Number);
+  const offset = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7, days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const cells = Array.from({ length: Math.ceil((offset + days) / 7) * 7 }, (_, i) => i - offset + 1);
+  const shift = (n) => { const x = new Date(Date.UTC(y, m - 1 + n, 1)); return `${x.getUTCFullYear()}-${String(x.getUTCMonth() + 1).padStart(2, '0')}`; };
+  const unscheduled = ts.filter(t => !t.due_at);
+  return panel('Work Calendar', `<div class="cvw-panelbody"><div class="cvw-calbar"><b>${MONTHS[m - 1]} ${y}</b><div class="cvw-toolbar"><a class="btn ghost sm" href="${href({ m: shift(-1) })}" aria-label="Previous Month">‹</a><a class="btn ghost sm" href="${href({ m: '' })}" title="Demo reference date ${dateLabel(TODAY)}">Today</a><a class="btn ghost sm" href="${href({ m: shift(1) })}" aria-label="Next Month">›</a></div></div><div class="cvw-calscroll" tabindex="0" role="region" aria-label="Work Calendar ${MONTHS[m - 1]} ${y}"><div class="cvw-calgrid">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<div class="cvw-dayhead">${x}</div>`).join('')}${cells.map(n => { if (n < 1 || n > days) return '<div class="cvw-cell cvw-blank"></div>'; const iso = `${y}-${String(m).padStart(2, '0')}-${String(n).padStart(2, '0')}`; return `<div class="cvw-cell${iso === TODAY ? ' cvw-today' : ''}"${iso === TODAY ? ' aria-current="date"' : ''}><span class="cvw-small">${n}</span>${ts.filter(t => t.due_at === iso).map(t => `<a class="cvw-caltask" href="${openHref(t)}"><span class="cvw-caldot${t.status === 'Done' ? ' ok' : ''}" aria-hidden="true"></span>${esc(t.title)}</a>`).join('')}</div>`; }).join('')}</div></div><p class="cvw-small cvw-calnote">Dates show agreed task deadlines in WITA, not publication schedules. ${unscheduled.length} unscheduled work item(s)${unscheduled.length ? ': ' + unscheduled.map(t => `<a class="cvw-link" href="${openHref(t)}">${esc(t.work_id)}</a>`).join(', ') : ''}.</p></div>`);
+}
+const tabsNav = (label, list, cur) => `<nav class="tabs cv-tabs cvw-tabs" aria-label="${esc(label)}">${list.map(([k, n]) => `<a class="tab${k === cur ? ' on' : ''}" href="${href({ cvtab: k, work: '', wtab: '', new: '' })}" ${k === cur ? 'aria-current="page"' : ''}>${esc(n)}</a>`).join('')}</nav>`;
+const SHELL_NOTE = '<p class="cvw-shell-note" role="note">Layout V1.9 · data demo. Aksi perubahan (status, checklist, versi, approval, delivery, komentar, simpan) belum aktif sampai data provider dan otorisasi W1c tersedia; tidak ada data yang diubah.</p>';
+
+/* ---------- Work Details drawer (shared) ---------- */
+const DTABS = [['details', 'Details'], ['checklist', 'Checklist'], ['output', 'Output & Versions'], ['review', 'Review & Approval'], ['activity', 'Activity']];
+const ro = (label, val) => `<label>${label}<input class="cvw-field" readonly value="${esc(val)}"></label>`;
+const off = (label, cls = 'ghost') => `<button type="button" class="btn ${cls} sm" disabled aria-disabled="true" title="Aktif di W1c">${label}</button>`;
+function drawerBody(t, tab) {
+  const campaign = t.campaign_ref ? (H.campaignName ? H.campaignName(t.campaign_ref) : t.campaign_ref) : 'Not Linked';
+  if (tab === 'checklist') {
+    const done = t.checklist.filter(c => c.done).length, n = t.checklist.length;
+    return `<div class="cvw-section"><h3>Checklist · ${done}/${n}</h3><div class="cvw-progress" role="img" aria-label="Checklist ${done} of ${n} complete"><span style="width:${n ? Math.round(done / n * 100) : 0}%"></span></div>${t.checklist.map(c => `<label class="cvw-checkline"><input type="checkbox" ${c.done ? 'checked' : ''} disabled><span>${esc(c.label)}<small>${esc(nameOf(c.assignee_ref))}</small></span></label>`).join('') || '<p class="cvw-empty">No checklist yet.</p>'}<div class="cvw-addform"><label class="cvw-formlabel">Checklist Item<input class="cvw-field" disabled placeholder="Add a checklist item"></label><div class="cvw-formrow"><label>Contributor<select class="cvw-field" disabled>${MEMBERS.map(m => `<option>${esc(m.name)}</option>`).join('')}</select></label><label><span aria-hidden="true">&nbsp;</span>${off('Add Item')}</label></div></div></div>`;
+  }
+  if (tab === 'output') {
+    const v = latest(t);
+    return `<div class="cvw-section"><h3>Evidence or Output Reference</h3><textarea class="cvw-field" rows="3" readonly placeholder="Evidence description or approved file reference">${esc(t.evidence_ref)}</textarea><div class="cvw-actions">${off('Save Evidence')}</div>${creative(t) ? `<hr><h3>Version History</h3>${t.versions.map(x => `<div class="cvw-item"><div><strong>Version ${esc(x.version_label)}</strong><span class="cvw-small">${esc(x.file_reference)}${x.note ? ' · ' + esc(x.note) : ''}</span></div>${tag(x.decision, x.decision === 'Approved' ? 'ok' : x.decision === 'Pending' ? 'warn' : 'bad')}</div>`).join('') || '<p class="cvw-empty">No submitted version.</p>'}<label class="cvw-formlabel">New Version Reference<input class="cvw-field" disabled placeholder="File name or evidence reference"></label><div class="cvw-actions">${off('Submit for Review', '')}</div><p class="cvw-small">A new version needs a new review${v && v.decision === 'Approved' ? '; the current approval applies to Version ' + esc(v.version_label) + ' only' : ''}.</p>` : ''}<hr><h3>Delivery</h3><p class="cvw-small">${t.delivery_required ? (t.delivered ? 'Delivered' : 'Delivery Required') : 'Not Required for This Work'}</p>${t.delivery_required ? `<div class="cvw-actions">${off('Mark as Delivered')}</div>` : ''}</div>`;
+  }
+  if (tab === 'review') {
+    const v = latest(t);
+    return `<div class="cvw-section"><h3>${creative(t) ? 'Manager Approval' : 'Routine Work'}</h3><p class="cvw-sub">${creative(t) ? 'Approval is attached to the exact submitted version. New versions require a new decision.' : 'Creative approval is not required for this routine task.'}</p>${creative(t) ? `<div class="cvw-item"><div><strong>${v ? 'Version ' + esc(v.version_label) : 'No Version Submitted'}</strong><span class="cvw-small">${esc(v?.file_reference || 'Submit output first')}</span></div>${tag(v?.decision || 'Not Submitted', v?.decision === 'Approved' ? 'ok' : v?.decision === 'Pending' ? 'warn' : v ? 'bad' : '')}</div><label class="cvw-formlabel">Review Note<textarea class="cvw-field" rows="3" disabled placeholder="Required for revision"></textarea></label><div class="cvw-actions">${off('Approve Version', '')}${off('Request Revision', 'ghost cvw-danger')}</div><p class="cvw-small">${isManager() ? 'Commercial Manager role: keputusan approval aktual belum terhubung (W1c). Simulasi approval tidak dipakai sebagai otorisasi.' : 'Hanya Commercial Manager yang dapat menyetujui atau meminta revisi.'}</p>` : ''}</div>`;
+  }
+  if (tab === 'activity') {
+    return `<div class="cvw-section"><h3>Comments</h3>${t.comments.map(c => `<div class="cvw-item"><div><strong>${esc(c.by)}</strong><p>${esc(c.text)}</p></div></div>`).join('') || '<p class="cvw-empty">No comments yet.</p>'}<label class="cvw-formlabel">Comment<textarea class="cvw-field" rows="3" disabled></textarea></label><div class="cvw-actions">${off('Post Comment')}</div><hr><h3>Activity Log</h3>${t.log.slice().reverse().map(l => `<div class="cvw-item"><div><strong>${esc(l.by)}</strong><span class="cvw-small">${esc(l.text)}</span></div></div>`).join('')}</div>`;
+  }
+  return `<div class="cvw-formrow">${ro('Requested by', nameOf(t.requester_ref))}${ro('Assigned to', nameOf(t.assignee_ref))}${ro('Due Date', dateLabel(t.due_at))}${ro('Priority', t.priority)}</div><div class="cvw-section"><h3>Brief</h3><p>${esc(t.brief || 'Not Specified')}</p><h3>Expected Output</h3><p>${esc(t.expected_output || 'Not Specified')}</p><h3>Collaborators</h3><p>${esc(t.collaborators.map(nameOf).join(', ') || 'None')}</p><div class="cvw-actions">${off('Edit Work Details')}</div><p class="cvw-small">Campaign: ${esc(campaign)} · KPI: ${esc(t.kpi_ref || 'Not Linked')}</p></div>${t.request ? `<div class="cvw-notice">Request: ${esc(t.request.request_state)}. This is the same shared work record.${t.request.request_state === 'Pending' ? `<div class="cvw-actions">${off('Accept Request')}</div>` : ''}</div>` : ''}<div class="cvw-formrow"><label>Status<select class="cvw-field" disabled>${[t.status, ...(ALLOWED[t.status] || [])].map(s => `<option${s === t.status ? ' selected' : ''}>${s}</option>`).join('')}</select></label><label><span aria-hidden="true">&nbsp;</span>${off('Save Status')}</label></div><label class="cvw-formlabel">Blocker or Reason<textarea class="cvw-field" rows="2" readonly>${esc(t.blocked_reason)}</textarea></label><div class="cvw-actions">${off('Save Blocker')}${t.status === 'Done' ? off('Reopen Work') : ''}</div><p class="cvw-small cvw-rules">Completion requires evidence, a completed checklist, approval of the exact version and delivery when required. Completed work is not automatically KPI achievement.</p>${t.source === 'existing' ? '<p class="cvw-small">Sumber: work item HAWK existing (Insight / Daily Race), dibaca tanpa diubah.</p>' : ''}`;
+}
+function drawer(t, tab) {
+  const tb = DTABS.some(x => x[0] === tab) ? tab : 'details';
+  const close = href({ work: '', wtab: '' });
+  return `<div class="cvw-overlay" data-cvw-close="${esc(close)}"><aside class="cvw-drawer" role="dialog" aria-modal="true" aria-labelledby="cvw-dr-title"><div class="cvw-drawer-top"><span class="cvw-small">Work Details</span><a class="btn ghost sm cvw-x" href="${close}" aria-label="Close details" data-cvw-closebtn>×</a></div><div class="cvw-small cvw-drid">${esc(t.work_id)} · ${esc(t.team_ref)}</div><h2 id="cvw-dr-title">${esc(t.title)}</h2><div class="cvw-tags">${status(t.status)}${flags(t)}</div><nav class="cvw-dtabs" aria-label="Work Details">${DTABS.map(([k, n]) => `<a href="${href({ wtab: k === 'details' ? '' : k })}" class="${k === tb ? 'on' : ''}" ${k === tb ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav>${SHELL_NOTE}${drawerBody(t, tb)}</aside></div>`;
+}
+/* ---------- New Task / New Request (shared form, validate-only) ---------- */
+function newForm(kind) {
+  const request = kind === 'request', a = actor();
+  const team = member(a)?.team || 'Digital Growth';
+  const opts = (xs, v) => xs.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  const people = (tm) => ['Unassigned', ...MEMBERS.filter(m => m.team === tm).map(m => m.name)];
+  const close = href({ new: '' });
+  return `<div class="cvw-overlay" data-cvw-close="${esc(close)}"><aside class="cvw-drawer" role="dialog" aria-modal="true" aria-labelledby="cvw-dr-title"><div class="cvw-drawer-top"><span class="cvw-small">${request ? 'New Request' : 'New Task'}</span><a class="btn ghost sm cvw-x" href="${close}" aria-label="Close" data-cvw-closebtn>×</a></div><h2 id="cvw-dr-title">${request ? 'New Request' : 'New Task'}</h2><p class="cvw-sub">${request ? 'Create a request in the shared work record.' : 'Create a shared work item.'} New work starts in Backlog.</p><form class="cvw-form" data-cvw-form="${kind}" novalidate><label class="cvw-formlabel">Title *<input name="title" class="cvw-field" maxlength="100" required aria-required="true"></label><div class="cvw-formrow"><label>Team *<select name="team" class="cvw-field" data-cvw-team>${opts(TEAMS, team)}</select></label><label>Assigned to<select class="cvw-field" name="person">${opts(people(team), request || !a ? 'Unassigned' : nameOf(a))}</select></label><label>Work Type *<select class="cvw-field" name="type">${opts(WORK_TYPES, 'Routine / Other')}</select></label><label>Priority<select class="cvw-field" name="priority">${opts(PRIORITIES, 'Normal')}</select></label><label>Due Date<input name="due" type="date" class="cvw-field"></label><label>Collaborator<select class="cvw-field" name="collab">${opts(['None', ...MEMBERS.map(m => m.name)], 'None')}</select></label></div><label class="cvw-formlabel">Brief<textarea name="brief" class="cvw-field" rows="3"></textarea></label><label class="cvw-formlabel">Expected Output<input name="output" class="cvw-field"></label><label class="cvw-check"><input type="checkbox" name="delivery" ${request ? 'checked' : ''}> Delivery Required</label><p class="cvw-small">Design, photo, video and content require Manager approval. Campaign and KPI links are optional and will use verified records in later modules.</p><p class="cvw-form-msg" role="status" aria-live="polite"></p><button class="btn" type="submit">${request ? 'Create Request' : 'Create Task'}</button></form></aside></div>`;
+}
+H.cvWork = { records, TEAMS, STAGES, MEMBERS, ALLOWED, TODAY, people: (tm) => ['Unassigned', ...MEMBERS.filter(m => m.team === tm).map(m => m.name)] };
+
+/* ---------- pages ---------- */
+const WS_TABS = [['tasks', 'My Tasks'], ['requests', 'My Requests'], ['calendar', 'My Calendar'], ['approvals', 'My Approvals'], ['performance', 'My Performance']];
+const WM_TABS = [['board', 'Board'], ['list', 'List'], ['calendar', 'Calendar'], ['requests', 'Requests'], ['review', 'Review & Approval']];
+function overlay(params, all) {
+  if (params.new === 'task' || params.new === 'request') return newForm(params.new);
+  const t = params.work && all.find(x => x.work_id === params.work);
+  if (params.work && !t) return `<div class="cvw-overlay" data-cvw-close="${esc(href({ work: '', wtab: '' }))}"><aside class="cvw-drawer" role="dialog" aria-modal="true" aria-label="Work Details"><div class="cvw-drawer-top"><span class="cvw-small">Work Details</span><a class="btn ghost sm cvw-x" href="${href({ work: '', wtab: '' })}" aria-label="Close details" data-cvw-closebtn>×</a></div><section class="card empty-state" role="status"><h2>Work item tidak ditemukan</h2><p>ID <b>${esc(params.work)}</b> tidak ada di work record Commercial.</p></section></aside></div>`;
+  return t ? drawer(t, params.wtab) : '';
+}
+function myWorkspace(params) {
+  const all = records(), a = actor();
+  const tab = WS_TABS.some(x => x[0] === params.cvtab) ? params.cvtab : 'tasks';
+  const mineList = all.filter(t => mine(t, a));
+  const req = all.filter(t => t.request && a && t.requester_ref === a);
+  const approvals = all.filter(t => pendingReview(t) && (isManager() || mine(t, a) || (a && t.requester_ref === a)));
+  const noActor = a ? '' : `<p class="cvw-notice">Role demo <b>${esc(roleLabel())}</b> belum punya work record Commercial, jadi daftar pribadi kosong. Ganti role demo di sidebar untuk melihat contoh.</p>`;
+  let body;
+  if (tab === 'requests') body = panel('My Requests', requestTable(req));
+  else if (tab === 'calendar') body = calendar(mineList, params.m);
+  else if (tab === 'approvals') body = approvalPanel(approvals);
+  else if (tab === 'performance') body = panel('My Performance', `<div class="cvw-panelbody"><div class="cvw-stats cvw-stats3">${stat('Assigned Work', mineList.length, 'Shared Work Records')}${stat('Completed Work', mineList.filter(t => t.status === 'Done').length, 'Not KPI Achievement')}${stat('KPI Achievement', 'N/A', 'Validated KPI Data Needed')}</div><p class="cvw-sub">Individual KPI realization requires approved definitions and evidence. Completed tasks are not automatically scored.</p><div class="cvw-actions"><a class="btn ghost" href="#commercial">View Reports</a></div></div>`);
+  else body = panel('My Tasks', taskTable(mineList), '<a class="cvw-link cvw-existing" href="#studio?view=tasks">Tugas produksi konten (Content Creator) ›</a>');
+  return `<div class="cvw cvw-ws">${noActor}${stats(mineList)}${tabsNav('My Workspace', WS_TABS, tab)}<div class="cvw-body">${body}</div>${overlay(params, all)}</div>`;
+}
+function filtered(all, p) {
+  const q = (p.q || '').toLowerCase().trim(), mem = MEMBERS.find(m => m.name === p.member);
+  return all.filter(t => (!p.team || t.team_ref === p.team) && (!mem || t.assignee_ref === mem.id || t.collaborators.includes(mem.id)) && (!p.priority || t.priority === p.priority) && (!p.flag || (p.flag === 'Overdue' && overdue(t)) || (p.flag === 'Blocked' && !!t.blocked_reason)) && (!q || [t.title, t.work_id, t.brief, nameOf(t.assignee_ref), nameOf(t.requester_ref)].join(' ').toLowerCase().includes(q)));
+}
+function workManagement(params) {
+  const all = records();
+  const tab = WM_TABS.some(x => x[0] === params.cvtab) ? params.cvtab : 'board';
+  const ts = filtered(all, params);
+  const sel = (name, label, first, list) => `<select class="cvw-field" name="${name}" aria-label="${label}"><option value="">${first}</option>${list.map(x => `<option${params[name] === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  const bar = `<form class="cvw-toolbar cvw-filters" data-cvw-filters role="search" aria-label="Filter work"><input class="cvw-field cvw-search" type="search" name="q" placeholder="Search Work…" aria-label="Search Work" value="${esc(params.q || '')}">${sel('team', 'Team', 'All Teams', TEAMS)}${sel('member', 'Member', 'All Members', MEMBERS.map(m => m.name))}${sel('priority', 'Priority', 'All Priorities', PRIORITIES)}${sel('flag', 'Work Flags', 'All Work', ['Overdue', 'Blocked'])}<button type="button" class="btn ghost" data-cvw-reset>Reset</button></form>`;
+  let body;
+  if (tab === 'list') body = panel('Work List', taskTable(ts));
+  else if (tab === 'calendar') body = calendar(ts, params.m);
+  else if (tab === 'requests') body = panel('Requests', requestTable(ts.filter(t => t.request)));
+  else if (tab === 'review') body = approvalPanel(ts.filter(pendingReview));
+  else body = board(ts);
+  return `<div class="cvw cvw-wm">${stats(all)}${tabsNav('Work Management', WM_TABS, tab)}${bar}<div class="cvw-body" id="cvw-area">${body}</div>${overlay(params, all)}</div>`;
+}
+const headActions = () => `<a class="btn ghost" href="${href({ new: 'request', work: '', wtab: '' })}">+ New Request</a><a class="btn" href="${href({ new: 'task', work: '', wtab: '' })}">+ New Task</a>`;
+function register() {
+  const pages = { 'com-my-workspace': [myWorkspace, 'My Workspace', () => `Your work, requests and priorities · ${esc(roleLabel())}`], 'com-work-management': [workManagement, 'Work Management', () => 'Manage shared work, requests and handoffs across Commercial.'] };
+  Object.entries(pages).forEach(([route, [fn, title, purpose]]) => {
+    const page = (params) => fn(params || {});
+    page.title = () => title; page.purpose = purpose; page.actions = headActions; page.__cvOrig = H.REGISTRY[route]?.__cvOrig || null;
+    H.REGISTRY[route] = page;
+  });
+}
+H.HOOKS.boot = [...(H.HOOKS.boot || []), register];
+
+/* ---------- interaction shell: filters, drawer close (Esc / backdrop), form presentation ---------- */
+const onWork = () => !!document.querySelector('#view .cvw');
+const goParams = (patch) => { const { id, params } = H.parseHash(); const p = { ...params, ...patch }; Object.keys(p).forEach(k => { if (p[k] === '' || p[k] == null) delete p[k]; }); H.go(id, p, true); };
+document.addEventListener('change', (e) => {
+  const f = e.target.closest && e.target.closest('[data-cvw-filters]');
+  if (f) { const data = Object.fromEntries(new FormData(f)); goParams({ ...data, work: '', wtab: '' }); requestAnimationFrame(() => document.querySelector(`[data-cvw-filters] [name="${e.target.name}"]`)?.focus()); return; }
+  const tm = e.target.closest && e.target.closest('[data-cvw-team]');
+  if (tm) { const sel = tm.form.elements.person; sel.innerHTML = H.cvWork.people(tm.value).map(n => `<option>${esc(n)}</option>`).join(''); }
+});
+document.addEventListener('submit', (e) => {
+  const f = e.target.closest && e.target.closest('[data-cvw-filters]');
+  if (f) { e.preventDefault(); goParams({ ...Object.fromEntries(new FormData(f)), work: '', wtab: '' }); requestAnimationFrame(() => document.querySelector('[data-cvw-filters] [name="q"]')?.focus()); return; }
+  const form = e.target.closest && e.target.closest('[data-cvw-form]');
+  if (!form) return;
+  e.preventDefault();
+  const ti = form.elements.title, title = ti.value.trim(), msg = form.querySelector('.cvw-form-msg');
+  form.querySelectorAll('.cvw-error').forEach(x => x.remove()); ti.removeAttribute('aria-invalid');
+  if (!title) { ti.setAttribute('aria-invalid', 'true'); ti.insertAdjacentHTML('afterend', '<span class="cvw-error" id="cvw-title-err">Title is required.</span>'); ti.setAttribute('aria-describedby', 'cvw-title-err'); msg.className = 'cvw-form-msg'; msg.textContent = ''; ti.focus(); return; }
+  msg.className = 'cvw-form-msg on';
+  msg.textContent = `Validasi lulus. Penyimpanan work item belum terhubung (W1c): ${form.dataset.cvwForm === 'request' ? 'request' : 'task'} "${title}" tidak dibuat dan tidak ada data yang diubah.`;
+});
+document.addEventListener('click', (e) => {
+  const r = e.target.closest && e.target.closest('[data-cvw-reset]');
+  if (r) { goParams({ q: '', team: '', member: '', priority: '', flag: '', work: '', wtab: '' }); return; }
+  const ov = e.target.classList && e.target.classList.contains('cvw-overlay') ? e.target : null;
+  if (ov) { location.hash = ov.dataset.cvwClose; }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !onWork()) return;
+  const ov = document.querySelector('#view .cvw-overlay');
+  if (ov) { e.preventDefault(); location.hash = ov.dataset.cvwClose; }
+});
+/* drawer focus: after the shell focuses the page title, move focus into an open drawer */
+window.addEventListener('hashchange', () => requestAnimationFrame(() => { const x = document.querySelector('#view .cvw-overlay [data-cvw-closebtn]'); if (x) x.focus(); }));
+})();
