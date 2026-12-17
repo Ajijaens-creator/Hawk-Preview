@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="hawk-standalone" content="2026-12-17T06:14:06.148Z">
+<meta name="hawk-standalone" content="2026-12-17T08:11:36.462Z">
 <meta name="robots" content="noindex, nofollow">
 <title>HAWK ERP · Preview lima portal</title>
 <style>
@@ -2929,6 +2929,18 @@ dialog.nv044-pfdlg, dialog[data-nv044-canceldlg] { width: min(560px, calc(100vw 
 @media (max-width: 900px) { .workflow-form.pk-form { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .workflow-form.pk-form { grid-template-columns: 1fr; } }
 .workflow-form.pk-form > p { margin: 0; }
+/* NP-HAWK-HRD-F4-NV05-004 · Manajemen Kandidat × proses rekrutmen */
+.nv054-dlg { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(620px, calc(100% - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; margin: 0; z-index: 61; box-shadow: 0 12px 36px rgba(0, 0, 0, .22); }
+.nv054-dlg .nv04-dhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.nv054-dlg .nv04-dhead h2 { margin: 0; }
+.nv054-dlg .workflow-form.pk-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nv054-dlg .workflow-form .wide { grid-column: 1 / -1; margin: 0; }
+.nv054-dlg input[readonly], [data-nv054-pf-ro] { background: var(--soft, #f5f3ee); color: inherit; }
+@media (max-width: 560px) { .nv054-dlg .workflow-form.pk-form { grid-template-columns: 1fr; } }
+.nv054-menu .pk-menu-list [role=menuitem] span[aria-hidden] { display: inline-block; width: 1.4em; text-align: center; }
+.nv054-hist td { vertical-align: top; }
+.nv05-tbl .status-chip { white-space: normal; text-align: center; }
+[data-nv054-other][hidden] { display: none; }
 
 </style>
 <link rel="stylesheet" href="ops/ops.css">
@@ -5280,6 +5292,14 @@ const HR4 = (() => {
   const SOURCES = { ...CHANNELS, FB: 'Facebook', JS: 'JobStreet', GL: 'Glints', IN: 'Indeed', OTH: 'Lainnya' };
   /* sumber yang lamarannya otomatis tercatat lewat formulir karier → tidak boleh direkap manual (usulan K07, cegah hitung ganda) */
   const AUTO_ONLY = ['WEB'];
+  /* NP-HAWK-HRD-F4-NV05-004 T07: Platform kandidat (sumber kandidat, BUKAN Platform Publikasi lowongan). 7 pilihan, satu per lamaran.
+     Website Karier otomatis untuk formulir karier (P08). Kode historis QR/REF/WA tetap tersimpan, tampil & difilter sebagai Lainnya. */
+  const CAND_PLATFORMS = { WEB: 'Website Karier', IG: 'Instagram', FB: 'Facebook', JS: 'JobStreet', IN: 'Indeed', GL: 'Glints', OTH: 'Lainnya' };
+  const MANUAL_PLATFORMS = Object.keys(CAND_PLATFORMS).filter(k => !AUTO_ONLY.includes(k));
+  const platformOf = (a) => CAND_PLATFORMS[a.channel] ? a.channel : 'OTH';
+  const platformLabel = (a) => { const k = platformOf(a); if (k !== 'OTH') return CAND_PLATFORMS[k]; const n = a.channel === 'OTH' ? a.platformOther : SOURCES[a.channel] || a.channel; return n ? `Lainnya · ${n}` : 'Lainnya'; };
+  const otherName = (input) => { const n = String(input.platformOther || '').trim(); if (n.length < 2) throw new Error('Isi nama platform untuk pilihan Lainnya (minimal 2 karakter).'); if (n.length > 60) throw new Error('Nama platform maksimal 60 karakter.'); return n; };
+  const slotOf = (input) => String(input.slot || (input.date && input.time ? `${input.date} ${input.time}` : '')).trim();
   /* template formulir & kriteria per posisi (versi kriteria disimpan pada lowongan) */
   const FORMS = {
     'POS-THR': { name: 'Spa Therapist', q: [['techniques', 'Teknik treatment yang dikuasai', 'text'], ['years', 'Pengalaman (tahun) untuk teknik utama', 'number'], ['cert', 'Sertifikasi terapis (nama/nomor)', 'text'], ['sessions', 'Kapasitas sesi per shift', 'number'], ['lang', 'Bahasa', 'text'], ['outletPref', 'Preferensi outlet', 'text'], ['situational', 'Apa yang Anda lakukan bila tekanan pijat membuat tamu tidak nyaman?', 'textarea']],
@@ -5606,19 +5626,20 @@ const HR4 = (() => {
       case 'cand-add': {
         staff(); const v = vacOf(hr, input.vac); if (!v) throw new Error('Pilih lowongan.');
         if (v.status === 'Draf') throw new Error(`${v.id} masih Draf, belum menerima lamaran.`);
-        if (!SOURCES[input.ch]) throw new Error('Pilih sumber lamaran.');
+        if (!MANUAL_PLATFORMS.includes(input.ch)) throw new Error(input.ch === 'WEB' ? 'Website Karier tercatat otomatis dari formulir karier. Pilih platform lain.' : 'Pilih platform.');
+        const pOther = input.ch === 'OTH' ? otherName(input) : null;
         const ci = candInput(input);
         let c = f4.candidates.find(x => (ci.email && x.email === ci.email) || (ci.phone && x.phone === ci.phone));
         if (c && f4.apps.some(a => a.cand === c.id && a.vac === v.id)) throw new Error(`${c.name} sudah tercatat untuk ${v.id} (${f4.apps.find(a => a.cand === c.id && a.vac === v.id).id}). Gunakan data yang ada.`);
         const cap = v.count * 3, used = f4.apps.filter(x => x.vac === v.id && ['Shortlist', 'Interview', 'Uji Praktik'].includes(x.stage)).length;
         if (used >= cap) throw new Error(`Kapasitas interview ${v.id} penuh (${cap} kandidat untuk ${v.count} formasi).`);
         const newCand = !c; if (!c) { c = { id: `CAN-${String(++f4.seq.cand).padStart(4, '0')}`, ...ci }; f4.candidates.push(c); }
-        const a = { id: `APP-2611-${String(++f4.seq.app).padStart(4, '0')}`, cand: c.id, vac: v.id, channel: input.ch, sourceAnswer: 'Input manual Recruitment', answers: {}, docs: input.cv ? [{ id: `DOC-${f4.seq.app}-1`, kind: 'CV', name: String(input.cv) + ' (sintetis)' }] : [], submittedAt: now(), stage: 'Shortlist', manual: true,
+        const a = { id: `APP-2611-${String(++f4.seq.app).padStart(4, '0')}`, cand: c.id, vac: v.id, channel: input.ch, ...(pOther ? { platformOther: pOther } : {}), sourceAnswer: 'Input manual Recruitment', answers: {}, docs: input.cv ? [{ id: `DOC-${f4.seq.app}-1`, kind: 'CV', name: String(input.cv) + ' (sintetis)' }] : [], submittedAt: now(), stage: 'Shortlist', manual: true,
           history: [{ at: now(), by, from: null, to: 'Shortlist', reason: 'Input manual: kandidat eksternal sudah diundang interview (screening & shortlist tidak dijalankan, usulan K09)' }], screening: { status: 'Menunggu', version: v.criteriaVersion, runs: 0 }, interview: null, rubric: null, decision: null, offer: null, contract: null, emp: null, onboarding: null, placement: null, clarify: [] };
         f4.apps.push(a);
-        try { update(state, hr, 'iv-schedule', { id: a.id, slot: input.slot, iv1: input.iv1, iv2: input.iv2 }, ctx); }
+        try { update(state, hr, 'iv-schedule', { id: a.id, slot: slotOf(input), iv1: input.iv1, iv2: input.iv2 }, ctx); }
         catch (e) { f4.apps.splice(f4.apps.indexOf(a), 1); f4.seq.app--; if (newCand) { f4.candidates.splice(f4.candidates.indexOf(c), 1); f4.seq.cand--; } throw e; }
-        audit(hr, by, 'Tambah kandidat (manual)', `${a.id} · ${c.name} · ${v.id} · ${SOURCES[a.channel]} · interview ${a.interview.slot}`, { object: 'Rekrutmen', ref: a.id, after: 'Diundang' });
+        audit(hr, by, 'Tambah kandidat (manual)', `${a.id} · ${c.name} · ${v.id} · ${platformLabel(a)} · interview ${a.interview.slot}`, { object: 'Rekrutmen', ref: a.id, after: 'Diundang' });
         return a.id;
       }
       /* F4-NV05 T07 Edit Data Kandidat (K12): nama, email, HP; tercatat di riwayat setiap lamaran kandidat */
@@ -5627,7 +5648,19 @@ const HR4 = (() => {
         const clash = f4.candidates.find(x => x !== c && ((ci.email && x.email === ci.email) || (ci.phone && x.phone === ci.phone)));
         if (clash) throw new Error(`Email/HP sudah dipakai ${clash.id} · ${clash.name}.`);
         const changes = ['name', 'email', 'phone'].filter(k => String(c[k] || '') !== ci[k]);
-        if (!changes.length) throw new Error('Tidak ada perubahan.');
+        /* NV05-004: platform hanya bisa diubah untuk kandidat input manual; formulir karier tetap Website Karier */
+        let pfNote = null;
+        if (input.ch !== undefined && input.ch !== '') {
+          if (!a.manual) { if (input.ch !== a.channel) throw new Error('Platform lamaran dari formulir karier tidak bisa diubah.'); }
+          else {
+            if (!MANUAL_PLATFORMS.includes(input.ch)) throw new Error('Pilih platform.');
+            const po = input.ch === 'OTH' ? otherName(input) : null;
+            if (input.ch !== a.channel || (po || null) !== (a.platformOther || null)) { const before = platformLabel(a); a.channel = input.ch; if (po) a.platformOther = po; else delete a.platformOther; pfNote = `Platform: ${before} → ${platformLabel(a)}`; }
+          }
+        }
+        if (!changes.length && !pfNote) throw new Error('Tidak ada perubahan.');
+        if (!changes.length) { a.history.push({ at: now(), by, from: a.stage, to: a.stage, reason: pfNote }); audit(hr, by, 'Edit data kandidat', `${a.id} · ${pfNote}`, { object: 'Rekrutmen', ref: a.id, after: pfNote }); return c.id; }
+        if (pfNote) a.history.push({ at: now(), by, from: a.stage, to: a.stage, reason: pfNote });
         const before = changes.map(k => `${k}: ${c[k] || '—'}`).join(', ');
         changes.forEach(k => { c[k] = ci[k]; });
         f4.apps.filter(x => x.cand === c.id).forEach(x => x.history.push({ at: now(), by, from: x.stage, to: x.stage, reason: `Edit data kandidat: ${before} → ${changes.map(k => c[k]).join(', ')}` }));
@@ -5674,7 +5707,7 @@ const HR4 = (() => {
         if (c && f4.apps.some(a => a.cand === c.id && a.vac === v.id && !ENDS.includes(a.stage))) throw new Error(`Anda sudah melamar ${v.id}. Status lamaran dapat dicek melalui email konfirmasi.`);
         if (!c) { c = { id: `CAN-${String(++f4.seq.cand).padStart(4, '0')}`, name, email, phone, demo: true }; f4.candidates.push(c); }
         const ans = {}; formOf(v.position).q.forEach(([k]) => { ans[k] = input[k] ?? ''; }); ['shiftReady', 'location', 'salary', 'startReady', 'ivPref'].forEach(k => { ans[k] = input[k] ?? ''; });
-        const a = { id: `APP-2611-${String(++f4.seq.app).padStart(4, '0')}`, cand: c.id, vac: v.id, channel: CHANNELS[input.ch] ? input.ch : 'WEB', sourceAnswer: input.sourceAnswer || '', answers: ans, docs: docs.map((d, i) => ({ id: `DOC-${f4.seq.app}-${i + 1}`, kind: /cv/i.test(d) ? 'CV' : /sertif/i.test(d) ? 'Sertifikat' : 'Portofolio', name: d + ' (sintetis)' })), submittedAt: now(), stage: 'Lamaran Masuk', history: [{ at: now(), by: 'Kandidat', from: null, to: 'Lamaran Masuk', reason: `Formulir publik · kanal ${input.ch || 'WEB'}` }], screening: { status: 'Menunggu', version: v.criteriaVersion, runs: 0 }, interview: null, rubric: null, decision: null, offer: null, contract: null, emp: null, onboarding: null, placement: null, clarify: [], submitKey: key || null, demo: true };
+        const a = { id: `APP-2611-${String(++f4.seq.app).padStart(4, '0')}`, cand: c.id, vac: v.id, channel: 'WEB', ...(CHANNELS[input.ch] && input.ch !== 'WEB' ? { refTag: input.ch } : {}), sourceAnswer: input.sourceAnswer || '', answers: ans, docs: docs.map((d, i) => ({ id: `DOC-${f4.seq.app}-${i + 1}`, kind: /cv/i.test(d) ? 'CV' : /sertif/i.test(d) ? 'Sertifikat' : 'Portofolio', name: d + ' (sintetis)' })), submittedAt: now(), stage: 'Lamaran Masuk', history: [{ at: now(), by: 'Kandidat', from: null, to: 'Lamaran Masuk', reason: `Formulir publik · kanal ${input.ch || 'WEB'}` }], screening: { status: 'Menunggu', version: v.criteriaVersion, runs: 0 }, interview: null, rubric: null, decision: null, offer: null, contract: null, emp: null, onboarding: null, placement: null, clarify: [], submitKey: key || null, demo: true };
         f4.apps.push(a);
         return a.id;
       }
@@ -5711,14 +5744,15 @@ const HR4 = (() => {
         const a = getApp(input.id); open(a);
         if (!['Shortlist', 'Interview', 'Uji Praktik'].includes(a.stage)) throw new Error('Interview hanya untuk kandidat shortlist.');
         if (a.interview?.attended || (a.interview && a.rubric)) throw new Error(`${a.id} sudah diinterview, jadwal tidak bisa diubah.`);
-        const slot = String(input.slot || ''); if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(slot)) throw new Error('Slot WITA format YYYY-MM-DD HH:MM.');
+        const slot = slotOf(input); if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(slot)) throw new Error('Isi tanggal dan jam interview (WITA).');
+        if (a.interview && a.interview.slot === slot) throw new Error('Jadwal baru harus berbeda dari jadwal sebelumnya.');
         if (slot.slice(0, 10) <= TODAY) throw new Error('Slot minimal besok.');
         const ivs = [input.iv1 || 'EMP-0145', input.iv2].filter(Boolean);
         const clash = f4.apps.find(x => x !== a && x.interview && x.interview.slot === slot && x.interview.interviewers.some(e => ivs.includes(e)));
         if (clash) throw new Error(`Bentrok: pewawancara sudah ada interview ${clash.interview.id} pada ${slot}.`);
         const fail = input.fail === '1';
         if (!a.interview) a.interview = { id: `IV-2611-${String(++f4.seq.iv).padStart(4, '0')}`, eventId: `GCAL-EVT-${String(f4.seq.iv).padStart(4, '0')}`, slot, interviewers: ivs, status: 'Menunggu konfirmasi', sync: fail ? 'Gagal' : 'OK', meet: `https://meet.example.invalid/${f4.seq.iv}`, history: [{ at: now(), by, slot, note: 'Dijadwalkan' }], invites: fail ? 0 : 1 };
-        else { const old = a.interview.slot; if (a.interview.noShow) { (a.interview.noShows ||= []).push(a.interview.noShow); delete a.interview.noShow; } Object.assign(a.interview, { slot, interviewers: ivs, status: 'Menunggu konfirmasi', sync: fail ? 'Gagal' : 'OK' }); a.interview.history.push({ at: now(), by, slot, note: `Dijadwalkan ulang dari ${old}` }); if (!fail) a.interview.invites = Math.max(1, a.interview.invites || 0); }
+        else { const old = a.interview.slot; if (a.interview.noShow) { (a.interview.noShows ||= []).push(a.interview.noShow); delete a.interview.noShow; } Object.assign(a.interview, { slot, interviewers: ivs, status: 'Menunggu konfirmasi', sync: fail ? 'Gagal' : 'OK' }); a.interview.history.push({ at: now(), by, slot, from: old, to: slot, note: `Dijadwalkan ulang dari ${old}` }); a.history.push({ at: now(), by, from: a.stage, to: a.stage, reason: `Reschedule interview ${old} → ${slot} WITA`, kind: 'reschedule', prevSlot: old, newSlot: slot }); if (!fail) a.interview.invites = Math.max(1, a.interview.invites || 0); }
         if (a.stage === 'Shortlist') move(a, 'Interview', by, `${a.interview.id} · ${slot}`);
         return fail ? `Sinkron kalender gagal (simulasi) · ${a.interview.eventId}` : a.interview.eventId;
       }
@@ -5785,7 +5819,10 @@ const HR4 = (() => {
         const a = getApp(input.id); if (!a.emp) throw new Error('Belum ada profil karyawan.'); if (!a.onboarding) throw new Error('Buat paket onboarding terlebih dahulu.');
         const acc = hr.accounts.find(x => x.emp === a.emp); const reqRole = ['ess'].includes(input.accRole) ? input.accRole : 'ess';
         if (acc) acc.role = reqRole;
-        a.placement = { status: a.offer.start <= TODAY ? 'Aktif' : 'Terjadwal', effective: a.offer.start, account: reqRole, workplace: 'ESS + POS outlet', approvedBy: by, at: now() };
+        /* NV05-004 T11/P05: tanggal bergabung aktual (default tanggal mulai penawaran; tidak sebelum tanggal mulai, tidak setelah hari ini) */
+        const joined = String(input.joined || '').trim() || (a.offer.start <= TODAY ? a.offer.start : '');
+        if (joined) { if (!/^\d{4}-\d{2}-\d{2}$/.test(joined)) throw new Error('Tanggal bergabung tidak valid.'); if (joined > TODAY) throw new Error('Tanggal bergabung aktual tidak boleh setelah hari ini.'); if (joined < a.offer.start) throw new Error(`Tanggal bergabung tidak boleh sebelum tanggal mulai penawaran (${a.offer.start}).`); }
+        a.placement = { status: a.offer.start <= TODAY ? 'Aktif' : 'Terjadwal', effective: a.offer.start, ...(joined && a.offer.start <= TODAY ? { joinedAt: joined } : {}), account: reqRole, workplace: 'ESS + POS outlet', approvedBy: by, at: now() };
         if (a.offer.start <= TODAY) move(a, 'Penempatan Aktif', by, `Penempatan ${a.emp} efektif ${a.offer.start}`);
         audit(hr, by, 'Penempatan & akun', `${a.emp} · ${H.locName(vacOf(hr, a.vac).location)} · akun ${reqRole} · efektif ${a.offer.start}`, { object: 'Akses', ref: a.emp, after: `ESS · ${a.placement.status}` });
         return a.emp;
@@ -5800,7 +5837,7 @@ const HR4 = (() => {
   H.EXT.purge = (hr) => { prev.purge?.(hr); purge(hr); };
   H.EXT.keep = (hr) => { const k = prev.keep?.(hr) || {}; const k4 = keep(hr); if (k4) k.f4 = k4; return k; };
   H.EXT.ensure = (hr) => { if (hr.f2 && hr.f2.f4) { hr.f4 = hr.f2.f4; delete hr.f2.f4; } prev.ensure?.(hr); ensure(hr); };
-  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock, SOURCES, AUTO_ONLY, CAND_STATUS, reached, candStatus, appPeriod, scopeIntakes, summary, IV_STATUS, ivStatus, ivPeriod, ivSummary, LEGACY_PLATFORMS, PLATFORM_LABEL, filledOf, joinedApp };
+  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock, SOURCES, AUTO_ONLY, CAND_STATUS, reached, candStatus, appPeriod, scopeIntakes, summary, IV_STATUS, ivStatus, ivPeriod, ivSummary, LEGACY_PLATFORMS, PLATFORM_LABEL, filledOf, joinedApp, CAND_PLATFORMS, MANUAL_PLATFORMS, platformOf, platformLabel };
 })();
 if (typeof module !== 'undefined') module.exports = HR4;
 
@@ -5839,7 +5876,7 @@ const HRCAREER = (() => {
   /* pola kotak deterministik, bukan QR yang bisa dipindai */
   function qrGrid(id) { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; let s = ''; for (let i = 0; i < 81; i++) { h = (h * 1103515245 + 12345) >>> 0; const r = Math.floor(i / 9), c = i % 9; const corner = (r < 3 && c < 3) || (r < 3 && c > 5) || (r > 5 && c < 3); s += `<i class="${corner || (h >> 16) & 1 ? 'on' : ''}"></i>`; } return s; }
   function apply(hr, p, R, opts = {}) {
-    if (p.done) { const a = HR4.appOf(hr, p.done); if (!a) return '<section class="card hr-empty"><h2>Lamaran tidak ditemukan</h2></section>'; const v = HR4.vacOf(hr, a.vac); return `<section class="card hr-done" role="status"><h2>Lamaran terkirim</h2><p>Terima kasih, <b>${esc(HR4.candOf(hr, a.cand).name)}</b>. Nomor lamaran <b>${esc(a.id)}</b> untuk ${esc(v.title)} · ${esc(HR.locName(v.location))}.</p><p class="small">Kanal: ${esc(a.channel)} · sumber yang Anda pilih: ${esc(a.sourceAnswer || '—')} · dikirim ${esc(a.submittedAt)} WITA.</p><p class="muted small">Konfirmasi email/WhatsApp: UI-ONLY SIMULATION. Kirim ulang formulir yang sama tidak membuat lamaran baru.</p><a class="btn" href="${R.href(R.land, {})}">Lowongan lain</a></section>`; }
+    if (p.done) { const a = HR4.appOf(hr, p.done); if (!a) return '<section class="card hr-empty"><h2>Lamaran tidak ditemukan</h2></section>'; const v = HR4.vacOf(hr, a.vac); return `<section class="card hr-done" role="status"><h2>Lamaran terkirim</h2><p>Terima kasih, <b>${esc(HR4.candOf(hr, a.cand).name)}</b>. Nomor lamaran <b>${esc(a.id)}</b> untuk ${esc(v.title)} · ${esc(HR.locName(v.location))}.</p><p class="small">Platform: ${a.channel === 'WEB' ? 'Website Karier' : esc(a.channel)}${a.refTag ? ` (tautan ${esc(a.refTag)})` : ''} · sumber yang Anda pilih: ${esc(a.sourceAnswer || '—')} · dikirim ${esc(a.submittedAt)} WITA.</p><p class="muted small">Konfirmasi email/WhatsApp: UI-ONLY SIMULATION. Kirim ulang formulir yang sama tidak membuat lamaran baru.</p><a class="btn" href="${R.href(R.land, {})}">Lowongan lain</a></section>`; }
     const v = hr.vacancies.find(x => x.id === p.id);
     if (!v || v.status !== 'Dipublikasikan') return `<section class="card hr-empty"><h2>Lowongan tidak menerima lamaran</h2><p>${v ? `${esc(v.id)} berstatus ${esc(v.status)}.` : 'Tautan tidak berlaku.'}</p><a class="btn" href="${R.href(R.land, {})}">Lihat lowongan aktif</a></section>`;
     const f = HR4.formOf(v.position), key = `K-${v.id}-${Date.now().toString(36)}`;
@@ -14017,42 +14054,85 @@ const nv05Status = (a) => HR4.candStatus(a) || 'Belum Diundang';
 const srcName = (c) => HR4.SOURCES[c] || c || '—';
 const NV05_ROUTE = 'hrd-rec-candidates';
 const nv05Href = (params, extra) => `#${NV05_ROUTE}${qs({ ...params, ...extra })}`;
+/* NP-HAWK-HRD-F4-NV05-004 T08: aksi dinamis per Status Kandidat. Semua aksi memakai proses existing (tanpa bypass rubric, keputusan, kontrak, onboarding, penempatan). */
+const nv054Mgr = () => ['owner', 'hrd'].includes(role());
+const nv054Resched = (a) => staff() && a.interview && nv08Open(a) && ['Diundang', 'Tidak Hadir'].includes(HR4.candStatus(a));
+const nv054Slot = (slot) => slot ? `${fmtSlot(slot)} WITA` : '—';
 function nv05Menu(a, params) {
-  const st = HR4.candStatus(a), items = [];
-  items.push(`<a role="menuitem" href="#${NV05_ROUTE}${qs({ id: a.id })}">Lihat Detail Kandidat</a>`);
-  items.push(staff() ? `<a role="menuitem" href="${nv05Href(params, { app: a.id, view: 'edit' })}" data-nv05-act="edit">Edit Data Kandidat</a>` : pkOff('Edit Data Kandidat', 'Khusus HRD'));
-  items.push(HR4.canSeeDocs(role()) ? `<a role="menuitem" href="${nv05Href(params, { app: a.id, view: 'cv' })}" data-nv05-act="cv">Lihat CV</a>` : pkOff('Lihat CV', 'Dokumen personal khusus HRD'));
-  items.push(a.interview ? `<a role="menuitem" href="#hrd-rec-schedule${qs({ id: a.id })}">Lihat Jadwal Interview</a>` : (staff() && a.stage === 'Shortlist' ? `<a role="menuitem" href="#hrd-rec-schedule${qs({ id: a.id })}">Undang Interview</a>` : pkOff('Lihat Jadwal Interview', 'Belum diundang')));
-  items.push(`<a role="menuitem" href="${nv05Href(params, { app: a.id, view: 'hist' })}" data-nv05-act="hist">Lihat Riwayat Rekrutmen</a>`);
-  if (staff() && a.interview && !a.rubric && !a.interview.noShow && !HR4.ENDS.includes(a.stage)) items.push(`<button type="button" role="menuitem" data-action="hr:iv-noshow" data-id="${a.id}" data-nv05-act="noshow">Tandai Tidak Hadir</button>`);
-  if (!st && staff()) items.push(`<a role="menuitem" href="#${NV05_ROUTE}${qs({ id: a.id })}">Screening / Shortlist</a>`);
-  return `<details class="pk-menu nv04-menu"><summary aria-label="Aksi lainnya ${esc(a.id)}" title="Aksi lainnya">⋯</summary><div class="pk-menu-list" role="menu">${items.join('')}</div></details>`;
+  const st = HR4.candStatus(a), c = cand(a.cand), items = [], mi = (ico, label, href, act) => `<a role="menuitem" href="${href}" data-nv05-act="${act}"><span aria-hidden="true">${ico}</span> ${label}</a>`;
+  const off = (ico, label, why) => pkOff(`<span aria-hidden="true">${ico}</span> ${label}`, why);
+  const conf = (ico, label, action, body, act) => pkConfirm(label, action, { id: a.id }, null, body).replace('role="menuitem"', `role="menuitem" data-nv05-act="${act}"`).replace(`>${label}</button>`, `><span aria-hidden="true">${ico}</span> ${label}</button>`);
+  items.push(mi('👁', 'Lihat Detail Kandidat', `#${NV05_ROUTE}${qs({ id: a.id })}`, 'detail'));
+  if (['Diundang', 'Tidak Hadir', null].includes(st)) items.push(staff() ? mi('✏️', 'Edit Data Kandidat', nv05Href(params, { app: a.id, view: 'edit' }), 'edit') : off('✏️', 'Edit Data Kandidat', 'Khusus HRD'));
+  items.push(HR4.canSeeDocs(role()) ? mi('📄', 'Lihat CV', nv05Href(params, { app: a.id, view: 'cv' }), 'cv') : off('📄', 'Lihat CV', 'Dokumen personal khusus HRD'));
+  if (st === 'Diundang' || st === 'Tidak Hadir') {
+    items.push(nv054Resched(a) ? mi('🗓', 'Reschedule Interview', nv05Href(params, { app: a.id, view: 'resched' }), 'resched') : off('🗓', 'Reschedule Interview', 'Khusus HRD'));
+    if (st === 'Diundang' && staff()) {
+      items.push(conf('✅', 'Tandai Diinterview', 'hr:iv-attend', `${c.name} (${a.id}) sudah mengikuti interview ${nv054Slot(a.interview.slot)}? Status menjadi Diinterview. Penilaian rubric tetap wajib sebelum Keputusan.`, 'attend'));
+      items.push(conf('✕', 'Tandai Tidak Hadir', 'hr:iv-noshow', `${c.name} (${a.id}) tidak hadir pada jadwal ${nv054Slot(a.interview.slot)}? Status menjadi Tidak Hadir dan kandidat dapat dijadwalkan ulang.`, 'noshow'));
+    }
+  } else if (st === 'Diinterview') {
+    items.push(mi('📝', a.rubric ? 'Lihat Penilaian' : 'Isi Penilaian', `#hrd-rec-interview${qs({ id: a.id })}`, 'score'));
+    items.push(!a.rubric ? off('⚖️', 'Keputusan', 'Isi penilaian rubric terlebih dahulu') : nv054Mgr() ? mi('⚖️', 'Keputusan', `#hrd-rec-offer${qs({ id: a.id })}`, 'decide') : off('⚖️', 'Keputusan', 'Keputusan oleh Manager HRD'));
+  } else if (st === 'Diterima') {
+    items.push(mi('✉️', 'Penawaran Kerja', `#hrd-rec-offer${qs({ id: a.id })}`, 'offer'));
+  } else if (st === 'Menunggu Bergabung') {
+    items.push(HR4.canSeeDocs(role()) ? mi('📑', 'Kontrak & Dokumen', `#hrd-rec-contract${qs({ id: a.id })}`, 'contract') : off('📑', 'Kontrak & Dokumen', 'Khusus HRD'));
+    items.push(a.emp ? mi('🧭', 'Onboarding', `#hrd-rec-onboard${qs({ id: a.id })}`, 'onboard') : off('🧭', 'Onboarding', 'Setelah kontrak ditandatangani'));
+    items.push(!a.emp ? off('🏁', 'Konfirmasi Bergabung', 'Kontrak belum ditandatangani') : !a.onboarding ? off('🏁', 'Konfirmasi Bergabung', 'Buat paket onboarding terlebih dahulu') : nv054Mgr() ? mi('🏁', 'Konfirmasi Bergabung', `#hrd-rec-place${qs({ id: a.id })}`, 'join') : off('🏁', 'Konfirmasi Bergabung', 'Disetujui Manager HRD'));
+  } else if (!st && staff()) {
+    items.push(a.stage === 'Shortlist' ? mi('✉', 'Undang Interview', `#hrd-rec-schedule${qs({ id: a.id })}`, 'invite') : mi('🔎', 'Screening / Shortlist', `#${NV05_ROUTE}${qs({ id: a.id })}`, 'screen'));
+  }
+  items.push(mi('🕘', 'Lihat Riwayat Kandidat', nv05Href(params, { app: a.id, view: 'hist' }), 'hist'));
+  return `<details class="pk-menu nv04-menu nv054-menu"><summary aria-label="Aksi lainnya ${esc(a.id)}" title="Aksi lainnya">⋯</summary><div class="pk-menu-list" role="menu">${items.join('')}</div></details>`;
 }
+/* T12 Riwayat Kandidat: satu tabel gabungan (tahap + jadwal interview), jadwal sebelumnya/baru per reschedule */
+function nv054Hist(a) {
+  const rows = a.history.map((x, i) => ({ at: x.at, by: x.by, act: x.kind === 'reschedule' ? 'Reschedule Interview' : x.from === x.to ? 'Pembaruan data' : 'Perubahan tahap', st: x.kind === 'reschedule' || x.from === x.to ? '—' : `${x.from || '—'} → ${x.to}`, prev: x.prevSlot, next: x.newSlot, note: x.reason, o: i }));
+  (a.interview?.history || []).forEach((x, i) => {
+    if (x.from) return; /* reschedule baru sudah tercatat di riwayat tahap */
+    const m = /^Dijadwalkan ulang dari (.+)$/.exec(x.note || '');
+    rows.push({ at: x.at, by: x.by, act: m ? 'Reschedule Interview' : /^Dijadwalkan$/.test(x.note) ? 'Undangan Interview' : 'Interview', st: '—', prev: m ? m[1] : null, next: m || /^Dijadwalkan$/.test(x.note) ? x.slot : null, note: x.note, o: 1000 + i });
+  });
+  rows.sort((x, y) => String(y.at).localeCompare(String(x.at)) || y.o - x.o);
+  return table(['Waktu (WITA)', 'Oleh', 'Aktivitas', 'Status / Tahap', 'Jadwal Sebelumnya', 'Jadwal Baru', 'Catatan'], rows.map(r => [esc(r.at), esc(r.by), esc(r.act), esc(r.st), r.prev ? esc(nv054Slot(r.prev)) : '—', r.next ? esc(nv054Slot(r.next)) : '—', esc(r.note || '—')]), 'nv054-hist');
+}
+const nv054PfSelect = (cur, other) => `<label>Platform<select name="ch" required data-nv054-ch><option value="">Pilih platform</option>${HR4.MANUAL_PLATFORMS.map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(HR4.CAND_PLATFORMS[k])}</option>`).join('')}</select></label><label data-nv054-other ${cur === 'OTH' ? '' : 'hidden'}>Nama platform lainnya<input name="platformOther" value="${esc(other || '')}" maxlength="60" placeholder="mis. Komunitas Spa Bali"></label>`;
+const nv054When = (date, time) => `<label>Tanggal interview (WITA)<input type="date" name="date" required min="${HR4.addDays(HR.TODAY, 1)}" value="${esc(date || '')}"></label><label>Jam interview (WITA)<input type="time" name="time" required step="900" value="${esc(time || '')}"></label>`;
 function nv05Panel(a, params) {
   const close = nv05Href(params, { app: '', view: '' }), c = cand(a.cand), v = vac(a.vac);
   const headP = (t) => `<div class="nv04-dhead"><h2>${t}</h2><a class="btn ghost sm" href="${close}">Tutup</a></div><p class="small muted">${esc(a.id)} · ${esc(c.name)} · ${vacLabel(v)} · ${chip(nv05Status(a), NV05_TONE[nv05Status(a)])}</p>`;
   let body;
-  if (params.view === 'edit' && staff()) body = headP('Edit Data Kandidat') + `<form class="workflow-form" data-submit="hr:cand-edit" data-after="${NV05_ROUTE}${qs({ ...params, app: '', view: '' })}"><input type="hidden" name="id" value="${a.id}"><label>Nama kandidat<input name="name" value="${esc(c.name)}" required minlength="3"></label><label>Email<input type="email" name="email" value="${esc(c.email || '')}"></label><label>No. HP<input name="phone" value="${esc(c.phone || '')}"></label><div class="actions"><a class="btn ghost" href="${close}">Batal</a><button class="btn">Simpan perubahan</button></div></form><p class="muted small">Perubahan tercatat di Riwayat Rekrutmen dan Audit. Tahap, keputusan dan data screening tidak berubah.</p>`;
+  if (params.view === 'edit' && staff()) body = headP('Edit Data Kandidat') + `<form class="workflow-form" data-submit="hr:cand-edit" data-after="${NV05_ROUTE}${qs({ ...params, app: '', view: '' })}"><input type="hidden" name="id" value="${a.id}"><label>Nama kandidat<input name="name" value="${esc(c.name)}" required minlength="3"></label><label>Email<input type="email" name="email" value="${esc(c.email || '')}"></label><label>No. HP<input name="phone" value="${esc(c.phone || '')}"></label>${a.manual ? nv054PfSelect(HR4.CAND_PLATFORMS[a.channel] ? a.channel : '', a.platformOther) : `<label>Platform<input value="${esc(HR4.platformLabel(a))}" readonly data-nv054-pf-ro></label>`}<div class="actions"><a class="btn ghost" href="${close}">Batal</a><button class="btn">Simpan perubahan</button></div></form><p class="muted small">Perubahan tercatat di Riwayat Rekrutmen dan Audit. Tahap, keputusan dan data screening tidak berubah.</p>`;
   else if (params.view === 'cv' && HR4.canSeeDocs(role())) body = headP('CV & Dokumen') + (a.docs.length ? table(['Dokumen', 'File'], a.docs.map(d => [esc(d.kind), esc(d.name)])) : '<p class="muted">Belum ada CV. Kandidat input manual dapat melengkapi CV saat interview.</p>') + `<p class="small">${link(NV05_ROUTE + qs({ id: a.id }), 'Buka detail kandidat & AI Screening')}</p>`;
-  else if (params.view === 'hist') body = headP('Riwayat Rekrutmen') + table(['Waktu (WITA)', 'Oleh', 'Dari', 'Ke', 'Catatan'], a.history.slice().reverse().map(x => [x.at, esc(x.by), esc(x.from || '—'), esc(x.to), esc(x.reason || '—')])) + (a.interview ? '<h3>Riwayat jadwal interview</h3>' + table(['Waktu', 'Oleh', 'Slot', 'Catatan'], a.interview.history.slice().reverse().map(x => [x.at, esc(x.by), x.slot, esc(x.note)])) : '');
+  else if (params.view === 'hist') body = headP('Riwayat Kandidat') + nv054Hist(a);
+  else if (params.view === 'resched' && nv054Resched(a)) {
+    const iv = a.interview;
+    return `<div class="nv05-scrim" aria-hidden="true"></div><section class="card nv054-dlg" role="dialog" aria-modal="true" aria-labelledby="nv054-rs-t" data-nv054-resched="${esc(a.id)}"><div class="nv04-dhead"><h2 id="nv054-rs-t">Reschedule Interview</h2><a class="btn ghost sm" href="${close}" aria-label="Tutup">✕</a></div>
+      <form class="workflow-form pk-form nv054-form" data-submit="hr:iv-schedule" data-after="${NV05_ROUTE}${qs({ ...params, app: '', view: '' })}"><input type="hidden" name="id" value="${a.id}"><input type="hidden" name="iv1" value="${esc(iv.interviewers[0] || '')}"><input type="hidden" name="iv2" value="${esc(iv.interviewers[1] || '')}">
+      <label>Nama Kandidat<input value="${esc(c.name)}" readonly></label><label>Application ID<input value="${esc(a.id)}" readonly></label><label>Posisi<input value="${esc(v.title)} · ${esc(HR.locName(v.location))}" readonly></label><label>Jadwal Interview Sebelumnya<input value="${esc(nv054Slot(iv.slot))}" readonly data-nv054-prev></label>
+      ${nv054When('', '')}
+      <p class="muted small wide">Jadwal baru wajib berbeda dari jadwal sebelumnya, minimal besok, zona waktu WITA. Status kembali menjadi Diundang, riwayat jadwal lama tetap tersimpan, jumlah Diundang tidak bertambah. Event kalender yang sama diperbarui (tidak dibuat ganda) dan Manajemen Interview ikut berubah.</p>
+      <div class="actions"><a class="btn ghost" href="${close}">Batal</a><button class="btn">Simpan Jadwal Baru</button></div></form></section>`;
+  }
   else return '';
   return `<section class="card nv04-detail nv05-panel" data-nv05-panel="${esc(params.view)}" aria-label="${esc(a.id)}">${body}</section>`;
 }
 function nv05Rekap(params, close) {
   const vs = hr().vacancies.filter(v => v.status && v.status !== 'Draf');
-  const srcs = Object.entries(HR4.SOURCES).filter(([k]) => !HR4.AUTO_ONLY.includes(k));
+  const srcs = HR4.MANUAL_PLATFORMS.map(k => [k, HR4.CAND_PLATFORMS[k]]);
   const vOpt = vs.map(v => `<option value="${v.id}" data-loc="${esc(HR.locName(v.location))}">${esc(v.id)} · ${esc(v.title)} (${esc(HR.locName(v.location))})</option>`).join('');
-  const row = (i) => `<tr data-nv05-row><td><label class="sr-only">Lowongan</label><select name="vac_${i}" required data-nv05-vac><option value="">Pilih lowongan</option>${vOpt}</select></td><td data-nv05-loc class="muted">—</td><td><label class="sr-only">Sumber Lamaran</label><select name="ch_${i}" required><option value="">Pilih sumber</option>${srcs.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></td><td><label class="sr-only">Jumlah</label><input type="number" name="n_${i}" min="0" step="1" inputmode="numeric" required data-nv05-n></td><td><button type="button" class="btn ghost sm" data-nv05-del aria-label="Hapus baris">✕</button></td></tr>`;
+  const row = (i) => `<tr data-nv05-row><td><label class="sr-only">Lowongan</label><select name="vac_${i}" required data-nv05-vac><option value="">Pilih lowongan</option>${vOpt}</select></td><td data-nv05-loc class="muted">—</td><td><label class="sr-only">Platform</label><select name="ch_${i}" required><option value="">Pilih platform</option>${srcs.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></td><td><label class="sr-only">Jumlah</label><input type="number" name="n_${i}" min="0" step="1" inputmode="numeric" required data-nv05-n></td><td><button type="button" class="btn ghost sm" data-nv05-del aria-label="Hapus baris">✕</button></td></tr>`;
   const recent = HR4.scopeIntakes(hr(), role()).slice().sort((a, b) => (b.period + b.at).localeCompare(a.period + a.at)).slice(0, 8);
   return `<aside class="card nv05-drawer" role="dialog" aria-label="Rekap Lamaran Masuk" data-nv05-drawer="rekap"><div class="nv04-dhead"><h2>Rekap Lamaran Masuk</h2><a class="btn ghost sm" href="${close}" aria-label="Tutup">✕</a></div>
-    <p class="muted small">Catat jumlah lamaran dari platform eksternal per lowongan dan sumber. Tidak perlu nama atau CV pelamar. Lamaran dari formulir karier (Website Karier) sudah tercatat otomatis dan tidak direkap ulang. Periode × lowongan × sumber yang sama = koreksi (riwayat disimpan).</p>
+    <p class="muted small">Catat jumlah lamaran dari platform eksternal per lowongan dan platform. Tidak perlu nama atau CV pelamar. Lamaran dari formulir karier (Website Karier) sudah tercatat otomatis dan tidak direkap ulang. Periode × lowongan × platform yang sama = koreksi (riwayat disimpan).</p>
     <form class="workflow-form nv05-rekap" data-submit="hr:intake-save" data-after="${NV05_ROUTE}${qs({ ...params, panel: '' })}"><label>Periode<input type="month" name="period" value="${esc(params.period || HR.TODAY.slice(0, 7))}" required></label>
-    <div class="tbl-wrap"><table class="nv05-rows"><thead><tr><th>Lowongan</th><th>Outlet/Lokasi</th><th>Sumber Lamaran</th><th>Jumlah</th><th></th></tr></thead><tbody data-nv05-rows>${row(0)}</tbody></table></div>
+    <div class="tbl-wrap"><table class="nv05-rows"><thead><tr><th>Lowongan</th><th>Outlet/Lokasi</th><th>Platform</th><th>Jumlah</th><th></th></tr></thead><tbody data-nv05-rows>${row(0)}</tbody></table></div>
     <template data-nv05-tpl>${row('ROWIDX')}</template>
     <button type="button" class="btn ghost sm" data-nv05-addrow>＋ Tambah Baris</button>
     <p class="nv05-total">Total Lamaran Masuk: <b data-nv05-total>0</b></p>
     <div class="actions"><a class="btn ghost" href="${close}">Batal</a><button class="btn">Simpan Rekap</button></div></form>
-    ${recent.length ? '<h3>Rekap terakhir</h3>' + table(['Periode', 'Lowongan', 'Sumber', 'Jumlah', 'Koreksi'], recent.map(r => [monthName(r.period), `${esc(r.vac)} · ${esc(vac(r.vac)?.title || '')}`, esc(srcName(r.channel)), r.count.toLocaleString('id-ID'), r.revisions.length ? `${r.revisions.length}× (terakhir ${esc(r.revisions[r.revisions.length - 1].before)} → ${esc(r.revisions[r.revisions.length - 1].after)})` : '—'])) : ''}</aside>`;
+    ${recent.length ? '<h3>Rekap terakhir</h3>' + table(['Periode', 'Lowongan', 'Platform', 'Jumlah', 'Koreksi'], recent.map(r => [monthName(r.period), `${esc(r.vac)} · ${esc(vac(r.vac)?.title || '')}`, esc(srcName(r.channel)), r.count.toLocaleString('id-ID'), r.revisions.length ? `${r.revisions.length}× (terakhir ${esc(r.revisions[r.revisions.length - 1].before)} → ${esc(r.revisions[r.revisions.length - 1].after)})` : '—'])) : ''}</aside>`;
 }
 function nv05Cand(params, close) {
   const vs = hr().vacancies.filter(v => v.status && v.status !== 'Draf');
@@ -14061,8 +14141,8 @@ function nv05Cand(params, close) {
     <form class="workflow-form" data-submit="hr:cand-add" data-after="${NV05_ROUTE}${qs({ ...params, panel: '' })}">
     <label>Nama kandidat<input name="name" required minlength="3"></label><label>Email<input type="email" name="email"></label><label>No. HP<input name="phone" placeholder="08xx-xxxx-xxxx"></label>
     <label>Lowongan<select name="vac" required><option value="">Pilih lowongan</option>${vs.map(v => `<option value="${v.id}">${esc(v.id)} · ${esc(v.title)} (${esc(HR.locName(v.location))})</option>`).join('')}</select></label>
-    <label>Sumber Lamaran<select name="ch" required><option value="">Pilih sumber</option>${Object.entries(HR4.SOURCES).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
-    <label>Jadwal interview (WITA)<input name="slot" required placeholder="YYYY-MM-DD HH:MM" value="${HR4.addDays(HR.TODAY, 1)} 10:00"></label>
+    ${nv054PfSelect('', '')}
+    ${nv054When(HR4.addDays(HR.TODAY, 1), '10:00')}
     <label>Pewawancara<select name="iv1">${empOpt(['EMP-0145', 'EMP-0143', 'EMP-0142'], 'EMP-0145')}</select></label>
     <label>CV (opsional)<input name="cv" placeholder="nama-file-cv.pdf"></label>
     <div class="actions"><a class="btn ghost" href="${close}">Batal</a><button class="btn">Simpan Kandidat</button></div></form>
@@ -14076,13 +14156,13 @@ function pipeline(params) {
   const legacy = params.stage || params.clar;
   const locs = [...new Set(all.map(a => vac(a.vac)?.location).filter(Boolean))];
   const outlet = locs.includes(params.outlet) ? params.outlet : '';
-  const inF = all.filter(a => (!params.vac || a.vac === params.vac) && (!outlet || vac(a.vac)?.location === outlet) && (!period || HR4.appPeriod(a) === period) && (!params.ch || a.channel === params.ch) && (!params.stage || a.stage === params.stage) && (!params.clar || a.screening?.summary?.clar > 0 || a.stage === 'Klarifikasi'));
+  const inF = all.filter(a => (!params.vac || a.vac === params.vac) && (!outlet || vac(a.vac)?.location === outlet) && (!period || HR4.appPeriod(a) === period) && (!params.ch || a.channel === params.ch) && (!params.plat || HR4.platformOf(a) === params.plat) && (!params.stage || a.stage === params.stage) && (!params.clar || a.screening?.summary?.clar > 0 || a.stage === 'Klarifikasi'));
   const byStatus = status === 'belum' ? inF.filter(a => !HR4.candStatus(a)) : status ? inF.filter(a => HR4.candStatus(a) === status) : legacy ? inF : inF.filter(a => HR4.candStatus(a));
   const list = byStatus.filter(a => !q || a.id.toLowerCase().includes(q) || cand(a.cand).name.toLowerCase().includes(q) || (vac(a.vac)?.title || '').toLowerCase().includes(q) || (HR.pos(vac(a.vac)?.position)?.name || '').toLowerCase().includes(q));
   const s = HR4.summary(h, role(), { period, vac: params.vac, outlet });
   const multi = {}; f4().apps.forEach(a => { multi[a.cand] = (multi[a.cand] || 0) + 1; });
   const sum = `<section class="grid pk-summary nv04-summary nv05-summary" aria-label="Summary tahapan rekrutmen">${NV05_SUM.map(([k, l, ico, tip]) => `<div class="card pk-sum nv04-sum nv05-sum" data-nv05-sum="${k}"><span class="nv04-ico" aria-hidden="true">${ico}</span><div><div class="val">${s[k].toLocaleString('id-ID')}</div><div class="lbl">${l} <span class="nv05-tip" tabindex="0" role="img" aria-label="Info ${l}: ${esc(tip)}" title="${esc(tip)}" data-tip="${esc(tip)}">ⓘ</span></div></div></div>`).join('')}</section>
-    <p class="muted small nv04-note">DATA DEMO / SIMULASI · Kumulatif per tahap yang pernah dicapai (bukan status terakhir), dihitung per Application ID, mengikuti filter Periode, Lowongan dan Outlet (bukan pencarian, status, atau halaman). Lamaran Masuk = rekap ${s.rekap.toLocaleString('id-ID')} + formulir karier ${s.sys}. Periode = bulan lamaran/rekap. Aturan memakai usulan K01–K15, menunggu konfirmasi PIC.</p>`;
+    <p class="muted small nv04-note">DATA DEMO / SIMULASI · Kumulatif per tahap yang pernah dicapai (bukan status terakhir), dihitung per Application ID, mengikuti filter Periode, Lowongan dan Outlet (bukan pencarian, status, atau halaman). Lamaran Masuk = rekap ${s.rekap.toLocaleString('id-ID')} + formulir karier ${s.sys}. Periode = bulan lamaran/rekap. Summary tidak mengikuti filter Platform & Status (NV05-004 P07). Platform = sumber kandidat; formulir karier otomatis Website Karier; kode lama QR/Referensi/WhatsApp tampil sebagai Lainnya.</p>`;
   const periods = [...new Set([...all.map(HR4.appPeriod), ...HR4.scopeIntakes(h, role()).map(r => r.period)])].filter(Boolean).sort().reverse();
   const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
   const search = `<form class="nv04-search" data-search="1" role="search"><label class="sr-only" for="nv05-q">Cari</label><input id="nv05-q" name="q" value="${esc(params.q || '')}" placeholder="Cari nama kandidat, Application ID, atau posisi..."><button class="btn ghost">Cari</button></form>`;
@@ -14091,11 +14171,12 @@ function pipeline(params) {
     <label>Periode<select name="period">${opt('', 'Semua Periode', period)}${periods.map(p => opt(p, monthName(p), period)).join('')}</select></label>
     <label>Lowongan<select name="vac">${opt('', 'Semua', params.vac || '')}${vacIds.map(v => opt(v, `${v} · ${vac(v)?.title || ''}`, params.vac || '')).join('')}</select></label>
     <label>Outlet/Lokasi<select name="outlet">${opt('', 'Semua', outlet)}${locs.map(o => opt(o, HR.locName(o), outlet)).join('')}</select></label>
+    <label>Platform<select name="plat">${opt('', 'Semua Platform', params.plat || '')}${Object.entries(HR4.CAND_PLATFORMS).map(([k, l]) => opt(k, l, params.plat || '')).join('')}</select></label>
     <label>Status Kandidat<select name="status">${opt('', 'Semua (sudah diundang)', status)}${HR4.CAND_STATUS.map(x => opt(x, x, status)).join('')}${opt('belum', 'Belum Diundang (pelamar)', status)}</select></label>
     <button type="button" class="btn ghost" data-action="filter-reset">↻ Reset</button></form>`;
   const pages = Math.max(1, Math.ceil(list.length / per)), pg = Math.min(Math.max(1, +params.page || 1), pages);
   const rows = list.slice((pg - 1) * per, pg * per);
-  const tbl = rows.length ? table(['No.', 'Application ID', 'Nama Kandidat', 'Lowongan', 'Outlet/Lokasi', 'Sumber Lamaran', 'Status Kandidat', 'Tanggal Interview', 'Aksi'], rows.map((a, i) => { const v = vac(a.vac), st = nv05Status(a); return [(pg - 1) * per + i + 1, `<a href="#${NV05_ROUTE}${qs({ id: a.id })}" data-nv05-id="${a.id}">${a.id}</a>`, esc(cand(a.cand).name) + (multi[a.cand] > 1 ? ` <span class="status-chip planned" title="Satu profil, ${multi[a.cand]} lamaran">${multi[a.cand]} lamaran</span>` : '') + (a.manual ? ' <small class="muted">input manual</small>' : ''), esc(v?.title || '—'), esc(HR.locName(v?.location)), esc(srcName(a.channel)), chip(st, NV05_TONE[st]), a.interview ? esc(a.interview.slot) : '<span class="muted">—</span>', nv05Menu(a, params)]; }), 'nv04-tbl nv05-tbl')
+  const tbl = rows.length ? table(['No.', 'Application ID', 'Nama Kandidat', 'Lowongan', 'Outlet/Lokasi', 'Platform', 'Status Kandidat', 'Tanggal Interview', 'Aksi'], rows.map((a, i) => { const v = vac(a.vac), st = nv05Status(a); return [(pg - 1) * per + i + 1, `<a href="#${NV05_ROUTE}${qs({ id: a.id })}" data-nv05-id="${a.id}">${a.id}</a>`, esc(cand(a.cand).name) + (multi[a.cand] > 1 ? ` <span class="status-chip planned" title="Satu profil, ${multi[a.cand]} lamaran">${multi[a.cand]} lamaran</span>` : '') + (a.manual ? ' <small class="muted">input manual</small>' : ''), esc(v?.title || '—'), esc(HR.locName(v?.location)), `<span data-nv054-pf="${HR4.platformOf(a)}">${esc(HR4.platformLabel(a))}</span>`, chip(st, NV05_TONE[st]), a.interview ? `<span data-nv054-slot>${esc(nv054Slot(a.interview.slot))}</span>` : '<span class="muted">—</span>', nv05Menu(a, params)]; }), 'nv04-tbl nv05-tbl')
     : `<div class="hr-empty nv04-empty" role="status"><h3>${q ? 'Tidak ada data yang sesuai' : 'Belum ada kandidat'}</h3><p class="muted">${q ? `Tidak ada nama kandidat, Application ID, atau posisi yang cocok dengan "${esc(params.q)}".` : 'Ubah filter, atau tambahkan kandidat yang sudah diundang interview.'}</p><button type="button" class="btn ghost" data-action="filter-reset">Reset filter</button></div>`;
   const go = (n) => nv05Href(params, { page: n });
   const pager = `<nav class="nv04-pager" aria-label="Halaman tabel"><span>Menampilkan ${list.length ? (pg - 1) * per + 1 : 0}–${(pg - 1) * per + rows.length} dari ${list.length} data</span><label>Baris per halaman <select data-nv05-per>${[10, 25, 50].map(n => `<option ${n === per ? 'selected' : ''}>${n}</option>`).join('')}</select></label><span class="nv04-pages">${pg > 1 ? `<a class="btn ghost sm" href="${go(pg - 1)}" aria-label="Halaman sebelumnya">‹</a>` : '<span class="btn ghost sm" aria-disabled="true">‹</span>'}<span class="btn sm" aria-current="page">${pg}</span>${pg < pages ? `<a class="btn ghost sm" href="${go(pg + 1)}" aria-label="Halaman berikutnya">›</a>` : '<span class="btn ghost sm" aria-disabled="true">›</span>'}</span></nav>`;
@@ -14105,10 +14186,12 @@ function pipeline(params) {
   const btns = staff() ? `<div class="nv05-actions"><a class="btn nv04-add" href="${nv05Href(params, { panel: 'rekap' })}" data-nv05-open="rekap">＋ Rekap Lamaran Masuk</a><a class="btn nv04-add" href="${nv05Href(params, { panel: 'cand' })}" data-nv05-open="cand">＋ Tambah Kandidat</a></div>` : '';
   const sel = params.app && all.find(a => a.id === params.app);
   const drawer = staff() && params.panel === 'rekap' ? nv05Rekap(params, close) : staff() && params.panel === 'cand' ? nv05Cand(params, close) : '';
-  return `<div class="nv04-top nv05-top">${btns}</div>` + sum + `<div class="nv04-bar">${search}${filters}</div>` + (sel ? nv05Panel(sel, params) : '') + `<section class="card nv04-list"><h2>Daftar Kandidat</h2>${tbl}${pager}${hint}</section>` + (drawer ? `<div class="nv05-scrim" aria-hidden="true"></div>${drawer}` : '');
+  return `<div class="nv04-top nv05-top">${btns}</div>` + sum + `<div class="nv04-bar">${search}${filters}</div>` + (sel ? nv05Panel(sel, params) : '') + `<section class="card nv04-list"><h2>Daftar Kandidat</h2>${tbl}${pager}${hint}</section>` + (drawer ? `<div class="nv05-scrim" aria-hidden="true"></div>${drawer}` : '') +
+    `<dialog class="pk-dialog" data-pk-dialog aria-labelledby="pk-dlg-t"><h2 id="pk-dlg-t"></h2><p data-pk-dlg-body></p><div class="actions"><button type="button" class="btn ghost" data-pk-dlg-cancel>Batal</button><button type="button" class="btn" data-pk-dlg-ok>Konfirmasi</button></div></dialog>`;
 }
 document.addEventListener('change', (e) => {
   const t = e.target.closest('[data-nv05-per]'); if (t) { const { params } = H.parseHash(); H.go(NV05_ROUTE, { ...params, per: t.value, page: '' }); return; }
+  const pf = e.target.closest('[data-nv054-ch]'); if (pf) { const o = pf.closest('form').querySelector('[data-nv054-other]'); if (o) { o.hidden = pf.value !== 'OTH'; o.querySelector('input').required = pf.value === 'OTH'; } return; }
   const v = e.target.closest('[data-nv05-vac]'); if (v) { const o = v.selectedOptions[0]; v.closest('tr').querySelector('[data-nv05-loc]').textContent = o?.dataset.loc || '—'; }
 });
 const nv05Total = (root) => { const n = [...root.querySelectorAll('[data-nv05-n]')].reduce((t, i) => t + (/^\d+$/.test(i.value) ? Number(i.value) : 0), 0); const b = root.querySelector('[data-nv05-total]'); if (b) b.textContent = n.toLocaleString('id-ID'); };
@@ -14183,7 +14266,7 @@ function nv08Panel(a, params) {
   let body;
   if (params.view === 'jadwal' && staff() && nv08Open(a) && st !== 'Diinterview') body = headP('Ubah Jadwal Interview') +
     `<p class="small">Jadwal saat ini: <b>${fmtSlot(iv.slot)} WITA</b> · pewawancara ${iv.interviewers.map(empName).map(esc).join(', ')}</p>${st === 'Tidak Hadir' ? '<p class="active-filters" data-nv08-noshow-note>Kandidat berstatus Tidak Hadir. Setelah dijadwalkan ulang, status kembali menjadi Menunggu Interview. Catatan ketidakhadiran tetap tersimpan di Riwayat Interview.</p>' : ''}
-    <form class="workflow-form" data-submit="hr:iv-schedule" data-after="${NV08_ROUTE}${qs({ ...params, app: '', view: '' })}"><input type="hidden" name="id" value="${a.id}"><label>Jadwal baru (WITA)<input name="slot" value="${esc(HR4.addDays(HR.TODAY, 1))} 10:00" required placeholder="YYYY-MM-DD HH:MM" pattern="\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"></label><label>Pewawancara 1<select name="iv1">${empOpt(['EMP-0145', 'EMP-0143', 'EMP-0142'], iv.interviewers[0])}</select></label><label>Pewawancara 2<select name="iv2"><option value="">—</option>${empOpt(['EMP-0153', 'EMP-0154', 'EMP-0155', 'EMP-0156', 'EMP-0144'], iv.interviewers[1])}</select></label><label class="check"><input type="checkbox" name="fail" value="1"> Simulasikan gagal sinkron kalender</label><div class="actions"><a class="btn ghost" href="${close}">Batal</a><button class="btn">Simpan Jadwal</button></div></form>
+    <form class="workflow-form" data-submit="hr:iv-schedule" data-after="${NV08_ROUTE}${qs({ ...params, app: '', view: '' })}"><input type="hidden" name="id" value="${a.id}"><label>Jadwal sebelumnya<input value="${esc(fmtSlot(iv.slot))} WITA" readonly></label>${nv054When('', '')}<label>Pewawancara 1<select name="iv1">${empOpt(['EMP-0145', 'EMP-0143', 'EMP-0142'], iv.interviewers[0])}</select></label><label>Pewawancara 2<select name="iv2"><option value="">—</option>${empOpt(['EMP-0153', 'EMP-0154', 'EMP-0155', 'EMP-0156', 'EMP-0144'], iv.interviewers[1])}</select></label><label class="check"><input type="checkbox" name="fail" value="1"> Simulasikan gagal sinkron kalender</label><div class="actions"><a class="btn ghost" href="${close}">Batal</a><button class="btn">Simpan Jadwal</button></div></form>
     <p class="muted small">Memakai fungsi penjadwalan Jadwal Interview (F4-NV07): minimal besok, cek bentrok pewawancara, Event ID kalender tetap sama, histori jadwal disimpan. Google Calendar/Meet: simulasi.</p>`;
   else if (params.view === 'hist') body = headP('Riwayat Interview') +
     table(['Field', 'Nilai'], [['Interview ID', esc(iv.id)], ['Jadwal terakhir', fmtSlot(iv.slot) + ' WITA'], ['Pewawancara', iv.interviewers.map(empName).map(esc).join(', ')], ['Event ID kalender', `<code>${esc(iv.eventId)}</code>`], ['Sinkron kalender', iv.sync === 'OK' ? chip('Tersinkron', 'ready') : chip('Gagal sinkron (simulasi)', 'bad')], ['Konfirmasi kandidat', esc(iv.status)], ['Penilaian rubric', a.rubric ? `rata-rata ${a.rubric.avg} · ${link('hrd-rec-interview' + qs({ id: a.id }), 'lihat')}` : 'Belum dinilai']]) +
@@ -14273,8 +14356,8 @@ function place(params) {
   const [a, top] = pick(params, 'hrd-rec-place'); if (!a) return top;
   if (!a.emp) return top + empty('Belum ada profil', 'Penempatan setelah kontrak ditandatangani.', false);
   const h = hr(), pl = HR.placementOn(h, a.emp) || HR.upcomingOf(h, a.emp), sup = HR.supervisorOf(h, a.emp), acc = h.accounts.find(x => x.emp === a.emp);
-  return top + card(`Penempatan ${a.emp}`, table(['Field', 'Nilai'], [['Outlet', esc(HR.locName(pl.location))], ['Posisi', esc(HR.pos(pl.position).name)], ['Shift', esc(HR2.scheduleOn(h, a.emp, pl.from)?.shift || '—')], ['Atasan', esc(empName(sup))], ['Tanggal efektif', pl.from], ['Assignment ID (F2)', pl.id], ['Akun', `${esc(acc?.role === 'ess' ? 'Karyawan (ESS)' : acc?.role || '—')} · workplace ESS + POS outlet`], ['Status', a.placement ? chip(a.placement.status, a.placement.status === 'Aktif' ? 'ready' : 'planned') + ` · disetujui ${esc(a.placement.approvedBy)}` : chip('Menunggu persetujuan', 'sandbox')]]) +
-    (!a.placement && ['owner', 'hrd'].includes(role()) ? `<form class="workflow-form" data-submit="hr:place-approve"><input type="hidden" name="id" value="${a.id}"><label>Role akun<select name="accRole"><option value="ess">Karyawan (ESS)</option></select></label><button class="btn">Setujui penempatan & akun</button></form>` : '') +
+  return top + card(`Penempatan ${a.emp}`, table(['Field', 'Nilai'], [['Outlet', esc(HR.locName(pl.location))], ['Posisi', esc(HR.pos(pl.position).name)], ['Shift', esc(HR2.scheduleOn(h, a.emp, pl.from)?.shift || '—')], ['Atasan', esc(empName(sup))], ['Tanggal efektif', pl.from], ['Tanggal bergabung aktual', a.placement?.joinedAt || (a.placement ? '—' : 'Menunggu persetujuan')], ['Assignment ID (F2)', pl.id], ['Akun', `${esc(acc?.role === 'ess' ? 'Karyawan (ESS)' : acc?.role || '—')} · workplace ESS + POS outlet`], ['Status', a.placement ? chip(a.placement.status, a.placement.status === 'Aktif' ? 'ready' : 'planned') + ` · disetujui ${esc(a.placement.approvedBy)}` : chip('Menunggu persetujuan', 'sandbox')]]) +
+    (!a.placement && ['owner', 'hrd'].includes(role()) ? `<form class="workflow-form" data-submit="hr:place-approve"><input type="hidden" name="id" value="${a.id}"><label>Role akun<select name="accRole"><option value="ess">Karyawan (ESS)</option></select></label>${a.offer?.start && a.offer.start <= HR.TODAY ? `<label>Tanggal bergabung aktual<input type="date" name="joined" value="${esc(a.offer.start)}" min="${esc(a.offer.start)}" max="${esc(HR.TODAY)}" required></label>` : ''}<button class="btn">Setujui penempatan & akun</button></form>` : '') +
     `<p>${link('hrd-roster' + qs({ emp: a.emp }), 'Buka profil di Direktori')} · ${link('hrd-audit' + qs({ q: a.emp }), 'Audit')}</p><p class="muted small">Provisioning akun produksi: TO VERIFY (akun JAENS ERP). Preview mengubah role demo saja.</p>`);
 }
 
@@ -17649,6 +17732,244 @@ document.addEventListener('click', (e) => {
   const keep = {}; Object.entries(params).forEach(([k, v]) => { if (!k.startsWith('r_')) keep[k] = v; });
   H.go('commercial', keep);
 }, true);
+})();
+
+/* ================= Commercial Work: My Workspace + Work Management = Master UI V1.9 (W1b, Layout First) =================
+   Two views of ONE set of shared work records (Input Once, Report Anywhere):
+     • My Workspace    = personal view (work assigned to / requested by / awaiting review for the active demo role)
+     • Work Management = team-level view (Board · List · Calendar · Requests · Review & Approval)
+   Shared components (stats, tables, board, calendar, review queue, Work Details drawer, New Task/Request form)
+   are used by both pages. Field names follow the W1a WorkItem/Request/Checklist/AssetVersion contract
+   (work_id, team_ref, requester_ref, assignee_ref, due_at, blocked_reason, request_state …) so the read
+   source can later be swapped for the W1a DAL without changing the UI.
+   Data: existing Commercial work items (state.cx.tasks, read-only) + a synthetic layout fixture (WRK-DEMO-*,
+   personas from CX.PEOPLE). Nothing here writes state: status, checklist, version, approval, delivery,
+   comment and create actions are shown disabled or validate-only until the W1c data provider and
+   authorization exist. Business rules (new work starts in Backlog, request = same work record, completion ≠
+   KPI achievement, approval per exact version, new version → new review, completion gates) are encoded as
+   read-only display rules only. Styling: commercial-v19.css (.cvw-*, hawk.css tokens, Design Lock D1). */
+(() => {
+const H = window.HL;
+if (!H || typeof CX === 'undefined') return;
+const { esc, qs } = H;
+const TODAY = CX.TODAY || '2026-08-22';
+const STAGES = ['Backlog', 'To Do', 'In Progress', 'In Review', 'Revision', 'Done'];
+const PRIORITIES = ['Low', 'Normal', 'High', 'Urgent'];
+const WORK_TYPES = ['Routine / Other', 'Design', 'Photo', 'Video', 'Content'];
+const TEAMS = ['Commercial Management', 'Digital Growth', 'Social Media', 'Content Creator', 'Branding', 'Sales B2B'];
+/* V1.9 workflow: allowed next stages (display only in this phase) */
+const ALLOWED = { Backlog: ['To Do'], 'To Do': ['Backlog', 'In Progress'], 'In Progress': ['In Review', 'Done', 'To Do'], 'In Review': ['Revision', 'Done'], Revision: ['In Progress', 'In Review'], Done: [] };
+/* members = existing synthetic Commercial personas + the Commercial Manager role (manager persona) */
+const TEAM_OF = { 'MBR-C01': 'Content Creator', 'MBR-C02': 'Digital Growth', 'MBR-C03': 'Content Creator', 'MBR-C04': 'Content Creator', 'MBR-C05': 'Social Media', 'MBR-C06': 'Branding', 'MBR-S01': 'Sales B2B' };
+const MEMBERS = [{ id: 'ROLE-CM', name: 'Commercial Manager', team: 'Commercial Management' }, ...CX.PEOPLE.map(p => ({ id: p.id, name: p.name, team: TEAM_OF[p.id] || 'Commercial Management' }))];
+const member = (id) => MEMBERS.find(m => m.id === id);
+const nameOf = (id) => member(id)?.name || 'Unassigned';
+/* active user = existing demo role selector (no hard-coded persona) */
+const ROLE_ACTOR = { 'commercial-manager': 'ROLE-CM', 'reservation-staff': 'MBR-S01', 'b2b-staff': 'MBR-S01' };
+const roleKey = () => H.prefs.role;
+const roleLabel = () => (H.ROLES.find(r => r[0] === roleKey()) || [, roleKey()])[1];
+const actor = () => ROLE_ACTOR[roleKey()] || null;
+const isManager = () => roleKey() === 'commercial-manager';
+
+/* ---------- synthetic layout fixture (WRK-DEMO-*): no real names, briefs or company records ---------- */
+const d = (n) => { const x = new Date(TODAY + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const W = (o) => ({ work_type: 'Routine / Other', requester_ref: 'ROLE-CM', assignee_ref: '', collaborators: [], brief: '', expected_output: '', priority: 'Normal', due_at: '', campaign_ref: '', kpi_ref: '', blocked_reason: '', request: null, checklist: [], versions: [], evidence_ref: '', delivery_required: false, delivered: false, comments: [], log: [{ by: 'System', text: 'Work item created (demo layout record).' }], source: 'demo', ...o });
+const FIXTURE = [
+  W({ work_id: 'WRK-DEMO-01', title: 'Partner voucher artwork', team_ref: 'Branding', work_type: 'Design', requester_ref: 'MBR-S01', assignee_ref: 'MBR-C06', brief: 'Voucher artwork for a B2B partner offer (demo brief).', expected_output: 'Approved voucher design', due_at: d(3), request: { request_state: 'Pending' }, delivery_required: true, log: [{ by: 'Dewa', text: 'Request created.' }] }),
+  W({ work_id: 'WRK-DEMO-02', title: 'Q4 content pillar refresh', team_ref: 'Social Media', priority: 'Low', brief: '', expected_output: '' }),
+  W({ work_id: 'WRK-DEMO-03', title: 'Monthly commercial review deck', team_ref: 'Commercial Management', assignee_ref: 'ROLE-CM', requester_ref: 'ROLE-CM', brief: 'Summarise the month for the leadership review (demo).', expected_output: 'Review deck', due_at: d(0), checklist: [{ label: 'Collect channel figures', assignee_ref: 'MBR-C02', done: true }, { label: 'Draft insights', assignee_ref: 'ROLE-CM', done: false }] }),
+  W({ work_id: 'WRK-DEMO-12', title: 'Next month campaign plan sign-off', team_ref: 'Commercial Management', assignee_ref: 'ROLE-CM', priority: 'High', brief: 'Confirm the campaign plan before budget submission (demo).', expected_output: 'Signed-off plan', due_at: d(2), campaign_ref: 'CMP-005' }),
+  W({ work_id: 'WRK-DEMO-04', title: 'Landing page speed check', team_ref: 'Digital Growth', assignee_ref: 'MBR-C02', priority: 'High', brief: 'Check page speed and record the changes (demo).', expected_output: 'Documented work result', due_at: d(-4), campaign_ref: 'CMP-003' }),
+  W({ work_id: 'WRK-DEMO-05', title: 'Treatment showcase video', team_ref: 'Content Creator', work_type: 'Video', assignee_ref: 'MBR-C03', request: { request_state: 'Accepted' }, collaborators: ['MBR-C04'], brief: 'Portrait video of a treatment (demo brief).', expected_output: 'Approved portrait video', due_at: d(4), campaign_ref: 'CMP-001', checklist: [{ label: 'Shot list', assignee_ref: 'MBR-C03', done: true }, { label: 'Shooting', assignee_ref: 'MBR-C03', done: false }, { label: 'Rough cut', assignee_ref: 'MBR-C04', done: false }] }),
+  W({ work_id: 'WRK-DEMO-06', title: 'Ads placement review', team_ref: 'Digital Growth', assignee_ref: 'MBR-C02', brief: 'Review placements and record decisions (demo).', expected_output: 'Documented work result', due_at: d(-2), blocked_reason: 'Waiting for the platform export (demo).', campaign_ref: 'CMP-007' }),
+  W({ work_id: 'WRK-DEMO-07', title: 'Promotion artwork set', team_ref: 'Branding', work_type: 'Design', requester_ref: 'MBR-C05', assignee_ref: 'MBR-C06', collaborators: ['MBR-C05'], priority: 'High', brief: 'Promotional artwork for social and digital (demo brief).', expected_output: 'Approved promotion design', due_at: d(1), campaign_ref: 'CMP-006', request: { request_state: 'Accepted' }, delivery_required: true, checklist: [{ label: 'Check promotion brief', assignee_ref: 'MBR-C06', done: true }, { label: 'Prepare design concept', assignee_ref: 'MBR-C06', done: true }, { label: 'Review layout', assignee_ref: 'MBR-C05', done: true }], versions: [{ version_label: 'V1', file_reference: 'demo://artwork-v1', decision: 'Revision Requested', note: 'Adjust spacing' }, { version_label: 'V2', file_reference: 'demo://artwork-v2', decision: 'Pending' }], evidence_ref: 'demo://artwork-v2', comments: [{ by: 'Wulan', text: 'V2 follows the revision note (demo).' }], log: [{ by: 'Wulan', text: 'Request created.' }, { by: 'Made', text: 'Request accepted (same work record).' }, { by: 'Made', text: 'Version V1 submitted for review.' }, { by: 'Commercial Manager', text: 'V1: revision requested.' }, { by: 'Made', text: 'Version V2 submitted for review.' }] }),
+  W({ work_id: 'WRK-DEMO-08', title: 'Carousel wellness tips', team_ref: 'Social Media', work_type: 'Content', assignee_ref: 'MBR-C05', brief: 'Five-slide carousel (demo).', expected_output: 'Approved carousel', due_at: d(-1), versions: [{ version_label: 'V1', file_reference: 'demo://carousel-v1', decision: 'Pending' }], evidence_ref: 'demo://carousel-v1' }),
+  W({ work_id: 'WRK-DEMO-09', title: 'Couple retreat reel (revision)', team_ref: 'Content Creator', work_type: 'Video', assignee_ref: 'MBR-C04', brief: 'Re-edit with the requested pacing (demo).', expected_output: 'Approved reel', due_at: d(5), campaign_ref: 'CMP-005', versions: [{ version_label: 'V1', file_reference: 'demo://reel-v1', decision: 'Revision Requested', note: 'Shorter intro' }] }),
+  W({ work_id: 'WRK-DEMO-10', title: 'Monthly ads report', team_ref: 'Digital Growth', assignee_ref: 'MBR-C02', brief: 'Summarise last month advertising (demo).', expected_output: 'Documented work result', due_at: d(-17), evidence_ref: 'demo://ads-report' }),
+  W({ work_id: 'WRK-DEMO-11', title: 'Brand guideline photo set', team_ref: 'Content Creator', work_type: 'Photo', assignee_ref: 'MBR-C03', brief: 'Photo set for the guideline (demo).', expected_output: 'Approved photo set', due_at: d(-9), versions: [{ version_label: 'V1', file_reference: 'demo://photo-v1', decision: 'Approved' }], evidence_ref: 'demo://photo-v1', delivery_required: true, delivered: true })
+].map(t => ({ ...t, status: { 'WRK-DEMO-01': 'Backlog', 'WRK-DEMO-02': 'Backlog', 'WRK-DEMO-03': 'In Progress', 'WRK-DEMO-04': 'To Do', 'WRK-DEMO-05': 'In Progress', 'WRK-DEMO-06': 'In Progress', 'WRK-DEMO-07': 'In Review', 'WRK-DEMO-08': 'In Review', 'WRK-DEMO-09': 'Revision', 'WRK-DEMO-10': 'Done', 'WRK-DEMO-11': 'Done', 'WRK-DEMO-12': 'To Do' }[t.work_id] }));
+/* existing Commercial work items (Insight / Daily Race actions) shown as the same shared record type — read-only */
+const TYPE_TEAM = { content: 'Content Creator', lead: 'Sales B2B', campaign: 'Digital Growth', insight: 'Commercial Management' };
+function existing() {
+  const cx = H.state.cx || CX.fresh();
+  return (cx.tasks || []).map(t => W({ work_id: t.id, title: t.action, team_ref: TYPE_TEAM[t.type] || 'Commercial Management', assignee_ref: t.pic, brief: `Work item from ${t.source || 'HAWK'} (existing record).`, expected_output: t.output || 'Documented work result', due_at: t.due || '', status: t.status === 'done' ? 'Done' : 'To Do', source: 'existing', log: [{ by: t.source || 'HAWK', text: `Existing work item ${t.id} (${t.status}).` }] }));
+}
+const records = () => [...existing(), ...FIXTURE];
+const creative = (t) => t.work_type !== 'Routine / Other';
+const latest = (t) => t.versions[t.versions.length - 1];
+const overdue = (t) => !!t.due_at && t.due_at < TODAY && t.status !== 'Done';
+const mine = (t, a) => !!a && (t.assignee_ref === a || t.collaborators.includes(a));
+const pendingReview = (t) => creative(t) && t.status === 'In Review' && latest(t)?.decision === 'Pending';
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const dateLabel = (s) => { if (!s) return 'No Due Date'; const [y, m, dd] = s.split('-').map(Number); return `${dd} ${MON[m - 1]} ${y}`; };
+const dateShort = (s) => s ? dateLabel(s).replace(/ \d{4}$/, '') : '—';
+
+/* ---------- shared UI atoms ---------- */
+const TONE = { Done: 'ok', 'In Review': 'warn', 'In Progress': 'info', Revision: 'bad' };
+const tag = (s, tone = '') => `<span class="cvw-tag ${tone}"><span class="cvw-dot" aria-hidden="true"></span>${esc(s)}</span>`;
+const status = (s) => tag(s, TONE[s] || '');
+const flags = (t) => `${t.blocked_reason ? tag('Blocked', 'bad') : ''}${overdue(t) ? tag('Overdue', 'bad') : ''}`;
+const panel = (title, body, right = '') => `<section class="cvw-panel"><div class="cvw-panelhead"><h2>${title}</h2>${right}</div>${body}</section>`;
+const stat = (label, n, sub, cl = '') => `<section class="cvw-panel cvw-stat"><span class="cvw-stat-label">${label}</span><strong>${n}</strong><span class="cvw-small ${cl}">${sub}</span></section>`;
+const avatar = (id) => `<span class="cvw-avatar" aria-hidden="true">${esc((nameOf(id) || '?')[0])}</span>`;
+const stats = (ts) => `<div class="cvw-stats">${stat('Open Work', ts.filter(t => t.status !== 'Done').length, 'Not Completed')}${stat('Due Today', ts.filter(t => t.due_at === TODAY && t.status !== 'Done').length, `${dateLabel(TODAY)} · Demo`)}${stat('Awaiting Review', ts.filter(t => t.status === 'In Review').length, 'Review Queue')}${stat('Overdue', ts.filter(overdue).length, 'Not Completed', 'cvw-neg')}</div>`;
+/* links keep the current page/filters and only change the given params */
+const href = (patch) => { const { id, params } = H.parseHash(); const p = { ...params, ...patch }; Object.keys(p).forEach(k => { if (p[k] === '' || p[k] == null) delete p[k]; }); return '#' + id + qs(p); };
+const openHref = (t, tab) => href({ work: t.work_id, wtab: tab || '', new: '' });
+const workLink = (t) => `<a class="cvw-link" href="${openHref(t)}">${esc(t.title)}</a>`;
+
+function taskTable(ts) {
+  return `<div class="cvw-tablewrap"><table class="cvw-table"><thead><tr><th>Work Item</th><th>Team</th><th>Assignee</th><th>Due Date</th><th>Priority</th><th>Status</th></tr></thead><tbody>${ts.map(t => `<tr><td>${workLink(t)}<div class="cvw-small">${esc(t.work_id)}${t.request ? ' · Request' : ''}</div></td><td>${esc(t.team_ref)}</td><td>${esc(nameOf(t.assignee_ref))}</td><td>${dateLabel(t.due_at)}</td><td>${esc(t.priority)}</td><td><span class="cvw-tags">${status(t.status)}${flags(t)}</span></td></tr>`).join('') || '<tr><td colspan="6" class="cvw-empty-row">No matching work items.</td></tr>'}</tbody></table></div>`;
+}
+function requestTable(ts) {
+  return `<div class="cvw-tablewrap"><table class="cvw-table"><thead><tr><th>Request</th><th>Requested by</th><th>Assigned to</th><th>Request Status</th><th>Work Status</th></tr></thead><tbody>${ts.map(t => `<tr><td>${workLink(t)}<div class="cvw-small">${esc(t.work_id)}</div></td><td>${esc(nameOf(t.requester_ref))}</td><td>${esc(nameOf(t.assignee_ref))}</td><td>${tag(t.request.request_state, t.request.request_state === 'Accepted' ? 'ok' : 'warn')}</td><td>${status(t.status)}</td></tr>`).join('') || '<tr><td colspan="5" class="cvw-empty-row">No matching requests.</td></tr>'}</tbody></table></div>`;
+}
+function approvalPanel(ts) {
+  const note = isManager() ? 'Manager view: work awaiting your decision is listed here. Approve and Request Revision open in Review Details and become active with the W1c approval engine.' : 'Member view: review progress is visible; only the Commercial Manager can approve.';
+  return panel('Review & Approval', `<div class="cvw-panelbody"><p class="cvw-small cvw-lead">${note}</p>${ts.map(t => `<div class="cvw-item"><div><strong>${esc(t.title)}</strong><span class="cvw-small">${esc(t.work_id)} · ${esc(nameOf(t.assignee_ref))} · Version ${esc(latest(t)?.version_label || '—')}</span></div><a class="btn ghost sm" href="${openHref(t, 'review')}">Review Details</a></div>`).join('') || '<p class="cvw-empty">No pending approvals in this view.</p>'}</div>`);
+}
+function board(ts) {
+  return `<div class="cvw-board" role="region" aria-label="Board" tabindex="0">${STAGES.map(s => { const lane = ts.filter(t => t.status === s); return `<section class="cvw-lane" aria-label="${s}"><div class="cvw-lanehead">${status(s)}<span class="cvw-small">${lane.length}</span></div>${lane.map(t => `<a class="cvw-card" href="${openHref(t)}"><span class="cvw-small">${esc(t.work_id)} · ${esc(t.team_ref)}</span><b>${esc(t.title)}</b>${(t.priority === 'High' || t.priority === 'Urgent' || t.request || t.blocked_reason || overdue(t)) ? `<span class="cvw-card-meta">${t.priority === 'High' || t.priority === 'Urgent' ? tag(t.priority, 'warn') : ''}${t.request ? tag('Request') : ''}${flags(t)}</span>` : ''}<span class="cvw-cardfoot"><span class="cvw-who">${avatar(t.assignee_ref)}<span class="cvw-small">${esc(nameOf(t.assignee_ref))}</span></span><span class="cvw-small">${dateShort(t.due_at)}</span></span></a>`).join('')}${lane.length ? '' : '<p class="cvw-lane-empty">No work items</p>'}${s === 'Backlog' ? `<a class="cvw-lane-add" href="${href({ new: 'task', work: '', wtab: '' })}">+ New Task</a>` : ''}</section>`; }).join('')}</div>`;
+}
+function calendar(ts, monthParam) {
+  const m0 = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam || '') ? monthParam : TODAY.slice(0, 7);
+  const [y, m] = m0.split('-').map(Number);
+  const offset = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7, days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const cells = Array.from({ length: Math.ceil((offset + days) / 7) * 7 }, (_, i) => i - offset + 1);
+  const shift = (n) => { const x = new Date(Date.UTC(y, m - 1 + n, 1)); return `${x.getUTCFullYear()}-${String(x.getUTCMonth() + 1).padStart(2, '0')}`; };
+  const unscheduled = ts.filter(t => !t.due_at);
+  return panel('Work Calendar', `<div class="cvw-panelbody"><div class="cvw-calbar"><b>${MONTHS[m - 1]} ${y}</b><div class="cvw-toolbar"><a class="btn ghost sm" href="${href({ m: shift(-1) })}" aria-label="Previous Month">‹</a><a class="btn ghost sm" href="${href({ m: '' })}" title="Demo reference date ${dateLabel(TODAY)}">Today</a><a class="btn ghost sm" href="${href({ m: shift(1) })}" aria-label="Next Month">›</a></div></div><div class="cvw-calscroll" tabindex="0" role="region" aria-label="Work Calendar ${MONTHS[m - 1]} ${y}"><div class="cvw-calgrid">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<div class="cvw-dayhead">${x}</div>`).join('')}${cells.map(n => { if (n < 1 || n > days) return '<div class="cvw-cell cvw-blank"></div>'; const iso = `${y}-${String(m).padStart(2, '0')}-${String(n).padStart(2, '0')}`; return `<div class="cvw-cell${iso === TODAY ? ' cvw-today' : ''}"${iso === TODAY ? ' aria-current="date"' : ''}><span class="cvw-small">${n}</span>${ts.filter(t => t.due_at === iso).map(t => `<a class="cvw-caltask" href="${openHref(t)}"><span class="cvw-caldot${t.status === 'Done' ? ' ok' : ''}" aria-hidden="true"></span>${esc(t.title)}</a>`).join('')}</div>`; }).join('')}</div></div><p class="cvw-small cvw-calnote">Dates show agreed task deadlines in WITA, not publication schedules. ${unscheduled.length} unscheduled work item(s)${unscheduled.length ? ': ' + unscheduled.map(t => `<a class="cvw-link" href="${openHref(t)}">${esc(t.work_id)}</a>`).join(', ') : ''}.</p></div>`);
+}
+const tabsNav = (label, list, cur) => `<nav class="tabs cv-tabs cvw-tabs" aria-label="${esc(label)}">${list.map(([k, n]) => `<a class="tab${k === cur ? ' on' : ''}" href="${href({ cvtab: k, work: '', wtab: '', new: '' })}" ${k === cur ? 'aria-current="page"' : ''}>${esc(n)}</a>`).join('')}</nav>`;
+const SHELL_NOTE = '<p class="cvw-shell-note" role="note">Layout V1.9 · data demo. Aksi perubahan (status, checklist, versi, approval, delivery, komentar, simpan) belum aktif sampai data provider dan otorisasi W1c tersedia; tidak ada data yang diubah.</p>';
+
+/* ---------- Work Details drawer (shared) ---------- */
+const DTABS = [['details', 'Details'], ['checklist', 'Checklist'], ['output', 'Output & Versions'], ['review', 'Review & Approval'], ['activity', 'Activity']];
+const ro = (label, val) => `<label>${label}<input class="cvw-field" readonly value="${esc(val)}"></label>`;
+const off = (label, cls = 'ghost') => `<button type="button" class="btn ${cls} sm" disabled aria-disabled="true" title="Aktif di W1c">${label}</button>`;
+function drawerBody(t, tab) {
+  const campaign = t.campaign_ref ? (H.campaignName ? H.campaignName(t.campaign_ref) : t.campaign_ref) : 'Not Linked';
+  if (tab === 'checklist') {
+    const done = t.checklist.filter(c => c.done).length, n = t.checklist.length;
+    return `<div class="cvw-section"><h3>Checklist · ${done}/${n}</h3><div class="cvw-progress" role="img" aria-label="Checklist ${done} of ${n} complete"><span style="width:${n ? Math.round(done / n * 100) : 0}%"></span></div>${t.checklist.map(c => `<label class="cvw-checkline"><input type="checkbox" ${c.done ? 'checked' : ''} disabled><span>${esc(c.label)}<small>${esc(nameOf(c.assignee_ref))}</small></span></label>`).join('') || '<p class="cvw-empty">No checklist yet.</p>'}<div class="cvw-addform"><label class="cvw-formlabel">Checklist Item<input class="cvw-field" disabled placeholder="Add a checklist item"></label><div class="cvw-formrow"><label>Contributor<select class="cvw-field" disabled>${MEMBERS.map(m => `<option>${esc(m.name)}</option>`).join('')}</select></label><label><span aria-hidden="true">&nbsp;</span>${off('Add Item')}</label></div></div></div>`;
+  }
+  if (tab === 'output') {
+    const v = latest(t);
+    return `<div class="cvw-section"><h3>Evidence or Output Reference</h3><textarea class="cvw-field" rows="3" readonly placeholder="Evidence description or approved file reference">${esc(t.evidence_ref)}</textarea><div class="cvw-actions">${off('Save Evidence')}</div>${creative(t) ? `<hr><h3>Version History</h3>${t.versions.map(x => `<div class="cvw-item"><div><strong>Version ${esc(x.version_label)}</strong><span class="cvw-small">${esc(x.file_reference)}${x.note ? ' · ' + esc(x.note) : ''}</span></div>${tag(x.decision, x.decision === 'Approved' ? 'ok' : x.decision === 'Pending' ? 'warn' : 'bad')}</div>`).join('') || '<p class="cvw-empty">No submitted version.</p>'}<label class="cvw-formlabel">New Version Reference<input class="cvw-field" disabled placeholder="File name or evidence reference"></label><div class="cvw-actions">${off('Submit for Review', '')}</div><p class="cvw-small">A new version needs a new review${v && v.decision === 'Approved' ? '; the current approval applies to Version ' + esc(v.version_label) + ' only' : ''}.</p>` : ''}<hr><h3>Delivery</h3><p class="cvw-small">${t.delivery_required ? (t.delivered ? 'Delivered' : 'Delivery Required') : 'Not Required for This Work'}</p>${t.delivery_required ? `<div class="cvw-actions">${off('Mark as Delivered')}</div>` : ''}</div>`;
+  }
+  if (tab === 'review') {
+    const v = latest(t);
+    return `<div class="cvw-section"><h3>${creative(t) ? 'Manager Approval' : 'Routine Work'}</h3><p class="cvw-sub">${creative(t) ? 'Approval is attached to the exact submitted version. New versions require a new decision.' : 'Creative approval is not required for this routine task.'}</p>${creative(t) ? `<div class="cvw-item"><div><strong>${v ? 'Version ' + esc(v.version_label) : 'No Version Submitted'}</strong><span class="cvw-small">${esc(v?.file_reference || 'Submit output first')}</span></div>${tag(v?.decision || 'Not Submitted', v?.decision === 'Approved' ? 'ok' : v?.decision === 'Pending' ? 'warn' : v ? 'bad' : '')}</div><label class="cvw-formlabel">Review Note<textarea class="cvw-field" rows="3" disabled placeholder="Required for revision"></textarea></label><div class="cvw-actions">${off('Approve Version', '')}${off('Request Revision', 'ghost cvw-danger')}</div><p class="cvw-small">${isManager() ? 'Commercial Manager role: keputusan approval aktual belum terhubung (W1c). Simulasi approval tidak dipakai sebagai otorisasi.' : 'Hanya Commercial Manager yang dapat menyetujui atau meminta revisi.'}</p>` : ''}</div>`;
+  }
+  if (tab === 'activity') {
+    return `<div class="cvw-section"><h3>Comments</h3>${t.comments.map(c => `<div class="cvw-item"><div><strong>${esc(c.by)}</strong><p>${esc(c.text)}</p></div></div>`).join('') || '<p class="cvw-empty">No comments yet.</p>'}<label class="cvw-formlabel">Comment<textarea class="cvw-field" rows="3" disabled></textarea></label><div class="cvw-actions">${off('Post Comment')}</div><hr><h3>Activity Log</h3>${t.log.slice().reverse().map(l => `<div class="cvw-item"><div><strong>${esc(l.by)}</strong><span class="cvw-small">${esc(l.text)}</span></div></div>`).join('')}</div>`;
+  }
+  return `<div class="cvw-formrow">${ro('Requested by', nameOf(t.requester_ref))}${ro('Assigned to', nameOf(t.assignee_ref))}${ro('Due Date', dateLabel(t.due_at))}${ro('Priority', t.priority)}</div><div class="cvw-section"><h3>Brief</h3><p>${esc(t.brief || 'Not Specified')}</p><h3>Expected Output</h3><p>${esc(t.expected_output || 'Not Specified')}</p><h3>Collaborators</h3><p>${esc(t.collaborators.map(nameOf).join(', ') || 'None')}</p><div class="cvw-actions">${off('Edit Work Details')}</div><p class="cvw-small">Campaign: ${esc(campaign)} · KPI: ${esc(t.kpi_ref || 'Not Linked')}</p></div>${t.request ? `<div class="cvw-notice">Request: ${esc(t.request.request_state)}. This is the same shared work record.${t.request.request_state === 'Pending' ? `<div class="cvw-actions">${off('Accept Request')}</div>` : ''}</div>` : ''}<div class="cvw-formrow"><label>Status<select class="cvw-field" disabled>${[t.status, ...(ALLOWED[t.status] || [])].map(s => `<option${s === t.status ? ' selected' : ''}>${s}</option>`).join('')}</select></label><label><span aria-hidden="true">&nbsp;</span>${off('Save Status')}</label></div><label class="cvw-formlabel">Blocker or Reason<textarea class="cvw-field" rows="2" readonly>${esc(t.blocked_reason)}</textarea></label><div class="cvw-actions">${off('Save Blocker')}${t.status === 'Done' ? off('Reopen Work') : ''}</div><p class="cvw-small cvw-rules">Completion requires evidence, a completed checklist, approval of the exact version and delivery when required. Completed work is not automatically KPI achievement.</p>${t.source === 'existing' ? '<p class="cvw-small">Sumber: work item HAWK existing (Insight / Daily Race), dibaca tanpa diubah.</p>' : ''}`;
+}
+function drawer(t, tab) {
+  const tb = DTABS.some(x => x[0] === tab) ? tab : 'details';
+  const close = href({ work: '', wtab: '' });
+  return `<div class="cvw-overlay" data-cvw-close="${esc(close)}"><aside class="cvw-drawer" role="dialog" aria-modal="true" aria-labelledby="cvw-dr-title"><div class="cvw-drawer-top"><span class="cvw-small">Work Details</span><a class="btn ghost sm cvw-x" href="${close}" aria-label="Close details" data-cvw-closebtn>×</a></div><div class="cvw-small cvw-drid">${esc(t.work_id)} · ${esc(t.team_ref)}</div><h2 id="cvw-dr-title">${esc(t.title)}</h2><div class="cvw-tags">${status(t.status)}${flags(t)}</div><nav class="cvw-dtabs" aria-label="Work Details">${DTABS.map(([k, n]) => `<a href="${href({ wtab: k === 'details' ? '' : k })}" class="${k === tb ? 'on' : ''}" ${k === tb ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav>${SHELL_NOTE}${drawerBody(t, tb)}</aside></div>`;
+}
+/* ---------- New Task / New Request (shared form, validate-only) ---------- */
+function newForm(kind) {
+  const request = kind === 'request', a = actor();
+  const team = member(a)?.team || 'Digital Growth';
+  const opts = (xs, v) => xs.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  const people = (tm) => ['Unassigned', ...MEMBERS.filter(m => m.team === tm).map(m => m.name)];
+  const close = href({ new: '' });
+  return `<div class="cvw-overlay" data-cvw-close="${esc(close)}"><aside class="cvw-drawer" role="dialog" aria-modal="true" aria-labelledby="cvw-dr-title"><div class="cvw-drawer-top"><span class="cvw-small">${request ? 'New Request' : 'New Task'}</span><a class="btn ghost sm cvw-x" href="${close}" aria-label="Close" data-cvw-closebtn>×</a></div><h2 id="cvw-dr-title">${request ? 'New Request' : 'New Task'}</h2><p class="cvw-sub">${request ? 'Create a request in the shared work record.' : 'Create a shared work item.'} New work starts in Backlog.</p><form class="cvw-form" data-cvw-form="${kind}" novalidate><label class="cvw-formlabel">Title *<input name="title" class="cvw-field" maxlength="100" required aria-required="true"></label><div class="cvw-formrow"><label>Team *<select name="team" class="cvw-field" data-cvw-team>${opts(TEAMS, team)}</select></label><label>Assigned to<select class="cvw-field" name="person">${opts(people(team), request || !a ? 'Unassigned' : nameOf(a))}</select></label><label>Work Type *<select class="cvw-field" name="type">${opts(WORK_TYPES, 'Routine / Other')}</select></label><label>Priority<select class="cvw-field" name="priority">${opts(PRIORITIES, 'Normal')}</select></label><label>Due Date<input name="due" type="date" class="cvw-field"></label><label>Collaborator<select class="cvw-field" name="collab">${opts(['None', ...MEMBERS.map(m => m.name)], 'None')}</select></label></div><label class="cvw-formlabel">Brief<textarea name="brief" class="cvw-field" rows="3"></textarea></label><label class="cvw-formlabel">Expected Output<input name="output" class="cvw-field"></label><label class="cvw-check"><input type="checkbox" name="delivery" ${request ? 'checked' : ''}> Delivery Required</label><p class="cvw-small">Design, photo, video and content require Manager approval. Campaign and KPI links are optional and will use verified records in later modules.</p><p class="cvw-form-msg" role="status" aria-live="polite"></p><button class="btn" type="submit">${request ? 'Create Request' : 'Create Task'}</button></form></aside></div>`;
+}
+H.cvWork = { records, TEAMS, STAGES, MEMBERS, ALLOWED, TODAY, people: (tm) => ['Unassigned', ...MEMBERS.filter(m => m.team === tm).map(m => m.name)] };
+
+/* ---------- pages ---------- */
+const WS_TABS = [['tasks', 'My Tasks'], ['requests', 'My Requests'], ['calendar', 'My Calendar'], ['approvals', 'My Approvals'], ['performance', 'My Performance']];
+const WM_TABS = [['board', 'Board'], ['list', 'List'], ['calendar', 'Calendar'], ['requests', 'Requests'], ['review', 'Review & Approval']];
+function overlay(params, all) {
+  if (params.new === 'task' || params.new === 'request') return newForm(params.new);
+  const t = params.work && all.find(x => x.work_id === params.work);
+  if (params.work && !t) return `<div class="cvw-overlay" data-cvw-close="${esc(href({ work: '', wtab: '' }))}"><aside class="cvw-drawer" role="dialog" aria-modal="true" aria-label="Work Details"><div class="cvw-drawer-top"><span class="cvw-small">Work Details</span><a class="btn ghost sm cvw-x" href="${href({ work: '', wtab: '' })}" aria-label="Close details" data-cvw-closebtn>×</a></div><section class="card empty-state" role="status"><h2>Work item tidak ditemukan</h2><p>ID <b>${esc(params.work)}</b> tidak ada di work record Commercial.</p></section></aside></div>`;
+  return t ? drawer(t, params.wtab) : '';
+}
+function myWorkspace(params) {
+  const all = records(), a = actor();
+  const tab = WS_TABS.some(x => x[0] === params.cvtab) ? params.cvtab : 'tasks';
+  const mineList = all.filter(t => mine(t, a));
+  const req = all.filter(t => t.request && a && t.requester_ref === a);
+  const approvals = all.filter(t => pendingReview(t) && (isManager() || mine(t, a) || (a && t.requester_ref === a)));
+  const noActor = a ? '' : `<p class="cvw-notice">Role demo <b>${esc(roleLabel())}</b> belum punya work record Commercial, jadi daftar pribadi kosong. Ganti role demo di sidebar untuk melihat contoh.</p>`;
+  let body;
+  if (tab === 'requests') body = panel('My Requests', requestTable(req));
+  else if (tab === 'calendar') body = calendar(mineList, params.m);
+  else if (tab === 'approvals') body = approvalPanel(approvals);
+  else if (tab === 'performance') body = panel('My Performance', `<div class="cvw-panelbody"><div class="cvw-stats cvw-stats3">${stat('Assigned Work', mineList.length, 'Shared Work Records')}${stat('Completed Work', mineList.filter(t => t.status === 'Done').length, 'Not KPI Achievement')}${stat('KPI Achievement', 'N/A', 'Validated KPI Data Needed')}</div><p class="cvw-sub">Individual KPI realization requires approved definitions and evidence. Completed tasks are not automatically scored.</p><div class="cvw-actions"><a class="btn ghost" href="#commercial">View Reports</a></div></div>`);
+  else body = panel('My Tasks', taskTable(mineList), '<a class="cvw-link cvw-existing" href="#studio?view=tasks">Tugas produksi konten (Content Creator) ›</a>');
+  return `<div class="cvw cvw-ws">${noActor}${stats(mineList)}${tabsNav('My Workspace', WS_TABS, tab)}<div class="cvw-body">${body}</div>${overlay(params, all)}</div>`;
+}
+function filtered(all, p) {
+  const q = (p.q || '').toLowerCase().trim(), mem = MEMBERS.find(m => m.name === p.member);
+  return all.filter(t => (!p.team || t.team_ref === p.team) && (!mem || t.assignee_ref === mem.id || t.collaborators.includes(mem.id)) && (!p.priority || t.priority === p.priority) && (!p.flag || (p.flag === 'Overdue' && overdue(t)) || (p.flag === 'Blocked' && !!t.blocked_reason)) && (!q || [t.title, t.work_id, t.brief, nameOf(t.assignee_ref), nameOf(t.requester_ref)].join(' ').toLowerCase().includes(q)));
+}
+function workManagement(params) {
+  const all = records();
+  const tab = WM_TABS.some(x => x[0] === params.cvtab) ? params.cvtab : 'board';
+  const ts = filtered(all, params);
+  const sel = (name, label, first, list) => `<select class="cvw-field" name="${name}" aria-label="${label}"><option value="">${first}</option>${list.map(x => `<option${params[name] === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  const bar = `<form class="cvw-toolbar cvw-filters" data-cvw-filters role="search" aria-label="Filter work"><input class="cvw-field cvw-search" type="search" name="q" placeholder="Search Work…" aria-label="Search Work" value="${esc(params.q || '')}">${sel('team', 'Team', 'All Teams', TEAMS)}${sel('member', 'Member', 'All Members', MEMBERS.map(m => m.name))}${sel('priority', 'Priority', 'All Priorities', PRIORITIES)}${sel('flag', 'Work Flags', 'All Work', ['Overdue', 'Blocked'])}<button type="button" class="btn ghost" data-cvw-reset>Reset</button></form>`;
+  let body;
+  if (tab === 'list') body = panel('Work List', taskTable(ts));
+  else if (tab === 'calendar') body = calendar(ts, params.m);
+  else if (tab === 'requests') body = panel('Requests', requestTable(ts.filter(t => t.request)));
+  else if (tab === 'review') body = approvalPanel(ts.filter(pendingReview));
+  else body = board(ts);
+  return `<div class="cvw cvw-wm">${stats(all)}${tabsNav('Work Management', WM_TABS, tab)}${bar}<div class="cvw-body" id="cvw-area">${body}</div>${overlay(params, all)}</div>`;
+}
+const headActions = () => `<a class="btn ghost" href="${href({ new: 'request', work: '', wtab: '' })}">+ New Request</a><a class="btn" href="${href({ new: 'task', work: '', wtab: '' })}">+ New Task</a>`;
+function register() {
+  const pages = { 'com-my-workspace': [myWorkspace, 'My Workspace', () => `Your work, requests and priorities · ${esc(roleLabel())}`], 'com-work-management': [workManagement, 'Work Management', () => 'Manage shared work, requests and handoffs across Commercial.'] };
+  Object.entries(pages).forEach(([route, [fn, title, purpose]]) => {
+    const page = (params) => fn(params || {});
+    page.title = () => title; page.purpose = purpose; page.actions = headActions; page.__cvOrig = H.REGISTRY[route]?.__cvOrig || null;
+    H.REGISTRY[route] = page;
+  });
+}
+H.HOOKS.boot = [...(H.HOOKS.boot || []), register];
+
+/* ---------- interaction shell: filters, drawer close (Esc / backdrop), form presentation ---------- */
+const onWork = () => !!document.querySelector('#view .cvw');
+const goParams = (patch) => { const { id, params } = H.parseHash(); const p = { ...params, ...patch }; Object.keys(p).forEach(k => { if (p[k] === '' || p[k] == null) delete p[k]; }); H.go(id, p, true); };
+document.addEventListener('change', (e) => {
+  const f = e.target.closest && e.target.closest('[data-cvw-filters]');
+  if (f) { const data = Object.fromEntries(new FormData(f)); goParams({ ...data, work: '', wtab: '' }); requestAnimationFrame(() => document.querySelector(`[data-cvw-filters] [name="${e.target.name}"]`)?.focus()); return; }
+  const tm = e.target.closest && e.target.closest('[data-cvw-team]');
+  if (tm) { const sel = tm.form.elements.person; sel.innerHTML = H.cvWork.people(tm.value).map(n => `<option>${esc(n)}</option>`).join(''); }
+});
+document.addEventListener('submit', (e) => {
+  const f = e.target.closest && e.target.closest('[data-cvw-filters]');
+  if (f) { e.preventDefault(); goParams({ ...Object.fromEntries(new FormData(f)), work: '', wtab: '' }); requestAnimationFrame(() => document.querySelector('[data-cvw-filters] [name="q"]')?.focus()); return; }
+  const form = e.target.closest && e.target.closest('[data-cvw-form]');
+  if (!form) return;
+  e.preventDefault();
+  const ti = form.elements.title, title = ti.value.trim(), msg = form.querySelector('.cvw-form-msg');
+  form.querySelectorAll('.cvw-error').forEach(x => x.remove()); ti.removeAttribute('aria-invalid');
+  if (!title) { ti.setAttribute('aria-invalid', 'true'); ti.insertAdjacentHTML('afterend', '<span class="cvw-error" id="cvw-title-err">Title is required.</span>'); ti.setAttribute('aria-describedby', 'cvw-title-err'); msg.className = 'cvw-form-msg'; msg.textContent = ''; ti.focus(); return; }
+  msg.className = 'cvw-form-msg on';
+  msg.textContent = `Validasi lulus. Penyimpanan work item belum terhubung (W1c): ${form.dataset.cvwForm === 'request' ? 'request' : 'task'} "${title}" tidak dibuat dan tidak ada data yang diubah.`;
+});
+document.addEventListener('click', (e) => {
+  const r = e.target.closest && e.target.closest('[data-cvw-reset]');
+  if (r) { goParams({ q: '', team: '', member: '', priority: '', flag: '', work: '', wtab: '' }); return; }
+  const ov = e.target.classList && e.target.classList.contains('cvw-overlay') ? e.target : null;
+  if (ov) { location.hash = ov.dataset.cvwClose; }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !onWork()) return;
+  const ov = document.querySelector('#view .cvw-overlay');
+  if (ov) { e.preventDefault(); location.hash = ov.dataset.cvwClose; }
+});
+/* drawer focus: after the shell focuses the page title, move focus into an open drawer */
+window.addEventListener('hashchange', () => requestAnimationFrame(() => { const x = document.querySelector('#view .cvw-overlay [data-cvw-closebtn]'); if (x) x.focus(); }));
 })();
 
 ;

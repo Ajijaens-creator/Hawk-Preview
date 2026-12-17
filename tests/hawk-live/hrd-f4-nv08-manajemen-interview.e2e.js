@@ -70,7 +70,7 @@ const R = 'hrd-rec-interview';
   const before = await app('APP-2611-0003'), nIv = (await S()).f4.apps.filter(a => a.interview).length;
   await go(R); await menuOf('APP-2611-0003'); await row('APP-2611-0003').locator('[data-nv08-act="jadwal"]').click(); await p.waitForTimeout(200);
   ok('AC05 Panel Ubah Jadwal memakai form penjadwalan existing', (await p.locator('[data-nv08-panel="jadwal"] form[data-submit="hr:iv-schedule"]').count()) === 1 && (await p.locator('[data-nv08-noshow-note]').count()) === 1);
-  await p.fill('[data-nv08-panel="jadwal"] [name=slot]', '2026-11-18 14:00'); await shot('04-ubah-jadwal', false);
+  await p.fill('[data-nv08-panel="jadwal"] [name=date]', '2026-11-18'); await p.fill('[data-nv08-panel="jadwal"] [name=time]', '14:00'); await shot('04-ubah-jadwal', false);
   await p.click('[data-nv08-panel="jadwal"] button.btn:has-text("Simpan Jadwal")'); await p.waitForTimeout(300);
   const after = await app('APP-2611-0003'), nIv2 = (await S()).f4.apps.filter(a => a.interview).length;
   ok('TS04/AC13 Jadwal ulang Tidak Hadir → Menunggu Interview', /18 Nov 2026, 14\.00[\s\S]*Menunggu Interview/.test(await row('APP-2611-0003').innerText()) && (await sums()) === '2/0/0', await sums());

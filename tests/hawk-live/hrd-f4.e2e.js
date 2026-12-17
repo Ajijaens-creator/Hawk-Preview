@@ -72,7 +72,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await F.locator('[name=consent]').check(); await F.locator('[data-career-review]').click(); await F.locator('[data-career-send]').click(); await p.waitForTimeout(250);
   await shot('F4-NV03-konfirmasi');
   const conf = await p.locator('#view').innerText(); const app = (conf.match(/APP-2611-\d+/) || [])[0];
-  ok('NV03 konfirmasi dengan nomor lamaran & kanal IG', !!app && /Kanal: IG/.test(conf), app);
+  ok('NV03 konfirmasi dengan nomor lamaran; platform Website Karier + tautan IG (NV05-004 P08)', !!app && /Platform: Website Karier \(tautan IG\)/.test(conf), app);
   const n0 = (await S()).f4.apps.length;
   await p.evaluate(([v, k]) => { const s = JSON.parse(localStorage.getItem('hawk-integrated-demo-v1')); const id = HR.update(s, 'app-submit', { role: 'public', vac: v, submitKey: k, name: 'X', email: 'x@example.invalid', consent: '1' }); localStorage.setItem('hawk-integrated-demo-v1', JSON.stringify(s)); return id; }, [vac, key]);
   ok('Retry dengan kunci yang sama tidak membuat lamaran tambahan', (await S()).f4.apps.length === n0);

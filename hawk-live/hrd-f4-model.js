@@ -22,6 +22,14 @@ const HR4 = (() => {
   const SOURCES = { ...CHANNELS, FB: 'Facebook', JS: 'JobStreet', GL: 'Glints', IN: 'Indeed', OTH: 'Lainnya' };
   /* sumber yang lamarannya otomatis tercatat lewat formulir karier → tidak boleh direkap manual (usulan K07, cegah hitung ganda) */
   const AUTO_ONLY = ['WEB'];
+  /* NP-HAWK-HRD-F4-NV05-004 T07: Platform kandidat (sumber kandidat, BUKAN Platform Publikasi lowongan). 7 pilihan, satu per lamaran.
+     Website Karier otomatis untuk formulir karier (P08). Kode historis QR/REF/WA tetap tersimpan, tampil & difilter sebagai Lainnya. */
+  const CAND_PLATFORMS = { WEB: 'Website Karier', IG: 'Instagram', FB: 'Facebook', JS: 'JobStreet', IN: 'Indeed', GL: 'Glints', OTH: 'Lainnya' };
+  const MANUAL_PLATFORMS = Object.keys(CAND_PLATFORMS).filter(k => !AUTO_ONLY.includes(k));
+  const platformOf = (a) => CAND_PLATFORMS[a.channel] ? a.channel : 'OTH';
+  const platformLabel = (a) => { const k = platformOf(a); if (k !== 'OTH') return CAND_PLATFORMS[k]; const n = a.channel === 'OTH' ? a.platformOther : SOURCES[a.channel] || a.channel; return n ? `Lainnya · ${n}` : 'Lainnya'; };
+  const otherName = (input) => { const n = String(input.platformOther || '').trim(); if (n.length < 2) throw new Error('Isi nama platform untuk pilihan Lainnya (minimal 2 karakter).'); if (n.length > 60) throw new Error('Nama platform maksimal 60 karakter.'); return n; };
+  const slotOf = (input) => String(input.slot || (input.date && input.time ? `${input.date} ${input.time}` : '')).trim();
   /* template formulir & kriteria per posisi (versi kriteria disimpan pada lowongan) */
   const FORMS = {
     'POS-THR': { name: 'Spa Therapist', q: [['techniques', 'Teknik treatment yang dikuasai', 'text'], ['years', 'Pengalaman (tahun) untuk teknik utama', 'number'], ['cert', 'Sertifikasi terapis (nama/nomor)', 'text'], ['sessions', 'Kapasitas sesi per shift', 'number'], ['lang', 'Bahasa', 'text'], ['outletPref', 'Preferensi outlet', 'text'], ['situational', 'Apa yang Anda lakukan bila tekanan pijat membuat tamu tidak nyaman?', 'textarea']],
@@ -348,19 +356,20 @@ const HR4 = (() => {
       case 'cand-add': {
         staff(); const v = vacOf(hr, input.vac); if (!v) throw new Error('Pilih lowongan.');
         if (v.status === 'Draf') throw new Error(`${v.id} masih Draf, belum menerima lamaran.`);
-        if (!SOURCES[input.ch]) throw new Error('Pilih sumber lamaran.');
+        if (!MANUAL_PLATFORMS.includes(input.ch)) throw new Error(input.ch === 'WEB' ? 'Website Karier tercatat otomatis dari formulir karier. Pilih platform lain.' : 'Pilih platform.');
+        const pOther = input.ch === 'OTH' ? otherName(input) : null;
         const ci = candInput(input);
         let c = f4.candidates.find(x => (ci.email && x.email === ci.email) || (ci.phone && x.phone === ci.phone));
         if (c && f4.apps.some(a => a.cand === c.id && a.vac === v.id)) throw new Error(`${c.name} sudah tercatat untuk ${v.id} (${f4.apps.find(a => a.cand === c.id && a.vac === v.id).id}). Gunakan data yang ada.`);
         const cap = v.count * 3, used = f4.apps.filter(x => x.vac === v.id && ['Shortlist', 'Interview', 'Uji Praktik'].includes(x.stage)).length;
         if (used >= cap) throw new Error(`Kapasitas interview ${v.id} penuh (${cap} kandidat untuk ${v.count} formasi).`);
         const newCand = !c; if (!c) { c = { id: `CAN-${String(++f4.seq.cand).padStart(4, '0')}`, ...ci }; f4.candidates.push(c); }
-        const a = { id: `APP-2611-${String(++f4.seq.app).padStart(4, '0')}`, cand: c.id, vac: v.id, channel: input.ch, sourceAnswer: 'Input manual Recruitment', answers: {}, docs: input.cv ? [{ id: `DOC-${f4.seq.app}-1`, kind: 'CV', name: String(input.cv) + ' (sintetis)' }] : [], submittedAt: now(), stage: 'Shortlist', manual: true,
+        const a = { id: `APP-2611-${String(++f4.seq.app).padStart(4, '0')}`, cand: c.id, vac: v.id, channel: input.ch, ...(pOther ? { platformOther: pOther } : {}), sourceAnswer: 'Input manual Recruitment', answers: {}, docs: input.cv ? [{ id: `DOC-${f4.seq.app}-1`, kind: 'CV', name: String(input.cv) + ' (sintetis)' }] : [], submittedAt: now(), stage: 'Shortlist', manual: true,
           history: [{ at: now(), by, from: null, to: 'Shortlist', reason: 'Input manual: kandidat eksternal sudah diundang interview (screening & shortlist tidak dijalankan, usulan K09)' }], screening: { status: 'Menunggu', version: v.criteriaVersion, runs: 0 }, interview: null, rubric: null, decision: null, offer: null, contract: null, emp: null, onboarding: null, placement: null, clarify: [] };
         f4.apps.push(a);
-        try { update(state, hr, 'iv-schedule', { id: a.id, slot: input.slot, iv1: input.iv1, iv2: input.iv2 }, ctx); }
+        try { update(state, hr, 'iv-schedule', { id: a.id, slot: slotOf(input), iv1: input.iv1, iv2: input.iv2 }, ctx); }
         catch (e) { f4.apps.splice(f4.apps.indexOf(a), 1); f4.seq.app--; if (newCand) { f4.candidates.splice(f4.candidates.indexOf(c), 1); f4.seq.cand--; } throw e; }
-        audit(hr, by, 'Tambah kandidat (manual)', `${a.id} · ${c.name} · ${v.id} · ${SOURCES[a.channel]} · interview ${a.interview.slot}`, { object: 'Rekrutmen', ref: a.id, after: 'Diundang' });
+        audit(hr, by, 'Tambah kandidat (manual)', `${a.id} · ${c.name} · ${v.id} · ${platformLabel(a)} · interview ${a.interview.slot}`, { object: 'Rekrutmen', ref: a.id, after: 'Diundang' });
         return a.id;
       }
       /* F4-NV05 T07 Edit Data Kandidat (K12): nama, email, HP; tercatat di riwayat setiap lamaran kandidat */
@@ -369,7 +378,19 @@ const HR4 = (() => {
         const clash = f4.candidates.find(x => x !== c && ((ci.email && x.email === ci.email) || (ci.phone && x.phone === ci.phone)));
         if (clash) throw new Error(`Email/HP sudah dipakai ${clash.id} · ${clash.name}.`);
         const changes = ['name', 'email', 'phone'].filter(k => String(c[k] || '') !== ci[k]);
-        if (!changes.length) throw new Error('Tidak ada perubahan.');
+        /* NV05-004: platform hanya bisa diubah untuk kandidat input manual; formulir karier tetap Website Karier */
+        let pfNote = null;
+        if (input.ch !== undefined && input.ch !== '') {
+          if (!a.manual) { if (input.ch !== a.channel) throw new Error('Platform lamaran dari formulir karier tidak bisa diubah.'); }
+          else {
+            if (!MANUAL_PLATFORMS.includes(input.ch)) throw new Error('Pilih platform.');
+            const po = input.ch === 'OTH' ? otherName(input) : null;
+            if (input.ch !== a.channel || (po || null) !== (a.platformOther || null)) { const before = platformLabel(a); a.channel = input.ch; if (po) a.platformOther = po; else delete a.platformOther; pfNote = `Platform: ${before} → ${platformLabel(a)}`; }
+          }
+        }
+        if (!changes.length && !pfNote) throw new Error('Tidak ada perubahan.');
+        if (!changes.length) { a.history.push({ at: now(), by, from: a.stage, to: a.stage, reason: pfNote }); audit(hr, by, 'Edit data kandidat', `${a.id} · ${pfNote}`, { object: 'Rekrutmen', ref: a.id, after: pfNote }); return c.id; }
+        if (pfNote) a.history.push({ at: now(), by, from: a.stage, to: a.stage, reason: pfNote });
         const before = changes.map(k => `${k}: ${c[k] || '—'}`).join(', ');
         changes.forEach(k => { c[k] = ci[k]; });
         f4.apps.filter(x => x.cand === c.id).forEach(x => x.history.push({ at: now(), by, from: x.stage, to: x.stage, reason: `Edit data kandidat: ${before} → ${changes.map(k => c[k]).join(', ')}` }));
@@ -416,7 +437,7 @@ const HR4 = (() => {
         if (c && f4.apps.some(a => a.cand === c.id && a.vac === v.id && !ENDS.includes(a.stage))) throw new Error(`Anda sudah melamar ${v.id}. Status lamaran dapat dicek melalui email konfirmasi.`);
         if (!c) { c = { id: `CAN-${String(++f4.seq.cand).padStart(4, '0')}`, name, email, phone, demo: true }; f4.candidates.push(c); }
         const ans = {}; formOf(v.position).q.forEach(([k]) => { ans[k] = input[k] ?? ''; }); ['shiftReady', 'location', 'salary', 'startReady', 'ivPref'].forEach(k => { ans[k] = input[k] ?? ''; });
-        const a = { id: `APP-2611-${String(++f4.seq.app).padStart(4, '0')}`, cand: c.id, vac: v.id, channel: CHANNELS[input.ch] ? input.ch : 'WEB', sourceAnswer: input.sourceAnswer || '', answers: ans, docs: docs.map((d, i) => ({ id: `DOC-${f4.seq.app}-${i + 1}`, kind: /cv/i.test(d) ? 'CV' : /sertif/i.test(d) ? 'Sertifikat' : 'Portofolio', name: d + ' (sintetis)' })), submittedAt: now(), stage: 'Lamaran Masuk', history: [{ at: now(), by: 'Kandidat', from: null, to: 'Lamaran Masuk', reason: `Formulir publik · kanal ${input.ch || 'WEB'}` }], screening: { status: 'Menunggu', version: v.criteriaVersion, runs: 0 }, interview: null, rubric: null, decision: null, offer: null, contract: null, emp: null, onboarding: null, placement: null, clarify: [], submitKey: key || null, demo: true };
+        const a = { id: `APP-2611-${String(++f4.seq.app).padStart(4, '0')}`, cand: c.id, vac: v.id, channel: 'WEB', ...(CHANNELS[input.ch] && input.ch !== 'WEB' ? { refTag: input.ch } : {}), sourceAnswer: input.sourceAnswer || '', answers: ans, docs: docs.map((d, i) => ({ id: `DOC-${f4.seq.app}-${i + 1}`, kind: /cv/i.test(d) ? 'CV' : /sertif/i.test(d) ? 'Sertifikat' : 'Portofolio', name: d + ' (sintetis)' })), submittedAt: now(), stage: 'Lamaran Masuk', history: [{ at: now(), by: 'Kandidat', from: null, to: 'Lamaran Masuk', reason: `Formulir publik · kanal ${input.ch || 'WEB'}` }], screening: { status: 'Menunggu', version: v.criteriaVersion, runs: 0 }, interview: null, rubric: null, decision: null, offer: null, contract: null, emp: null, onboarding: null, placement: null, clarify: [], submitKey: key || null, demo: true };
         f4.apps.push(a);
         return a.id;
       }
@@ -453,14 +474,15 @@ const HR4 = (() => {
         const a = getApp(input.id); open(a);
         if (!['Shortlist', 'Interview', 'Uji Praktik'].includes(a.stage)) throw new Error('Interview hanya untuk kandidat shortlist.');
         if (a.interview?.attended || (a.interview && a.rubric)) throw new Error(`${a.id} sudah diinterview, jadwal tidak bisa diubah.`);
-        const slot = String(input.slot || ''); if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(slot)) throw new Error('Slot WITA format YYYY-MM-DD HH:MM.');
+        const slot = slotOf(input); if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(slot)) throw new Error('Isi tanggal dan jam interview (WITA).');
+        if (a.interview && a.interview.slot === slot) throw new Error('Jadwal baru harus berbeda dari jadwal sebelumnya.');
         if (slot.slice(0, 10) <= TODAY) throw new Error('Slot minimal besok.');
         const ivs = [input.iv1 || 'EMP-0145', input.iv2].filter(Boolean);
         const clash = f4.apps.find(x => x !== a && x.interview && x.interview.slot === slot && x.interview.interviewers.some(e => ivs.includes(e)));
         if (clash) throw new Error(`Bentrok: pewawancara sudah ada interview ${clash.interview.id} pada ${slot}.`);
         const fail = input.fail === '1';
         if (!a.interview) a.interview = { id: `IV-2611-${String(++f4.seq.iv).padStart(4, '0')}`, eventId: `GCAL-EVT-${String(f4.seq.iv).padStart(4, '0')}`, slot, interviewers: ivs, status: 'Menunggu konfirmasi', sync: fail ? 'Gagal' : 'OK', meet: `https://meet.example.invalid/${f4.seq.iv}`, history: [{ at: now(), by, slot, note: 'Dijadwalkan' }], invites: fail ? 0 : 1 };
-        else { const old = a.interview.slot; if (a.interview.noShow) { (a.interview.noShows ||= []).push(a.interview.noShow); delete a.interview.noShow; } Object.assign(a.interview, { slot, interviewers: ivs, status: 'Menunggu konfirmasi', sync: fail ? 'Gagal' : 'OK' }); a.interview.history.push({ at: now(), by, slot, note: `Dijadwalkan ulang dari ${old}` }); if (!fail) a.interview.invites = Math.max(1, a.interview.invites || 0); }
+        else { const old = a.interview.slot; if (a.interview.noShow) { (a.interview.noShows ||= []).push(a.interview.noShow); delete a.interview.noShow; } Object.assign(a.interview, { slot, interviewers: ivs, status: 'Menunggu konfirmasi', sync: fail ? 'Gagal' : 'OK' }); a.interview.history.push({ at: now(), by, slot, from: old, to: slot, note: `Dijadwalkan ulang dari ${old}` }); a.history.push({ at: now(), by, from: a.stage, to: a.stage, reason: `Reschedule interview ${old} → ${slot} WITA`, kind: 'reschedule', prevSlot: old, newSlot: slot }); if (!fail) a.interview.invites = Math.max(1, a.interview.invites || 0); }
         if (a.stage === 'Shortlist') move(a, 'Interview', by, `${a.interview.id} · ${slot}`);
         return fail ? `Sinkron kalender gagal (simulasi) · ${a.interview.eventId}` : a.interview.eventId;
       }
@@ -527,7 +549,10 @@ const HR4 = (() => {
         const a = getApp(input.id); if (!a.emp) throw new Error('Belum ada profil karyawan.'); if (!a.onboarding) throw new Error('Buat paket onboarding terlebih dahulu.');
         const acc = hr.accounts.find(x => x.emp === a.emp); const reqRole = ['ess'].includes(input.accRole) ? input.accRole : 'ess';
         if (acc) acc.role = reqRole;
-        a.placement = { status: a.offer.start <= TODAY ? 'Aktif' : 'Terjadwal', effective: a.offer.start, account: reqRole, workplace: 'ESS + POS outlet', approvedBy: by, at: now() };
+        /* NV05-004 T11/P05: tanggal bergabung aktual (default tanggal mulai penawaran; tidak sebelum tanggal mulai, tidak setelah hari ini) */
+        const joined = String(input.joined || '').trim() || (a.offer.start <= TODAY ? a.offer.start : '');
+        if (joined) { if (!/^\d{4}-\d{2}-\d{2}$/.test(joined)) throw new Error('Tanggal bergabung tidak valid.'); if (joined > TODAY) throw new Error('Tanggal bergabung aktual tidak boleh setelah hari ini.'); if (joined < a.offer.start) throw new Error(`Tanggal bergabung tidak boleh sebelum tanggal mulai penawaran (${a.offer.start}).`); }
+        a.placement = { status: a.offer.start <= TODAY ? 'Aktif' : 'Terjadwal', effective: a.offer.start, ...(joined && a.offer.start <= TODAY ? { joinedAt: joined } : {}), account: reqRole, workplace: 'ESS + POS outlet', approvedBy: by, at: now() };
         if (a.offer.start <= TODAY) move(a, 'Penempatan Aktif', by, `Penempatan ${a.emp} efektif ${a.offer.start}`);
         audit(hr, by, 'Penempatan & akun', `${a.emp} · ${H.locName(vacOf(hr, a.vac).location)} · akun ${reqRole} · efektif ${a.offer.start}`, { object: 'Akses', ref: a.emp, after: `ESS · ${a.placement.status}` });
         return a.emp;
@@ -542,6 +567,6 @@ const HR4 = (() => {
   H.EXT.purge = (hr) => { prev.purge?.(hr); purge(hr); };
   H.EXT.keep = (hr) => { const k = prev.keep?.(hr) || {}; const k4 = keep(hr); if (k4) k.f4 = k4; return k; };
   H.EXT.ensure = (hr) => { if (hr.f2 && hr.f2.f4) { hr.f4 = hr.f2.f4; delete hr.f2.f4; } prev.ensure?.(hr); ensure(hr); };
-  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock, SOURCES, AUTO_ONLY, CAND_STATUS, reached, candStatus, appPeriod, scopeIntakes, summary, IV_STATUS, ivStatus, ivPeriod, ivSummary, LEGACY_PLATFORMS, PLATFORM_LABEL, filledOf, joinedApp };
+  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock, SOURCES, AUTO_ONLY, CAND_STATUS, reached, candStatus, appPeriod, scopeIntakes, summary, IV_STATUS, ivStatus, ivPeriod, ivSummary, LEGACY_PLATFORMS, PLATFORM_LABEL, filledOf, joinedApp, CAND_PLATFORMS, MANUAL_PLATFORMS, platformOf, platformLabel };
 })();
 if (typeof module !== 'undefined') module.exports = HR4;
