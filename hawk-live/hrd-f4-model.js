@@ -232,7 +232,21 @@ const HR4 = (() => {
       }
       /* F4-NV01 Profil Karier: profil = lowongan Draf tanpa Permintaan Tenaga. Publikasi tetap lewat permintaan + approval. */
       case 'profile-create': {
-        staff(); const f = profileInput(input);
+        staff();
+        /* NP-HAWK-HRD-F4-NV04-005 P04: Tambah Lowongan dari Permintaan Tenaga Disetujui. Data permintaan (posisi, outlet, kebutuhan, shift) dari permintaan,
+           disimpan Draf & tertaut dua arah (tanpa publikasi otomatis). Idempoten: simpan ulang mengembalikan lowongan tertaut, tidak membuat ganda. */
+        if (input.req) {
+          const r = reqOf(hr, input.req); if (!r) throw new Error('Permintaan tidak ditemukan.');
+          if (r.vacancy) { const ex = vacOf(hr, r.vacancy); if (ex && ex.req === r.id) return ex.id; throw new Error(`Relasi ${r.id} → ${r.vacancy} tidak valid. Perlu konfirmasi, lowongan tidak dibuat.`); }
+          if (r.status !== 'Disetujui') throw new Error(`Lowongan hanya dibuat dari permintaan yang disetujui (${r.id}: ${r.status}).`);
+          const f = profileInput({ ...input, position: r.position, outlet: r.outlet, count: r.count });
+          const v = { id: `VAC-2611-${String(++f4.seq.vac).padStart(3, '0')}`, ...f, shift: r.shift, req: r.id, source: r.source, criteriaVersion: r.criteriaVersion, channels: ['WEB', 'IG', 'QR'], status: 'Draf', profile: true, revisions: [{ at: now(), by, note: `Profil dibuat dari ${r.id} (Draf)` }], demo: true };
+          hr.vacancies.push(v); r.vacancy = v.id;
+          (r.history ||= []).push({ at: now(), by, note: `Lowongan ${v.id} dibuat di Profil Karier (Draf)` });
+          audit(hr, by, 'Profil karier dibuat', `${v.id} · ${v.title} · ${H.locName(v.location)} · Draf · dari ${r.id}`, { object: 'Rekrutmen', ref: v.id, after: 'Draf' });
+          return v.id;
+        }
+        const f = profileInput(input);
         const v = { id: `VAC-2611-${String(++f4.seq.vac).padStart(3, '0')}`, ...f, shift: f.location === H.HQ.id ? 'Kantor' : 'Pagi/Sore', req: null, source: 'Profil Karier', criteriaVersion: 1, channels: ['WEB', 'IG', 'QR'], status: 'Draf', profile: true, revisions: [{ at: now(), by, note: 'Profil dibuat (Draf)' }], demo: true };
         hr.vacancies.push(v); audit(hr, by, 'Profil karier dibuat', `${v.id} · ${v.title} · ${H.locName(v.location)} · Draf`, { object: 'Rekrutmen', ref: v.id, after: 'Draf' });
         return v.id;

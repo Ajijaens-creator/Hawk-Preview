@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="hawk-standalone" content="2026-12-17T01:36:46.096Z">
+<meta name="hawk-standalone" content="2026-12-17T06:14:06.321Z">
 <meta name="robots" content="noindex, nofollow">
 <title>Karier JAENS · Lowongan</title>
 <style>
@@ -1380,6 +1380,17 @@ button.nv4-qa:hover,button.nv4-qa:focus-visible{border-color:#d9b75a;box-shadow:
 .nv40-ev li.done{color:var(--ink)}
 @media (max-width:1100px){.nv40-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:760px){.nv40-fgrid{grid-template-columns:1fr}.nv40-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* NV-38 Inventory Control Dashboard (shared, NP NV38-ROLE-BASED-DASHBOARD-001) */
+.nv38-fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+.nv38-cards5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.nv38-cards4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.nv38-cards3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nv38-valrow{align-items:start}
+.nv38-whlist{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.nv38-other{margin-top:10px}
+.nv38-other summary{cursor:pointer;color:var(--ink-2)}
+@media (max-width:1100px){.nv38-fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.nv38-cards5,.nv38-cards4{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.nv38-fgrid{grid-template-columns:1fr}.nv38-cards5,.nv38-cards4,.nv38-cards3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* NV-46 Inventory Accuracy Center (ASSET / Supervisor Outlet / Finance) */
 .nv46-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .nv46-cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -1568,6 +1579,31 @@ button.nv4-qa:hover,button.nv4-qa:focus-visible{border-color:#d9b75a;box-shadow:
   #hawk-print{display:block!important}
   #hawk-print .nv53-lbl{border:0;page-break-after:always;break-after:page}
 }
+
+/* NV-44 Inter-Branch Stock Transfer (NP NV44-STOCK-TRANSFER-001) */
+.nv44-fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.nv44-hgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0}
+.nv44-ro{padding:8px 0;font-size:14px}
+.nv44-lines td{vertical-align:top}
+.nv44-lines td:nth-child(2){min-width:260px}
+.nv44-lines td:nth-child(2) select{width:100%}
+.nv44-lines tr.nv44-err{background:#fdf0ee}
+.nv44-lines tr.nv44-warn{background:#fffaf0}
+.nv44-msg{margin-top:3px}
+.nv44-msg.bad{color:#b23b2e}
+.nv44-msg.warn{color:#8a6400}
+.nv44-act{margin-top:12px;border:1px solid var(--line)}
+.nv44-detail section{margin-bottom:16px}
+.nv44-detail h4{margin:0 0 8px}
+.nv44-journey{margin:0 0 8px 18px;padding:0}
+.nv44-journey li{margin-bottom:4px}
+.nv44-discev{margin:8px 0 0 18px;padding:0}
+.nv44-resf{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.nv44-resf .inp{max-width:200px}
+.nv44-ph{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.modal:has(#nv44-detail){width:min(1280px,calc(100vw - 24px))}
+@media (max-width:1100px){.nv44-fgrid,.nv44-hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.nv44-fgrid,.nv44-hgrid{grid-template-columns:1fr}}
 
 </style>
 <style>
@@ -2860,6 +2896,40 @@ dialog.nv044-pfdlg, dialog[data-nv044-canceldlg] { width: min(560px, calc(100vw 
 .nv044-tbl .status-chip { white-space: normal; text-align: center; line-height: 1.2; max-width: 120px; display: inline-block; }
 .nv044-tbl td:nth-child(5) { min-width: 120px; max-width: 170px; }
 
+/* F1-NV02 Struktur Organisasi · Master Organisasi (NP-HAWK-HRD-F1-NV02-001 P1) */
+.tabs .tab.disabled { opacity: .55; cursor: not-allowed; }
+.org-cats { margin-top: 4px; }
+.org-filters .org-add { margin-left: auto; }
+.org-menu { position: relative; display: inline-block; }
+.org-menu > summary { list-style: none; cursor: pointer; padding: 2px 10px; border-radius: 6px; font-weight: 700; }
+.org-menu > summary::-webkit-details-marker { display: none; }
+.org-menu > summary:focus-visible { outline: 2px solid #B39750; }
+.org-menu-list { position: absolute; right: 0; z-index: 20; min-width: 190px; background: #fff; border: 1px solid #e5e1d6; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.12); padding: 4px 0; display: flex; flex-direction: column; }
+.org-menu-list a { padding: 7px 14px; color: #222; text-decoration: none; white-space: nowrap; }
+.org-menu-list a:hover, .org-menu-list a:focus { background: #F5F5F5; }
+.org-form { max-width: 640px; }
+.org-impact { max-width: 620px; }
+/* NP-HAWK-HRD-F4-NV04-005 · Detail Lowongan (Profil Karier) */
+.nv045-back { margin: 0 0 12px; }
+.nv045-detail { margin-bottom: 16px; }
+.nv045-detail h3 { margin: 18px 0 8px; font-size: 15px; }
+.nv045-dhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.nv045-dhead h2 { margin: 0; }
+.nv045-info { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
+.nv045-info dt { color: var(--muted, #6b675e); font-weight: 600; }
+.nv045-info dd { margin: 0; }
+.nv045-reqnote { width: 100%; }
+@media (max-width: 720px) { .nv045-info { grid-template-columns: 1fr; } .nv045-info dd { margin-bottom: 6px; } }
+/* NV04-005: form Tambah/Edit Lowongan (Profil Karier) disusun grid agar deskripsi & kualifikasi lebar penuh */
+.workflow-form.pk-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; align-items: end; }
+.workflow-form.pk-form > .wide, .workflow-form.pk-form > p, .workflow-form.pk-form > .actions { grid-column: 1 / -1; }
+.workflow-form.pk-form textarea { width: 100%; }
+.workflow-form.pk-form > .actions { display: flex; justify-content: flex-end; gap: 8px; }
+.pk-form input[readonly] { background: #f6f5f2; color: #555; }
+@media (max-width: 900px) { .workflow-form.pk-form { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .workflow-form.pk-form { grid-template-columns: 1fr; } }
+.workflow-form.pk-form > p { margin: 0; }
+
 </style>
 </head>
 <body class="hr-public">
@@ -3016,15 +3086,23 @@ const HR = (() => {
   const COMPANY = { id: 'CO-JAENS', name: 'JAENS Enterprises' };
   /* unit bisnis di bawah perusahaan (unit usaha tambahan menunggu keputusan F1) */
   const ENTITIES = [
-    { id: 'ENT-SPA', name: 'JAENS Spa', kind: 'Unit bisnis spa · 4 outlet' },
-    { id: 'ENT-HQ', name: 'Office / HQ', kind: 'Kantor pusat · divisi pendukung' }
+    { id: 'ENT-SPA', name: 'Jaens Spa', kind: 'Unit bisnis spa · 4 outlet' },
+    { id: 'ENT-HQ', name: 'Corporate', kind: 'Kantor pusat · divisi pendukung' }
   ];
+  /* NP-HAWK-HRD-F1-NV02-001 D2: enam Business Unit (satu sumber untuk Dashboard, Presensi, Jadwal, v2.2 dan Payroll).
+     ENTITIES di atas tetap dua unit yang memiliki data penempatan; empat BU lain memakai ID yang sudah dipakai F7 (tanpa data karyawan = Data Unavailable). */
+  const BU = [
+    { id: 'ENT-SPA', code: 'SPA', name: 'Jaens Spa' }, { id: 'ENT-HQ', code: 'CORP', name: 'Corporate' }, { id: 'ENT-CARE', code: 'CARE', name: 'Care Estate' },
+    { id: 'ENT-ACD', code: 'ACD', name: 'Jaens Academy' }, { id: 'ENT-JFR', code: 'JFR', name: 'J Fresh' }, { id: 'ENT-PRD', code: 'PRD', name: 'Jaens Production' }
+  ];
+  /* nama BU dari master (overlay hr.org bila ada, lalu master kode) */
+  const buName = (id) => BU.find(b => b.id === id)?.name || ENTITIES.find(e => e.id === id)?.name || id;
   /* id outlet sama dengan SER (ser-data.js) supaya POS, jadwal dan KPI memakai outlet yang sama */
   const OUTLETS = [
-    { id: 'OUT-UBD', entity: 'ENT-SPA', name: 'Spa Ubud', ser: 'Jaens Spa Center', code: 'UBD' },
-    { id: 'OUT-SHT', entity: 'ENT-SPA', name: 'Spa Shanti', ser: 'Jaens Spa Shanti', code: 'SHT' },
-    { id: 'OUT-TRL', entity: 'ENT-SPA', name: 'Spa Triloka', ser: 'Jaens Spa Triloka', code: 'TRL' },
-    { id: 'OUT-BSM', entity: 'ENT-SPA', name: 'Spa Bisma', ser: 'Jaens Spa Bisma', code: 'BSM' }
+    { id: 'OUT-UBD', entity: 'ENT-SPA', name: 'Jaens Spa Center', ser: 'Jaens Spa Center', code: 'UBD', legacy: ['Spa Ubud', 'Spa Center'] },
+    { id: 'OUT-SHT', entity: 'ENT-SPA', name: 'Jaens Spa Shanti', ser: 'Jaens Spa Shanti', code: 'SHT', legacy: ['Spa Shanti'] },
+    { id: 'OUT-TRL', entity: 'ENT-SPA', name: 'Jaens Spa Triloka', ser: 'Jaens Spa Triloka', code: 'TRL', legacy: ['Spa Triloka'] },
+    { id: 'OUT-BSM', entity: 'ENT-SPA', name: 'Jaens Spa Bisma', ser: 'Jaens Spa Bisma', code: 'BSM', legacy: ['Spa Bisma'] }
   ];
   const HQ = { id: 'LOC-HQ', entity: 'ENT-HQ', name: 'Office Ubud', code: 'HQ' };
   const DIVISIONS = [
@@ -3039,13 +3117,14 @@ const HR = (() => {
   /* level: staff | supervisor | manager · thp = take-home pay contoh (bukan biaya tenaga kerja) */
   const POSITIONS = [
     ['POS-THR', 'Therapist', 'DIV-OPS', 'staff', 3000000], ['POS-RCP', 'Receptionist', 'DIV-OPS', 'staff', 3200000],
-    ['POS-SPV', 'Supervisor Outlet', 'DIV-OPS', 'supervisor', 5200000], ['POS-OM', 'Operational Manager', 'DIV-OPS', 'manager', 7200000],
+    ['POS-SPV', 'Spa Supervisor', 'DIV-OPS', 'supervisor', 5200000], ['POS-OM', 'Operational Manager', 'DIV-OPS', 'manager', 7200000],
     ['POS-AOM', 'Assistant Operational Manager', 'DIV-OPS', 'manager', 6400000], ['POS-OPS', 'Staf Operations', 'DIV-OPS', 'staff', 3600000],
     ['POS-FM', 'Finance Manager', 'DIV-FA', 'manager', 7000000], ['POS-ACC', 'Staf Accounting', 'DIV-FA', 'staff', 3800000], ['POS-FIN', 'Staf Finance', 'DIV-FA', 'staff', 3600000],
     ['POS-MM', 'Marketing Manager', 'DIV-MKT', 'manager', 7000000], ['POS-CRT', 'Content Creator', 'DIV-MKT', 'staff', 3600000], ['POS-SOC', 'Social Media Admin', 'DIV-MKT', 'staff', 3400000], ['POS-FV', 'Foto & Video', 'DIV-MKT', 'staff', 3600000],
     ['POS-HRM', 'Manager HRD', 'DIV-HRD', 'manager', 7100000], ['POS-HRO', 'Admin HRD', 'DIV-HRD', 'staff', 3800000], ['POS-HGL', 'Human Growth Lead', 'DIV-HRD', 'supervisor', 5400000], ['POS-REC', 'Koordinator Rekrutmen', 'DIV-HRD', 'staff', 3700000],
     ['POS-PDM', 'Production Lead', 'DIV-PRD', 'supervisor', 5000000], ['POS-PDS', 'Staf Production', 'DIV-PRD', 'staff', 3200000]
-  ].map(([id, name, division, level, thp]) => ({ id, name, division, level, thp }));
+  ].map(([id, name, division, level, thp]) => ({ id, name, division, level, thp, ...(id === 'POS-SPV' ? { legacy: ['Supervisor Outlet'] } : {}) }));
+  /* legacy: nama lama sebelum NP-HAWK-HRD-F1-NV02-001 (D1, N5), hanya untuk mencocokkan file impor/teks lama; tidak ditampilkan */
   const pos = (id) => POSITIONS.find(p => p.id === id);
 
   /* ---------- nama sintetis (deterministik) ---------- */
@@ -3132,17 +3211,17 @@ const HR = (() => {
   /* ---------- peran, izin dan cakupan ---------- */
   /* scope: all | division:<id> | outlet:<id> | self · payroll: detail | aggregate | none */
   const ROLE_DEFS = {
-    owner: { label: 'Owner', scope: 'all', payroll: 'aggregate', perms: ['dashboard', 'org', 'people', 'settings.view', 'access.view', 'audit.view', 'dummy.view', 'payroll.view', 'report.view'] },
-    hrd: { label: 'Manager HRD', scope: 'all', payroll: 'detail', perms: ['dashboard', 'org', 'people', 'settings.view', 'settings.edit', 'settings.payroll', 'access.view', 'access.edit', 'audit.view', 'dummy.view', 'dummy.delete', 'payroll.view', 'report.view'] },
+    owner: { label: 'Owner', scope: 'all', payroll: 'aggregate', perms: ['dashboard', 'org', 'org.manage', 'people', 'settings.view', 'access.view', 'audit.view', 'dummy.view', 'payroll.view', 'report.view'] },
+    hrd: { label: 'Manager HRD', scope: 'all', payroll: 'detail', perms: ['dashboard', 'org', 'org.manage', 'people', 'settings.view', 'settings.edit', 'settings.payroll', 'access.view', 'access.edit', 'audit.view', 'dummy.view', 'dummy.delete', 'payroll.view', 'report.view'] },
     'hrd-ops': { label: 'Staf HRD', scope: 'all', payroll: 'none', perms: ['dashboard', 'org', 'people', 'settings.view', 'access.view', 'audit.view', 'dummy.view'] },
     'hg-lead': { label: 'Human Growth Lead', scope: 'all', payroll: 'none', perms: ['dashboard', 'org', 'people', 'settings.view'] },
     'ops-manager': { label: 'Operational Manager', scope: 'division:DIV-OPS', payroll: 'none', perms: ['dashboard', 'org', 'people'] },
-    'outlet-spv': { label: 'Supervisor Spa Ubud', scope: 'outlet:OUT-UBD', payroll: 'none', perms: ['dashboard', 'people'] },
+    'outlet-spv': { label: 'Spa Supervisor — Center', scope: 'outlet:OUT-UBD', payroll: 'none', perms: ['dashboard', 'people'] },
     therapist: { label: 'Therapist · ESS', scope: 'self', payroll: 'none', perms: ['ess'] },
     'finance-manager': { label: 'Finance Manager', scope: 'none', payroll: 'aggregate', perms: [] }
   };
   const PERM_LABEL = {
-    dashboard: 'Beranda HRD', org: 'Organisasi & penempatan', people: 'Data orang sesuai cakupan', 'settings.view': 'Lihat pengaturan', 'settings.edit': 'Ubah pengaturan',
+    dashboard: 'Beranda HRD', org: 'Organisasi & penempatan', 'org.manage': 'Kelola Master Organisasi', people: 'Data orang sesuai cakupan', 'settings.view': 'Lihat pengaturan', 'settings.edit': 'Ubah pengaturan',
     'settings.payroll': 'Pengaturan payroll, layout slip & template export', 'payroll.view': 'Payroll', 'report.view': 'Laporan payroll/PPH/BPJS/Coretax',
     'access.view': 'Lihat peran & akses', 'access.edit': 'Ubah peran akun', 'audit.view': 'Audit log', 'dummy.view': 'Rekonsiliasi dummy', 'dummy.delete': 'Hapus dataset dummy', ess: 'Self service (ESS) data sendiri'
   };
@@ -3232,6 +3311,7 @@ const HR = (() => {
     return { schema: SCHEMA, people: r.people, placements: r.placements, roleEmp: r.roleEmp, accounts, queue, settings: SETTINGS(), vacancies: VACANCIES(), audit: SEED_AUDIT(r), seq: 5, purged: false };
   }
   /* atasan langsung dari penempatan efektif (garis Spa: Therapist/Receptionist → Supervisor → AOM → OM) */
+  /* P2 (NP-HAWK-HRD-F1-NV02-002): fungsi ini diekspor juga sebagai supervisorOfLegacy; approval (canDecide) tetap memakai aturan ini (Q1). HR.supervisorOf dapat membaca resolver Reporting Line bila hrd-org-p2-model.js dimuat. */
   function supervisorOf(hr, emp, date = TODAY) {
     const pl = placementOn(hr, emp, date) || upcomingOf(hr, emp, date); if (!pl) return null;
     const find = (fn) => hr.placements.find(x => x.from <= date && (!x.to || x.to >= date) && fn(x))?.emp || null;
@@ -3419,7 +3499,7 @@ const HR = (() => {
     }
   }
 
-  return { EXT, audit: (hr, ...a) => audit(hr, ...a), TODAY, COMPANY, supervisorOf, ENTITIES, OUTLETS, HQ, DIVISIONS, POSITIONS, EXPECTED, ROLE_DEFS, PERM_LABEL, pos, roleDef, can, fresh, ensure, placementOn, upcomingOf, joiners, locName, inScope, people, reconcile, summary, update };
+  return { EXT, audit: (hr, ...a) => audit(hr, ...a), TODAY, COMPANY, supervisorOf, supervisorOfLegacy: supervisorOf, ENTITIES, BU, buName, OUTLETS, HQ, DIVISIONS, POSITIONS, EXPECTED, ROLE_DEFS, PERM_LABEL, pos, roleDef, can, fresh, ensure, placementOn, upcomingOf, joiners, locName, inScope, people, reconcile, summary, update };
 })();
 if (typeof module !== 'undefined') module.exports = HR;
 
@@ -3623,7 +3703,7 @@ const HR2 = (() => {
     if (/Owner/.test(label)) return role === 'owner';
     if (/Assistant Operational Manager/.test(label)) return role === 'ops-manager';
     if (/Operational Manager|Manager divisi/.test(label)) return role === 'ops-manager' || role === 'hrd';
-    if (/Supervisor|atasan/.test(label)) { const sup = H.supervisorOf(hr, q.emp); return (sup && hr.roleEmp[role] === sup) || role === 'ops-manager'; }
+    if (/Supervisor|atasan/.test(label)) { const sup = (H.supervisorOfLegacy || H.supervisorOf)(hr, q.emp); /* Q1: approval tetap aturan legacy, bukan resolver Reporting Line */ return (sup && hr.roleEmp[role] === sup) || role === 'ops-manager'; }
     return false;
   }
 
@@ -3739,6 +3819,7 @@ const HR2 = (() => {
         const loc = input.location, posId = input.position || cur.position;
         if (![...H.OUTLETS.map(o => o.id), H.HQ.id].includes(loc)) throw new Error('Lokasi tidak dikenal.');
         if (loc === cur.location && posId === cur.position) throw new Error('Penempatan tidak berubah.');
+        { const bad = placeCheck(hr, loc, posId, from); if (bad) throw new Error(bad); } /* T1-c Controlled Assignment */
         if (cur.from >= from) throw new Error('Sudah ada penempatan mulai tanggal itu atau sesudahnya.');
         cur.to = addDays(from, -1);
         const id = `PLC-${input.emp.slice(4)}-${from.replace(/-/g, '').slice(2)}`;
@@ -3750,8 +3831,10 @@ const HR2 = (() => {
         need('people'); if (!['hrd', 'hrd-ops'].includes(role)) throw new Error('Akses ditolak: tambah karyawan oleh HRD.');
         const name = String(input.name || '').trim(); if (name.length < 3) throw new Error('Nama minimal 3 karakter.');
         const loc = input.location, ps = H.pos(input.position);
+        { const q3 = input.position && !ps ? placeCheck(hr, loc, input.position, input.from || addDays(TODAY, 1)) : null; if (q3) throw new Error(q3); } /* Q3 */
         if (!ps) throw new Error('Pilih posisi.');
         if (![...H.OUTLETS.map(o => o.id), H.HQ.id].includes(loc)) throw new Error('Lokasi tidak dikenal.');
+        { const bad = placeCheck(hr, loc, ps.id, input.from || addDays(TODAY, 1)); if (bad) throw new Error(bad); } /* T1-c (termasuk konversi kandidat F4) */
         if (hr.people.some(p => p.name.toLowerCase() === name.toLowerCase())) throw new Error(`Nama "${name}" sudah ada. Periksa duplikat sebelum menambah.`);
         return addEmployee(hr, f2, { name, position: ps.id, location: loc, shift: input.shift || (loc === H.HQ.id ? 'Kantor' : 'Pagi'), joined: input.from || addDays(TODAY, 1), phone: input.phone || '' }, by, audit, 'Tambah karyawan');
       }
@@ -3790,8 +3873,8 @@ const HR2 = (() => {
   }
 
   /* ---------- impor ---------- */
-  const posByName = (n) => H.POSITIONS.find(p => p.name.toLowerCase() === String(n || '').trim().toLowerCase());
-  const locByName = (n) => [...H.OUTLETS, H.HQ].find(o => o.name.toLowerCase() === String(n || '').trim().toLowerCase() || o.id === n);
+  const posByName = (n) => H.POSITIONS.find(p => [p.name, ...(p.legacy || [])].some(x => x.toLowerCase() === String(n || '').trim().toLowerCase()));
+  const locByName = (n) => [...H.OUTLETS, H.HQ].find(o => [o.name, ...(o.legacy || [])].some(x => x.toLowerCase() === String(n || '').trim().toLowerCase()) || o.id === n);
   const SAMPLE_FILES = {
     'karyawan-baru-nov.csv': 'nama,posisi,outlet,shift,mulai,telepon\nKadek Ayu Lestari,Therapist,Spa Ubud,Pagi,2026-11-20,081200000001\nKomang Sri Wahyuni,Receptionist,Spa Bisma,Sore,2026-11-20,081200000002\nPutu Ari,Therapist,Spa Shanti,Pagi,2026-11-20,081200000003\nGede Surya,Therapist,Spa Sanur,Pagi,2026-11-20,081200000004\nKadek Ayu Lestari,Therapist,Spa Ubud,Pagi,2026-11-20,081200000001',
     'kolom-berbeda.csv': 'Nama Lengkap;Jabatan;Lokasi;Shift;Tgl Mulai;HP\nNyoman Budi Santika;Staf Accounting;Office Ubud;Kantor;2026-11-24;081200000005'
@@ -3803,12 +3886,15 @@ const HR2 = (() => {
     const [head, ...lines] = text.split('\n').map(l => l.split(sep));
     return { name, head, rows: lines };
   }
+  /* T1-c (NP-HAWK-HRD-F1-NV02-002): validasi Organization Assignment bila hrd-org-p2-model.js dimuat; null = boleh */
+  const placeCheck = (hr, location, position, date) => (H.ORG && H.ORG.placeCheck) ? H.ORG.placeCheck(hr, { location, position, date }) : null;
   function validateRow(hr, r, all) {
     const errs = [];
     if (!r.nama || r.nama.trim().length < 3) errs.push('Nama kosong');
     if (!posByName(r.posisi)) errs.push(`Posisi "${r.posisi || ''}" tidak dikenal`);
     if (!locByName(r.outlet)) errs.push(`Outlet "${r.outlet || ''}" tidak dikenal di organisasi`);
     if (r.shift && !SHIFTS[r.shift]) errs.push(`Shift "${r.shift}" tidak dikenal`);
+    if (posByName(r.posisi) && locByName(r.outlet)) { const bad = placeCheck(hr, locByName(r.outlet).id, posByName(r.posisi).id, r.mulai || addDays(TODAY, 1)); if (bad) errs.push(bad); } /* T1-c: impor tidak melewati validasi penempatan */
     if (hr.people.some(p => p.name.toLowerCase() === String(r.nama).toLowerCase())) errs.unshift('Duplikat: nama sudah ada di roster');
     else if (all.findIndex(x => x.nama === r.nama && x.telepon === r.telepon) !== all.indexOf(r)) errs.unshift('Duplikat: baris ganda dalam file');
     return errs;
@@ -4249,7 +4335,7 @@ const HR4 = (() => {
         }
         const ps = H.pos(input.position); if (!ps) throw new Error('Pilih posisi.');
         const loc = input.outlet; if (![...H.OUTLETS.map(o => o.id), H.HQ.id].includes(loc)) throw new Error('Outlet/lokasi tidak dikenal.');
-        if (role === 'outlet-spv' && loc !== 'OUT-UBD') throw new Error('Akses ditolak: Supervisor Ubud hanya untuk Spa Ubud.');
+        if (role === 'outlet-spv' && loc !== 'OUT-UBD') throw new Error('Akses ditolak: Spa Supervisor — Center hanya untuk Jaens Spa Center.');
         const count = Number(input.count); if (!(count >= 1 && count <= 20)) throw new Error('Formasi 1–20 orang.');
         const r = { id: `REQ-HR-2611-${String(++f4.seq.req).padStart(3, '0')}`, outlet: loc, position: ps.id, count, shift: input.shift || 'Pagi/Sore', skills: input.skills || '', pic: 'EMP-0145', status: 'Menunggu Persetujuan', source: input.source || 'Manual (F4)', task: input.task || null, approvals: [], vacancy: null, criteriaVersion: 1, demo: true };
         r.history = [{ at: now(), by, note: 'Permintaan diajukan' }];
@@ -4283,7 +4369,21 @@ const HR4 = (() => {
       }
       /* F4-NV01 Profil Karier: profil = lowongan Draf tanpa Permintaan Tenaga. Publikasi tetap lewat permintaan + approval. */
       case 'profile-create': {
-        staff(); const f = profileInput(input);
+        staff();
+        /* NP-HAWK-HRD-F4-NV04-005 P04: Tambah Lowongan dari Permintaan Tenaga Disetujui. Data permintaan (posisi, outlet, kebutuhan, shift) dari permintaan,
+           disimpan Draf & tertaut dua arah (tanpa publikasi otomatis). Idempoten: simpan ulang mengembalikan lowongan tertaut, tidak membuat ganda. */
+        if (input.req) {
+          const r = reqOf(hr, input.req); if (!r) throw new Error('Permintaan tidak ditemukan.');
+          if (r.vacancy) { const ex = vacOf(hr, r.vacancy); if (ex && ex.req === r.id) return ex.id; throw new Error(`Relasi ${r.id} → ${r.vacancy} tidak valid. Perlu konfirmasi, lowongan tidak dibuat.`); }
+          if (r.status !== 'Disetujui') throw new Error(`Lowongan hanya dibuat dari permintaan yang disetujui (${r.id}: ${r.status}).`);
+          const f = profileInput({ ...input, position: r.position, outlet: r.outlet, count: r.count });
+          const v = { id: `VAC-2611-${String(++f4.seq.vac).padStart(3, '0')}`, ...f, shift: r.shift, req: r.id, source: r.source, criteriaVersion: r.criteriaVersion, channels: ['WEB', 'IG', 'QR'], status: 'Draf', profile: true, revisions: [{ at: now(), by, note: `Profil dibuat dari ${r.id} (Draf)` }], demo: true };
+          hr.vacancies.push(v); r.vacancy = v.id;
+          (r.history ||= []).push({ at: now(), by, note: `Lowongan ${v.id} dibuat di Profil Karier (Draf)` });
+          audit(hr, by, 'Profil karier dibuat', `${v.id} · ${v.title} · ${H.locName(v.location)} · Draf · dari ${r.id}`, { object: 'Rekrutmen', ref: v.id, after: 'Draf' });
+          return v.id;
+        }
+        const f = profileInput(input);
         const v = { id: `VAC-2611-${String(++f4.seq.vac).padStart(3, '0')}`, ...f, shift: f.location === H.HQ.id ? 'Kantor' : 'Pagi/Sore', req: null, source: 'Profil Karier', criteriaVersion: 1, channels: ['WEB', 'IG', 'QR'], status: 'Draf', profile: true, revisions: [{ at: now(), by, note: 'Profil dibuat (Draf)' }], demo: true };
         hr.vacancies.push(v); audit(hr, by, 'Profil karier dibuat', `${v.id} · ${v.title} · ${H.locName(v.location)} · Draf`, { object: 'Rekrutmen', ref: v.id, after: 'Draf' });
         return v.id;
@@ -4326,10 +4426,10 @@ const HR4 = (() => {
         const r = reqOf(hr, input.id); if (!r) throw new Error('Permintaan tidak ditemukan.');
         if (!['owner', 'hrd', 'hrd-ops', 'ops-manager', 'outlet-spv'].includes(role)) throw new Error('Akses ditolak: edit permintaan oleh HRD, Operational Manager atau Supervisor.');
         if (r.status !== 'Menunggu Persetujuan') throw new Error(`${r.id} sudah ${r.status}. Edit hanya selama Menunggu Persetujuan.`);
-        if (role === 'outlet-spv' && r.outlet !== 'OUT-UBD') throw new Error('Akses ditolak: Supervisor Ubud hanya untuk Spa Ubud.');
+        if (role === 'outlet-spv' && r.outlet !== 'OUT-UBD') throw new Error('Akses ditolak: Spa Supervisor — Center hanya untuk Jaens Spa Center.');
         const ps = H.pos(input.position ?? r.position); if (!ps) throw new Error('Pilih posisi.');
         const loc = input.outlet ?? r.outlet; if (![...H.OUTLETS.map(o => o.id), H.HQ.id].includes(loc)) throw new Error('Outlet/lokasi tidak dikenal.');
-        if (role === 'outlet-spv' && loc !== 'OUT-UBD') throw new Error('Akses ditolak: Supervisor Ubud hanya untuk Spa Ubud.');
+        if (role === 'outlet-spv' && loc !== 'OUT-UBD') throw new Error('Akses ditolak: Spa Supervisor — Center hanya untuk Jaens Spa Center.');
         const count = Number(input.count ?? r.count); if (!(Number.isInteger(count) && count >= 1 && count <= 20)) throw new Error('Formasi 1–20 orang.');
         const nextR = { position: ps.id, outlet: loc, count, shift: String(input.shift ?? r.shift), skills: String(input.skills ?? r.skills ?? '').trim() };
         if (r.vacancy && nextR.position !== r.position) throw new Error(`Posisi dikunci: sudah tertaut profil ${r.vacancy}.`);
@@ -4591,7 +4691,7 @@ const HRCAREER = (() => {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const qs = (o) => { const e = Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== ''); return e.length ? '?' + e.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&') : ''; };
   const divName = (id) => HR.DIVISIONS.find(d => d.id === id)?.name || id;
-  const hero = () => `<section class="card hr-career-hero"><p class="eyebrow">JAENS Spa · Karier</p><h2>Tumbuh bersama JAENS</h2><p>Lowongan aktif di Spa Ubud, Shanti, Triloka, Bisma dan Office Ubud. Lamar langsung tanpa akun. <span class="badge demo">DATA DEMO</span></p></section>`;
+  const hero = () => `<section class="card hr-career-hero"><p class="eyebrow">JAENS Spa · Karier</p><h2>Tumbuh bersama JAENS</h2><p>Lowongan aktif di Jaens Spa Center, Shanti, Triloka, Bisma dan Office Ubud. Lamar langsung tanpa akun. <span class="badge demo">DATA DEMO</span></p></section>`;
   /* R = { land, job, apply } nama rute; hrefFor(route, params) */
   function landing(hr, p, R) {
     const all = HR4.publicVacancies(hr);
@@ -5462,7 +5562,8 @@ const HR7 = (() => {
      slip(), NV05 Slip, NV07 Laporan dan NV08 Handoff TIDAK diubah dan tidak membaca lapisan ini.
      Rumus komponen memakai aturan existing (RUL-GAPOK kalibrasi, RUL-TUNJ, RUL-LBR, RUL-BPJS, RUL-PPH, RUL-UNP, RUL-PRO) dengan rentang 26–25;
      komisi dari simulasi NV03 (recon). Master BU & siklus kerja (baru/resign) = simulasi demo, master F2 tidak diubah. */
-  const NV04_BU0 = [['ENT-SPA', 'Jaens Spa'], ['ENT-ACD', 'Jaens Academy'], ['ENT-CARE', 'Care Estate'], ['ENT-JFR', 'J Fresh'], ['ENT-PRD', 'Jaens Production'], ['ENT-HQ', 'Corporate']];
+  /* T1-d (NP-HAWK-HRD-F1-NV02-001): nama BU dari satu sumber H.BU; urutan & ID batch F7 tetap. LE overlay & employer map TIDAK diubah. */
+  const NV04_BU0 = ['ENT-SPA', 'ENT-ACD', 'ENT-CARE', 'ENT-JFR', 'ENT-PRD', 'ENT-HQ'].map(id => [id, H.buName ? H.buName(id) : id]);
   /* siklus kerja simulasi (P-RES/P-PRO TO VERIFY): tidak mengubah master karyawan */
   const NV04_LIFE = { 'EMP-0016': { resign: '2026-11-13' }, 'EMP-0026': { resign: '2026-10-20' }, 'EMP-0130': { join: '2026-11-03' } };
   const NV04_FLEX = ['RUL-TRP-D', 'RUL-MKN-D', 'RUL-INC-D', 'RUL-COM-D', 'RUL-BON-D', 'RUL-KSB', 'RUL-KOP-D', 'RUL-DND-D'];
@@ -5487,6 +5588,7 @@ const HR7 = (() => {
     if (!f7.nv04) f7.nv04 = { bu: NV04_BU0.map(([id, name]) => ({ id, name, status: 'Aktif', master: H.ENTITIES.some(e => e.id === id) })), life: {}, batches: [], seq: 0 };
     for (const e of H.ENTITIES) if (!f7.nv04.bu.some(b => b.id === e.id)) f7.nv04.bu.push({ id: e.id, name: e.name, status: 'Aktif', master: true });
     const st = f7.nv04;
+    if (H.buName) for (const b of st.bu) b.name = H.buName(b.id); /* label tampilan dari master; ID tetap */
     for (const b of st.bu) if (NV04_OPS[b.id] && !b.ops) b.ops = NV04_OPS[b.id];
     if (!st.le) st.le = NV04_LE0.map(x => ({ ...x, status: 'Aktif', sim: true }));
     /* pemetaan pemberi kerja sintetis, dibuat SEKALI: badan hukum = lokasi kontrak awal (penempatan pertama). Pindah outlet sesudahnya tidak mengubah pemberi kerja. */

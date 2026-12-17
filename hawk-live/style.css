@@ -1300,3 +1300,23 @@ dialog.nv044-pfdlg, dialog[data-nv044-canceldlg] { width: min(560px, calc(100vw 
 .org-menu-list a:hover, .org-menu-list a:focus { background: #F5F5F5; }
 .org-form { max-width: 640px; }
 .org-impact { max-width: 620px; }
+/* NP-HAWK-HRD-F4-NV04-005 · Detail Lowongan (Profil Karier) */
+.nv045-back { margin: 0 0 12px; }
+.nv045-detail { margin-bottom: 16px; }
+.nv045-detail h3 { margin: 18px 0 8px; font-size: 15px; }
+.nv045-dhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.nv045-dhead h2 { margin: 0; }
+.nv045-info { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
+.nv045-info dt { color: var(--muted, #6b675e); font-weight: 600; }
+.nv045-info dd { margin: 0; }
+.nv045-reqnote { width: 100%; }
+@media (max-width: 720px) { .nv045-info { grid-template-columns: 1fr; } .nv045-info dd { margin-bottom: 6px; } }
+/* NV04-005: form Tambah/Edit Lowongan (Profil Karier) disusun grid agar deskripsi & kualifikasi lebar penuh */
+.workflow-form.pk-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; align-items: end; }
+.workflow-form.pk-form > .wide, .workflow-form.pk-form > p, .workflow-form.pk-form > .actions { grid-column: 1 / -1; }
+.workflow-form.pk-form textarea { width: 100%; }
+.workflow-form.pk-form > .actions { display: flex; justify-content: flex-end; gap: 8px; }
+.pk-form input[readonly] { background: #f6f5f2; color: #555; }
+@media (max-width: 900px) { .workflow-form.pk-form { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .workflow-form.pk-form { grid-template-columns: 1fr; } }
+.workflow-form.pk-form > p { margin: 0; }

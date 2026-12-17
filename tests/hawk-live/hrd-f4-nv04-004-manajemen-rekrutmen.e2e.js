@@ -71,7 +71,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   /* T07 menu ⋯ */
   let m = await menu('REQ-HR-2611-001');
   const acts = await m.locator('[data-nv044-act]').evaluateAll(es => es.map(e => e.dataset.nv044Act));
-  ok('T07 Menu ⋯: 5 aksi NP berurutan', JSON.stringify(acts) === '["detail","edit","platform","hist","cancel"]', acts.join(','));
+  ok('T07 Menu ⋯: aksi NP berurutan (+ Detail Lowongan NV04-005)', JSON.stringify(acts) === '["detail","edit","vacancy","platform","hist","cancel"]', acts.join(','));
   ok('P08 Edit nonaktif untuk Disetujui + alasan', (await m.locator('[data-nv044-act=edit][disabled]').count()) === 1 && /edit hanya selama Menunggu Persetujuan/.test(await m.innerText()));
   ok('T07 Tanpa Hapus; aksi existing tetap (Lihat kandidat)', !/Hapus/.test(await m.innerText()) && /Lihat kandidat/.test(await m.innerText()));
   await shot('NV04-004-03-menu-aksi', false);
