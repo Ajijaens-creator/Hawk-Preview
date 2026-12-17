@@ -198,7 +198,7 @@ const HR4 = (() => {
         }
         const ps = H.pos(input.position); if (!ps) throw new Error('Pilih posisi.');
         const loc = input.outlet; if (![...H.OUTLETS.map(o => o.id), H.HQ.id].includes(loc)) throw new Error('Outlet/lokasi tidak dikenal.');
-        if (role === 'outlet-spv' && loc !== 'OUT-UBD') throw new Error('Akses ditolak: Supervisor Ubud hanya untuk Spa Ubud.');
+        if (role === 'outlet-spv' && loc !== 'OUT-UBD') throw new Error('Akses ditolak: Spa Supervisor — Center hanya untuk Jaens Spa Center.');
         const count = Number(input.count); if (!(count >= 1 && count <= 20)) throw new Error('Formasi 1–20 orang.');
         const r = { id: `REQ-HR-2611-${String(++f4.seq.req).padStart(3, '0')}`, outlet: loc, position: ps.id, count, shift: input.shift || 'Pagi/Sore', skills: input.skills || '', pic: 'EMP-0145', status: 'Menunggu Persetujuan', source: input.source || 'Manual (F4)', task: input.task || null, approvals: [], vacancy: null, criteriaVersion: 1, demo: true };
         r.history = [{ at: now(), by, note: 'Permintaan diajukan' }];
@@ -275,10 +275,10 @@ const HR4 = (() => {
         const r = reqOf(hr, input.id); if (!r) throw new Error('Permintaan tidak ditemukan.');
         if (!['owner', 'hrd', 'hrd-ops', 'ops-manager', 'outlet-spv'].includes(role)) throw new Error('Akses ditolak: edit permintaan oleh HRD, Operational Manager atau Supervisor.');
         if (r.status !== 'Menunggu Persetujuan') throw new Error(`${r.id} sudah ${r.status}. Edit hanya selama Menunggu Persetujuan.`);
-        if (role === 'outlet-spv' && r.outlet !== 'OUT-UBD') throw new Error('Akses ditolak: Supervisor Ubud hanya untuk Spa Ubud.');
+        if (role === 'outlet-spv' && r.outlet !== 'OUT-UBD') throw new Error('Akses ditolak: Spa Supervisor — Center hanya untuk Jaens Spa Center.');
         const ps = H.pos(input.position ?? r.position); if (!ps) throw new Error('Pilih posisi.');
         const loc = input.outlet ?? r.outlet; if (![...H.OUTLETS.map(o => o.id), H.HQ.id].includes(loc)) throw new Error('Outlet/lokasi tidak dikenal.');
-        if (role === 'outlet-spv' && loc !== 'OUT-UBD') throw new Error('Akses ditolak: Supervisor Ubud hanya untuk Spa Ubud.');
+        if (role === 'outlet-spv' && loc !== 'OUT-UBD') throw new Error('Akses ditolak: Spa Supervisor — Center hanya untuk Jaens Spa Center.');
         const count = Number(input.count ?? r.count); if (!(Number.isInteger(count) && count >= 1 && count <= 20)) throw new Error('Formasi 1–20 orang.');
         const nextR = { position: ps.id, outlet: loc, count, shift: String(input.shift ?? r.shift), skills: String(input.skills ?? r.skills ?? '').trim() };
         if (r.vacancy && nextR.position !== r.position) throw new Error(`Posisi dikunci: sudah tertaut profil ${r.vacancy}.`);

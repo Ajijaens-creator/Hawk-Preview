@@ -30,17 +30,17 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   const k0 = await p.locator('[data-real-summary] .kpi .val').allInnerTexts();
   const oOpts = (await p.locator(`${G} select[name=outlet] option`).allInnerTexts()).slice(1);
   const pOpts = (await p.locator(`${G} select[name=position] option`).allInnerTexts()).slice(1);
-  ok('D-04 Pilihan dari master demo (outlet + kantor, posisi yang terisi)', oOpts.includes('Spa Ubud') && oOpts.length >= 4 && pOpts.length >= 3, `${oOpts.length} outlet · ${pOpts.length} posisi`);
+  ok('D-04 Pilihan dari master demo (outlet + kantor, posisi yang terisi)', oOpts.includes('Jaens Spa Center') && oOpts.length >= 4 && pOpts.length >= 3, `${oOpts.length} outlet · ${pOpts.length} posisi`);
   await shot('GF-D01-manager-hrd');
-  await pick('outlet', 'Spa Ubud');
+  await pick('outlet', 'Jaens Spa Center');
   const loc = await cells(6); const n1 = await count();
-  ok('D-05 Outlet = Spa Ubud: arsip demo terbuka dan hanya baris Spa Ubud', (await p.locator('.hr-arsip').count()) === 1 && n1 > 0 && loc.length > 0 && loc.every(t => t.trim() === 'Spa Ubud'), `${n1} orang`);
+  ok('D-05 Outlet = Spa Ubud: arsip demo terbuka dan hanya baris Spa Ubud', (await p.locator('.hr-arsip').count()) === 1 && n1 > 0 && loc.length > 0 && loc.every(t => t.trim() === 'Jaens Spa Center'), `${n1} orang`);
   ok('D-06 Fokus tetap di dropdown Outlet', await p.evaluate(() => document.activeElement?.dataset?.gfField === 'outlet'));
   const pAfter = (await p.locator(`${G} select[name=position] option`).allInnerTexts()).slice(1);
   ok('D-07 Tidak bertingkat: pilihan Position tetap sama', JSON.stringify(pAfter) === JSON.stringify(pOpts));
   await pick('position', 'Therapist');
   const pos = await cells(4); const n2 = await count();
-  ok('D-08 Kombinasi AND Outlet + Position', n2 > 0 && n2 < n1 && pos.every(t => t.trim() === 'Therapist') && (await cells(6)).every(t => t.trim() === 'Spa Ubud'), `${n2} orang`);
+  ok('D-08 Kombinasi AND Outlet + Position', n2 > 0 && n2 < n1 && pos.every(t => t.trim() === 'Therapist') && (await cells(6)).every(t => t.trim() === 'Jaens Spa Center'), `${n2} orang`);
   ok('D-09 Kartu ringkasan tidak berubah', JSON.stringify(await p.locator('[data-real-summary] .kpi .val').allInnerTexts()) === JSON.stringify(k0));
   ok('D-10 Filter lama arsip ikut sinkron (Outlet/Posisi)', (await p.inputValue('#filters [name=outlet]')) === 'OUT-UBD' && (await p.inputValue('#filters [name=position]')) !== '');
   await shot('GF-D02-hasil');
@@ -50,13 +50,13 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await pick('outlet', ''); await pick('position', '');
   /* Addendum 1.2.2: BU, Department, Employee Status simulasi */
   const bu = (await p.locator(`${G} select[name=entity] option`).allInnerTexts()).slice(1);
-  ok('D-19 Business Unit = 2 unit demo existing (HR.ENTITIES)', JSON.stringify(bu) === JSON.stringify(['JAENS Spa', 'Office / HQ']), bu.join(', '));
+  ok('D-19 Business Unit = 2 unit demo existing (HR.ENTITIES)', JSON.stringify(bu) === JSON.stringify(['Jaens Spa', 'Corporate']), bu.join(', '));
   const dept = (await p.locator(`${G} select[name=division] option`).allInnerTexts()).slice(1);
   ok('D-20 Department = 7 divisi demo sebagai simulasi', dept.length === 7 && dept.includes('Operations'), dept.join(', '));
   const st = (await p.locator(`${G} select[name=status] option`).allInnerTexts()).slice(1);
   ok('D-21 Employee Status: Active / Resigned / Terminated / End of Contract (simulasi)', JSON.stringify(st) === JSON.stringify(['Active (simulasi)', 'Resigned (simulasi)', 'Terminated (simulasi)', 'End of Contract (simulasi)']), st.join(', '));
   await pick('outlet', ''); await pick('position', '');
-  await pick('entity', 'Office / HQ');
+  await pick('entity', 'Corporate');
   const ent = await cells(6);
   ok('D-22 Business Unit = Office / HQ: arsip terbuka, hanya lokasi kantor', (await p.locator('.hr-arsip').count()) === 1 && ent.length > 0 && ent.every(t => t.trim() === 'Office Ubud'), `${await count()} orang`);
   await pick('entity', ''); await pick('division', 'Finance & Accounting');
@@ -66,7 +66,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   const sv = await cells(2), nR = await count();
   ok('D-24 Status = Resigned: hanya label Resigned (simulasi), kolom Status (simulasi) tampil', nR === 8 && sv.every(t => /^Resigned/.test(t.trim())) && /Status \(simulasi\)/.test(await p.locator('.hr-arsip thead').innerText()), `${nR} orang`);
   await shot('GF-D05-status-resigned');
-  await pick('entity', 'JAENS Spa');
+  await pick('entity', 'Jaens Spa');
   const nRS = await count();
   ok('D-25 AND BU + Status', nRS > 0 && nRS <= nR && (await cells(2)).every(t => /^Resigned/.test(t.trim())), `${nRS} orang`);
   await pick('entity', ''); await pick('status', 'Active (simulasi)');
@@ -89,7 +89,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await setRole('outlet-spv'); await p.goto(BASE + 'portal.html#hrd-roster'); await p.waitForTimeout(400);
   await p.goto(BASE + 'portal.html#hrd-roster?arsip=1'); await p.waitForTimeout(400);
   const spv = (await p.locator(`${G} select[name=outlet] option`).allInnerTexts()).slice(1), spvArsip = (await p.locator('#filters [name=outlet] option').allInnerTexts()).slice(1);
-  ok('D-13 Supervisor outlet: pilihan Outlet = cakupan RBAC role yang sama dengan roster demo (tidak lebih)', spv.length > 0 && JSON.stringify(spv) === JSON.stringify(spvArsip) && !spv.includes('Spa Bisma'), spv.join(', '));
+  ok('D-13 Supervisor outlet: pilihan Outlet = cakupan RBAC role yang sama dengan roster demo (tidak lebih)', spv.length > 0 && JSON.stringify(spv) === JSON.stringify(spvArsip) && !spv.includes('Jaens Spa Bisma'), spv.join(', '));
   await p.goto(BASE + 'portal.html#hrd-roster?arsip=0'); await p.waitForTimeout(300);
   await setRole('therapist'); await p.waitForTimeout(300);
   const th = await p.locator(G).count() ? (await p.locator(`${G} select[name=outlet] option`).allInnerTexts()).slice(1) : [];

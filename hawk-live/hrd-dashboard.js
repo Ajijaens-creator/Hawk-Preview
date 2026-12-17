@@ -131,11 +131,11 @@ function summary(base) {
 }
 
 /* ---------- 3. Employee by Business Unit (6 BU NV + Unassigned; tanpa master baru) ---------- */
-const BU = [['Jaens Spa', 'ENT-SPA'], ['Corporate / Office', 'ENT-HQ'], ['Care Estate', null], ['Jaens Academy', null], ['J Fresh Laundry', null], ['Jaens Production', null]];
+const BU_ = () => HR.BU.map(b => [b.name, HR.ENTITIES.some(e => e.id === b.id) ? b.id : null]); /* NP-HAWK-HRD-F1-NV02-001 T1-d: satu sumber BU (hrd-model.js HR.BU / Master Organisasi); BU tanpa data penempatan = Data Unavailable */
 function byBU(sets, params) {
   const sc = statusScope(params, 'edb_bu', 'active'), list = sets.base.filter(sc.test);
-  const known = new Set(BU.map(b => b[1]).filter(Boolean));
-  const rows = BU.map(([label, id]) => ({ label, n: id ? list.filter(p => p.placement.entity === id).length : null, note: id === 'ENT-HQ' ? '(Office/HQ demo)' : '' }))
+  const known = new Set(BU_().map(b => b[1]).filter(Boolean));
+  const rows = BU_().map(([label, id]) => ({ label, n: id ? list.filter(p => p.placement.entity === id).length : null, note: id === 'ENT-HQ' ? '(Corporate demo)' : '' }))
     .concat([{ label: 'Unassigned', n: list.filter(p => !known.has(p.placement.entity)).length }]);
   return panel('bu', 'Employee by Business Unit', hbar(rows, list.length, { attr: 'data-edb-chart="bu"' }) + `<p class="muted small">${num(list.length)} record · ${esc(sc.label)}. Business Unit tanpa sumber data demo ditandai Data Unavailable. Persentase dari record yang tersedia.</p>`, selector(sc));
 }

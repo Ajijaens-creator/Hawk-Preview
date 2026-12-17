@@ -42,7 +42,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   /* NP-HAWK-HRD-F4-NV04-004: tab Lowongan disembunyikan; publikasi tetap di Manajemen Rekrutmen, lowongan dicek lewat route ?tab=vac (tetap aktif) */
   const vObj = (await S()).vacancies.find(v => v.id === vac);
   await go('hrd-rec-manage?tab=vac');
-  ok('Lowongan dipublikasikan dari formasi & outlet yang disetujui', vObj && vObj.status === 'Dipublikasikan' && /Dipublikasikan/.test(await p.locator(`tr:has-text("${vac}")`).innerText()) && /Spa Ubud/.test(await p.locator(`tr:has-text("${vac}")`).innerText()), vac);
+  ok('Lowongan dipublikasikan dari formasi & outlet yang disetujui', vObj && vObj.status === 'Dipublikasikan' && /Dipublikasikan/.test(await p.locator(`tr:has-text("${vac}")`).innerText()) && /Jaens Spa Center/.test(await p.locator(`tr:has-text("${vac}")`).innerText()), vac);
   await shot('F4-NV04-lowongan');
   /* halaman publik */
   await p.goto(BASE + 'karier.html'); await p.waitForTimeout(250); await shot('F4-NV01-landing-publik');
@@ -51,7 +51,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await p.selectOption('#filters [name=outlet]', 'OUT-BSM'); await p.waitForTimeout(150);
   ok('Filter outlet Bisma hanya menampilkan Receptionist', (await p.locator('.hr-vac').count()) === 1 && /Receptionist/.test(await p.locator('.hr-vac').innerText()));
   await p.goto(BASE + `karier.html#job=${vac}&ch=IG`); await p.waitForTimeout(200); await shot('F4-NV02-detail-publik');
-  ok('NV02 tautan kanal IG membuka lowongan yang sama + kode kanal', /Therapist · Spa Ubud/.test(await p.locator('#view').innerText()) && /kanal IG/.test(await p.locator('#view').innerText()));
+  ok('NV02 tautan kanal IG membuka lowongan yang sama + kode kanal', /Therapist · Jaens Spa Center/.test(await p.locator('#view').innerText()) && /kanal IG/.test(await p.locator('#view').innerText()));
   await p.goto(BASE + 'karier.html#job=VAC-2610-009'); await p.waitForTimeout(150);
   ok('Lowongan ditutup dari tautan lama: tidak menerima lamaran', /Tidak menerima lamaran/.test(await p.locator('#view').innerText()) && (await p.locator('a:has-text("Lamar sekarang")').count()) === 0);
   await p.goto(BASE + `karier.html#apply=${vac}&ch=IG`); await p.waitForTimeout(200);

@@ -91,17 +91,17 @@ ok('Staf HRD tidak bisa membuat keputusan STRACON', throws(() => U('hrd-ops', 'd
 
 /* Jalur 4: e-Deck 8 halaman, snapshot, koreksi berversi, laporan */
 ok('e-Deck 8 halaman, semua periode sama', HR8.PAGES.length === 8 && HR8.PAGES.every((_, k) => Array.isArray(HR8.deckPage(hr(), k, '2611', 'all', 'hrd'))));
-ok('Halaman utility e-Deck = Reflection (periode & scope sama)', HR8.deckPage(hr(), 1, '2611', 'all', 'hrd').find(v => v.label === 'Utility Spa Ubud').value === ubd.actual);
+ok('Halaman utility e-Deck = Reflection (periode & scope sama)', HR8.deckPage(hr(), 1, '2611', 'all', 'hrd').find(v => v.label === 'Utility Jaens Spa Center').value === ubd.actual);
 ok('Biaya e-Deck tersembunyi untuk Owner', HR8.deckPage(hr(), 0, '2611', 'all', 'owner').find(v => v.restricted).hidden && !HR8.deckPage(hr(), 0, '2611', 'all', 'hrd').find(v => v.restricted).hidden);
 ok('Scope outlet hanya memuat outlet itu', HR8.deckPage(hr(), 1, '2611', 'OUT-SHT', 'hrd').length === 1);
 const sn = U('hrd', 'deck-snapshot', { period: '2611', scope: 'all', note: 'Review November' });
 const S1 = HR8.ensure(hr()).snapshots.find(s => s.id === sn);
 ok('Snapshot menyimpan versi metrik, scope, periode, kelengkapan, sensitif', S1.versions['MET-UTIL'] === 'v1' && S1.versions.RACE === 'v2' && S1.scope === 'all' && S1.completeness && S1.sensitive === true);
-ok('Koreksi wajib alasan', throws(() => U('hrd', 'deck-snapshot', { prev: sn, page: 1, field: 'Utility Spa Ubud', value: 107, reason: 'x' }), /Alasan koreksi/));
-const sn2 = U('hrd', 'deck-snapshot', { prev: sn, page: 1, field: 'Utility Spa Ubud', value: 107, reason: 'Koreksi data POS terlambat masuk' });
+ok('Koreksi wajib alasan', throws(() => U('hrd', 'deck-snapshot', { prev: sn, page: 1, field: 'Utility Jaens Spa Center', value: 107, reason: 'x' }), /Alasan koreksi/));
+const sn2 = U('hrd', 'deck-snapshot', { prev: sn, page: 1, field: 'Utility Jaens Spa Center', value: 107, reason: 'Koreksi data POS terlambat masuk' });
 const S2 = HR8.ensure(hr()).snapshots.find(s => s.id === sn2);
-const v2 = S2.pages[1].values.find(v => v.label === 'Utility Spa Ubud');
-ok('Koreksi → versi berikutnya merujuk versi terdahulu, v1 tidak berubah', sn2 === sn.replace(/-v1$/, '-v2') && S2.prev === sn && v2.value === 107 && v2.before === ubd.actual && S1.pages[1].values.find(v => v.label === 'Utility Spa Ubud').value === ubd.actual);
+const v2 = S2.pages[1].values.find(v => v.label === 'Utility Jaens Spa Center');
+ok('Koreksi → versi berikutnya merujuk versi terdahulu, v1 tidak berubah', sn2 === sn.replace(/-v1$/, '-v2') && S2.prev === sn && v2.value === 107 && v2.before === ubd.actual && S1.pages[1].values.find(v => v.label === 'Utility Jaens Spa Center').value === ubd.actual);
 const cat = HR8.catalog(hr(), 'hrd'), catO = HR8.catalog(hr(), 'owner');
 ok('Pusat laporan: status Bukti kosong, Kedaluwarsa, Dikoreksi tersedia', ['Bukti kosong', 'Kedaluwarsa', 'Dikoreksi'].every(s => cat.some(r => r.status === s)));
 ok('Laporan payroll: Akses ditolak untuk Owner, terbuka untuk Manager HRD', catO.find(r => r.id === 'RPT-PAY-2610').denied && !cat.find(r => r.id === 'RPT-PAY-2610').denied);

@@ -81,13 +81,13 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await go('hrd-race-reflection'); await shot('F8-NV05-reflection');
   t = await text();
   ok('NV05: utility Ubud sama dengan F5 dan "Di atas kapasitas"', !!f5 && t.includes(f5[1] + '%') && /Di atas kapasitas/.test(t), f5 && f5[1]);
-  ok('Shanti < 70% sudah bertaut ke temuan F5 (TSK-0002)', /Utility Spa Shanti[\s\S]*?TSK-0002/.test(t));
-  await act('#view tr:has-text("Utility Spa Ubud") [data-stage="Issue"]');
+  ok('Shanti < 70% sudah bertaut ke temuan F5 (TSK-0002)', /Utility Jaens Spa Shanti[\s\S]*?TSK-0002/.test(t));
+  await act('#view tr:has-text("Utility Jaens Spa Center") [data-stage="Issue"]');
   const issue = (p.url().match(/TSK-\d+/) || [])[0];
   ok('Ubud → Issue F3 dengan Finding ID', !!issue && /FND-UTIL-UBD-2611/.test(await text()), issue);
   await go('hrd-race-reflection');
-  ok('Reflection menampilkan kartu yang sama (penandaan ulang tidak menggandakan)', (await p.locator('#view tr:has-text("Utility Spa Ubud")').innerText()).includes(issue) && (await p.locator('#view tr:has-text("Utility Spa Ubud") [data-stage]').count()) === 0);
-  await act('#view tr:has-text("Utility Spa Ubud") a:has-text("Catat keputusan")');
+  ok('Reflection menampilkan kartu yang sama (penandaan ulang tidak menggandakan)', (await p.locator('#view tr:has-text("Utility Jaens Spa Center")').innerText()).includes(issue) && (await p.locator('#view tr:has-text("Utility Jaens Spa Center") [data-stage]').count()) === 0);
+  await act('#view tr:has-text("Utility Jaens Spa Center") a:has-text("Catat keputusan")');
   const df = p.locator('form[data-submit="hr:dec-create"]');
   ok('Form keputusan terisi kartu & temuan dari Reflection', (await df.locator('[name=task]').inputValue()) === issue && (await df.locator('[name=finding]').inputValue()) === 'FND-UTIL-UBD-2611');
   await df.locator('[name=title]').fill('Tambah 2 therapist Spa Ubud'); await df.locator('[name=alternatives]').fill('Lembur terjadwal|Bantuan Shanti|Rekrut 2 therapist'); await df.locator('[name=chosen]').fill('Rekrut 2 therapist');
@@ -113,7 +113,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   const snap = (p.url().match(/SNP-2611-\d+-v1/) || [])[0];
   ok('Snapshot sesi tersimpan (versi metrik & Race)', !!snap && /RACE v2/.test(await text()), snap);
   const cf = p.locator('form[data-submit="hr:deck-snapshot"]');
-  await cf.locator('[name=field]').selectOption('Utility Spa Ubud'); await cf.locator('[name=value]').fill('107'); await cf.locator('[name=reason]').fill('Koreksi data POS terlambat masuk'); await cf.locator('button').click(); await p.waitForTimeout(250);
+  await cf.locator('[name=field]').selectOption('Utility Jaens Spa Center'); await cf.locator('[name=value]').fill('107'); await cf.locator('[name=reason]').fill('Koreksi data POS terlambat masuk'); await cf.locator('button').click(); await p.waitForTimeout(250);
   ok('Koreksi → v2 merujuk v1 dan menandai nilai sebelumnya', p.url().includes(snap.replace('-v1', '-v2')) && /dikoreksi dari/.test(await text()) && (await text()).includes(snap));
   await shot('F8-NV07-snapshot-koreksi');
   await go('hrd-race-deck?snap=' + snap + '&page=1');
@@ -139,7 +139,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('Owner membuka snapshot: biaya tetap disembunyikan', /Terbatas · Manager HRD/.test(await text()));
   await setRole('outlet-spv'); await go('hrd-race-reflection');
   t = await text();
-  ok('Supervisor Ubud: hanya utility outletnya', /Utility Spa Ubud/.test(t) && !/Utility Spa Shanti/.test(t));
+  ok('Supervisor Ubud: hanya utility outletnya', /Utility Jaens Spa Center/.test(t) && !/Utility Jaens Spa Shanti/.test(t));
   await setRole('therapist'); await go('hrd-race');
   ok('Therapist → Race = Akses ditolak', (await p.locator('.hr-denied').count()) === 1);
   await go('hrd-race-deck');

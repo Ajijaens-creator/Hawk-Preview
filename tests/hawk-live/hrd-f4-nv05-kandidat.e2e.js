@@ -52,7 +52,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   const d = p.locator('[data-nv05-drawer="rekap"] form');
   await d.locator('[name=period]').fill('2026-12');
   await d.locator('[name=vac_0]').selectOption('VAC-2611-001'); await d.locator('[name=ch_0]').selectOption('IG'); await d.locator('[name=n_0]').fill('350');
-  ok('T03 Outlet mengikuti lowongan', (await d.locator('[data-nv05-row]').first().locator('[data-nv05-loc]').innerText()) === 'Spa Ubud');
+  ok('T03 Outlet mengikuti lowongan', (await d.locator('[data-nv05-row]').first().locator('[data-nv05-loc]').innerText()) === 'Jaens Spa Center');
   await d.locator('[data-nv05-addrow]').click(); await d.locator('[data-nv05-addrow]').click();
   const r = d.locator('[data-nv05-row]');
   await r.nth(1).locator('select[name^=vac_]').selectOption('VAC-2611-002'); await r.nth(1).locator('select[name^=ch_]').selectOption('FB'); await r.nth(1).locator('input[name^=n_]').fill('250');

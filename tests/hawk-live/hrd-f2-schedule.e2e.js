@@ -54,7 +54,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await shot('NV03-15-menu-atur');
   await p.click('[data-nv03-aturbtn]');
   ok('A03 Default tanggal = H+1 (2026-11-14)', (await p.locator('#filters [name=date]').inputValue()) === '2026-11-14');
-  ok('A04 Filter Business Unit memakai referensi NV01 (6 BU + Unassigned)', JSON.stringify((await p.locator('#filters [name=bu] option').allInnerTexts()).slice(1)) === JSON.stringify(['Jaens Spa', 'Corporate / Office', 'Care Estate · Data Unavailable', 'Jaens Academy · Data Unavailable', 'J Fresh Laundry · Data Unavailable', 'Jaens Production · Data Unavailable', 'Unassigned']));
+  ok('A04 Filter Business Unit memakai referensi NV01 (6 BU + Unassigned)', JSON.stringify((await p.locator('#filters [name=bu] option').allInnerTexts()).slice(1)) === JSON.stringify(['Jaens Spa', 'Corporate', 'Care Estate · Data Unavailable', 'Jaens Academy · Data Unavailable', 'J Fresh · Data Unavailable', 'Jaens Production · Data Unavailable', 'Unassigned']));
   ok('A05 Tidak ada tombol Edit per baris tabel utama', (await p.locator('#view .nv03-day tbody button:has-text("Edit")').count()) === 0);
   ok('A06 Fixture cuti disetujui via approval existing', leave.status === 'Disetujui', JSON.stringify(leave));
   await shot('NV03-10-harian');

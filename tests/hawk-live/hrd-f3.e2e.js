@@ -28,7 +28,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await go('hrd-tasks');
   await p.click('button:has-text("Tandai sebagai Issue")'); await p.waitForTimeout(200);
   const id = new URL(p.url()).hash.match(/id=(TSK-\d+)/)[1];
-  ok('Gap utility Spa Ubud ditandai Issue → Detail Kartu', /Utility Spa Ubud 106%/.test(await text()) && /Issue/.test(await text()), id);
+  ok('Gap utility Spa Ubud ditandai Issue → Detail Kartu', /Utility Jaens Spa Center 106%/.test(await text()) && /Issue/.test(await text()), id);
   await go('hrd-tasks');
   ok('Workplace menaut ke kartu yang sama (tidak membuat ganda)', (await p.locator(`a[href*="${id}"]`).count()) >= 1 && (await p.locator('button:has-text("Tandai sebagai Issue")').count()) === 0);
   await go('hrd-board');

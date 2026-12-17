@@ -58,7 +58,7 @@ const TITLES = { 'hrd-home': 'Dashboard HRD', 'hrd-roster': 'Roster & Penempatan
 H.PORTALS.HRD = { desc: 'HRD Operations, Human Growth, payroll dan kinerja orang', items: ITEMS };
 H.HOME.HRD = 'hrd-home';
 const r0 = H.ROLES.find(r => r[0] === 'hrd'); if (r0) r0[1] = 'Manager HRD';
-[['hrd-ops', 'Staf HRD'], ['hg-lead', 'Human Growth Lead'], ['ops-manager', 'Operational Manager'], ['outlet-spv', 'Supervisor Spa Ubud'], ['therapist', 'Therapist · ESS']].forEach(r => { if (!H.ROLES.some(x => x[0] === r[0])) H.ROLES.push(r); });
+[['hrd-ops', 'Staf HRD'], ['hg-lead', 'Human Growth Lead'], ['ops-manager', 'Operational Manager'], ['outlet-spv', 'Spa Supervisor — Center'], ['therapist', 'Therapist · ESS']].forEach(r => { if (!H.ROLES.some(x => x[0] === r[0])) H.ROLES.push(r); });
 const enter = () => { if (!HR.can(H.prefs.role, 'dashboard') && H.prefs.role !== 'therapist') { H.prefs.role = 'hrd'; H.savePrefs(); } };
 H.HOOKS.portalEnter = { ...(H.HOOKS.portalEnter || {}), HRD: enter };
 H.HOOKS.boot = [...(H.HOOKS.boot || []), () => { if (document.body.dataset.portal === 'HRD') enter(); }];
@@ -177,8 +177,8 @@ function org(params) {
   const crumbs = [[HR.COMPANY.id, HR.COMPANY.name]];
   const ent = HR.ENTITIES.find(e => e.id === node), out = HR.OUTLETS.find(o => o.id === node), div = HR.DIVISIONS.find(d => d.id === node);
   if (ent) crumbs.push([ent.id, ent.name]);
-  if (out) crumbs.push(['ENT-SPA', 'JAENS Spa'], [out.id, out.name]);
-  if (div) crumbs.push(['ENT-HQ', 'Office / HQ'], [div.id, div.name]);
+  if (out) crumbs.push(['ENT-SPA', HR.buName('ENT-SPA')], [out.id, out.name]);
+  if (div) crumbs.push(['ENT-HQ', HR.buName('ENT-HQ')], [div.id, div.name]);
   const trail = `<nav class="hr-trail" aria-label="Jalur organisasi">${crumbs.map(([id, n], i) => i === crumbs.length - 1 ? `<b aria-current="true">${esc(n)}</b>` : `<a href="#hrd-org${qs({ node: id })}">${esc(n)}</a>`).join(' › ')}</nav>`;
   const tile = (id, title, n, sub, q, extra = '') => `<section class="card hr-node"><h2><a href="#hrd-org${qs({ node: id })}">${esc(title)} ›</a></h2><p class="hr-big">${n === null ? '<small>Headcount belum ditetapkan</small>' : num(n) + ' <small>orang</small>'}</p><p class="muted small">${sub}</p>${extra}${n ? rosterLink(q) : ''}</section>`;
   let body = '';
@@ -189,7 +189,7 @@ function org(params) {
       const c = (pid) => count(p => p.placement.location === o.id && p.position === pid);
       const ok = c('POS-THR') === 25 && c('POS-RCP') === 5;
       return tile(o.id, o.name, count(p => p.placement.location === o.id), `${c('POS-THR')} Therapist · ${c('POS-RCP')} Receptionist · Nama SER ${esc(o.ser)}`, { outlet: o.id }, `<p>${ok ? chip('Cocok roster 25 + 5', 'ready') : chip('Selisih roster', 'bad')}</p>`);
-    }).join('')}</div><p class="muted small">Semua outlet Spa berada di Divisi Operational: Operational Manager → Assistant Operational Manager → Supervisor Outlet (headcount Office · Operations).</p>`;
+    }).join('')}</div><p class="muted small">Semua outlet Spa berada di Divisi Operational: Operational Manager → Assistant Operational Manager → Spa Supervisor (headcount Corporate · Operations).</p>`;
   } else if (node === 'ENT-HQ') {
     body = `<div class="grid g2">${HR.DIVISIONS.map(dv => {
       const n = count(p => p.placement.location === HR.HQ.id && p.placement.division === dv.id);
@@ -200,7 +200,7 @@ function org(params) {
     const inNode = (p) => out ? p.placement.location === out.id : p.placement.location === HR.HQ.id && p.placement.division === div.id;
     const rows = HR.POSITIONS.map(ps => [ps, count(p => inNode(p) && p.placement.position === ps.id)]).filter(([, n]) => n);
     const head = out ? h.placements.find(x => x.leads === out.id && !x.to)?.emp : null;
-    body = (out ? `<p>Dipimpin <b>${esc(empName(head))}</b> (Supervisor Outlet) · atasan ${esc(empName(HR.supervisorOf(h, head)))}</p>` : '') +
+    body = (out ? `<p>Dipimpin <b>${esc(empName(head))}</b> (Spa Supervisor) · atasan ${esc(empName(HR.supervisorOf(h, head)))}</p>` : '') +
       (rows.length ? card('Posisi', table(['Posisi', 'Level', 'Orang', 'Roster'], rows.map(([ps, n]) => [esc(ps.name), ps.level, num(n), rosterLink(out ? { outlet: out.id, position: ps.id } : { outlet: HR.HQ.id, division: div.id, position: ps.id })]))) : card('Posisi', HR.EXPECTED.office[div?.id] === 0 ? '<p>Headcount belum ditetapkan. Cakupan menunggu keputusan F1/F7.</p>' : '<p>Tidak ada orang di cakupan Anda untuk node ini.</p>'));
   } else body = '<p>Node organisasi tidak ditemukan.</p>';
   return trail + body;

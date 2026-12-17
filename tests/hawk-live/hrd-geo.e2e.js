@@ -50,7 +50,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('Filter lokasi Spa Center Ubud', (await p.locator('.geo-side-head').innerText()).includes('Jaens Spa Center Ubud'));
   await p.evaluate(() => { HL.prefs.role = 'outlet-spv'; location.hash = 'hrd-tracking?date=2026-11-12'; }); await p.waitForTimeout(900);
   const spv = await p.evaluate(() => [...document.querySelectorAll('.geo-who small')].map(s => s.textContent));
-  ok('Supervisor Ubud hanya melihat tim Spa Center Ubud (dan dirinya)', spv.length > 0 && spv.every(s => /Spa Center Ubud|Supervisor Outlet/.test(s)), String(spv.length));
+  ok('Supervisor Ubud hanya melihat tim Spa Center Ubud (dan dirinya)', spv.length > 0 && spv.every(s => /Spa Center Ubud|Spa Supervisor/.test(s)), String(spv.length));
   await p.evaluate(() => { HL.prefs.role = 'hrd'; HL.render(); });
   await p.setViewportSize({ width: 390, height: 844 }); await p.goto(BASE + 'hrd.html#hrd-tracking'); await p.waitForTimeout(900);
   const w = await p.evaluate(() => document.documentElement.scrollWidth);
