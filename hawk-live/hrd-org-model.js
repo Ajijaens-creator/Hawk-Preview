@@ -74,9 +74,11 @@ const HRORG = (() => {
     const other = [...(hr.vacancies || []), ...(f4.vacancies || []), ...(f4.requests || []), ...(f4.reqs || [])].filter(x => x && (x.position === id || x.location === id || x.outlet === id)).length;
     /* N1: jumlah karyawan = Employee Placement aktual (Spa Supervisor yang memimpin outlet lewat `leads` tidak dihitung ganda) */
     const emp = new Set(act.filter(p => p[by] === id).map(p => p.emp)).size, leads = act.filter(p => it.type === 'outlet' && p.leads === id).map(p => p.emp);
+    /* P2 (bila dimuat): Organization Assignment & Reporting Line ikut dihitung sebagai referensi */
+    const ext = api.extRefs ? api.extRefs(hr, id, it.type, date) : { asg: 0, lines: 0 };
     return {
-      id, type: it.type, seed: !!it.seed, employees: emp, leads, assignments: combos.size, children, reportingLines: 0, other,
-      activeRefs: actPl.length + children.length, everUsed: histPl.length + other + (it.seed ? 1 : 0) > 0,
+      id, type: it.type, seed: !!it.seed, employees: emp, leads, assignments: api.extRefs ? ext.asg : combos.size, children, reportingLines: ext.lines, other,
+      activeRefs: actPl.length + children.length + ext.asg + ext.lines, everUsed: histPl.length + other + ext.asg + ext.lines + (it.seed ? 1 : 0) > 0,
       dataUnavailable: it.type === 'bu' && !H.ENTITIES.some(e => e.id === id)
     };
   }
