@@ -619,7 +619,7 @@
   wrapTop(31, (c) => widget(c, 'pur'));
   wrapTop(58, (c) => widget(c, c.role === 'SUPERVISOR' ? 'spv' : c.role === 'HEAD_DIV' ? 'hod' : c.role === 'PURCHASING' ? 'pur' : c.role === 'WAREHOUSE' ? 'whs' : 'exec'));
   wrapTop(1, (c) => widget(c, 'spv'), (c) => c.role === 'SUPERVISOR');
-  wrapTop(38, (c) => widget(c, 'whs'));
+  // NV-38: SLA gudang kini section bawaan NV-38 (NP-HAWK-FINANCE-NV38-ROLE-BASED-DASHBOARD-001 D8), tidak di-wrap lagi agar tidak dobel.
   wrapTop(41, (c) => widget(c, 'whs'));
   wrapTop(27, (c) => widget(c, c.role === 'STAFF' ? 'staff' : 'spv'));
 })();

@@ -1371,6 +1371,17 @@ button.nv4-qa:hover,button.nv4-qa:focus-visible{border-color:#d9b75a;box-shadow:
 .nv40-ev li.done{color:var(--ink)}
 @media (max-width:1100px){.nv40-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:760px){.nv40-fgrid{grid-template-columns:1fr}.nv40-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* NV-38 Inventory Control Dashboard (shared, NP NV38-ROLE-BASED-DASHBOARD-001) */
+.nv38-fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+.nv38-cards5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.nv38-cards4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.nv38-cards3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nv38-valrow{align-items:start}
+.nv38-whlist{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.nv38-other{margin-top:10px}
+.nv38-other summary{cursor:pointer;color:var(--ink-2)}
+@media (max-width:1100px){.nv38-fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.nv38-cards5,.nv38-cards4{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.nv38-fgrid{grid-template-columns:1fr}.nv38-cards5,.nv38-cards4,.nv38-cards3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* NV-46 Inventory Accuracy Center (ASSET / Supervisor Outlet / Finance) */
 .nv46-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .nv46-cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
