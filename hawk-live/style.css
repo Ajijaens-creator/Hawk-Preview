@@ -1238,3 +1238,51 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .att-histbox,.att-hist{max-width:100%;min-width:0;overflow-x:auto}
 .att-hist table{width:100%}
 .prs-corr{overflow-wrap:anywhere}
+/* F4-NV04-004 Manajemen Rekrutmen (NP-HAWK-HRD-F4-NV04-004) — reuse kelas nv04 dan nv05; tambahan: 4 summary, badge platform, progress bar, header hitam */
+.nv044-top { justify-content: flex-end; }
+.nv044-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.nv044-sum { background: #fff; min-width: 0; }
+.pk-summary .nv044-sum.gold { border-left-color: var(--gold, #c99a2e); } .nv044-sum.gold .nv04-ico { background: #fff4d6; color: var(--gold, #c99a2e); } .pk-summary .nv044-sum.gold .val { color: #8a6414; }
+.nv044-tbl thead th { background: var(--charcoal, #1b1b1b); color: #fff; }
+.nv044-tbl td:nth-child(n+5), .nv044-tbl th:nth-child(n+5) { text-align: center; }
+.nv044-tbl td:nth-child(5), .nv044-tbl th:nth-child(5) { text-align: left; min-width: 150px; }
+.nv044-pfs { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.nv044-pf { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 700; border: 1px solid var(--line, #e6e2d6); background: #fff; color: #333; white-space: nowrap; cursor: help; }
+.nv044-pf.p-IG { color: #c13584; border-color: #f2c6dd; background: #fdf2f8; }
+.nv044-pf.p-FB { color: #1877f2; border-color: #c6dbfa; background: #f0f6ff; }
+.nv044-pf.p-JS { color: #0d3880; border-color: #c4d0e8; background: #f1f4fb; }
+.nv044-pf.p-IN { color: #2557a7; border-color: #c9d6ee; background: #f2f6fc; }
+.nv044-pf.p-GL { color: #b8860b; border-color: #f0dca8; background: #fffaf0; }
+.nv044-pf.p-OTH, .nv044-pf.p-WEB, .nv044-pf.p-WA { color: #555; background: #f6f5f2; }
+.nv044-pf.none { color: #6b675e; background: #efeee9; border-color: #e0ded7; cursor: default; }
+.nv044-pf.na { color: #555; background: #fff; border-style: dashed; cursor: default; }
+.nv044-gap { color: var(--bad, #c0392b); font-weight: 700; }
+.nv044-pct { display: inline-flex; align-items: center; gap: 6px; }
+.nv044-bar { display: inline-block; width: 64px; height: 6px; border-radius: 99px; background: #ece9e1; overflow: hidden; }
+.nv044-bar > span { display: block; height: 100%; background: var(--gold-grad, var(--gold, #c99a2e)); border-radius: 99px; }
+.nv044-pct b { font-size: 12px; }
+.nv044-sep { border: 0; border-top: 1px solid var(--line, #e6e2d6); margin: 4px 0; }
+.pk-menu-list .nv044-danger, .nv044-btn-danger { color: var(--bad, #c0392b); }
+.btn.nv044-btn-danger { background: var(--bad, #c0392b); color: #fff; border-color: var(--bad, #c0392b); }
+.nv044-pfset { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border: 1px solid var(--line, #e6e2d6); border-radius: 10px; padding: 10px; }
+.nv044-pfset label.check { display: flex; gap: 6px; align-items: center; }
+.nv044-other[hidden] { display: none; }
+.nv044-drawer .workflow-form { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.nv044-drawer .workflow-form > label { max-width: 320px; }
+.nv044-drawer .workflow-form .actions { justify-content: flex-end; }
+@media (max-width: 1100px) { .nv044-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .nv044-pfset { grid-template-columns: 1fr 1fr; } }
+/* NV04-004: 12 kolom — di tablet/laptop kecil tabel digulir di dalam kartu (bukan halaman) */
+@media (min-width: 721px) and (max-width: 1365px) { .nv04-list .tbl-wrap:has(.nv044-tbl) { overflow-x: auto; overflow-y: visible; } }
+/* NV04-004: pop-up Kelola Platform & Batalkan disusun vertikal, label platform tidak terpotong */
+dialog.nv044-pfdlg, dialog[data-nv044-canceldlg] { width: min(560px, calc(100vw - 32px)); }
+.nv044-pfdlg .workflow-form, [data-nv044-canceldlg] .workflow-form { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+.nv044-pfdlg .workflow-form > h2, [data-nv044-canceldlg] .workflow-form > h2 { margin: 0; }
+.nv044-pfdlg .workflow-form > p { margin: 0; }
+.nv044-pfdlg .nv044-pfset { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nv044-pfdlg .nv044-pfset label.check { white-space: normal; }
+.nv044-pfdlg .nv044-other, [data-nv044-canceldlg] label { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.nv044-pfdlg .actions, [data-nv044-canceldlg] .actions { display: flex; justify-content: flex-end; gap: 8px; }
+.nv044-tbl th, .nv044-tbl td { padding-left: 8px; padding-right: 8px; }
+.nv044-tbl .status-chip { white-space: normal; text-align: center; line-height: 1.2; max-width: 120px; display: inline-block; }
+.nv044-tbl td:nth-child(5) { min-width: 120px; max-width: 170px; }

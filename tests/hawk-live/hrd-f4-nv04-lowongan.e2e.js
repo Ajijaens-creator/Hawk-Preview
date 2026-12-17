@@ -50,7 +50,9 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('T15 Aktif: "Lihat Lowongan" teks saja', (await row('VAC-2611-001').locator('[data-nv043-link]').innerText()) === 'Lihat Lowongan');
   ok('T16 Ditutup: "Lihat Lowongan" + tidak menerima lamaran', (await row('VAC-2610-009').locator('[data-nv043-link]').count()) === 1 && /Tidak menerima lamaran/.test(await row('VAC-2610-009').innerText()));
   ok('T17 Nonaktif: tanpa tautan', (await row('VAC-2611-003').locator('[data-nv043-link]').count()) === 0 && /Belum dipublikasikan/.test(await row('VAC-2611-003').innerText()));
-  ok('T18 Platform lama belum diisi → "Belum diisi" (tidak diisi otomatis dari kanal)', (await p.locator('[data-nv043-pf]').allInnerTexts()).every(t => t.trim() === 'Belum diisi') && vs.every(v => !v.platforms));
+  /* NP-HAWK-HRD-F4-NV04-004 P11: seed contoh platform NP untuk VAC-2611-001/002; lowongan lain tetap "Belum diisi" (tidak diisi otomatis dari kanal) */
+  const pfTxt = await p.locator('[data-nv043-pf]').allInnerTexts();
+  ok('T18 Platform: seed NV04-004 di 001/002, lainnya "Belum diisi"', JSON.stringify(vs.find(v => v.id === 'VAC-2611-001').platforms) === '["IG","FB","JS","IN"]' && JSON.stringify(vs.find(v => v.id === 'VAC-2611-002').platforms) === '["GL","OTH"]' && vs.filter(v => !['VAC-2611-001', 'VAC-2611-002'].includes(v.id)).every(v => !(v.platforms || []).length) && pfTxt.filter(t => t.trim() === 'Belum diisi').length === vs.length - 2, pfTxt.join(' | '));
   const lam = await row('VAC-2611-001').locator('td:nth-child(9) a').getAttribute('href');
   ok('T19 Lamaran dihitung dari data kandidat & tertaut ke Kandidat', lam === '#hrd-rec-candidates?vac=VAC-2611-001' && +(await row('VAC-2611-001').locator('td:nth-child(9)').innerText()) === s0.f4.apps.filter(a => a.vac === 'VAC-2611-001').length);
 
@@ -74,17 +76,17 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   /* Kelola Platform (P03/P04/P09) */
   m = await menu('VAC-2611-001'); await m.locator('[data-nv043-act=platform]').click(); await p.waitForTimeout(200);
   const pd = p.locator('dialog[data-nv043-pfdlg]');
-  ok('T25 Kelola Platform: 8 pilihan sesuai PIC', await pd.evaluate(d => d.open) && JSON.stringify((await pd.locator('.check').allInnerTexts()).map(t => t.trim())) === JSON.stringify(['Website Karier', 'Instagram', 'Facebook', 'WhatsApp', 'JobStreet', 'Glints', 'Indeed', 'Lainnya']));
-  for (const c of ['WEB', 'IG', 'JS']) await pd.locator(`[data-nv043-pfc][value=${c}]`).check();
+  ok('T25 Kelola Platform: 6 pilihan NV04-004 (Website Karier & WhatsApp jadi historis)', await pd.evaluate(d => d.open) && JSON.stringify((await pd.locator('.check').allInnerTexts()).map(t => t.trim())) === JSON.stringify(['Instagram', 'Facebook', 'JobStreet', 'Indeed', 'Glints', 'Lainnya']));
+  for (const c of ['FB', 'IN']) await pd.locator(`[data-nv043-pfc][value=${c}]`).uncheck();
   await shot('NV04-003-03-kelola-platform', false);
   await pd.locator('button.btn:not(.ghost)').click(); await p.waitForTimeout(400);
   const s1 = await S(), v1 = s1.vacancies.find(v => v.id === 'VAC-2611-001');
-  ok('T26 Platform tersimpan multi-pilih', JSON.stringify(v1.platforms) === '["WEB","IG","JS"]' && /Website Karier, Instagram, JobStreet/.test(await row('VAC-2611-001').locator('[data-nv043-pf]').innerText()));
+  ok('T26 Platform tersimpan multi-pilih', JSON.stringify(v1.platforms) === '["IG","JS"]' && /Instagram, JobStreet/.test(await row('VAC-2611-001').locator('[data-nv043-pf]').innerText()));
   ok('T27 channels & sumber lamaran tidak berubah', JSON.stringify(v1.channels) === JSON.stringify(vs.find(v => v.id === 'VAC-2611-001').channels) && JSON.stringify(s1.f4.apps.map(a => a.channel)) === JSON.stringify(s0.f4.apps.map(a => a.channel)));
   ok('T28 Audit log & revisi tercatat', s1.audit.some(a => /Kelola platform/.test(a.action || a.title || JSON.stringify(a)) && /VAC-2611-001/.test(JSON.stringify(a))) && /Platform publikasi/.test(JSON.stringify(v1.revisions)));
-  let err = ''; try { await U('vac-platforms', { id: 'VAC-2611-001', platforms: 'WEB,TIKTOK' }); } catch (e) { err = e.message.split('\n')[0].replace(/^.*Error: /, ''); }
+  let err = ''; try { await U('vac-platforms', { id: 'VAC-2611-001', platforms: 'IG,TIKTOK' }); } catch (e) { err = e.message.split('\n')[0].replace(/^.*Error: /, ''); }
   ok('T29 Validasi kode platform', /tidak dikenal/.test(err), err);
-  await setRole('hg-lead'); err = ''; try { await U('vac-platforms', { id: 'VAC-2611-001', platforms: 'WEB' }); } catch (e) { err = e.message.split('\n')[0].replace(/^.*Error: /, ''); }
+  await setRole('hg-lead'); err = ''; try { await U('vac-platforms', { id: 'VAC-2611-001', platforms: 'IG' }); } catch (e) { err = e.message.split('\n')[0].replace(/^.*Error: /, ''); }
   ok('T30 RBAC: non-staf HRD ditolak di model', /Akses ditolak/.test(err), err);
   await setRole('hrd'); await go('hrd-rec-manage?tab=vac');
 
@@ -92,7 +94,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await filter('platform', 'JS');
   ok('T31 Filter Platform', await rows().count() === 1 && await sum('total') === 1);
   await filter('platform', 'none');
-  ok('T32 Filter Platform "Belum diisi"', await rows().count() === vs.length - 1);
+  ok('T32 Filter Platform "Belum diisi"', await rows().count() === vs.length - 2);
   await go('hrd-rec-manage?tab=vac'); await filter('period', '2026-11');
   ok('T33 Periode = bulan publikasi; Draf tanpa tanggal tidak masuk', await sum('total') === vs.filter(v => (v.published || '').startsWith('2026-11')).length && await row('VAC-2611-003').count() === 0);
   await go('hrd-rec-manage?tab=vac'); await filter('vstatus', 'nonaktif');

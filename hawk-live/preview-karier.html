@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="hawk-standalone" content="2026-12-15T09:11:26.489Z">
+<meta name="hawk-standalone" content="2026-12-17T01:36:46.096Z">
 <meta name="robots" content="noindex, nofollow">
 <title>Karier JAENS · Lowongan</title>
 <style>
@@ -2728,6 +2728,137 @@ a.kpi:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .slp-wm { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%) rotate(-24deg); white-space: nowrap; font-size: 38px; font-weight: 800; color: rgba(180, 35, 24, .16); pointer-events: none; z-index: 1; }
 .slp-wm-note { margin: 0; padding: 6px 12px; background: #fdecea; color: #b42318; font-weight: 700; font-size: 12px; text-align: center; }
 @media (max-width: 720px) { .slp-hd { flex-direction: column; } .slp-title { justify-items: start; text-align: left; } .slp-ids { grid-template-columns: 1fr; } .slp-nt { margin-left: 0; } .slp-wm { font-size: 22px; } .slp-ft { flex-direction: column; } .slp-ft .r { text-align: left; justify-items: start; } }
+/* ---------- F2-NV03/NV04 v2.2 Demo Mode (hrd-f2-v22.js) ---------- */
+.v22-src { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.v22-srcbtn { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 12.5px; cursor: pointer; color: var(--ink-2); }
+.v22-srcbtn.on { background: #1b1b1b; border-color: #1b1b1b; color: #f3db9d; font-weight: 700; }
+.v22-banner { flex-wrap: wrap; }
+.v22-locks { display: inline-flex; align-items: center; gap: 8px; flex: none !important; }
+.v22-lock { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; }
+.v22-tabs { margin-bottom: 10px; }
+.v22-cards { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.prs-c-mangkir { border-top-color: #c0392b; background: #fdf3f2; }
+.v22-tbl td, .v22-tbl th { white-space: nowrap; }
+.v22-week-tbl th { text-align: center; }
+.v22-week-tbl td.v22-sc { padding: 3px; text-align: center; }
+.v22-week-tbl .v22-today { background: #fffaf0; }
+.v22-out { color: var(--muted); text-align: center; background: #faf9f6; }
+.v22-cellbtn { position: relative; display: inline-flex; align-items: center; gap: 3px; min-width: 92px; min-height: 36px; padding: 2px 4px; border: 1px dashed transparent; border-radius: 8px; background: transparent; cursor: pointer; font: inherit; }
+.v22-cellbtn:hover:not(:disabled), .v22-cellbtn:focus-visible { border-color: var(--gold); outline: none; }
+.v22-cellbtn:disabled { cursor: default; }
+.v22-cellbtn.v22-prot { opacity: .86; }
+.v22-cellbtn i { font-style: normal; font-size: 8.5px; font-weight: 800; padding: 1px 2px; border-radius: 3px; }
+.v22-lk { font-size: 10px; position: absolute; top: 1px; right: 2px; }
+.v22-empty { display: inline-block; width: 84px; height: 28px; border-radius: 6px; border: 1px dashed var(--line-2, #ddd); }
+.v22-cell { display: inline-flex; flex-direction: column; align-items: center; min-width: 80px; padding: 2px 6px; border-radius: 6px; font-size: 11.5px; font-weight: 700; line-height: 1.2; border: 1px solid transparent; }
+.v22-cell small { font-weight: 500; font-size: 10.5px; }
+.v22-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.12); }
+.v22-c-biru { background: #e3ecfb; color: #234c94; } .v22-sw.v22-c-biru { background: #6c8fd6; }
+.v22-c-hijau { background: #e3f4e9; color: #1f6b3d; } .v22-sw.v22-c-hijau { background: #4caf7a; }
+.v22-c-oranye { background: #fdeedd; color: #8a4b0f; } .v22-sw.v22-c-oranye { background: #e59a4a; }
+.v22-c-ungu { background: #efe7fa; color: #5a3a91; } .v22-sw.v22-c-ungu { background: #9c7ad6; }
+.v22-c-emas { background: #fbf1d6; color: #7a5a10; } .v22-sw.v22-c-emas { background: #c9a24a; }
+.v22-c-merah { background: #fbe4e1; color: #9b2c1f; } .v22-sw.v22-c-merah { background: #d0634f; }
+.v22-c-abu { background: #eeece7; color: #55524a; } .v22-sw.v22-c-abu { background: #b9b3a6; }
+.v22-legend { font-size: 12px; }
+.v22-week { flex-wrap: wrap; }
+.v22-jump { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.v22-dis { opacity: .35; pointer-events: none; }
+.v22-next { color: #7a5a10; }
+.v22-opts { display: grid; gap: 6px; max-height: 280px; overflow: auto; margin: 8px 0; }
+.v22-opt { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.v22-opt span { display: grid; } .v22-opt small { color: var(--muted); }
+.v22-opt:has(input:checked) { border-color: var(--gold); background: #fffaf0; }
+.v22-locked { padding: 8px 10px; border-radius: 8px; background: var(--bad-bg, #fdecea); color: var(--bad, #b42318); }
+.btn.v22-danger { background: #b42318; border-color: #b42318; color: #fff; }
+.v22-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0 0 10px; }
+.v22-dl dt { color: var(--muted); font-size: 12.5px; } .v22-dl dd { margin: 0; }
+.v22-names { columns: 2; font-size: 12.5px; padding-left: 18px; margin: 6px 0 10px; }
+.v22-info { font-size: 12.5px; color: var(--ink-2); padding-left: 18px; }
+.v22-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.v22-impact { font-size: 12.5px; background: #fffaf0; border: 1px solid #f0e2bb; border-radius: 8px; padding: 6px 10px; }
+.v22-dlg { width: min(640px, calc(100% - 24px)); }
+.v22-dlg.v22-celldlg { width: min(480px, calc(100% - 24px)); }
+.v22-back { margin-bottom: 10px; }
+@media (max-width: 1200px) { .v22-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .v22-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .v22-names { columns: 1; } }
+.v22-week-tbl thead th.v22-today { background: #3a3326; color: #f3db9d; }
+.v22-du { color: var(--muted); font-style: italic; font-weight: 600; }
+.v22-dlg.prs-detail { width: min(920px, calc(100% - 32px)); }
+
+/* ---------- F2 Attendance Integration (NP-HAWK-HRD-F2-NV04-NV05-001): waktu asli vs efektif, histori ---------- */
+.att-tgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px}
+.att-tcol{border:1px solid var(--line,#e6e0d4);border-radius:10px;padding:8px 10px;background:#fff}
+.att-tcol>span{display:block;font-size:12px;color:var(--muted,#6b6b6b);font-weight:600}
+.att-tcol>small{display:block;font-size:11.5px;color:var(--muted,#6b6b6b);margin-top:2px;line-height:1.35}
+.att-tcol.att-chg{border-color:#c9a24a;background:#fffaf0}
+.att-chips{margin:4px 0}
+.att-orig{color:#8a6d1f}
+.att-flag{font-weight:600;color:#1f5f8b}
+.prs-t.att-corrected{color:#1f5f8b}
+.prs-t sup{font-size:9px;margin-left:1px}
+.att-hist{overflow-x:auto}
+.att-hist table{font-size:12.5px}
+.att-histbox{margin-top:10px}
+.att-qinfo{margin-top:12px}
+.att-warn{margin-top:6px}
+.v22-corrcard{margin-top:14px}
+.v22-form{display:grid;gap:10px;margin:8px 0}
+.v22-form label{display:grid;gap:4px;font-size:13px;font-weight:600}
+@media (max-width:640px){.att-tgrid{grid-template-columns:1fr}}
+.prs-dlg .prs-db>*{min-width:0}
+.prs-detail .nv05-grid>div,.nv05-dlg .nv05-grid>div{min-width:0}
+.att-histbox,.att-hist{max-width:100%;min-width:0;overflow-x:auto}
+.att-hist table{width:100%}
+.prs-corr{overflow-wrap:anywhere}
+/* F4-NV04-004 Manajemen Rekrutmen (NP-HAWK-HRD-F4-NV04-004) — reuse kelas nv04 dan nv05; tambahan: 4 summary, badge platform, progress bar, header hitam */
+.nv044-top { justify-content: flex-end; }
+.nv044-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.nv044-sum { background: #fff; min-width: 0; }
+.pk-summary .nv044-sum.gold { border-left-color: var(--gold, #c99a2e); } .nv044-sum.gold .nv04-ico { background: #fff4d6; color: var(--gold, #c99a2e); } .pk-summary .nv044-sum.gold .val { color: #8a6414; }
+.nv044-tbl thead th { background: var(--charcoal, #1b1b1b); color: #fff; }
+.nv044-tbl td:nth-child(n+5), .nv044-tbl th:nth-child(n+5) { text-align: center; }
+.nv044-tbl td:nth-child(5), .nv044-tbl th:nth-child(5) { text-align: left; min-width: 150px; }
+.nv044-pfs { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.nv044-pf { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 700; border: 1px solid var(--line, #e6e2d6); background: #fff; color: #333; white-space: nowrap; cursor: help; }
+.nv044-pf.p-IG { color: #c13584; border-color: #f2c6dd; background: #fdf2f8; }
+.nv044-pf.p-FB { color: #1877f2; border-color: #c6dbfa; background: #f0f6ff; }
+.nv044-pf.p-JS { color: #0d3880; border-color: #c4d0e8; background: #f1f4fb; }
+.nv044-pf.p-IN { color: #2557a7; border-color: #c9d6ee; background: #f2f6fc; }
+.nv044-pf.p-GL { color: #b8860b; border-color: #f0dca8; background: #fffaf0; }
+.nv044-pf.p-OTH, .nv044-pf.p-WEB, .nv044-pf.p-WA { color: #555; background: #f6f5f2; }
+.nv044-pf.none { color: #6b675e; background: #efeee9; border-color: #e0ded7; cursor: default; }
+.nv044-pf.na { color: #555; background: #fff; border-style: dashed; cursor: default; }
+.nv044-gap { color: var(--bad, #c0392b); font-weight: 700; }
+.nv044-pct { display: inline-flex; align-items: center; gap: 6px; }
+.nv044-bar { display: inline-block; width: 64px; height: 6px; border-radius: 99px; background: #ece9e1; overflow: hidden; }
+.nv044-bar > span { display: block; height: 100%; background: var(--gold-grad, var(--gold, #c99a2e)); border-radius: 99px; }
+.nv044-pct b { font-size: 12px; }
+.nv044-sep { border: 0; border-top: 1px solid var(--line, #e6e2d6); margin: 4px 0; }
+.pk-menu-list .nv044-danger, .nv044-btn-danger { color: var(--bad, #c0392b); }
+.btn.nv044-btn-danger { background: var(--bad, #c0392b); color: #fff; border-color: var(--bad, #c0392b); }
+.nv044-pfset { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; border: 1px solid var(--line, #e6e2d6); border-radius: 10px; padding: 10px; }
+.nv044-pfset label.check { display: flex; gap: 6px; align-items: center; }
+.nv044-other[hidden] { display: none; }
+.nv044-drawer .workflow-form { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.nv044-drawer .workflow-form > label { max-width: 320px; }
+.nv044-drawer .workflow-form .actions { justify-content: flex-end; }
+@media (max-width: 1100px) { .nv044-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .nv044-pfset { grid-template-columns: 1fr 1fr; } }
+/* NV04-004: 12 kolom — di tablet/laptop kecil tabel digulir di dalam kartu (bukan halaman) */
+@media (min-width: 721px) and (max-width: 1365px) { .nv04-list .tbl-wrap:has(.nv044-tbl) { overflow-x: auto; overflow-y: visible; } }
+/* NV04-004: pop-up Kelola Platform & Batalkan disusun vertikal, label platform tidak terpotong */
+dialog.nv044-pfdlg, dialog[data-nv044-canceldlg] { width: min(560px, calc(100vw - 32px)); }
+.nv044-pfdlg .workflow-form, [data-nv044-canceldlg] .workflow-form { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+.nv044-pfdlg .workflow-form > h2, [data-nv044-canceldlg] .workflow-form > h2 { margin: 0; }
+.nv044-pfdlg .workflow-form > p { margin: 0; }
+.nv044-pfdlg .nv044-pfset { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nv044-pfdlg .nv044-pfset label.check { white-space: normal; }
+.nv044-pfdlg .nv044-other, [data-nv044-canceldlg] label { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.nv044-pfdlg .actions, [data-nv044-canceldlg] .actions { display: flex; justify-content: flex-end; gap: 8px; }
+.nv044-tbl th, .nv044-tbl td { padding-left: 8px; padding-right: 8px; }
+.nv044-tbl .status-chip { white-space: normal; text-align: center; line-height: 1.2; max-width: 120px; display: inline-block; }
+.nv044-tbl td:nth-child(5) { min-width: 120px; max-width: 170px; }
 
 </style>
 </head>
@@ -3422,6 +3553,10 @@ const HR2 = (() => {
   const overlap = (a, b) => { const [a1, a2] = SHIFTS[a].map(mins), [b1, b2] = SHIFTS[b].map(mins); return a1 < b2 && b1 < a2; };
 
   /* ---------- presensi ---------- */
+  /* Stempel finalisasi (NP-HAWK-HRD-F2-NV04-NV05-001 · E13): waktu nyata ISO + nomor urut naik per browser.
+     Stempel tampilan existing (HR.TODAY + jam perangkat) tidak dipakai untuk urutan. */
+  let FSEQ = 0;
+  const fstamp = () => { let n; try { n = Math.max(+localStorage.getItem('hawk.hrd.att.seq') || 0, FSEQ) + 1; localStorage.setItem('hawk.hrd.att.seq', String(n)); } catch (e) { n = FSEQ + 1; } FSEQ = n; return { fts: new Date().toISOString(), fseq: n }; };
   const attId = (emp, date) => `ATT-${date.replace(/-/g, '')}-${emp}`;
   function leaveOn(hr, emp, date) { return hr.queue.find(q => q.emp === emp && q.payload?.cat && q.status === 'Disetujui' && q.payload.from <= date && q.payload.to >= date && (!q.payload.dates || q.payload.dates.includes(date))); }
   function attendance(hr, emp, date) {
@@ -3577,14 +3712,23 @@ const HR2 = (() => {
         else if (q.stage < q.stages.length - 1) { q.stage++; }
         else {
           q.status = 'Disetujui'; q.stage = q.stages.length;
-          if (q.type === 'Koreksi presensi' && !f2.overrides[q.payload.att]) f2.overrides[q.payload.att] = { after: q.payload.after, req: q.id, by, at: st.at };
+          /* NP-HAWK-HRD-F2-NV04-NV05-001 · E2 opsi A (PIC 16 Des 2026, T1 Owner): koreksi APR-ATT berikutnya yang disetujui
+             memperbarui waktu efektif. Field yang tidak dikoreksi tetap memakai koreksi sebelumnya; histori disimpan di prev[]
+             dengan stempel finalisasi (fts/fseq) untuk urutan yang dapat ditelusuri (M1–M2). */
+          if (q.type === 'Koreksi presensi') {
+            const att = q.payload.att, prev = f2.overrides[att], m = /^ATT-(\d{4})(\d{2})(\d{2})-/.exec(att);
+            const cur = m ? attendance(hr, q.emp, `${m[1]}-${m[2]}-${m[3]}`) : null, fs = fstamp();
+            const entry = (o) => ({ after: o.after, req: o.req, by: o.by, at: o.at, fts: o.fts || null, fseq: o.fseq || null, effBefore: o.effBefore || null });
+            f2.overrides[att] = { after: { ...(prev ? prev.after : {}), ...q.payload.after }, req: q.id, by, at: st.at, fts: fs.fts, fseq: fs.fseq, effBefore: cur ? { in: cur.in, out: cur.out } : null, prev: prev ? [...(prev.prev || []), entry(prev)] : [] };
+            q.final = { fts: fs.fts, fseq: fs.fseq, replaces: prev ? prev.req : null };
+          }
           if (q.payload?.cat && !f2.ledger.some(l => l.ref === q.id)) {
             const pl = q.payload, paid = pl.paidDays ?? (pl.cat === 'LV-UNP' ? 0 : pl.days), unp = pl.unpaidDays ?? (pl.cat === 'LV-UNP' ? pl.days : 0);
             if (paid > 0) f2.ledger.push({ id: 'LDG-' + q.id, emp: q.emp, cat: pl.cat, days: paid, ref: q.id, at: TODAY, demo: true });
             if (unp > 0) f2.ledger.push({ id: 'LDG-' + q.id + (paid > 0 ? '-U' : ''), emp: q.emp, cat: 'LV-UNP', days: unp, dates: pl.unpaidDates || null, ref: q.id, at: TODAY, demo: true });
           }
         }
-        audit(hr, by, 'Keputusan approval', `${q.id} · ${st.label}: ${st.decision}${q.status !== 'Menunggu Persetujuan' ? ' · final' : ' · lanjut ke ' + q.stages[q.stage].label}`, { object: 'Pengajuan', ref: q.id, before: q.type === 'Koreksi presensi' ? JSON.stringify(q.payload.before) : 'Menunggu', after: q.type === 'Koreksi presensi' && q.status === 'Disetujui' ? JSON.stringify(q.payload.after) : q.status });
+        audit(hr, by, 'Keputusan approval', `${q.id} · ${st.label}: ${st.decision}${q.status !== 'Menunggu Persetujuan' ? ' · final' : ' · lanjut ke ' + q.stages[q.stage].label}${q.final && q.final.replaces ? ` · menggantikan koreksi ${q.final.replaces} (waktu asli & histori tetap tersimpan)` : ''}`, { object: 'Pengajuan', ref: q.id, before: q.type === 'Koreksi presensi' ? JSON.stringify(q.payload.before) : 'Menunggu', after: q.type === 'Koreksi presensi' && q.status === 'Disetujui' ? JSON.stringify(q.payload.after) : q.status });
         return q.status === 'Menunggu Persetujuan' ? `${q.id} lanjut ke ${q.stages[q.stage].label}` : `${q.id} ${q.status}`;
       }
       case 'placement-change': {
@@ -3676,7 +3820,7 @@ const HR2 = (() => {
   H.EXT.attStatus = attStatus;
   H.EXT.update = (state, hr, action, input, ctx) => update(state, hr, action, input, ctx);
   H.EXT.purge = purge; H.EXT.keep = keep; H.EXT.ensure = ensure;
-  return { SITES, RADIUS, OUTSIDE, geo, dist, SHIFTS, DAYS, DOW, LEAVE, FIELDS, SAMPLE_FILES, dow, addDays, ensure, scheduleOn, extrasOn, attendance, attStatus, summary, balance, canDecide, isWorkday, workdays, unpaidDates, parseFile, validateRow, posByName, locByName, attId };
+  return { SITES, RADIUS, OUTSIDE, geo, dist, SHIFTS, DAYS, DOW, LEAVE, FIELDS, SAMPLE_FILES, dow, addDays, ensure, scheduleOn, extrasOn, attendance, attStatus, summary, balance, canDecide, isWorkday, workdays, unpaidDates, parseFile, validateRow, posByName, locByName, attId, fstamp };
 })();
 if (typeof module !== 'undefined') module.exports = HR2;
 
@@ -3919,7 +4063,11 @@ const HR4 = (() => {
   const ENDS = ['Ditolak', 'Batal', 'Mengundurkan diri'];
   const CHANNELS = { WEB: 'Website karier', IG: 'Instagram', QR: 'QR di outlet', REF: 'Referensi karyawan', WA: 'WhatsApp' };
   /* F4-NV04-003: Platform Publikasi (Demo Mode). Diisi manual, terpisah dari CHANNELS (tautan berkode) dan sumber lamaran (app.channel). */
-  const PLATFORMS = { WEB: 'Website Karier', IG: 'Instagram', FB: 'Facebook', WA: 'WhatsApp', JS: 'JobStreet', GL: 'Glints', IN: 'Indeed', OTH: 'Lainnya' };
+  /* NP-HAWK-HRD-F4-NV04-004: pilihan standar ditetapkan PIC = 6 (IG, FB, JobStreet, Indeed, Glints, Lainnya).
+     Website Karier & WhatsApp = data historis (P07): tetap tersimpan & tampil, tidak menjadi pilihan baru, masuk filter Lainnya. */
+  const PLATFORMS = { IG: 'Instagram', FB: 'Facebook', JS: 'JobStreet', IN: 'Indeed', GL: 'Glints', OTH: 'Lainnya' };
+  const LEGACY_PLATFORMS = { WEB: 'Website Karier', WA: 'WhatsApp' };
+  const PLATFORM_LABEL = { ...LEGACY_PLATFORMS, ...PLATFORMS };
   /* F4-NV05 (NP-HAWK-HRD-F4-NV05-001): Sumber Lamaran = sumber kandidat (app.channel), BUKAN Platform Publikasi.
      Kode kanal lama tetap; sumber eksternal ditambah untuk rekap & input manual (usulan K08). */
   const SOURCES = { ...CHANNELS, FB: 'Facebook', JS: 'JobStreet', GL: 'Glints', IN: 'Indeed', OTH: 'Lainnya' };
@@ -3945,6 +4093,8 @@ const HR4 = (() => {
     /* vacancies F1 diperkaya, ID tetap */
     const v1 = hr.vacancies.find(v => v.id === 'VAC-2611-001'), v2 = hr.vacancies.find(v => v.id === 'VAC-2611-002');
     if (v1) Object.assign(v1, vac({ position: 'POS-THR', req: 'REQ-HR-2611-001', status: 'Dipublikasikan', published: '2026-11-08', resp: 'Melayani 4–6 treatment per shift sesuai SOP JAENS; menjaga kebersihan ruang; mencatat layanan di POS.' }));
+    if (v1 && !v1.platforms) v1.platforms = ['IG', 'FB', 'JS', 'IN'];
+    if (v2 && !v2.platforms) Object.assign(v2, { platforms: ['GL', 'OTH'], platformOther: 'Komunitas Spa Bali' });
     if (v2) Object.assign(v2, vac({ position: 'POS-RCP', req: 'REQ-HR-2611-002', status: 'Dipublikasikan', published: '2026-11-05', resp: 'Reservasi, check-in tamu, pembayaran di POS, koordinasi jadwal therapist.' }));
     if (!hr.vacancies.some(v => v.id === 'VAC-2610-009')) hr.vacancies.push(vac({ id: 'VAC-2610-009', title: 'Therapist', position: 'POS-THR', location: 'OUT-SHT', count: 1, status: 'Ditutup', source: 'Pengganti resign Okt', published: '2026-10-01', closed: '2026-10-25', resp: 'Lowongan Oktober (sudah ditutup).' }));
     if (!hr.vacancies.some(v => v.id === 'VAC-2611-003')) hr.vacancies.push(vac({ id: 'VAC-2611-003', title: 'Content Creator', position: 'POS-CRT', location: 'LOC-HQ', count: 1, status: 'Draf', req: 'REQ-HR-2611-003', source: 'Rencana konten 2027', channels: ['WEB'], shift: 'Kantor', resp: 'Produksi konten foto/video treatment.' }));
@@ -3992,11 +4142,16 @@ const HR4 = (() => {
       a.screening = { status: 'Menunggu', version: 1, runs: 0 }; hr.f4.apps.push(a); seedNv08(hr.f4);
     }
     hr.f4.nv08 = true;
+    if (!hr.f4.nv044) { const v1 = vacOf(hr, 'VAC-2611-001'), v2 = vacOf(hr, 'VAC-2611-002'); if (v1?.demo && !Array.isArray(v1.platforms)) v1.platforms = ['IG', 'FB', 'JS', 'IN']; if (v2?.demo && !Array.isArray(v2.platforms)) Object.assign(v2, { platforms: ['GL', 'OTH'], platformOther: 'Komunitas Spa Bali' }); hr.f4.nv044 = true; }
     if (!hr.f4.seq.rkp) hr.f4.seq.rkp = 100;
     return hr.f4;
   }
   function seedNv08(f4) { const a = f4.apps.find(x => x.id === 'APP-2611-0007'); if (a && !a.interview) a.interview = { id: 'IV-2611-0002', eventId: 'GCAL-EVT-0002', slot: '2026-11-20 10:00', interviewers: ['EMP-0143'], status: 'Menunggu konfirmasi', sync: 'OK', meet: 'https://meet.example.invalid/klm-nopq-rst', invites: 1, history: [{ at: '2026-11-12 11:00', by: 'Harja (Koordinator Rekrutmen)', slot: '2026-11-20 10:00', note: 'Dijadwalkan' }] }; }
   const vacOf = (hr, id) => hr.vacancies.find(v => v.id === id);
+  /* NP-HAWK-HRD-F4-NV04-004 P01: Terpenuhi = kandidat Bergabung (Penempatan Aktif) pada lowongan permintaan itu,
+     dihitung per Application ID, maks. sebanyak kebutuhan (carry-over/extra join tidak ditetapkan, P05). */
+  const joinedApp = (a) => a.stage === 'Penempatan Aktif' || a.placement?.status === 'Aktif';
+  const filledOf = (hr, r) => r.vacancy ? Math.min(r.count, (hr.f4?.apps || []).filter(a => a.vac === r.vacancy && joinedApp(a)).length) : 0;
   const reqOf = (hr, id) => ensure(hr).reqs.find(r => r.id === id);
   const appOf = (hr, id) => ensure(hr).apps.find(a => a.id === id);
   const candOf = (hr, id) => ensure(hr).candidates.find(c => c.id === id);
@@ -4097,6 +4252,7 @@ const HR4 = (() => {
         if (role === 'outlet-spv' && loc !== 'OUT-UBD') throw new Error('Akses ditolak: Supervisor Ubud hanya untuk Spa Ubud.');
         const count = Number(input.count); if (!(count >= 1 && count <= 20)) throw new Error('Formasi 1–20 orang.');
         const r = { id: `REQ-HR-2611-${String(++f4.seq.req).padStart(3, '0')}`, outlet: loc, position: ps.id, count, shift: input.shift || 'Pagi/Sore', skills: input.skills || '', pic: 'EMP-0145', status: 'Menunggu Persetujuan', source: input.source || 'Manual (F4)', task: input.task || null, approvals: [], vacancy: null, criteriaVersion: 1, demo: true };
+        r.history = [{ at: now(), by, note: 'Permintaan diajukan' }];
         if (prof) { r.vacancy = prof.id; prof.req = r.id; (prof.revisions ||= []).push({ at: now(), by, note: `Permintaan Tenaga ${r.id} diajukan untuk publikasi` }); }
         f4.reqs.push(r); audit(hr, by, 'Permintaan tenaga', `${r.id} · ${count} ${ps.name} · ${H.locName(loc)}${prof ? ` · profil ${prof.id}` : ''}`, { object: 'Rekrutmen', ref: r.id });
         return r.id;
@@ -4147,16 +4303,54 @@ const HR4 = (() => {
       case 'vac-close': { staff(); const v = vacOf(hr, input.id); if (!v) throw new Error('Lowongan tidak ditemukan.'); const b = v.status; v.status = 'Ditutup'; v.closed = TODAY; audit(hr, by, 'Tutup lowongan', v.id, { object: 'Rekrutmen', ref: v.id, before: b, after: 'Ditutup' }); return v.id; }
       case 'vac-platforms': {
         staff(); const v = vacOf(hr, input.id); if (!v) throw new Error('Lowongan tidak ditemukan.');
-        const raw = Array.isArray(input.platforms) ? input.platforms : input.platforms != null ? String(input.platforms).split(',') : Object.keys(input).filter(k => /^pf_/.test(k) && input[k]).map(k => k.slice(3));
-        const bad = raw.map(c => String(c).trim()).filter(c => c && !PLATFORMS[c]);
+        const raw = (Array.isArray(input.platforms) ? input.platforms : input.platforms != null ? String(input.platforms).split(',') : Object.keys(input).filter(k => /^pf_/.test(k) && input[k]).map(k => k.slice(3))).map(c => String(c).trim()).filter(Boolean);
+        const bad = raw.filter(c => !PLATFORMS[c]);
         if (bad.length) throw new Error(`Kode platform tidak dikenal: ${bad.join(', ')}.`);
-        const next = Object.keys(PLATFORMS).filter(c => raw.map(x => String(x).trim()).includes(c));
-        const before = (v.platforms || []).join(', ');
-        if (before === next.join(', ') && (Array.isArray(v.platforms) || !next.length)) throw new Error('Tidak ada perubahan.');
-        v.platforms = next;
-        (v.revisions ||= []).push({ at: now(), by, note: `Platform publikasi: ${next.map(c => PLATFORMS[c]).join(', ') || 'dikosongkan'}` });
-        audit(hr, by, 'Kelola platform lowongan', `${v.id} · ${next.map(c => PLATFORMS[c]).join(', ') || '—'}`, { object: 'Rekrutmen', ref: v.id, before: before || '—', after: next.join(', ') || '—' });
+        /* P07: kode historis (Website Karier, WhatsApp) dipertahankan, tidak dihapus lewat checklist */
+        const legacy = (v.platforms || []).filter(c => LEGACY_PLATFORMS[c]);
+        const next = [...Object.keys(PLATFORMS).filter(c => raw.includes(c)), ...legacy];
+        /* P06: Lainnya wajib Nama Platform (maks. 40 karakter) */
+        const other = next.includes('OTH') ? String(input.other ?? v.platformOther ?? '').trim() : '';
+        if (next.includes('OTH') && !other) throw new Error('Isi Nama Platform untuk pilihan Lainnya.');
+        if (other.length > 40) throw new Error('Nama Platform maksimal 40 karakter.');
+        const label = (list, o) => list.map(c => c === 'OTH' && o ? `Lainnya (${o})` : PLATFORM_LABEL[c]).join(', ');
+        const before = label(v.platforms || [], v.platformOther || '');
+        if (before === label(next, other) && (Array.isArray(v.platforms) || !next.length)) throw new Error('Tidak ada perubahan.');
+        v.platforms = next; if (other) v.platformOther = other; else delete v.platformOther;
+        (v.revisions ||= []).push({ at: now(), by, note: `Platform publikasi: ${label(next, other) || 'dikosongkan'}` });
+        audit(hr, by, 'Kelola platform lowongan', `${v.id} · ${label(next, other) || '—'}`, { object: 'Rekrutmen', ref: v.id, before: before || '—', after: label(next, other) || '—' });
         return v.id;
+      }
+      /* NP-HAWK-HRD-F4-NV04-004 P08: edit permintaan hanya selama Menunggu Persetujuan (approval tidak di-bypass) */
+      case 'req-edit': {
+        const r = reqOf(hr, input.id); if (!r) throw new Error('Permintaan tidak ditemukan.');
+        if (!['owner', 'hrd', 'hrd-ops', 'ops-manager', 'outlet-spv'].includes(role)) throw new Error('Akses ditolak: edit permintaan oleh HRD, Operational Manager atau Supervisor.');
+        if (r.status !== 'Menunggu Persetujuan') throw new Error(`${r.id} sudah ${r.status}. Edit hanya selama Menunggu Persetujuan.`);
+        if (role === 'outlet-spv' && r.outlet !== 'OUT-UBD') throw new Error('Akses ditolak: Supervisor Ubud hanya untuk Spa Ubud.');
+        const ps = H.pos(input.position ?? r.position); if (!ps) throw new Error('Pilih posisi.');
+        const loc = input.outlet ?? r.outlet; if (![...H.OUTLETS.map(o => o.id), H.HQ.id].includes(loc)) throw new Error('Outlet/lokasi tidak dikenal.');
+        if (role === 'outlet-spv' && loc !== 'OUT-UBD') throw new Error('Akses ditolak: Supervisor Ubud hanya untuk Spa Ubud.');
+        const count = Number(input.count ?? r.count); if (!(Number.isInteger(count) && count >= 1 && count <= 20)) throw new Error('Formasi 1–20 orang.');
+        const nextR = { position: ps.id, outlet: loc, count, shift: String(input.shift ?? r.shift), skills: String(input.skills ?? r.skills ?? '').trim() };
+        if (r.vacancy && nextR.position !== r.position) throw new Error(`Posisi dikunci: sudah tertaut profil ${r.vacancy}.`);
+        const changes = Object.keys(nextR).filter(k => String(r[k] ?? '') !== String(nextR[k]));
+        if (!changes.length) throw new Error('Tidak ada perubahan.');
+        const before = changes.map(k => `${k}: ${r[k] ?? '—'}`).join(', ');
+        changes.forEach(k => { r[k] = nextR[k]; });
+        (r.history ||= []).push({ at: now(), by, note: `Edit: ${before} → ${changes.map(k => r[k]).join(', ')}` });
+        audit(hr, by, 'Edit permintaan tenaga', `${r.id} · ${changes.join(', ')}`, { object: 'Rekrutmen', ref: r.id, before, after: changes.map(k => `${k}: ${r[k]}`).join(', ') });
+        return r.id;
+      }
+      /* P09: Batalkan = status Dibatalkan (data & histori tetap; lowongan, kandidat, kontrak tidak diubah otomatis) */
+      case 'req-cancel': {
+        staff(); const r = reqOf(hr, input.id); if (!r) throw new Error('Permintaan tidak ditemukan.');
+        if (!['Menunggu Persetujuan', 'Disetujui'].includes(r.status)) throw new Error(`${r.id} sudah ${r.status}, tidak bisa dibatalkan.`);
+        if (r.status === 'Disetujui' && filledOf(hr, r) >= r.count) throw new Error(`${r.id} sudah terpenuhi, tidak bisa dibatalkan.`);
+        const reason = String(input.reason || '').trim(); if (reason.length < 5) throw new Error('Alasan pembatalan minimal 5 karakter.');
+        const before = r.status; r.status = 'Dibatalkan'; r.cancel = { at: now(), by, reason, from: before };
+        (r.history ||= []).push({ at: now(), by, note: `Dibatalkan (dari ${before}): ${reason}` });
+        audit(hr, by, 'Batalkan permintaan tenaga', `${r.id} · ${reason}`, { object: 'Rekrutmen', ref: r.id, before, after: 'Dibatalkan' });
+        return r.id;
       }
       /* F4-NV05 T03: rekap jumlah lamaran eksternal. Kunci unik periode × lowongan × sumber; simpan ulang = koreksi dengan riwayat (K06). */
       case 'intake-save': {
@@ -4385,7 +4579,7 @@ const HR4 = (() => {
   H.EXT.purge = (hr) => { prev.purge?.(hr); purge(hr); };
   H.EXT.keep = (hr) => { const k = prev.keep?.(hr) || {}; const k4 = keep(hr); if (k4) k.f4 = k4; return k; };
   H.EXT.ensure = (hr) => { if (hr.f2 && hr.f2.f4) { hr.f4 = hr.f2.f4; delete hr.f2.f4; } prev.ensure?.(hr); ensure(hr); };
-  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock, SOURCES, AUTO_ONLY, CAND_STATUS, reached, candStatus, appPeriod, scopeIntakes, summary, IV_STATUS, ivStatus, ivPeriod, ivSummary };
+  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock, SOURCES, AUTO_ONLY, CAND_STATUS, reached, candStatus, appPeriod, scopeIntakes, summary, IV_STATUS, ivStatus, ivPeriod, ivSummary, LEGACY_PLATFORMS, PLATFORM_LABEL, filledOf, joinedApp };
 })();
 if (typeof module !== 'undefined') module.exports = HR4;
 

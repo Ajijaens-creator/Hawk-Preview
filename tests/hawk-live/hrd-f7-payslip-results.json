@@ -247,7 +247,7 @@
  {
   "name": "N2 Catat status bayar NV04 di Detail Administrasi: tanpa referensi BANK- ditolak; dengan BANK- → Sudah Bayar (Manager HRD); status payroll tetap Locked",
   "ok": true,
-  "info": "{\"hasForm\":1,\"bad\":\"Status pembayaran memerlukan referensi bukti bank (BANK-…).\",\"stillSiap\":null,\"pm\":{\"status\":\"Sudah Bayar\",\"ref\":\"BANK-DEMO-2611-010\",\"note\":\"\",\"at\":\"2026-11-13 09:07\",\"by\":\"Made Gunarsa (Manager HRD)\"}}"
+  "info": "{\"hasForm\":1,\"bad\":\"Status pembayaran memerlukan referensi bukti bank (BANK-…).\",\"stillSiap\":null,\"pm\":{\"status\":\"Sudah Bayar\",\"ref\":\"BANK-DEMO-2611-010\",\"note\":\"\",\"at\":\"2026-11-13 01:49\",\"by\":\"Made Gunarsa (Manager HRD)\"}}"
  },
  {
   "name": "TC-45 Slip tidak tetap existing (Insentif pelatih Hot Stone · SLP-NT-2611-01) tetap tampil di halaman baru & lama; tidak masuk payslip reguler/ZIP",

@@ -12,7 +12,11 @@ const HR4 = (() => {
   const ENDS = ['Ditolak', 'Batal', 'Mengundurkan diri'];
   const CHANNELS = { WEB: 'Website karier', IG: 'Instagram', QR: 'QR di outlet', REF: 'Referensi karyawan', WA: 'WhatsApp' };
   /* F4-NV04-003: Platform Publikasi (Demo Mode). Diisi manual, terpisah dari CHANNELS (tautan berkode) dan sumber lamaran (app.channel). */
-  const PLATFORMS = { WEB: 'Website Karier', IG: 'Instagram', FB: 'Facebook', WA: 'WhatsApp', JS: 'JobStreet', GL: 'Glints', IN: 'Indeed', OTH: 'Lainnya' };
+  /* NP-HAWK-HRD-F4-NV04-004: pilihan standar ditetapkan PIC = 6 (IG, FB, JobStreet, Indeed, Glints, Lainnya).
+     Website Karier & WhatsApp = data historis (P07): tetap tersimpan & tampil, tidak menjadi pilihan baru, masuk filter Lainnya. */
+  const PLATFORMS = { IG: 'Instagram', FB: 'Facebook', JS: 'JobStreet', IN: 'Indeed', GL: 'Glints', OTH: 'Lainnya' };
+  const LEGACY_PLATFORMS = { WEB: 'Website Karier', WA: 'WhatsApp' };
+  const PLATFORM_LABEL = { ...LEGACY_PLATFORMS, ...PLATFORMS };
   /* F4-NV05 (NP-HAWK-HRD-F4-NV05-001): Sumber Lamaran = sumber kandidat (app.channel), BUKAN Platform Publikasi.
      Kode kanal lama tetap; sumber eksternal ditambah untuk rekap & input manual (usulan K08). */
   const SOURCES = { ...CHANNELS, FB: 'Facebook', JS: 'JobStreet', GL: 'Glints', IN: 'Indeed', OTH: 'Lainnya' };
@@ -38,6 +42,8 @@ const HR4 = (() => {
     /* vacancies F1 diperkaya, ID tetap */
     const v1 = hr.vacancies.find(v => v.id === 'VAC-2611-001'), v2 = hr.vacancies.find(v => v.id === 'VAC-2611-002');
     if (v1) Object.assign(v1, vac({ position: 'POS-THR', req: 'REQ-HR-2611-001', status: 'Dipublikasikan', published: '2026-11-08', resp: 'Melayani 4–6 treatment per shift sesuai SOP JAENS; menjaga kebersihan ruang; mencatat layanan di POS.' }));
+    if (v1 && !v1.platforms) v1.platforms = ['IG', 'FB', 'JS', 'IN'];
+    if (v2 && !v2.platforms) Object.assign(v2, { platforms: ['GL', 'OTH'], platformOther: 'Komunitas Spa Bali' });
     if (v2) Object.assign(v2, vac({ position: 'POS-RCP', req: 'REQ-HR-2611-002', status: 'Dipublikasikan', published: '2026-11-05', resp: 'Reservasi, check-in tamu, pembayaran di POS, koordinasi jadwal therapist.' }));
     if (!hr.vacancies.some(v => v.id === 'VAC-2610-009')) hr.vacancies.push(vac({ id: 'VAC-2610-009', title: 'Therapist', position: 'POS-THR', location: 'OUT-SHT', count: 1, status: 'Ditutup', source: 'Pengganti resign Okt', published: '2026-10-01', closed: '2026-10-25', resp: 'Lowongan Oktober (sudah ditutup).' }));
     if (!hr.vacancies.some(v => v.id === 'VAC-2611-003')) hr.vacancies.push(vac({ id: 'VAC-2611-003', title: 'Content Creator', position: 'POS-CRT', location: 'LOC-HQ', count: 1, status: 'Draf', req: 'REQ-HR-2611-003', source: 'Rencana konten 2027', channels: ['WEB'], shift: 'Kantor', resp: 'Produksi konten foto/video treatment.' }));
@@ -85,11 +91,16 @@ const HR4 = (() => {
       a.screening = { status: 'Menunggu', version: 1, runs: 0 }; hr.f4.apps.push(a); seedNv08(hr.f4);
     }
     hr.f4.nv08 = true;
+    if (!hr.f4.nv044) { const v1 = vacOf(hr, 'VAC-2611-001'), v2 = vacOf(hr, 'VAC-2611-002'); if (v1?.demo && !Array.isArray(v1.platforms)) v1.platforms = ['IG', 'FB', 'JS', 'IN']; if (v2?.demo && !Array.isArray(v2.platforms)) Object.assign(v2, { platforms: ['GL', 'OTH'], platformOther: 'Komunitas Spa Bali' }); hr.f4.nv044 = true; }
     if (!hr.f4.seq.rkp) hr.f4.seq.rkp = 100;
     return hr.f4;
   }
   function seedNv08(f4) { const a = f4.apps.find(x => x.id === 'APP-2611-0007'); if (a && !a.interview) a.interview = { id: 'IV-2611-0002', eventId: 'GCAL-EVT-0002', slot: '2026-11-20 10:00', interviewers: ['EMP-0143'], status: 'Menunggu konfirmasi', sync: 'OK', meet: 'https://meet.example.invalid/klm-nopq-rst', invites: 1, history: [{ at: '2026-11-12 11:00', by: 'Harja (Koordinator Rekrutmen)', slot: '2026-11-20 10:00', note: 'Dijadwalkan' }] }; }
   const vacOf = (hr, id) => hr.vacancies.find(v => v.id === id);
+  /* NP-HAWK-HRD-F4-NV04-004 P01: Terpenuhi = kandidat Bergabung (Penempatan Aktif) pada lowongan permintaan itu,
+     dihitung per Application ID, maks. sebanyak kebutuhan (carry-over/extra join tidak ditetapkan, P05). */
+  const joinedApp = (a) => a.stage === 'Penempatan Aktif' || a.placement?.status === 'Aktif';
+  const filledOf = (hr, r) => r.vacancy ? Math.min(r.count, (hr.f4?.apps || []).filter(a => a.vac === r.vacancy && joinedApp(a)).length) : 0;
   const reqOf = (hr, id) => ensure(hr).reqs.find(r => r.id === id);
   const appOf = (hr, id) => ensure(hr).apps.find(a => a.id === id);
   const candOf = (hr, id) => ensure(hr).candidates.find(c => c.id === id);
@@ -190,6 +201,7 @@ const HR4 = (() => {
         if (role === 'outlet-spv' && loc !== 'OUT-UBD') throw new Error('Akses ditolak: Supervisor Ubud hanya untuk Spa Ubud.');
         const count = Number(input.count); if (!(count >= 1 && count <= 20)) throw new Error('Formasi 1–20 orang.');
         const r = { id: `REQ-HR-2611-${String(++f4.seq.req).padStart(3, '0')}`, outlet: loc, position: ps.id, count, shift: input.shift || 'Pagi/Sore', skills: input.skills || '', pic: 'EMP-0145', status: 'Menunggu Persetujuan', source: input.source || 'Manual (F4)', task: input.task || null, approvals: [], vacancy: null, criteriaVersion: 1, demo: true };
+        r.history = [{ at: now(), by, note: 'Permintaan diajukan' }];
         if (prof) { r.vacancy = prof.id; prof.req = r.id; (prof.revisions ||= []).push({ at: now(), by, note: `Permintaan Tenaga ${r.id} diajukan untuk publikasi` }); }
         f4.reqs.push(r); audit(hr, by, 'Permintaan tenaga', `${r.id} · ${count} ${ps.name} · ${H.locName(loc)}${prof ? ` · profil ${prof.id}` : ''}`, { object: 'Rekrutmen', ref: r.id });
         return r.id;
@@ -240,16 +252,54 @@ const HR4 = (() => {
       case 'vac-close': { staff(); const v = vacOf(hr, input.id); if (!v) throw new Error('Lowongan tidak ditemukan.'); const b = v.status; v.status = 'Ditutup'; v.closed = TODAY; audit(hr, by, 'Tutup lowongan', v.id, { object: 'Rekrutmen', ref: v.id, before: b, after: 'Ditutup' }); return v.id; }
       case 'vac-platforms': {
         staff(); const v = vacOf(hr, input.id); if (!v) throw new Error('Lowongan tidak ditemukan.');
-        const raw = Array.isArray(input.platforms) ? input.platforms : input.platforms != null ? String(input.platforms).split(',') : Object.keys(input).filter(k => /^pf_/.test(k) && input[k]).map(k => k.slice(3));
-        const bad = raw.map(c => String(c).trim()).filter(c => c && !PLATFORMS[c]);
+        const raw = (Array.isArray(input.platforms) ? input.platforms : input.platforms != null ? String(input.platforms).split(',') : Object.keys(input).filter(k => /^pf_/.test(k) && input[k]).map(k => k.slice(3))).map(c => String(c).trim()).filter(Boolean);
+        const bad = raw.filter(c => !PLATFORMS[c]);
         if (bad.length) throw new Error(`Kode platform tidak dikenal: ${bad.join(', ')}.`);
-        const next = Object.keys(PLATFORMS).filter(c => raw.map(x => String(x).trim()).includes(c));
-        const before = (v.platforms || []).join(', ');
-        if (before === next.join(', ') && (Array.isArray(v.platforms) || !next.length)) throw new Error('Tidak ada perubahan.');
-        v.platforms = next;
-        (v.revisions ||= []).push({ at: now(), by, note: `Platform publikasi: ${next.map(c => PLATFORMS[c]).join(', ') || 'dikosongkan'}` });
-        audit(hr, by, 'Kelola platform lowongan', `${v.id} · ${next.map(c => PLATFORMS[c]).join(', ') || '—'}`, { object: 'Rekrutmen', ref: v.id, before: before || '—', after: next.join(', ') || '—' });
+        /* P07: kode historis (Website Karier, WhatsApp) dipertahankan, tidak dihapus lewat checklist */
+        const legacy = (v.platforms || []).filter(c => LEGACY_PLATFORMS[c]);
+        const next = [...Object.keys(PLATFORMS).filter(c => raw.includes(c)), ...legacy];
+        /* P06: Lainnya wajib Nama Platform (maks. 40 karakter) */
+        const other = next.includes('OTH') ? String(input.other ?? v.platformOther ?? '').trim() : '';
+        if (next.includes('OTH') && !other) throw new Error('Isi Nama Platform untuk pilihan Lainnya.');
+        if (other.length > 40) throw new Error('Nama Platform maksimal 40 karakter.');
+        const label = (list, o) => list.map(c => c === 'OTH' && o ? `Lainnya (${o})` : PLATFORM_LABEL[c]).join(', ');
+        const before = label(v.platforms || [], v.platformOther || '');
+        if (before === label(next, other) && (Array.isArray(v.platforms) || !next.length)) throw new Error('Tidak ada perubahan.');
+        v.platforms = next; if (other) v.platformOther = other; else delete v.platformOther;
+        (v.revisions ||= []).push({ at: now(), by, note: `Platform publikasi: ${label(next, other) || 'dikosongkan'}` });
+        audit(hr, by, 'Kelola platform lowongan', `${v.id} · ${label(next, other) || '—'}`, { object: 'Rekrutmen', ref: v.id, before: before || '—', after: label(next, other) || '—' });
         return v.id;
+      }
+      /* NP-HAWK-HRD-F4-NV04-004 P08: edit permintaan hanya selama Menunggu Persetujuan (approval tidak di-bypass) */
+      case 'req-edit': {
+        const r = reqOf(hr, input.id); if (!r) throw new Error('Permintaan tidak ditemukan.');
+        if (!['owner', 'hrd', 'hrd-ops', 'ops-manager', 'outlet-spv'].includes(role)) throw new Error('Akses ditolak: edit permintaan oleh HRD, Operational Manager atau Supervisor.');
+        if (r.status !== 'Menunggu Persetujuan') throw new Error(`${r.id} sudah ${r.status}. Edit hanya selama Menunggu Persetujuan.`);
+        if (role === 'outlet-spv' && r.outlet !== 'OUT-UBD') throw new Error('Akses ditolak: Supervisor Ubud hanya untuk Spa Ubud.');
+        const ps = H.pos(input.position ?? r.position); if (!ps) throw new Error('Pilih posisi.');
+        const loc = input.outlet ?? r.outlet; if (![...H.OUTLETS.map(o => o.id), H.HQ.id].includes(loc)) throw new Error('Outlet/lokasi tidak dikenal.');
+        if (role === 'outlet-spv' && loc !== 'OUT-UBD') throw new Error('Akses ditolak: Supervisor Ubud hanya untuk Spa Ubud.');
+        const count = Number(input.count ?? r.count); if (!(Number.isInteger(count) && count >= 1 && count <= 20)) throw new Error('Formasi 1–20 orang.');
+        const nextR = { position: ps.id, outlet: loc, count, shift: String(input.shift ?? r.shift), skills: String(input.skills ?? r.skills ?? '').trim() };
+        if (r.vacancy && nextR.position !== r.position) throw new Error(`Posisi dikunci: sudah tertaut profil ${r.vacancy}.`);
+        const changes = Object.keys(nextR).filter(k => String(r[k] ?? '') !== String(nextR[k]));
+        if (!changes.length) throw new Error('Tidak ada perubahan.');
+        const before = changes.map(k => `${k}: ${r[k] ?? '—'}`).join(', ');
+        changes.forEach(k => { r[k] = nextR[k]; });
+        (r.history ||= []).push({ at: now(), by, note: `Edit: ${before} → ${changes.map(k => r[k]).join(', ')}` });
+        audit(hr, by, 'Edit permintaan tenaga', `${r.id} · ${changes.join(', ')}`, { object: 'Rekrutmen', ref: r.id, before, after: changes.map(k => `${k}: ${r[k]}`).join(', ') });
+        return r.id;
+      }
+      /* P09: Batalkan = status Dibatalkan (data & histori tetap; lowongan, kandidat, kontrak tidak diubah otomatis) */
+      case 'req-cancel': {
+        staff(); const r = reqOf(hr, input.id); if (!r) throw new Error('Permintaan tidak ditemukan.');
+        if (!['Menunggu Persetujuan', 'Disetujui'].includes(r.status)) throw new Error(`${r.id} sudah ${r.status}, tidak bisa dibatalkan.`);
+        if (r.status === 'Disetujui' && filledOf(hr, r) >= r.count) throw new Error(`${r.id} sudah terpenuhi, tidak bisa dibatalkan.`);
+        const reason = String(input.reason || '').trim(); if (reason.length < 5) throw new Error('Alasan pembatalan minimal 5 karakter.');
+        const before = r.status; r.status = 'Dibatalkan'; r.cancel = { at: now(), by, reason, from: before };
+        (r.history ||= []).push({ at: now(), by, note: `Dibatalkan (dari ${before}): ${reason}` });
+        audit(hr, by, 'Batalkan permintaan tenaga', `${r.id} · ${reason}`, { object: 'Rekrutmen', ref: r.id, before, after: 'Dibatalkan' });
+        return r.id;
       }
       /* F4-NV05 T03: rekap jumlah lamaran eksternal. Kunci unik periode × lowongan × sumber; simpan ulang = koreksi dengan riwayat (K06). */
       case 'intake-save': {
@@ -478,6 +528,6 @@ const HR4 = (() => {
   H.EXT.purge = (hr) => { prev.purge?.(hr); purge(hr); };
   H.EXT.keep = (hr) => { const k = prev.keep?.(hr) || {}; const k4 = keep(hr); if (k4) k.f4 = k4; return k; };
   H.EXT.ensure = (hr) => { if (hr.f2 && hr.f2.f4) { hr.f4 = hr.f2.f4; delete hr.f2.f4; } prev.ensure?.(hr); ensure(hr); };
-  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock, SOURCES, AUTO_ONLY, CAND_STATUS, reached, candStatus, appPeriod, scopeIntakes, summary, IV_STATUS, ivStatus, ivPeriod, ivSummary };
+  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock, SOURCES, AUTO_ONLY, CAND_STATUS, reached, candStatus, appPeriod, scopeIntakes, summary, IV_STATUS, ivStatus, ivPeriod, ivSummary, LEGACY_PLATFORMS, PLATFORM_LABEL, filledOf, joinedApp };
 })();
 if (typeof module !== 'undefined') module.exports = HR4;

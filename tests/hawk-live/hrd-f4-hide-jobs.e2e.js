@@ -23,7 +23,7 @@ const AFTER = ['Profil · Karier', 'Manajemen Rekrutmen', 'Kandidat', 'Manajemen
   ok('T03 Tidak ada ruang kosong (jarak antar submenu seragam)', gap.max - gap.min < 1 && gap.empty === 0, JSON.stringify(gap));
   ok('Manajemen Rekrutmen aktif di sidebar', (await grp.locator('a.cur[href="#hrd-rec-manage"]').count()) === 1);
   await shot('F4NV04-10-after-sidebar');
-  ok('T04 Manajemen Rekrutmen terbuka', /Permintaan Tenaga & Kelola Lowongan/.test(await p.locator('#view h1').innerText()));
+  ok('T04 Manajemen Rekrutmen terbuka (judul NP-HAWK-HRD-F4-NV04-004)', /^Manajemen Rekrutmen/.test(await p.locator('#view h1').innerText()));
   ok('T05 Form & tabel Permintaan Tenaga tetap ada', (await p.locator('form[data-submit="hr:req-create"]').count()) === 1 && (await p.locator('#view th:has-text("ID Permintaan")').count()) === 1);
   await go('hrd-rec-manage?tab=vac'); await shot('F4NV04-11-after-manajemen-tab-lowongan');
   const vacRows = await p.locator('#view tbody tr').count();
