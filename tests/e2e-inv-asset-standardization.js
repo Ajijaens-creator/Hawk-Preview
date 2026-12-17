@@ -167,7 +167,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
 
   console.log('TC-20 menu visibility tidak berubah');
   const menu = await S(() => { const out = {}; HAWK.store.state.users.filter((u) => ['U-OWN', 'U-BUM', 'U-HOD', 'U-SPV', 'U-STF', 'U-PUR', 'U-WHS', 'U-FIN', 'U-AST', 'U-DEV'].includes(u.id)).forEach((u) => { out[u.role] = HAWK.SCREENS.filter((s) => HAWK.canSee(u.role, s.nv) && !(s.navHide || []).includes(u.role)).map((s) => s.nv).join(','); }); return out; });
-  ok('ASSET sidebar tetap A/G/I (1-4,40,43,44,45,46,53-56; NV-43/45 review sejak G-FEATURE-VISIBILITY-001)', menu.ASSET === '1,2,3,4,40,43,44,45,46,53,54,55,56', menu.ASSET);
+  ok('ASSET sidebar tetap A/G/I (1-4,40,44,46,53-56; NV-43/45 disembunyikan sejak G-MENU-VISIBILITY-001)', menu.ASSET === '1,2,3,4,40,44,46,53,54,55,56', menu.ASSET);
   ok('Role registry NV-40/46/53 tidak berubah', await S(() => ['40', '46', '53'].map((n) => HAWK.SCREENS.find((s) => s.nv === +n).roles.join(' ')).join('|')) === 'OWNER BU_MANAGER HEAD_DIV SUPERVISOR STAFF PURCHASING WAREHOUSE FINANCE ASSET ADMIN|WAREHOUSE FINANCE BU_MANAGER OWNER ASSET SUPERVISOR|ASSET FINANCE OWNER BU_MANAGER SUPERVISOR');
 
   console.log('TC-21..25 integrasi terkait');

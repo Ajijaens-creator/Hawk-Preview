@@ -43,7 +43,8 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   console.log('Sidebar & akses Diana');
   await as('U-AST'); await go(40);
   const side = await sideG();
-  ok('Sidebar G Diana: NV-40, 43, 44, 45, 46', [40, 43, 44, 45, 46].every((n) => side.includes(n)), side);
+  /* G-MENU-VISIBILITY-001 (Aji, 17 Des 12:40 WITA): NV-43/45 disembunyikan dari sidebar Diana (navHide), akses review via URL tetap */
+  ok('Sidebar G Diana: NV-40, 44, 46 (NV-43/45 disembunyikan G-MENU-VISIBILITY-001)', [40, 44, 46].every((n) => side.includes(n)) && ![43, 45].some((n) => side.includes(n)), side);
   ok('Modul lain tetap: A (1–4) dan I (53–56) terlihat', [1, 2, 3, 4, 53, 54, 55, 56].every((n) => side.includes(n)), side);
   ok('Modul yang disembunyikan tetap tersembunyi (26/27/28/48/58/61/62, NV-38/39/41/42)', [26, 27, 28, 48, 58, 61, 62, 38, 39, 41, 42].every((n) => !side.includes(n)), side);
   await shot('01-diana-sidebar');
