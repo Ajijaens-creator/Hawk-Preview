@@ -56,7 +56,7 @@ body[data-active-portal="Commercial"] #view:has(.cv-overview) > .page-head p { f
 body[data-active-portal="Commercial"] .cv-overview { --cv-gap: 16px; --cv-pad: 18px; --cv-radius: 9px; }
 
 /* ---------- Overview: report filters ---------- */
-body[data-active-portal="Commercial"] .cv-overview { display: flex; flex-direction: column; gap: 14px; }
+body[data-active-portal="Commercial"] .cv-overview { display: flex; flex-direction: column; gap: var(--cv-sp-head); }
 body[data-active-portal="Commercial"] .cv-filters { gap: 12px; align-items: flex-end; }
 body[data-active-portal="Commercial"] .cv-filters label { flex: 0 1 auto; min-width: 118px; font-size: 12px; font-weight: 500; color: var(--cv-muted); }
 body[data-active-portal="Commercial"] .cv-filters select, body[data-active-portal="Commercial"] .cv-filters input { min-width: 118px; }
@@ -262,4 +262,51 @@ body[data-active-portal="Commercial"] .cv-embed[data-dates="day"] .active-filter
   body[data-active-portal="Commercial"] .cv-insight-detail td:nth-child(5)::before { content: "Review"; }
   body[data-active-portal="Commercial"] .cv-insight-detail td:nth-child(6)::before { content: "Status"; }
   body[data-active-portal="Commercial"] .cv-insight-detail td .btn { margin-top: 2px; }
+}
+
+/* ---------- Overview spacing system (W1b spacing standard) ----------
+   One set of tokens for all 11 Overview reports. Spacing between components = gap/margin-top on the
+   parent's direct children only (children's own margins are reset, so nested containers never double up);
+   padding stays for space inside a component. Scoped to .cv-overview / .cv-embed, so the same screens
+   opened from their own menu keep their current spacing. */
+body[data-active-portal="Commercial"] .cv-overview {
+  --cv-sp-head: 16px;    /* report header -> internal filters / scope line */
+  --cv-sp-filter: 20px;  /* internal filters -> KPI cards / first block */
+  --cv-sp-card: 16px;    /* between KPI cards */
+  --cv-sp-block: 20px;   /* KPI -> charts, between chart panels, charts -> tables */
+  --cv-sp-section: 24px; /* between report sections */
+  --cv-sp-tight: 12px;   /* a note or chip row that belongs to the block above */
+}
+body[data-active-portal="Commercial"] .cv-overview > .cv-report-content { margin-top: calc(var(--cv-sp-section) - var(--cv-sp-head)); }
+body[data-active-portal="Commercial"] .cv-overview > .cv-scope-note { margin: calc(var(--cv-sp-tight) - var(--cv-sp-head)) 0 0; }
+body[data-active-portal="Commercial"] .cv-report-content { gap: var(--cv-sp-head); }
+body[data-active-portal="Commercial"] .cv-report-content > * { margin: 0; }
+body[data-active-portal="Commercial"] .cv-report-head { margin-top: 0; }
+/* Executive Performance Summary */
+body[data-active-portal="Commercial"] .cv-report-content > .cv-kpis { margin-top: calc(var(--cv-sp-filter) - var(--cv-sp-head)); gap: var(--cv-sp-card); }
+body[data-active-portal="Commercial"] .cv-report-content > .cv-grid { margin-top: calc(var(--cv-sp-block) - var(--cv-sp-head)); gap: var(--cv-sp-block); }
+body[data-active-portal="Commercial"] .cv-grid .cv-side { gap: var(--cv-sp-block); }
+body[data-active-portal="Commercial"] .cv-report-content > .cv-foot { margin-top: calc(var(--cv-sp-section) - var(--cv-sp-head)); }
+/* Embedded reports */
+body[data-active-portal="Commercial"] .cv-embed { display: flex; flex-direction: column; }
+body[data-active-portal="Commercial"] .cv-embed > * { margin: 0; }
+body[data-active-portal="Commercial"] .cv-embed > * + * { margin-top: var(--cv-sp-block); }
+body[data-active-portal="Commercial"] .cv-embed > .heading-row + * { margin-top: var(--cv-sp-filter); }
+body[data-active-portal="Commercial"] .cv-embed > .heading-row + .active-filters,
+body[data-active-portal="Commercial"] .cv-embed > .heading-row + .chips,
+body[data-active-portal="Commercial"] .cv-embed > .export-actions,
+body[data-active-portal="Commercial"] .cv-embed > .export-actions + *,
+body[data-active-portal="Commercial"] .cv-embed > * + p.muted,
+body[data-active-portal="Commercial"] .cv-embed > .chips + .studio-actions { margin-top: var(--cv-sp-tight); }
+body[data-active-portal="Commercial"] .cv-embed > p.muted + p.muted { margin-top: 6px; }
+body[data-active-portal="Commercial"] .cv-embed .grid { gap: var(--cv-sp-block); }
+body[data-active-portal="Commercial"] .cv-embed .grid.kpis { gap: var(--cv-sp-card); }
+body[data-active-portal="Commercial"] .cv-embed .grid > * { margin: 0; }
+/* Data Not Available / empty states keep the same rhythm */
+body[data-active-portal="Commercial"] .cv-overview .cv-unavailable { margin: 0; }
+@media (max-width: 1024px) {
+  body[data-active-portal="Commercial"] .cv-overview { --cv-sp-filter: 18px; --cv-sp-block: 18px; --cv-sp-section: 20px; }
+}
+@media (max-width: 720px) {
+  body[data-active-portal="Commercial"] .cv-overview { --cv-sp-head: 12px; --cv-sp-filter: 12px; --cv-sp-card: 12px; --cv-sp-block: 12px; --cv-sp-section: 16px; --cv-sp-tight: 8px; }
 }
