@@ -18,7 +18,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await go('screens'); await p.click('[data-action=reset]');
   await go('commercial'); await setRole('commercial-manager');
   const nav = (await p.locator('#nav .nav-mod.active a > span:nth-child(2)').allInnerTexts()).slice(0, 3).map(s => s.split('\n')[0]).join('|');
-  ok('Sidebar: Executive Summary → Commercial Budget → Master Budget 2027', nav === 'Executive Summary|Commercial Budget|Master Budget 2027', nav);
+  ok('Navigasi V1.9: Master Budget 2027 = tab Budget Plan di Budget Management', await p.evaluate(() => { location.hash = 'commercial-budget'; return true; }) && (await p.waitForTimeout(250), await p.evaluate(() => { const a = [...document.querySelectorAll('.cv-tabs a')].find(x => x.textContent.trim() === 'Budget Plan'); return !!a && /^#budget-2027/.test(a.getAttribute('href')) && !!document.querySelector('#nav a.cur[href="#commercial-budget"]'); })), nav);
   await go('budget-2027');
   ok('Envelope Commercial: 6% × Rp40 miliar, porsi non-People 85% = Rp 2.040.000.000', (await kpi(0)) === 'Rp 2.040.000.000' && (await p.locator('.kpis .kpi').nth(0).innerText()).includes('Rp 40.000.000.000'));
   const q = await p.locator('tbody tr').filter({ hasText: 'Q1' }).first().locator('td').allInnerTexts();
