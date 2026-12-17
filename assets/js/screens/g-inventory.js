@@ -517,7 +517,10 @@
    (Aji, 2026-12-10 12:01 WITA). 6 tab dalam satu halaman. Tab 1/3/5/6 dibangun dari data DEMO yang sudah ada;
    Tab 2 (Stock Usage) & Tab 4 (Min & Max Setting) = NV-40 Addendum 001 (Aji, 2026-12-14, AD1–AD10): formula & parameter disetujui.
    Stock Order Tracking read-only: rantai MRF (PR) → PO (mrfRefs per alokasi) → GRN (terima fisik) → posting ledger.
-   Tidak ada transaksi, approval, atau perubahan data dari layar ini. Role lain tetap NV-40 lama.
+   Tidak ada transaksi, approval, atau perubahan data dari layar ini.
+   NP-HAWK-FINANCE-INVENTORY-ASSET-STANDARDIZATION-001 S1 (Aji, 17 Des 2026): satu implementasi untuk SEMUA role ber-akses NV-40
+   (read-only, data = scope topbar/cabang masing-masing). Create/Edit Product, Min & Max, alasan usage tetap hanya role yang
+   diizinkan contract (ASSET) — tombol disembunyikan via ctx.can dan engine menolak (FORBIDDEN).
    ====================================================================== */
 (function () {
   'use strict';
@@ -527,6 +530,10 @@
   const ui = HAWK.ui;
   const esc = U.esc;
   const qj = (o) => esc(JSON.stringify(o));
+  /* STANDARDIZATION-001: penanda role di header layar Inventory & Asset bersama (NV-40/46/53) */
+  HAWK.fixedScopeSel = (ctx) => `<div class="field"><label>Business Unit</label><select class="inp" id="inv-bu-fixed" disabled aria-label="Business Unit"><option>${esc(S.orgName(ctx.s, ctx.scope.bu) || ctx.scope.bu)}</option></select></div>
+      <div class="field"><label>Outlet</label><select class="inp" id="inv-br-fixed" disabled aria-label="Outlet"><option>${esc(S.orgName(ctx.s, ctx.scope.branch) || ctx.scope.branch)}</option></select></div>`;
+  HAWK.roleBadge = (ctx) => `<span class="badge gold" id="inv-rolebadge">${ctx.role === 'ASSET' ? 'Inventory &amp; Asset PIC' : esc(HAWK.ROLE_LABEL[ctx.role] || ctx.role) + ' · read-only'}</span>`;
 
   const TABS = { REG: 'Product Register', MOV: 'Stock Movement & Availability', USE: 'Stock Usage', LED: 'Stock Ledger', MM: 'Min & Max Setting', ITEM: 'Item Details', ORD: 'Stock Order Tracking' };
   const LT = { RECEIPT: 'Penerimaan', ISSUE: 'Pemakaian', TRANSFER_OUT: 'Transfer keluar', TRANSFER_IN: 'Transfer masuk', ADJUST: 'Penyesuaian', RETURN: 'Retur' };
@@ -638,7 +645,8 @@
   const sel = (id, ch, label, all, opts, cur) => `<div class="field"><label for="${id}">${label}</label><select class="inp" id="${id}" data-ch="${ch}">${all !== null ? `<option value="">${esc(all)}</option>` : ''}${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
   function scopeSel(ctx) {
     const { s, user } = ctx;
-    const myBus = S.bus(s).filter((b) => (user.scope || []).includes(b.id));
+    if (ctx.scope.fixed) return HAWK.fixedScopeSel(ctx); // STANDARDIZATION-001: Staff/Supervisor terkunci ke cabangnya
+    const myBus = S.bus(s).filter((b) => (user.scope || []).some((x) => x === b.id || S.buOf(s, x) === b.id));
     const bu = myBus.some((b) => b.id === ctx.scope.bu) ? ctx.scope.bu : 'ALL';
     const outlets = s.org.filter((o) => ['BRANCH', 'DIVISION'].includes(o.type) && o.status === 'ACTIVE' && (bu === 'ALL' ? myBus.some((b) => b.id === S.buOf(s, o.id)) : S.buOf(s, o.id) === bu));
     const br = outlets.some((o) => o.id === ctx.scope.branch) ? ctx.scope.branch : 'ALL';
@@ -846,7 +854,7 @@
         { h: 'Variance %', num: true, f: (r) => (r.u.vq === null ? dash : r.u.vp === null ? '<span class="muted" title="System Usage = 0">N/A</span>' : `${r.u.vp > 0 ? '+' : ''}${f1(r.u.vp, 1)}%`) },
         { h: 'Avg Daily Usage', num: true, f: (r) => `${f1(r.u.adu)}<div class="tiny muted">/ hari · ${r.u.days} hari</div>` },
         { h: 'Usage Status', f: (r) => `<span class="badge ${UST_CLS[r.u.st]} nv40-ust" data-ust="${r.u.st}">${esc(USE_ST[r.u.st])}</span>` },
-        { h: 'Reason', f: (r) => (r.u.reason ? `<span class="small">${esc(S.IAC.REASONS[r.u.reason.code])}</span>${r.u.reason.note ? `<div class="tiny muted">${esc(r.u.reason.note)}</div>` : ''}<div class="tiny muted">${esc(S.userName(s, r.u.reason.by))} · ${U.datetime(r.u.reason.ts)}</div>${r.u.st === 'ABNORMAL' ? `<button class="link tiny" data-a="ureason" data-k="${esc(r.x.wh + '|' + r.x.item)}">Ubah</button>` : ''}` : r.u.st === 'ABNORMAL' ? `<button class="btn sm nv40-ureason" data-a="ureason" data-k="${esc(r.x.wh + '|' + r.x.item)}">Isi alasan</button><div class="tiny bad-t">wajib</div>` : dash) },
+        { h: 'Reason', f: (r) => (r.u.reason ? `<span class="small">${esc(S.IAC.REASONS[r.u.reason.code])}</span>${r.u.reason.note ? `<div class="tiny muted">${esc(r.u.reason.note)}</div>` : ''}<div class="tiny muted">${esc(S.userName(s, r.u.reason.by))} · ${U.datetime(r.u.reason.ts)}</div>${r.u.st === 'ABNORMAL' && ctx.can('usage.reason') ? `<button class="link tiny" data-a="ureason" data-k="${esc(r.x.wh + '|' + r.x.item)}">Ubah</button>` : ''}` : r.u.st === 'ABNORMAL' && ctx.can('usage.reason') ? `<button class="btn sm nv40-ureason" data-a="ureason" data-k="${esc(r.x.wh + '|' + r.x.item)}">Isi alasan</button><div class="tiny bad-t">wajib</div>` : dash) },
       ], page, { rowCls: () => 'nv40-urow', rowAttr: (r) => `data-key="${esc(r.x.wh + '|' + r.x.item)}" data-ust="${r.u.st}"`, empty: 'Tidak ada item yang sesuai filter.' })}${pg.html(page.length)}
       <p class="tiny muted" style="margin:8px 0 0" id="nv40-u-note">System Usage = Σ ISSUE − Σ RETURN di periode (ledger; transfer & adjustment tidak dihitung). Real Usage = hitung opname awal + (penerimaan + transfer masuk + retur) − transfer keluar − hitung opname akhir; butuh 2 opname final (opname akhir di periode). Variance = Real − System pada jendela hitung yang sama; % terhadap System (N/A bila System = 0). Avg Daily Usage = System Usage ÷ hari kalender periode. ${esc(cfgNote(s))}</p>${exportBar(list.length)}</div>`;
   }
@@ -1010,7 +1018,7 @@
           <p class="tiny muted" style="margin:8px 0 0">1 baris = 1 produk-outlet (gudang). Kartu saling eksklusif: tiap baris dihitung sekali pada tahap paling awal yang masih terbuka; "+N" = ada tahap lain di dokumen terkait (lihat Tracking). Qty dari baris MRF/PO/GRN terkait, satu satuan inventory (tanpa konversi). "—" = tidak ada dokumen aktif. Periode = tanggal PR/PO; order aktif dari periode lalu tetap tampil. Read-only — tidak ada aksi pengadaan di sini.</p>${exportBar(list.length)}</div>`;
       }
     }
-    return `<div class="stack nv40"><div class="nv40-head"><span class="badge gold">Inventory &amp; Asset PIC</span></div>${tabs}${body}</div>`;
+    return `<div class="stack nv40"><div class="nv40-head">${HAWK.roleBadge(ctx)}</div>${tabs}${body}</div>`;
   }
 
   function trackingModal(ctx, r) {
@@ -1122,10 +1130,11 @@
   const V40 = HAWK.views[40];
   const prevRender = V40.render;
   const prevMount = V40.mount;
-  V40.render = (ctx) => (ctx.role === 'ASSET' ? render(ctx) : prevRender(ctx));
-  V40.mount = (ctx) => (ctx.role !== 'ASSET' ? (prevMount ? prevMount(ctx) : undefined) : ctx.L._openNew ? (delete ctx.L._openNew, prodForm(ctx, null)) : undefined);
+  /* STANDARDIZATION-001 S1: render baru untuk semua role ber-akses (versi lama 2 tab tidak lagi dirutekan) */
+  V40.render = (ctx) => render(ctx);
+  V40.mount = (ctx) => (ctx.L._openNew ? (delete ctx.L._openNew, ctx.can('item.create') ? prodForm(ctx, null) : undefined) : undefined);
   const prevActs = V40.actions || {};
-  const only = (name, fn) => (el, ctx, e) => (ctx.role === 'ASSET' ? fn(el, ctx, e) : prevActs[name] && prevActs[name](el, ctx, e));
+  const only = (name, fn) => fn; // satu implementasi untuk semua role; izin tulis ditegakkan ctx.can (UI) + engine (contract roles)
   const setF = (k) => only(k, (el, ctx) => { ctx.L[k] = el.value; ctx.L['pg_' + ctx.L.tab] = 1; ctx.rerender(); });
   const TAB_KEYS = { MOV: ['m_wh', 'm_cat', 'm_st', 'm_ost', 'm_q'], USE: ['u_per', 'u_wh', 'u_cat', 'u_st', 'u_q'], LED: ['l_wh', 'l_item', 'l_type', 'l_q'], MM: ['n_wh', 'n_cat', 'n_st', 'n_q'], REG: ['p_cat', 'p_st', 'p_q'], ITEM: [], ORD: ['o_cat', 'o_st', 'o_ost', 'o_per', 'o_q', 'o_key'] };
   V40.actions = Object.assign({}, prevActs, {
@@ -1176,7 +1185,10 @@
    NV-46 Inventory Accuracy Center — NP-HAWK-FINANCE-NV46-001 (Aji, 2026-12-10; keputusan D1–D20,
    approval adjustment hanya Asri & Meli, posting oleh Inventory PIC). Role ASSET: 5 tab (2 monitoring, 3 working).
    SUPERVISOR = proxy Outlet (D9): buat opname cabang, Reason & Evidence, Request Recount.
-   FINANCE (Asri/Meli): kartu approval Stock Adjustment di NV-46 lama. Role lain tetap NV-46 lama.
+   FINANCE (Asri/Meli): kartu approval Stock Adjustment.
+   STANDARDIZATION-001 S2/S3 (Aji, 17 Des 2026): OWNER, BU_MANAGER, WAREHOUSE, FINANCE memakai Center 5 tab yang sama (read-only;
+   aksi iac/adj tetap ASSET via contract). Alur opname Gudang lama (opname.start/submit/approve) DIPERTAHANKAN apa adanya di
+   bagian "Opname Gudang (alur lama)" sampai PIC Gudang + Accounting memutuskan (S3).
    Semua aksi lewat HAWK.api (kontrak iac.* / adj.*, status TO VERIFY / NEW INTEGRATION REQUIRED) — DEMO.
    ====================================================================== */
 (function () {
@@ -1312,7 +1324,8 @@
   const sel = (id, ch, label, all, opts, cur) => `<div class="field"><label for="${id}">${label}</label><select class="inp" id="${id}" data-ch="${ch}">${all !== null ? `<option value="">${esc(all)}</option>` : ''}${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
   function scopeSel(ctx) {
     const { s, user } = ctx;
-    const myBus = S.bus(s).filter((b) => (user.scope || []).includes(b.id));
+    if (ctx.scope.fixed) return HAWK.fixedScopeSel(ctx); // STANDARDIZATION-001: Staff/Supervisor terkunci ke cabangnya
+    const myBus = S.bus(s).filter((b) => (user.scope || []).some((x) => x === b.id || S.buOf(s, x) === b.id));
     const bu = myBus.some((b) => b.id === ctx.scope.bu) ? ctx.scope.bu : 'ALL';
     const outlets = s.org.filter((o) => ['BRANCH', 'DIVISION'].includes(o.type) && o.status === 'ACTIVE' && (bu === 'ALL' ? myBus.some((b) => b.id === S.buOf(s, o.id)) : S.buOf(s, o.id) === bu));
     const br = outlets.some((o) => o.id === ctx.scope.branch) ? ctx.scope.branch : 'ALL';
@@ -1613,7 +1626,7 @@
     } catch (e) {
       body = `<div class="card"><div class="alert bad" id="nv46-error">${ui.icon('alert', 16)}<span>Data Inventory Accuracy Center gagal dimuat: ${esc(e.message || String(e))}. Tidak ada data yang ditampilkan sebagai nol.</span></div></div>`;
     }
-    return `<div class="stack nv46"><div class="nv40-head"><span class="badge gold">Inventory &amp; Asset PIC</span> <span class="tiny muted">${TABS[L.tab] && ['DASH', 'HIST'].includes(L.tab) ? 'Monitoring' : 'Working page'}</span></div>${tabs}${body}</div>`;
+    return `<div class="stack nv46"><div class="nv40-head">${HAWK.roleBadge(ctx)} <span class="tiny muted">${TABS[L.tab] && ['DASH', 'HIST'].includes(L.tab) ? 'Monitoring' : 'Working page'}</span></div>${tabs}${body}</div>`;
   }
 
   /* ---------- Outlet (SUPERVISOR) panel — D9 ---------- */
@@ -1669,15 +1682,21 @@
   /* ---------- wiring ---------- */
   const V46 = HAWK.views[46];
   const prevRender = V46.render;
+  /* S3: alur lama Gudang tetap tersedia untuk role yang memang memakainya (opname.start/submit = Gudang, opname.approve = Finance/BU Manager) */
+  const LEGACY_OPS = ['opname.start', 'opname.submit', 'opname.approve'];
+  const legacySec = (ctx) => (LEGACY_OPS.some((op) => ctx.can(op)) || (ctx.s.opnames || []).some((o) => !o.v2 && ctx.inScope((ctx.s.warehouses.find((w) => w.id === o.wh) || {}).org))
+    ? `<div class="card" id="nv46-legacy"><div class="card-head"><h3>Opname Gudang (alur lama)</h3><span class="r badge warn">Menunggu keputusan PIC Gudang &amp; Accounting</span></div>
+      <p class="tiny muted" style="margin:0 0 8px">Alur opname gudang yang sudah berjalan sebelum Inventory Accuracy Center dipertahankan apa adanya (approve Finance / BU Manager, posting langsung). Opname dari Center di atas tidak bisa diproses lewat alur ini (engine mencegah posting ganda).</p>${prevRender(ctx)}</div>`
+    : '');
   V46.render = (ctx) => {
-    if (ctx.role === 'ASSET') return render(ctx);
     if (ctx.role === 'SUPERVISOR') return renderOutlet(ctx);
-    const html = prevRender(ctx);
-    return ctx.role === 'FINANCE' ? html.replace('<div class="stack">', '<div class="stack">' + financeCard(ctx)) : html;
+    const html = render(ctx); // S2: satu implementasi untuk ASSET, OWNER, BU_MANAGER, WAREHOUSE, FINANCE
+    const fin = ctx.role === 'FINANCE' ? financeCard(ctx) : '';
+    return `<div class="stack">${fin}${html}${ctx.role === 'ASSET' ? '' : legacySec(ctx)}</div>`;
   };
   const prevActs = V46.actions || {};
-  const NEW = new Set(['ASSET', 'SUPERVISOR', 'FINANCE']);
-  const only = (name, fn) => (el, ctx, e) => (NEW.has(ctx.role) ? fn(el, ctx, e) : prevActs[name] && prevActs[name](el, ctx, e));
+  /* aksi di dalam bagian alur lama → handler lama; selain itu → Center (izin tulis tetap ctx.can + engine) */
+  const only = (name, fn) => (el, ctx, e) => (el && el.closest && el.closest('#nv46-legacy') && prevActs[name] ? prevActs[name](el, ctx, e) : fn(el, ctx, e));
   const keyOf = (k) => { const [id, li] = String(k).split('#'); return { id, li: +li }; };
   const reInv = (ctx, key) => (d) => setTimeout(() => invModal(HAWK.views[46] && ctx, key), 0);
   const FKEYS = { DASH: ['d_per', 'd_type', 'd_st'], SO: ['so_per', 'so_type', 'so_st', 'so_cat', 'so_q', 'so_id', 'chipType'], DISC: ['di_per', 'di_cat', 'di_type', 'di_st', 'di_rs', 'di_q', 'di_ref'], ADJ: ['a_per', 'a_rs', 'a_ap', 'a_ps', 'a_q', 'a_unf', 'chipType'], HIST: ['h_per', 'h_doc', 'h_fin', 'h_q', 'chipType'] };

@@ -133,11 +133,16 @@
    ASSET (Diana): 4 tab — Asset Register (default), Asset Opname, Asset Transfer, Asset Adjustment.
    SUPERVISOR = proxy Outlet (D2): opname cabang, Reason & Evidence, konfirmasi keluar / terima transfer.
    FINANCE: register lama + kartu approval transfer & adjustment (hanya Asri / Meli, bukan pembuat — D3).
-   OWNER / BU MANAGER: register lama read-only. Semua aksi lewat HAWK.api (kontrak asset.* / aop.* / atr.* / aadj.*) — DEMO.
+   OWNER / BU MANAGER: register lama read-only.
+   STANDARDIZATION-001 S4 (Aji, 17 Des 2026): ASSET, OWNER, BU_MANAGER, FINANCE memakai Center 4 tab yang sama (read-only untuk
+   non-ASSET; FINANCE tetap kartu approval). Barcode, filter barcode, scan lookup + notifikasi lokasi/transfer untuk semua role tsb.
+   Generate barcode, Kode Barcode, cetak label, dan semua aksi asset/aop/atr/aadj tetap role contract (ASSET). Semua aksi lewat HAWK.api (kontrak asset.* / aop.* / atr.* / aadj.*) — DEMO.
    ====================================================================== */
 (function () {
   'use strict';
   const HAWK = window.HAWK;
+  /* S4: cetak label = pekerjaan pengelola barcode (role yang boleh asset.genBarcode, saat ini ASSET) */
+  const canPrint = (ctx) => ctx.can('asset.genBarcode');
   const U = HAWK.U;
   const S = HAWK.selectors;
   const ui = HAWK.ui;
@@ -324,7 +329,7 @@
       <div class="grid g2 nv53-sc-ctx"><div class="field"><label for="nv53-sc-org">Lokasi inspeksi (outlet / BU) — dipilih pemeriksa</label><select class="inp" id="nv53-sc-org" data-ch="scanCtx"><option value="">— pilih lokasi inspeksi —</option>${orgs.map((o) => `<option value="${o.id}" ${L.scanOrg === o.id ? 'selected' : ''}>${esc(S.orgName(s, o.id))}</option>`).join('')}</select></div><div class="field"><label for="nv53-sc-room">Ruang / lokasi aktual (opsional)</label><input class="inp" id="nv53-sc-room" value="${esc(L.scanRoom || '')}" data-ch="scanCtx"></div></div>
       ${ev ? scanNotice(ctx, ev, ins) : '<p class="tiny muted" id="nv53-sc-hint">Pilih lokasi inspeksi untuk validasi lokasi. Lokasi tidak diambil dari akun / perangkat / barcode.</p>'}
       <p class="tiny muted">Scan hanya membaca data terkini dari Asset Master — tidak mengubah master, tidak membuat transfer / adjustment / jurnal.</p></div>`;
-    ui.openModal('Scan Barcode · ' + (a.barcode || a.id), body, `${a.barcode ? `<button class="btn ghost" data-a="bcPrint" data-p="${esc(a.id)}">Print Barcode</button>` : ''}<button class="btn ghost" data-close-modal>Tutup</button>`);
+    ui.openModal('Scan Barcode · ' + (a.barcode || a.id), body, `${a.barcode && canPrint(ctx) ? `<button class="btn ghost" data-a="bcPrint" data-p="${esc(a.id)}">Print Barcode</button>` : ''}<button class="btn ghost" data-close-modal>Tutup</button>`);
   }
   /* Label 50×30 mm: JAENS ENTERPRISES, barcode Code 128, Barcode ID, nama aset, Asset Code (tanpa outlet / ruang) */
   const labelHtml = (a) => `<div class="nv53-lbl" data-bc="${esc(a.barcode)}"><div class="nv53-lbl-co">JAENS ENTERPRISES</div>${C128.svg(a.barcode, { height: 40, width: '100%', h: '11mm' })}<div class="nv53-lbl-id mono">${esc(a.barcode)}</div><div class="nv53-lbl-nm">${esc(a.name)}</div>${a.id !== a.barcode ? `<div class="nv53-lbl-ac mono">${esc(a.id)}</div>` : ''}</div>`;
@@ -374,7 +379,7 @@
       <button class="nv53-bcind ${L.r_bc === 'N' ? 'on' : ''}" data-a="bcF" data-v="N" id="nv53-bc-without">Assets Without Barcode <b>${base.length - w}</b></button>
       <span class="row" style="gap:6px;flex-wrap:nowrap"><input class="inp" id="nv53-scan" placeholder="Scan / ketik barcode lalu Enter" aria-label="Scan barcode" autocomplete="off" data-ch="scanLook" style="min-width:220px"><button class="btn sm" data-a="scanBtn" id="nv53-scan-btn">Scan Barcode</button></span>
       ${can ? '<button class="btn sm ghost" data-a="bcGenAll" id="nv53-bc-genall">Generate Missing Barcodes</button>' : ''}
-      <button class="btn sm ghost" data-a="bcPrintAll" id="nv53-bc-printall" ${pr ? '' : 'disabled'}>Bulk Print Barcode (${pr})</button>
+      ${canPrint(ctx) ? `<button class="btn sm ghost" data-a="bcPrintAll" id="nv53-bc-printall" ${pr ? '' : 'disabled'}>Bulk Print Barcode (${pr})</button>` : ''}
       ${ctx.can('bc.setCode') ? '<button class="btn sm ghost" data-a="bcCodes" id="nv53-bc-codes">Kode Barcode</button>' : ''}</div>
       <p class="tiny muted">Barcode permanen BU–Kategori–Nomor (tidak berubah saat transfer / ganti nama / kategori). Scanner keyboard-wedge: arahkan kursor ke kolom scan. Bulk print mengikuti filter aktif.</p></div>`;
   }
@@ -427,7 +432,7 @@
     if (a.status === 'REGISTERED' && a.completedAt) b.push(`<button class="btn sm ghost" data-nav="56" data-q='${q({ sec: 'cap', id: a.id })}'>Kapitalisasi (NV-56)</button>`);
     if (a.status !== 'DISPOSED' && ctx.can('asset.updateMaster')) b.push(`<button class="btn sm ghost nv53-edit" data-a="edit" data-p="${esc(a.id)}">Edit master</button>`);
     if (!a.barcode && a.status !== 'DISPOSED' && ctx.can('asset.genBarcode')) b.push(`<button class="btn sm ghost nv53-bcgen" data-a="bcGen" data-p="${esc(a.id)}">Generate Barcode</button>`);
-    if (a.barcode) b.push(`<button class="btn sm ghost nv53-bcprint" data-a="bcPrint" data-p="${esc(a.id)}">Print Barcode</button>`);
+    if (a.barcode && canPrint(ctx)) b.push(`<button class="btn sm ghost nv53-bcprint" data-a="bcPrint" data-p="${esc(a.id)}">Print Barcode</button>`);
     b.push(`<button class="btn sm ghost" data-nav="54" data-q='${q({ id: a.id, r: 'nv53' })}'>Detail</button>`);
     return `<span class="row nv53-rowacts">${b.join('')}</span>`;
   }
@@ -903,7 +908,7 @@
     const tabs = `<div class="tabs nv40-tabs nv53-tabs" role="tablist">${Object.entries(TABS).map(([k, l]) => `<button class="tab ${k === L.tab ? 'on' : ''}" role="tab" aria-selected="${k === L.tab}" data-a="tab" data-v="${k}">${esc(l)}</button>`).join('')}</div>`;
     let body;
     try { body = { REG: regTab, AOP: aopTab, ATR: atrTab, AADJ: aadjTab }[L.tab](ctx); } catch (e) { body = `<div class="card"><div class="alert bad" id="nv53-error">${ui.icon('alert', 16)}<span>Data Asset Control Center gagal dimuat: ${esc(e.message || String(e))}. Tidak ada data yang ditampilkan sebagai nol.</span></div></div>`; }
-    return `<div class="stack nv53"><div class="nv40-head nv53-head"><span class="badge gold">Inventory &amp; Asset PIC</span> <span class="tiny muted">Working page</span></div>${tabs}${body}</div>`;
+    return `<div class="stack nv53"><div class="nv40-head nv53-head">${HAWK.roleBadge(ctx)} <span class="tiny muted">${ctx.role === 'ASSET' ? 'Working page' : 'Monitoring'}</span></div>${tabs}${body}</div>`;
   }
   function mount(ctx) {
     const L = ctx.L;
@@ -974,16 +979,13 @@
   const V53 = HAWK.views[53];
   const prevRender = V53.render;
   V53.render = (ctx) => {
-    if (ctx.role === 'ASSET') return render(ctx);
     if (ctx.role === 'SUPERVISOR') return renderOutlet(ctx);
-    const html = prevRender(ctx);
-    return ctx.role === 'FINANCE' ? html.replace('<div class="stack">', '<div class="stack">' + financeCard(ctx)) : html;
+    const html = render(ctx); // S4: satu implementasi untuk ASSET, OWNER, BU_MANAGER, FINANCE
+    return ctx.role === 'FINANCE' ? `<div class="stack">${financeCard(ctx)}${html}</div>` : html;
   };
-  const prevMount = V53.mount;
-  V53.mount = (ctx) => { if (ctx.role === 'ASSET') mount(ctx); else if (prevMount) prevMount(ctx); };
+  V53.mount = (ctx) => { if (ctx.role !== 'SUPERVISOR') mount(ctx); };
   const prevActs = V53.actions || {};
-  const NEW = new Set(['ASSET', 'SUPERVISOR', 'FINANCE']);
-  const only = (name, fn) => (el, ctx, e) => (NEW.has(ctx.role) ? fn(el, ctx, e) : prevActs[name] && prevActs[name](el, ctx, e));
+  const only = (name, fn) => fn; // izin tulis ditegakkan ctx.can (UI) + engine (contract roles)
   const FKEYS = { REG: ['r_cat', 'r_cond', 'r_st', 'r_per', 'r_q', 'r_nv1', 'r_svc', 'r_bc'], AOP: ['o_cat', 'o_per', 'o_st', 'o_fd', 'o_q', 'o_card'], ATR: ['t_per', 't_to', 't_st', 't_ap', 't_q'], AADJ: ['d_per', 'd_type', 'd_ap', 'd_appl', 'd_q', 'd_pend', 'd_done'] };
   const QKEY = { REG: 'r_q', AOP: 'o_q', ATR: 't_q', AADJ: 'd_q' };
   const val = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
@@ -1041,8 +1043,8 @@
     bcGen: only('bcGen', (el, ctx) => ctx.act('asset.genBarcode', { id: el.dataset.p }, (r) => `Barcode ${r.generated[0].barcode} diterbitkan untuk ${r.generated[0].id}`)),
     bcGenAll: only('bcGenAll', (el, ctx) => genAllModal(ctx)),
     bcGenAllOk: only('bcGenAllOk', (el, ctx) => ctx.act('asset.genBarcode', { ids: ctx.L.genIds || [] }, (r) => `${r.generated.length} barcode diterbitkan${r.skipped.length ? `, ${r.skipped.length} dilewati` : ''}`, () => ui.closeModal())),
-    bcPrint: only('bcPrint', (el, ctx) => printModal(fresh(ctx), [el.dataset.p])),
-    bcPrintAll: only('bcPrintAll', (el, ctx) => printModal(ctx, regRows(ctx).filter((a) => a.barcode).map((a) => a.id))),
+    bcPrint: only('bcPrint', (el, ctx) => (canPrint(ctx) ? printModal(fresh(ctx), [el.dataset.p]) : ui.toast('Cetak label hanya oleh Asset PIC', 'bad'))),
+    bcPrintAll: only('bcPrintAll', (el, ctx) => (canPrint(ctx) ? printModal(ctx, regRows(ctx).filter((a) => a.barcode).map((a) => a.id)) : ui.toast('Cetak label hanya oleh Asset PIC', 'bad'))),
     bcDoPrint: only('bcDoPrint', (el, ctx) => doPrint(ctx)),
     bcCodes: only('bcCodes', (el, ctx) => codesModal(ctx)),
     bcSet: only('bcSet', (el, ctx) => ctx.act('bc.setCode', { kind: el.dataset.k, key: el.dataset.key, code: val(`nv53-bcc-${el.dataset.k}-${el.dataset.i}`) }, (r) => `Kode ${r.kind === 'BU' ? 'BU' : 'kategori'} ${r.after} tersimpan — barcode yang sudah terbit tidak berubah`, () => setTimeout(() => codesModal(fresh(ctx)), 0))),
