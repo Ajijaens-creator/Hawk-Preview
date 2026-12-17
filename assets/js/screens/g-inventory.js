@@ -25,34 +25,193 @@
     return (r && r.bin) || wh.bins[0];
   };
 
-  /* ---------- NV-38 Inventory Control Dashboard ---------- */
+  /* ---------- NV-38 Inventory Control Dashboard ----------
+     NP-HAWK-FINANCE-NV38-ROLE-BASED-DASHBOARD-001 (Aji "setuju" D1–D16, 17 Des 2026 10:43 WITA).
+     Satu render bersama untuk semua role ber-akses NV-38 (D1). Tidak ada rumus baru: status stok = S.stockStatus (NV-40),
+     nilai = onHand × S.avgCost (NV-40), Order Status = HAWK.nv40Asset.track (NV-40 ORD), pergerakan = s.ledger.
+     Section visibility lewat matriks NV38_SECTIONS (D13: saat ini = akses yang sudah ada, semua role NV-38). Monitoring saja — tidak ada aksi tulis. */
+  const NV38_ROLES = ['WAREHOUSE', 'PURCHASING', 'FINANCE', 'BU_MANAGER', 'OWNER', 'SUPERVISOR', 'HEAD_DIV'];
+  const NV38_SECTIONS = { OVERVIEW: NV38_ROLES, VALUATION: NV38_ROLES, PRIORITY: NV38_ROLES, ACTIVITY: NV38_ROLES, SLA: NV38_ROLES, MOVEMENT: NV38_ROLES, WORKBENCH: NV38_ROLES };
+  const N38_INV_NV = [29, 32, 36, 39, 40, 41, 42, 43, 44, 45, 46]; // D10: tugas gudang/inventori; lainnya ke grup "Tugas di luar Gudang"
+  const N38_ST = ['NORMAL', 'LOW', 'OUT', 'OVER', 'NEG'];
+  const N38_PRIO = { NEG: 0, OUT: 1, LOW: 2 };
+  const n38sec = (ctx, k) => (NV38_SECTIONS[k] || []).includes(ctx.role);
+  const n38state = (k) => `<span class="badge ${k === 'BLOCKED' ? 'bad' : ''} nv38-state" data-state="${k}">${{ ZERO: 'ZERO', NA: 'NOT AVAILABLE', NAP: 'NOT APPLICABLE', BLOCKED: 'BLOCKED' }[k]}</span>`;
+  const n38nonce = () => String(Date.now());
+  function n38model(ctx) {
+    const { s, L, user } = ctx;
+    const whsAll = whsFor(ctx);
+    if (L.wh && !whsAll.some((w) => w.id === L.wh)) delete L.wh; // filter gudang di luar scope dibuang (IMP-02)
+    const whs = whsAll.filter((w) => !L.wh || w.id === L.wh);
+    const whIds = whs.map((w) => w.id);
+    const catOk = (item) => !L.cat || (S.item(s, item) || {}).cat === L.cat;
+    const linesOk = (lines) => !L.cat || (lines || []).some((l) => catOk(l.item));
+    const stock = s.stock.filter((x) => whIds.includes(x.wh) && catOk(x.item));
+    const priced = (x) => !!(S.item(s, x.item) || {}).price;
+    const val = (x) => x.onHand * S.avgCost(s, x.item);
+    let trk = null, trkErr = '';
+    try { trk = HAWK.nv40Asset && HAWK.nv40Asset.track ? HAWK.nv40Asset.track(ctx) : null; if (!trk) trkErr = 'Stock Order Tracking (NV-40) tidak dimuat'; } catch (e) { trkErr = e.message || String(e); }
+    const trkBy = trk ? Object.fromEntries(trk.map((r) => [r.key, r])) : {};
+    const prio = stock.filter((x) => N38_PRIO[S.stockStatus(x)] !== undefined).sort((a, b) => N38_PRIO[S.stockStatus(a)] - N38_PRIO[S.stockStatus(b)] || (a.min ? a.onHand / a.min : 0) - (b.min ? b.onHand / b.min : 0) || String(a.wh + a.item).localeCompare(String(b.wh + b.item)));
+    const poIn = (p) => whIds.includes(p.deliverTo) && linesOk(p.lines);
+    const incPo = s.pos.filter((p) => ['SENT', 'PARTIAL'].includes(p.status) && poIn(p));
+    const incTr = s.transfers.filter((t) => ['REQUESTED', 'IN_TRANSIT'].includes(t.status) && whIds.includes(t.to) && linesOk(t.lines));
+    const partPo = s.pos.filter((p) => poIn(p) && (p.status === 'PARTIAL' || p.lines.some((l) => l.received > 0 && l.received < l.qty)));
+    const putaway = s.grns.filter((g) => g.status === 'POSTED' && whIds.includes(g.wh) && linesOk(g.lines));
+    const ready = s.mrfs.filter((m) => m.status === 'IN_FULFILLMENT' && whIds.includes(m.wh) && ctx.inScope(m.branch) && linesOk(m.lines)).map((m) => ({ m, f: S.mrfFulfillment(s, m) })).filter((x) => x.f.ready > x.f.issued);
+    const back = [];
+    partPo.forEach((p) => p.lines.forEach((l) => { if (l.received > 0 && l.received < l.qty && catOk(l.item)) back.push({ po: p, l, out: l.qty - l.received }); }));
+    const whOrgs = whs.map((w) => w.org);
+    const orgOk = (org) => !L.wh || whOrgs.includes(org) || whOrgs.some((o) => S.org(s, org) && S.org(s, org).parent === o);
+    const F = HAWK.flow;
+    let flowRows = [], flowErr = '';
+    try { flowRows = F ? F.rows(s).filter((r) => ctx.inScope(r.branch) && whIds.includes(r.m.wh) && linesOk(r.m.lines)) : []; if (!F) flowErr = 'Flow engine tidak dimuat'; } catch (e) { flowErr = e.message || String(e); }
+    const mrfIds = new Set(s.mrfs.filter((m) => whIds.includes(m.wh) && linesOk(m.lines)).map((m) => m.id));
+    const issues = (s.flowIssues || []).filter((i) => i.status !== 'RESOLVED' && i.pic === 'WAREHOUSE' && (!i.branch || ctx.inScope(i.branch)) && (i.mrf ? mrfIds.has(i.mrf) : orgOk(i.branch) && !L.cat));
+    const overdue = flowRows.filter((r) => r.open && r.j.active.some((a) => a.owner === 'WAREHOUSE' && a.sla === 'BREACH')); // satu MRF dihitung sekali (IMP-08)
+    const moves = s.ledger.filter((l) => whIds.includes(l.wh) && catOk(l.item)).slice().sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+    const tasks = HAWK.tasks(s, user);
+    return { whsAll, whs, whIds, stock, priced, val, trk, trkErr, trkBy, prio, incPo, incTr, partPo, putaway, ready, back, flowRows, flowErr, issues, overdue, moves, tasks };
+  }
+  /* IMP-11: setiap kartu → metrik yang sama dihitung dari daftar record yang ditampilkan (count = jumlah baris daftar). */
+  function n38metric(ctx, M, k, arg) {
+    const { s } = ctx;
+    const whN = (id) => esc(S.whName(s, id));
+    const itm = (id) => `${esc(S.itemName(s, id))} <span class="mono tiny muted">${esc(id)}</span>`;
+    const stockCols = [{ h: 'Gudang', f: (x) => whN(x.wh) }, { h: 'Item', f: (x) => itm(x.item) }, { h: 'On hand', num: true, f: (x) => x.onHand }, { h: 'Min', num: true, f: (x) => x.min }, { h: 'Max', num: true, f: (x) => x.max }, { h: 'Status', f: (x) => esc(S.STOCK_STATUS[S.stockStatus(x)].label) }];
+    if (k.startsWith('ST_')) {
+      const st = k.slice(3);
+      const rows = M.stock.filter((x) => S.stockStatus(x) === st);
+      return { name: S.STOCK_STATUS[st].label, value: rows.length, unit: `baris item-lokasi · ${U.uniq(rows.map((x) => x.item)).length} produk unik`, src: 'Saldo stok gudang × item (s.stock) · S.stockStatus', feature: 'NV-40 Stock Movement & Availability', rows, cols: stockCols, nav: [40, { tab: 'MOV', st, r: n38nonce() }, 'Buka di NV-40'] };
+    }
+    if (k === 'VAL' || k === 'VALWH') {
+      const rows = M.stock.filter((x) => k === 'VAL' || x.wh === arg);
+      const ok = rows.filter(M.priced);
+      return { name: k === 'VAL' ? 'Total Stock Value' : 'Stock Value · ' + S.whName(s, arg), value: U.rp(U.sum(ok, M.val)), unit: `Rp · ${rows.length} baris item-lokasi${rows.length - ok.length ? ` · ${rows.length - ok.length} baris tanpa harga master = NOT AVAILABLE (tidak dihitung, bukan nol)` : ''}`, src: 'On hand × S.avgCost (harga master item) — basis yang sama dengan NV-40', feature: 'NV-40 Stock Movement & Availability', rows, cols: stockCols.slice(0, 3).concat([{ h: 'Harga', num: true, f: (x) => (M.priced(x) ? U.rp(S.avgCost(s, x.item)) : n38state('NA')) }, { h: 'Nilai', num: true, f: (x) => (M.priced(x) ? U.rp(M.val(x)) : n38state('NA')) }]), nav: [40, { tab: 'MOV', r: n38nonce() }, 'Buka di NV-40'] };
+    }
+    if (k === 'INC') {
+      const rows = M.incPo.map((p) => ({ t: 'PO', id: p.id, st: p.status, wh: p.deliverTo, d: p.promised || p.date })).concat(M.incTr.map((t) => ({ t: 'Transfer', id: t.id, st: t.status, wh: t.to, d: t.date })));
+      return { name: 'Incoming Deliveries', value: rows.length, unit: `dokumen · ${M.incPo.length} PO + ${M.incTr.length} transfer`, src: 'PO SENT/PARTIAL ke gudang terfilter + transfer REQUESTED/IN_TRANSIT ke gudang terfilter', feature: 'NV-41 Incoming Deliveries', rows, cols: [{ h: 'Jenis', f: (r) => r.t }, { h: 'Dokumen', f: (r) => ui.id(r.id) }, { h: 'Status', f: (r) => esc(r.st) }, { h: 'Gudang tujuan', f: (r) => whN(r.wh) }, { h: 'Tanggal / janji', f: (r) => (r.d ? U.date(r.d) : '—') }], nav: [41, null, 'Buka NV-41'] };
+    }
+    if (k === 'PART') return { name: 'Partial Received', value: M.partPo.length, unit: 'dokumen PO', src: 'PO berstatus PARTIAL atau baris sudah diterima sebagian', feature: 'NV-41 / NV-42 PO Receiving', rows: M.partPo, cols: [{ h: 'PO', f: (p) => ui.id(p.id) }, { h: 'Status', f: (p) => esc(p.status) }, { h: 'Gudang', f: (p) => whN(p.deliverTo) }, { h: 'Diterima / dipesan', num: true, f: (p) => `${U.sum(p.lines, (l) => l.received)} / ${U.sum(p.lines, (l) => l.qty)}` }], nav: [41, null, 'Buka NV-41'] };
+    if (k === 'PUT') return { name: 'Pending Put-Away', value: M.putaway.length, unit: 'dokumen GRN', src: 'GRN POSTED (sudah diposting, belum STORED di rak/bin)', feature: 'NV-43 Put-Away / QR Storage', rows: M.putaway, cols: [{ h: 'GRN', f: (g) => ui.id(g.id) }, { h: 'PO', f: (g) => ui.id(g.po) }, { h: 'Gudang', f: (g) => whN(g.wh) }, { h: 'Tanggal', f: (g) => U.date(g.date) }], nav: [43, null, 'Buka NV-43'] };
+    if (k === 'READY') return { name: 'Ready to Release', value: M.ready.length, unit: `MRF · ${U.sum(M.ready, (x) => x.f.ready - x.f.issued)} unit siap diserahkan`, src: 'MRF IN_FULFILLMENT dengan qty siap > qty diserahkan (S.mrfFulfillment)', feature: 'NV-45 Stock Issue, Usage & Return', rows: M.ready, cols: [{ h: 'MRF', f: (x) => ui.id(x.m.id) }, { h: 'Outlet', f: (x) => esc(S.orgName(s, x.m.branch)) }, { h: 'Gudang', f: (x) => whN(x.m.wh) }, { h: 'Siap − diserahkan', num: true, f: (x) => x.f.ready - x.f.issued }], nav: [45, null, 'Buka NV-45'] };
+    if (k === 'ISS') return { name: 'Warehouse Issues', value: M.issues.length, unit: 'isu terbuka (PIC Gudang)', src: 'Isu Control Tower (s.flowIssues) status ≠ RESOLVED, PIC WAREHOUSE', feature: 'NV-61 Procurement Flow Control Tower', rows: M.issues, cols: [{ h: 'Isu', f: (i) => ui.id(i.id) }, { h: 'MRF', f: (i) => (i.mrf ? ui.id(i.mrf) : '—') }, { h: 'Tahap', f: (i) => esc(i.stage || '—') }, { h: 'Prioritas', f: (i) => esc(i.priority || '—') }, { h: 'SLA', f: (i) => esc(i.sla || '—') }], nav: [61, null, 'Buka Control Tower (NV-61)'] };
+    if (k === 'BACK') return { name: 'Backorder', value: M.back.length, unit: `baris PO · ${U.sum(M.back, (b) => b.out)} unit belum dikirim supplier`, src: 'Baris PO yang sudah diterima sebagian dan masih punya sisa (qty − received)', feature: 'NV-42 PO Receiving', rows: M.back, cols: [{ h: 'PO', f: (b) => ui.id(b.po.id) }, { h: 'Item', f: (b) => itm(b.l.item) }, { h: 'Dipesan', num: true, f: (b) => b.l.qty }, { h: 'Diterima', num: true, f: (b) => b.l.received }, { h: 'Sisa', num: true, f: (b) => b.out }], nav: [61, null, 'Buka Control Tower (NV-61)'] };
+    if (k === 'OVD') return { name: 'Overdue Orders', value: M.overdue.length, unit: 'MRF (dihitung sekali per MRF)', src: 'MRF berjalan dengan tahap aktif milik Gudang yang lewat SLA (kebijakan SLA DEMO, belum disetujui)', feature: 'NV-61 Control Tower / NV-62 Order Journey', rows: M.overdue, cols: [{ h: 'MRF', f: (r) => `<button class="link" data-nav="62" data-q='${q({ mrf: r.id })}'>${esc(r.id)}</button>` }, { h: 'Outlet', f: (r) => esc(S.orgName(s, r.branch)) }, { h: 'Tahap lewat SLA', f: (r) => esc(r.j.active.filter((a) => a.owner === 'WAREHOUSE' && a.sla === 'BREACH').map((a) => a.label || a.stage).join(', ')) }], nav: [61, null, 'Buka Control Tower (NV-61)'] };
+    return null;
+  }
+  function n38card(k, label, value, unit, extra) {
+    return `<button class="card nv40-card nv38-card" data-a="n38card" data-k="${k}"${extra || ''}><span class="tiny muted">${label}</span><b class="nv40-cnum nv38-cnum">${value}</b><span class="tiny muted">${unit}</span></button>`;
+  }
   V[38] = {
     render(ctx) {
-      const { s, user } = ctx;
-      const st = stockFor(ctx);
-      const val = U.sum(st, (x) => x.onHand * S.avgCost(s, x.item));
-      const low = st.filter((x) => x.onHand < x.min);
-      const incomingPo = s.pos.filter((p) => ['SENT', 'PARTIAL'].includes(p.status) && ctx.inScope(S.wh(s, p.deliverTo).org));
-      const transit = s.transfers.filter((t) => ['REQUESTED', 'IN_TRANSIT'].includes(t.status));
-      const putaway = s.grns.filter((g) => g.status === 'POSTED');
-      const byWh = whsFor(ctx).map((w) => ({ w, v: U.sum(s.stock.filter((x) => x.wh === w.id), (x) => x.onHand * S.avgCost(s, x.item)) }));
-      const moves = s.ledger.filter((l) => whsFor(ctx).some((w) => w.id === l.wh)).slice(0, 8);
-      return `<div class="stack"><div class="grid g4 keep2">${ui.kpi('Nilai persediaan', U.rp(val, { short: true }), st.length + ' baris item-lokasi · harga standar', 'g-blue', 'box')}${ui.kpi('Di bawah minimum', low.length, 'perlu MRF / transfer', low.length ? 'g-gold' : '', 'alert')}${ui.kpi('Barang masuk', incomingPo.length + transit.length, incomingPo.length + ' PO · ' + transit.length + ' transfer', '', 'truck')}${ui.kpi('Menunggu put-away', putaway.length, 'GRN terposting, belum di rak', '', 'rack')}</div>
-        <div class="grid g-2-1"><div class="card"><div class="card-head"><h3>Stok kritis</h3><span class="r"><button class="btn sm ghost" data-nav="40">Semua saldo</button></span></div>${ui.table(
-          [
-            { h: 'Gudang', f: (x) => esc(S.whName(s, x.wh).replace('Gudang ', '')) },
-            { h: 'Item', f: (x) => `<button class="link" data-nav="40" data-q='${q({ q: x.item })}'>${esc(S.itemName(s, x.item))}</button>` },
-            { h: 'On hand', num: true, f: (x) => x.onHand },
-            { h: 'Reservasi', num: true, f: (x) => x.reserved },
-            { h: 'Min', num: true, f: (x) => x.min },
-            { h: 'Status', f: (x) => { const h = health(x); return `<span class="badge ${h[1]}">${h[0]}</span>`; } },
-          ],
-          low,
-          { empty: 'Semua stok di atas minimum.' }
-        )}</div>
-        <div class="card"><h3>Meja kerja Gudang</h3>${vh.taskList(ctx, HAWK.tasks(s, user).slice(0, 6))}</div></div>
-        <div class="grid g2"><div class="card"><h3>Nilai stok per gudang (Rp jt)</h3>${ui.bars({ labels: byWh.map((x) => x.w.name.replace('Gudang ', '')), series: [{ name: 'Nilai', color: '#2f6fde', values: byWh.map((x) => Math.round(x.v / 1e5) / 10) }], h: 170 })}</div>
-        <div class="card"><div class="card-head"><h3>Pergerakan terbaru</h3><span class="r"><button class="btn sm ghost" data-nav="40" data-q='${q({ t: 'ledger' })}'>Ledger</button></span></div>${moves.length ? ui.table([{ h: 'Waktu', f: (l) => U.datetime(l.ts) }, { h: 'Jenis', f: (l) => ltype(l.type) }, { h: 'Item', f: (l) => esc(S.itemName(s, l.item)) }, { h: 'Qty', num: true, f: (l) => (l.qty > 0 ? '+' : '') + l.qty }, { h: 'Ref', f: (l) => ui.id(l.ref) }], moves) : ui.empty('Belum ada pergerakan baru sejak data demo dimuat.')}</div></div></div>`;
+      const { s, L } = ctx;
+      const M = n38model(ctx);
+      const filtersTxt = () => [ctx.scope.bu && ctx.scope.bu !== 'ALL' ? S.orgName(s, ctx.scope.bu) : 'Semua BU', ctx.scope.branch && ctx.scope.branch !== 'ALL' ? S.orgName(s, ctx.scope.branch) : 'Semua outlet', L.wh ? S.whName(s, L.wh) : 'Semua gudang', L.cat || 'Semua kategori'].map(esc).join(' · ');
+      /* IMP-02 Global Filters — BU/Outlet = scope global (sama dengan NV-40/46), Gudang & Kategori lokal NV-38 */
+      let scopeF = '';
+      if (ctx.scope.fixed) scopeF = HAWK.fixedScopeSel(ctx);
+      else {
+        const myBus = S.bus(s).filter((b) => (ctx.user.scope || []).some((x) => x === b.id || S.buOf(s, x) === b.id));
+        const bu = myBus.some((b) => b.id === ctx.scope.bu) ? ctx.scope.bu : 'ALL';
+        const outlets = s.org.filter((o) => ['BRANCH', 'DIVISION'].includes(o.type) && o.status === 'ACTIVE' && (bu === 'ALL' ? myBus.some((b) => b.id === S.buOf(s, o.id)) : S.buOf(s, o.id) === bu));
+        const br = outlets.some((o) => o.id === ctx.scope.branch) ? ctx.scope.branch : 'ALL';
+        scopeF = `<div class="field"><label for="nv38-bu">Business Unit</label><select class="inp" id="nv38-bu" data-ch="bu"><option value="ALL">All Business Units</option>${myBus.map((b) => `<option value="${b.id}" ${b.id === bu ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
+          <div class="field"><label for="nv38-br">Outlet</label><select class="inp" id="nv38-br" data-ch="br"><option value="ALL">All Outlets</option>${outlets.map((o) => `<option value="${o.id}" ${o.id === br ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></div>`;
+      }
+      const cats = U.uniq(s.items.map((i) => i.cat));
+      const filters = `<div class="card nv38-filters" id="nv38-filters"><div class="row between"><b class="small">Global Filter</b><span class="row" style="gap:8px"><span class="badge gold" id="nv38-rolebadge">${esc(HAWK.ROLE_LABEL[ctx.role] || ctx.role)} · monitoring</span><button class="btn sm ghost" data-a="n38reset" id="nv38-reset">↺ Reset Filter</button></span></div><div class="nv38-fgrid">${scopeF}
+        <div class="field"><label for="nv38-wh">Warehouse</label><select class="inp" id="nv38-wh" data-ch="n38wh"><option value="">All Warehouses</option>${M.whsAll.map((w) => `<option value="${w.id}" ${w.id === L.wh ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select></div>
+        <div class="field"><label for="nv38-cat">Item Category</label><select class="inp" id="nv38-cat" data-ch="n38cat"><option value="">All Categories</option>${cats.map((c) => `<option value="${esc(c)}" ${c === L.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div></div>
+        <p class="tiny muted" id="nv38-applied" style="margin:6px 0 0">Filter aktif: ${filtersTxt()}. Berlaku untuk semua kartu, grafik, tabel dan detail di halaman ini.</p></div>`;
+      const sections = [filters];
+      /* IMP-03 Inventory Overview */
+      if (n38sec(ctx, 'OVERVIEW')) {
+        const unc = M.stock.filter((x) => S.stockStatus(x) === 'UNCLASSIFIED').length;
+        sections.push(`<div class="card" id="nv38-overview"><div class="card-head"><h3>Inventory Overview</h3><span class="r tiny muted">Basis: baris item-lokasi (gudang × item) · status = S.stockStatus NV-40</span></div><div class="nv40-cards nv38-cards5" id="nv38-stcards">${N38_ST.map((k) => { const r = M.stock.filter((x) => S.stockStatus(x) === k); return n38card('ST_' + k, esc(S.STOCK_STATUS[k].label), r.length || (M.stock.length ? '0' : n38state('ZERO')), `item-lokasi · ${U.uniq(r.map((x) => x.item)).length} produk unik`, ` data-st="${k}"`); }).join('')}</div>${unc ? `<p class="tiny warn-t" id="nv38-unc">${unc} baris Min/Max belum valid → Belum diklasifikasi (tidak dihitung sebagai Normal).</p>` : ''}${M.stock.length ? '' : `<p class="tiny muted">${n38state('ZERO')} Tidak ada saldo stok untuk filter ini.</p>`}</div>`);
+      }
+      /* IMP-04 Inventory Valuation */
+      if (n38sec(ctx, 'VALUATION')) {
+        const byWh = M.whs.map((w) => { const r = M.stock.filter((x) => x.wh === w.id); return { w, n: r.length, v: U.sum(r.filter(M.priced), M.val) }; });
+        const ok = M.stock.filter(M.priced);
+        const miss = M.stock.length - ok.length;
+        sections.push(`<div class="grid g-1-2 nv38-valrow" id="nv38-valuation"><div class="nv38-valcard">${n38card('VAL', 'Total Stock Value', U.rp(U.sum(ok, M.val), { short: true }), `Rp · ${M.stock.length} baris item-lokasi · harga master (sama dengan NV-40)${miss ? ` · ${miss} tanpa harga = NOT AVAILABLE` : ''}`)}</div>
+          <div class="card"><div class="card-head"><h3>Stock Value by Warehouse (Rp jt)</h3></div>${byWh.length ? ui.bars({ labels: byWh.map((x) => x.w.name.replace('Gudang ', '')), series: [{ name: 'Nilai', color: '#c99a2e', values: byWh.map((x) => Math.round(x.v / 1e5) / 10) }], h: 170 }) : n38state('ZERO')}
+          <div class="nv38-whlist" id="nv38-whlist">${byWh.map((x) => `<button class="link small" data-a="n38card" data-k="VALWH" data-w="${x.w.id}">${esc(x.w.name.replace('Gudang ', ''))}: <b>${U.rp(x.v, { short: true })}</b></button>`).join(' · ')}</div></div></div>`);
+      }
+      /* IMP-05/06 Stock Priority List + Order Status (NV-40 ORD) */
+      if (n38sec(ctx, 'PRIORITY')) {
+        const nonce = n38nonce();
+        const ost = (x) => {
+          if (M.trkErr) return n38state('BLOCKED');
+          const r = M.trkBy[x.wh + '|' + x.item];
+          if (!r) return n38state('NA');
+          const o = HAWK.nv40Asset.OST[r.st] || { l: r.st, cls: '' };
+          const label = r.st === 'NONE' ? 'No Active Order' : o.l;
+          return `<button class="nv40-ostbtn nv38-ost" data-nav="40" data-q='${q({ tab: 'ORD', key: r.key, r: nonce })}' title="${esc(o.d || '')}"><span class="badge ${o.cls}" data-ost="${r.st}">${esc(label)}</span></button>`;
+        };
+        const tbl = ui.table([
+          { h: 'Warehouse', f: (x) => esc(S.whName(s, x.wh).replace('Gudang ', '')) },
+          { h: 'Item', f: (x) => `<button class="link" data-nav="40" data-q='${q({ q: x.item, r: nonce })}'>${esc(S.itemName(s, x.item))}</button><div class="mono tiny muted">${esc(x.item)}</div>` },
+          { h: 'Stock on Hand', num: true, f: (x) => x.onHand },
+          { h: 'Reserved', num: true, f: (x) => x.reserved },
+          { h: 'Min Stock', num: true, f: (x) => x.min },
+          { h: 'Stock Status', f: (x) => { const h = health(x); return `<span class="badge ${h[1]}" data-sst="${S.stockStatus(x)}">${esc(S.STOCK_STATUS[S.stockStatus(x)].label)}</span>`; } },
+          { h: 'Order Status', f: ost },
+        ], M.prio.slice(0, 25), { empty: 'Tidak ada stok Negative / Out of Stock / Low Stock untuk filter ini (ZERO).' });
+        sections.push(`<div class="card" id="nv38-priority"><div class="card-head"><h3>Stock Priority List</h3><span class="r"><button class="btn sm ghost" data-nav="40" data-q='${q({ tab: 'MOV', r: nonce })}' id="nv38-tomov">Stock Movement &amp; Availability ›</button></span></div>
+          <p class="tiny muted" style="margin:0 0 6px">${M.prio.length} baris item-lokasi · urutan: Negative → Out of Stock → Low Stock (≤ Min), lalu rasio SOH/Min terendah. Order Status = Stock Order Tracking NV-40${M.trkErr ? ` (${n38state('BLOCKED')} ${esc(M.trkErr)})` : ''}.${M.prio.length > 25 ? ' Menampilkan 25 teratas.' : ''}</p>${tbl}</div>`);
+      }
+      /* IMP-07 Warehouse Activity + IMP-08 SLA & Exceptions */
+      if (n38sec(ctx, 'ACTIVITY')) {
+        const hasBins = M.whs.some((w) => (w.bins || []).length);
+        sections.push(`<div class="card" id="nv38-activity"><div class="card-head"><h3>Warehouse Activity</h3><span class="r tiny muted">Monitoring — aksi dilakukan di fitur sumber</span></div><div class="nv40-cards nv38-cards4" id="nv38-actcards">
+          ${n38card('INC', 'Incoming Deliveries', M.incPo.length + M.incTr.length, `dokumen · ${M.incPo.length} PO · ${M.incTr.length} transfer`)}
+          ${n38card('PART', 'Partial Received', M.partPo.length, 'dokumen PO')}
+          ${hasBins ? n38card('PUT', 'Pending Put-Away', M.putaway.length, 'GRN terposting, belum di rak') : `<div class="card nv40-card nv38-card" data-k="PUT"><span class="tiny muted">Pending Put-Away</span><b class="nv40-cnum">${n38state('NAP')}</b><span class="tiny muted">gudang terfilter tanpa rak/bin</span></div>`}
+          ${n38card('READY', 'Ready to Release', M.ready.length, `MRF · ${U.sum(M.ready, (x) => x.f.ready - x.f.issued)} unit siap diserahkan`)}</div></div>`);
+      }
+      if (n38sec(ctx, 'SLA')) {
+        const blocked = M.flowErr ? `<p class="tiny bad-t">${n38state('BLOCKED')} ${esc(M.flowErr)}</p>` : '';
+        sections.push(`<div class="card ft-widget" id="nv38-sla"><div class="card-head"><h3>⏱ SLA gudang &amp; Exceptions</h3><span class="r">${ui.demo('SLA DEMO')} <button class="btn sm ghost" data-nav="61" id="nv38-toct">Control Tower ›</button></span></div><div class="nv40-cards nv38-cards3" id="nv38-slacards">
+          ${n38card('ISS', 'Warehouse Issues', M.issues.length, 'isu terbuka · PIC Gudang')}
+          ${n38card('BACK', 'Backorder', M.back.length, `baris PO · ${U.sum(M.back, (b) => b.out)} unit sisa`)}
+          ${M.flowErr ? `<div class="card nv40-card nv38-card" data-k="OVD"><span class="tiny muted">Overdue Orders</span><b class="nv40-cnum">${n38state('BLOCKED')}</b></div>` : n38card('OVD', 'Overdue Orders', M.overdue.length, 'MRF · tahap Gudang lewat SLA')}</div>${blocked}
+          <p class="tiny muted" style="margin:6px 0 0">Satuan berbeda per kartu dan tidak dijumlahkan. Overdue memakai kebijakan SLA yang ada (DEMO, belum disetujui); MRF tanpa tahap SLA Gudang tidak dianggap overdue.</p></div>`);
+      }
+      /* IMP-09 Recent Stock Movement */
+      if (n38sec(ctx, 'MOVEMENT')) {
+        const mv = M.moves.slice(0, 10);
+        sections.push(`<div class="card" id="nv38-moves"><div class="card-head"><h3>Recent Stock Movement</h3><span class="r"><button class="btn sm ghost" data-nav="40" data-q='${q({ tab: 'LED', r: n38nonce() })}' id="nv38-toled">Stock Ledger ›</button></span></div>${mv.length ? ui.table([{ h: 'Date & Time', f: (l) => U.datetime(l.ts) }, { h: 'Movement Type', f: (l) => ltype(l.type) }, { h: 'Item', f: (l) => `${esc(S.itemName(s, l.item))} <span class="mono tiny muted">${esc(l.item)}</span>` }, { h: 'Quantity', num: true, f: (l) => `<b class="${l.qty < 0 ? 'bad-t' : 'ok-t'}">${l.qty > 0 ? '+' : ''}${l.qty}</b>` }, { h: 'Transaction Ref.', f: (l) => ui.id(l.ref) }], mv) : `<p class="small muted">${n38state('ZERO')} Belum ada pergerakan di Stock Ledger untuk filter ini.</p>`}<p class="tiny muted" style="margin:6px 0 0">Sumber tunggal: Stock Ledger NV-40 (${M.moves.length} baris untuk filter ini, 10 terbaru ditampilkan).</p></div>`);
+      }
+      /* IMP-10 Role-Based Warehouse Workbench */
+      if (n38sec(ctx, 'WORKBENCH')) {
+        const inv = M.tasks.filter((t) => N38_INV_NV.includes(t.nv));
+        const other = M.tasks.filter((t) => !N38_INV_NV.includes(t.nv));
+        const shortcuts = [40, 41, 42, 43, 44, 45, 46].filter((nv) => HAWK.canSee(ctx.role, nv) && HAWK.screen(nv));
+        sections.push(`<div class="card" id="nv38-workbench"><div class="card-head"><h3>Warehouse Workbench</h3><span class="r"><button class="btn sm ghost" data-nav="2">My Tasks (NV-02) ›</button></span></div>
+          <div id="nv38-wb-inv">${inv.length ? vh.taskList(ctx, inv.slice(0, 6)) : `<p class="small muted">${n38state('ZERO')} Tidak ada tugas gudang / inventori untuk Anda.</p>`}</div>
+          ${other.length ? `<details class="nv38-other" id="nv38-wb-other"><summary class="small">Tugas di luar Gudang (${other.length}) — tetap ada di NV-02, tidak dipindah</summary>${vh.taskList(ctx, other.slice(0, 6))}</details>` : ''}
+          ${shortcuts.length ? `<div class="row nv38-short" id="nv38-shortcuts" style="gap:6px;flex-wrap:wrap;margin-top:10px">${shortcuts.map((nv) => `<button class="btn sm ghost" data-nav="${nv}" data-sc="${nv}">NV-${nv} ${esc(HAWK.screen(nv).name)}</button>`).join('')}</div>` : ''}</div>`);
+      }
+      return `<div class="stack nv38">${sections.join('')}<p class="tiny muted">NV-38 adalah dashboard monitoring: tidak ada interaksi yang membuat atau mengubah transaksi. Status: ZERO = sumber terverifikasi tanpa record · NOT AVAILABLE = data sumber tidak tersedia · NOT APPLICABLE = workflow tidak berlaku · BLOCKED = dependensi teknis belum selesai.</p></div>`;
+    },
+    actions: {
+      bu: (el) => HAWK.setScope(el.value, 'ALL'),
+      br: (el, ctx) => HAWK.setScope(el.value === 'ALL' ? ctx.scope.bu : S.buOf(ctx.s, el.value) || ctx.scope.bu, el.value),
+      n38wh: (el, ctx) => { ctx.L.wh = el.value; ctx.rerender(); },
+      n38cat: (el, ctx) => { ctx.L.cat = el.value; ctx.rerender(); },
+      n38reset: (el, ctx) => { delete ctx.L.wh; delete ctx.L.cat; HAWK.setScope('ALL', 'ALL'); ctx.rerender(); },
+      n38card: (el, ctx) => {
+        const M = n38model(ctx);
+        const m = n38metric(ctx, M, el.dataset.k, el.dataset.w);
+        if (!m) return;
+        const { s, L } = ctx;
+        const filt = [ctx.scope.bu && ctx.scope.bu !== 'ALL' ? S.orgName(s, ctx.scope.bu) : 'Semua BU', ctx.scope.branch && ctx.scope.branch !== 'ALL' ? S.orgName(s, ctx.scope.branch) : 'Semua outlet', L.wh ? S.whName(s, L.wh) : 'Semua gudang', L.cat || 'Semua kategori'].map(esc).join(' · ');
+        const navBtn = m.nav && HAWK.canSee(ctx.role, m.nav[0]) ? `<button class="btn" data-nav="${m.nav[0]}" ${m.nav[1] ? `data-q='${q(m.nav[1])}'` : ''} id="nv38-d-nav">${esc(m.nav[2])} ›</button>` : `<span class="tiny muted" id="nv38-d-nonav">Role Anda tidak memiliki akses ke ${esc(m.feature)} — detail cukup di panel ini.</span>`;
+        ui.openModal('Detail · ' + esc(m.name), `<div id="nv38-detail" data-k="${esc(el.dataset.k)}" data-count="${m.rows.length}"><dl class="kv"><dt>Metric</dt><dd>${esc(m.name)}</dd><dt>Summary value</dt><dd id="nv38-d-val"><b>${m.value}</b></dd><dt>Counting unit</dt><dd>${esc(m.unit)}</dd><dt>Applied filters</dt><dd>${filt}</dd><dt>Source records</dt><dd>${esc(m.src)} — <b id="nv38-d-n">${m.rows.length}</b> record</dd><dt>Source feature</dt><dd>${esc(m.feature)}</dd></dl>${ui.table(m.cols, m.rows, { empty: 'Tidak ada record (ZERO) untuk filter ini.', maxH: 360 })}</div>`, `<button class="btn ghost" data-close-modal>Tutup</button>${navBtn}`);
+      },
     },
   };
 
@@ -311,7 +470,7 @@
             <div style="min-width:190px"><div class="row" style="flex-wrap:nowrap;gap:6px"><input class="inp mono" id="pa-${i}" value="${esc(v)}" placeholder="${esc(sug)}" data-in="bin" data-k="${i}" list="bins-${g.wh}" aria-label="Kode bin"><button class="btn sm ghost" data-a="scan" data-k="${i}" data-v="${esc(sug)}" title="Scan QR bin (simulasi)">${ui.icon('scan', 14)}</button></div>${v ? (wh.bins.includes(v) ? '<span class="badge ok">Bin valid</span>' : '<span class="badge bad">Bin tidak dikenal</span>') : ''}</div></div>`;
         }).join('')}
         <datalist id="bins-${g.wh}">${wh.bins.map((b) => `<option value="${b}">`).join('')}</datalist>
-        <div class="row" style="justify-content:flex-end"><button class="btn" data-a="confirm" data-p="${g.id}">${ui.icon('check')} Konfirmasi simpan</button></div></div>
+        <div class="row" style="justify-content:flex-end">${ctx.can('grn.putaway') ? `<button class="btn" data-a="confirm" data-p="${g.id}">${ui.icon('check')} Konfirmasi simpan</button>` : `<span class="tiny muted" id="pa-readonly">Review / read-only — konfirmasi simpan hanya oleh Gudang (grn.putaway).</span><button class="btn" disabled>${ui.icon('check')} Konfirmasi simpan</button>`}</div></div>
         <div class="card" style="align-self:start"><h3>Dampak konfirmasi</h3><ul class="small" style="padding-left:18px;margin:0"><li>Lokasi bin dicatat per item (audit).</li><li>Qty dilepas ke MRF yang menunggu PO ini (FIFO) dan <b>direservasi</b> untuk pemohon.</li><li>Stok on hand tidak berubah lagi (sudah bertambah saat posting).</li></ul>
           <div class="hr"></div><div class="small"><b>MRF yang akan dilepas</b></div>${release.length ? release.map((r) => `<div class="row small" style="margin-top:6px">${ui.id(r.mrf)} <span class="muted">${esc(S.itemName(s, r.item))}</span></div>`).join('') : '<p class="tiny muted">Tidak ada — replenishment stok.</p>'}
           <p class="tiny muted" style="margin-top:10px"><span class="mono">grn.putaway</span> ${ui.intBadge('NEW INTEGRATION REQUIRED')}</p></div></div></div>`;
@@ -918,6 +1077,7 @@
       if (S.STOCK_STATUS[ctx.q.st]) { L.tab = 'MOV'; L.m_st = ctx.q.st; }
       if (ctx.q.q && S.item(s, ctx.q.q)) { L.tab = 'ITEM'; L.i_item = ctx.q.q; }
       if (TABS[ctx.q.tab]) L.tab = ctx.q.tab;
+      if (ctx.q.key && L.tab === 'ORD') L.o_key = String(ctx.q.key); // NV-38 Order Status → baris produk-outlet yang sama (filter o_key yang sudah ada)
       if (ctx.q.new && L.tab === 'REG') L._openNew = 1; // NV-04 Register Produk
     }
     if (!TABS[L.tab]) L.tab = ctx.q.t === 'ledger' ? 'LED' : 'MOV';
