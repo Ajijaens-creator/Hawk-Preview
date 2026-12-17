@@ -85,7 +85,10 @@ const CHECK = {
     const allVis = await p.evaluate(() => [...document.querySelectorAll('#nav .nav-sec')].every(s => s.querySelector('a').offsetParent));
     const flat = await p.evaluate(() => !document.querySelector('#nav .nav-grp, #nav .nav-tog'));
     await p.evaluate(() => { location.hash = 'digital'; }); await p.waitForTimeout(250);
-    const attr = await p.evaluate(() => [...document.querySelectorAll('.cv-tabs a')].some(a => a.textContent.trim() === 'Audience & Attribution' && /^#attribution/.test(a.getAttribute('href'))));
+    /* W1b Batch 1: Digital Growth renders the V1.9 layout; the tab opens the V1.9 Attribution tab and the existing #attribution screen stays reachable from its "Existing" sub-link */
+    const tabHref = await p.evaluate(() => { const a = [...document.querySelectorAll('.cv-tabs a')].find(a => a.textContent.trim() === 'Audience & Attribution'); return a ? a.getAttribute('href') : ''; });
+    if (tabHref) { await p.evaluate((h) => { location.hash = h.slice(1); }, tabHref); await p.waitForTimeout(250); }
+    const attr = /cvtab=attribution/.test(tabHref) && await p.evaluate(() => [...document.querySelectorAll('.cvo-subtabs a')].some(a => /^#attribution/.test(a.getAttribute('href'))));
     ok('Sidebar Commercial V1.9: 4 grup selalu tampil, menu datar, Attribution via tab Digital Growth', heads === 'Workspace|Commercial Operations|Management & Performance|Resources' && allVis && flat && attr, heads); }
   await p.goto(BASE + 'finance.html#bridge'); await p.waitForTimeout(500);
   ok('Finance tidak berubah: menu Finance tetap ke modul lengkap NV-47', await p.evaluate(() => HL.PORTALS.Finance.items[0][0] === '/?as=U-FIN#/nv/47' && !HL.PORTALS.Finance.items.some(i => /-dx$/.test(i[0]))));
