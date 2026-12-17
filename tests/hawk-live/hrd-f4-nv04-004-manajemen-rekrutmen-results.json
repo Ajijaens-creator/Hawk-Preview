@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-17T01:37:23.130Z",
+  "at": "2026-12-17T06:19:15.807Z",
   "pass": 45,
   "fail": 0,
   "out": [
@@ -109,9 +109,9 @@
       "info": ""
     },
     {
-      "name": "T07 Menu ⋯: 5 aksi NP berurutan",
+      "name": "T07 Menu ⋯: aksi NP berurutan (+ Detail Lowongan NV04-005)",
       "ok": true,
-      "info": "detail,edit,platform,hist,cancel"
+      "info": "detail,edit,vacancy,platform,hist,cancel"
     },
     {
       "name": "P08 Edit nonaktif untuk Disetujui + alasan",

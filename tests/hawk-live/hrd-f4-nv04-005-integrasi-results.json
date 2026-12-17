@@ -1,0 +1,212 @@
+{
+  "at": "2026-12-17T06:19:38.227Z",
+  "pass": 41,
+  "fail": 0,
+  "out": [
+    {
+      "name": "TS01/AC01 Detail Lowongan ada di menu Aksi, setelah Edit Permintaan",
+      "ok": true,
+      "info": "detail,edit,vacancy,platform,hist,cancel"
+    },
+    {
+      "name": "AC02 Ikon: eye, pencil, briefcase, megaphone, history, circle-x",
+      "ok": true,
+      "info": "👁 Lihat Detail | ✎ Edit Permintaan | 💼 Detail Lowongan | 📣 Kelola Platform Publikasi | 🕘 Riwayat Permintaan | ⊘ Batalkan Permintaan"
+    },
+    {
+      "name": "Tidak ada menu \"Kelola Lowongan\" terpisah",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS02/AC03/AC04 Therapist → Profil Karier, langsung VAC-2611-001",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T03-A Informasi Lowongan lengkap",
+      "ok": true,
+      "info": "Jaens Spa Center · Jaens Spa"
+    },
+    {
+      "name": "TS05/AC05 Deskripsi & Kualifikasi tampil terpisah",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC11 Platform dari sumber yang sama dengan Manajemen Rekrutmen",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T03-E Tombol Kembali ke Manajemen Rekrutmen",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC07 Edit Lowongan memakai form existing (data sama, posisi/outlet/jumlah dikunci)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS06/TS07 Deskripsi & kualifikasi tersimpan di lowongan yang sama, kembali ke detail",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS16/AC13 Kembali ke Manajemen Rekrutmen tanpa mengubah data",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS03 Receptionist → VAC-2611-002",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS04/TS17 Content Creator (Draf/Tidak Aktif) tetap terlihat internal → VAC-2611-003",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS14/AC11 Ubah platform di Manajemen Rekrutmen → ikut di Profil Karier",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "AC12 Enam pilihan platform tetap",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS18 Permintaan belum disetujui: Detail Lowongan nonaktif + alasan",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS18b Akses langsung form untuk permintaan belum disetujui ditolak",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS08/AC08 Disetujui tanpa lowongan → form Tambah Lowongan existing di Profil Karier",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS09/AC09 Data permintaan otomatis & read-only",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS13 Batal → kembali ke Manajemen Rekrutmen, tidak ada lowongan baru",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS10/AC06 Lowongan tersimpan & terhubung dua arah",
+      "ok": true,
+      "info": "VAC-2611-011"
+    },
+    {
+      "name": "TS12/AC10 Klik Simpan berulang tidak membuat lowongan ganda",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Setelah simpan langsung tampil Detail Lowongan baru",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS11 Buka lagi Detail Lowongan → lowongan yang telah dibuat",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Tautan tambah untuk permintaan yang sudah punya lowongan membuka detail, bukan form baru",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Tidak dipublikasikan otomatis",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS25 Relasi tidak valid: Detail Lowongan nonaktif, tidak membuka/membuat lowongan",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS23/AC17 Header tabel & label summary tidak berubah",
+      "ok": true,
+      "info": "👥 5 Total Kebutuhan ✓ 0 Terpenuhi ⏳ 5 Belum Terpenuhi % 0% "
+    },
+    {
+      "name": "TS22/AC14 Lowongan historis tetap tersimpan",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "P05 Historis tanpa permintaan: ID Permintaan \"—\", tanpa tombol Kembali bila dibuka langsung",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Profil Karier tanpa parameter: tampilan utama tetap (tanpa panel/kembali)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS19/AC19 ops-manager: Detail Lowongan nonaktif (Khusus HRD)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS19/AC19 outlet-spv: Detail Lowongan nonaktif (Khusus HRD)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS19b Non-HRD membuka URL detail → pratinjau publik, tanpa data internal",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS24/AC18 Manajemen Kandidat tetap terbuka",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS20/AC15 Karier publik: tanpa ID Permintaan, platform internal, approval",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "TS21/AC16 Lihat & Lamar tetap berfungsi",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Form lamaran publik tetap terbuka",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Landing publik tidak menampilkan lowongan Draf baru",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Mobile 390px tanpa scroll horizontal",
+      "ok": true,
+      "info": "390"
+    },
+    {
+      "name": "Tanpa JS error",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}

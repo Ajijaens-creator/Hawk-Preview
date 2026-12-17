@@ -1,0 +1,46 @@
+/* NP-HAWK-HRD-F4-NV04-005 · model: Tambah Lowongan dari Permintaan Tenaga (P04). node tests/hawk-live/hrd-f4-nv04-005-model.test.js */
+'use strict';
+global.HR = require('../../hawk-live/hrd-model.js');
+global.HR2 = require('../../hawk-live/hrd-f2-model.js');
+global.HR3 = require('../../hawk-live/hrd-f3-model.js');
+const HR4 = require('../../hawk-live/hrd-f4-model.js');
+let pass = 0, fail = 0;
+const ok = (n, c, i = '') => { c ? pass++ : fail++; console.log(`${c ? '✓' : '✗'} ${n}${i ? ' · ' + i : ''}`); };
+const throws = (fn, re) => { try { fn(); return false; } catch (e) { return re.test(e.message) || (console.log('   ↳', e.message), false); } };
+const st = {}; HR.ensure(st); HR.EXT.ensure(st.hr); const hr = () => st.hr;
+const U = (role, a, i) => HR.update(st, a, { by: role, role, ...i });
+const V = (id) => HR4.vacOf(hr(), id), Q = (id) => HR4.reqOf(hr(), id);
+
+ok('P01 Relasi demo dua arah valid (tanpa mapping hardcoded)', ['001', '002', '003'].every(n => { const r = Q('REQ-HR-2611-' + n); return r.vacancy === 'VAC-2611-' + n && V(r.vacancy).req === r.id; }));
+ok('P02 Satu permintaan = satu lowongan', hr().f4.reqs.every(r => hr().vacancies.filter(v => v.req === r.id).length <= 1));
+ok('P05 Lowongan historis tanpa ID Permintaan tidak ditautkan', !V('VAC-2610-009').req && !hr().f4.reqs.some(r => r.vacancy === 'VAC-2610-009'));
+
+const id = U('hrd', 'req-create', { position: 'POS-RCP', outlet: 'OUT-UBD', count: '2', shift: 'Pagi', skills: '', source: 'Uji NV04-005' });
+const nv = hr().vacancies.length;
+ok('TS18 Permintaan belum disetujui tidak bisa dibuatkan lowongan', throws(() => U('hrd', 'profile-create', { req: id, title: 'Receptionist', resp: 'Melayani tamu di front desk.' }), /disetujui/));
+U('ops-manager', 'req-approve', { id }); U('hrd', 'req-approve', { id });
+ok('Permintaan Disetujui tanpa lowongan', Q(id).status === 'Disetujui' && !Q(id).vacancy);
+ok('TS19 Non-HRD ditolak', throws(() => U('ops-manager', 'profile-create', { req: id, title: 'Receptionist', resp: 'Melayani tamu di front desk.' }), /Akses ditolak/));
+ok('Validasi existing tetap (deskripsi ≥10)', throws(() => U('hrd', 'profile-create', { req: id, title: 'Receptionist', resp: 'pendek' }), /Deskripsi/) && hr().vacancies.length === nv);
+const vid = U('hrd', 'profile-create', { req: id, title: 'Receptionist Ubud', resp: 'Melayani tamu di front desk Ubud.', qual: 'Bahasa Inggris\nRamah', position: 'POS-THR', outlet: 'OUT-BSM', count: '9' });
+const v = V(vid), r = Q(id);
+ok('TS10 Lowongan tersimpan & tertaut dua arah', v.req === id && r.vacancy === vid);
+ok('T04 Posisi/outlet/kebutuhan/shift dari permintaan (input form diabaikan)', v.position === r.position && v.location === r.outlet && v.count === r.count && v.shift === r.shift);
+ok('T02.2 Disimpan Draf, tidak dipublikasikan otomatis', v.status === 'Draf' && !v.published && !HR4.publicVacancies(hr()).includes(v));
+ok('Deskripsi & kualifikasi dari HR', v.resp === 'Melayani tamu di front desk Ubud.' && v.qual === 'Bahasa Inggris\nRamah');
+ok('Histori permintaan, revisi lowongan & audit tercatat', /Lowongan .* dibuat/.test(JSON.stringify(r.history)) && /dari REQ/.test(v.revisions[0].note) && hr().audit.some(a => a.ref === vid && /Profil karier dibuat/.test(a.action)));
+const n2 = hr().vacancies.length;
+ok('TS12 Simpan ulang → lowongan yang sama, tidak ganda', U('hrd', 'profile-create', { req: id, title: 'Receptionist Ubud', resp: 'Melayani tamu di front desk Ubud.' }) === vid && hr().vacancies.length === n2);
+ok('Edit lowongan tertaut: posisi/outlet/jumlah tetap dikunci (existing)', throws(() => U('hrd', 'vac-edit', { id: vid, title: 'Receptionist Ubud', resp: 'Melayani tamu di front desk Ubud.', count: '5' }), /dikunci/));
+U('hrd', 'vac-edit', { id: vid, title: 'Receptionist Ubud', resp: 'Melayani tamu di front desk Ubud, check-in & pembayaran.', qual: 'Bahasa Inggris\nRamah\nMampu POS' });
+ok('TS06/TS07 Edit deskripsi & kualifikasi tersimpan di lowongan yang sama', V(vid).qual.includes('Mampu POS') && /pembayaran/.test(V(vid).resp) && hr().vacancies.length === n2);
+U('hrd', 'vac-publish', { req: id });
+ok('Publikasi tetap lewat Manajemen Rekrutmen (memakai lowongan tertaut, tanpa duplikat)', V(vid).status === 'Dipublikasikan' && hr().vacancies.length === n2);
+U('hrd', 'vac-platforms', { id: vid, pf_IG: '1', pf_GL: '1' });
+ok('T05 Platform satu sumber: tersimpan di lowongan yang dibaca kedua submenu', JSON.stringify(V(vid).platforms) === '["IG","GL"]');
+const bad = U('hrd', 'req-create', { position: 'POS-THR', outlet: 'OUT-UBD', count: '1', shift: 'Pagi', skills: '', source: 'Uji relasi' });
+U('ops-manager', 'req-approve', { id: bad }); U('hrd', 'req-approve', { id: bad }); Q(bad).vacancy = 'VAC-9999-999';
+const n3 = hr().vacancies.length;
+ok('TS25 Relasi tidak valid → tidak membuat lowongan baru (perlu konfirmasi)', throws(() => U('hrd', 'profile-create', { req: bad, title: 'Therapist', resp: 'Melayani treatment tamu.' }), /tidak valid/) && hr().vacancies.length === n3);
+ok('Tambah Lowongan biasa (tanpa permintaan) tetap seperti existing', (() => { const x = V(U('hrd', 'profile-create', { title: 'Admin Gudang', position: 'POS-THR', outlet: 'OUT-UBD', count: '1', resp: 'Mengelola stok gudang.' })); return x.status === 'Draf' && x.req === null; })());
+console.log(`${pass} lulus, ${fail} gagal`); process.exit(fail ? 1 : 0);
