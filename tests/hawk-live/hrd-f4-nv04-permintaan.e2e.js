@@ -21,15 +21,16 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await setRole('hrd'); await go('hrd-rec-manage');
 
   ok('T01 Submenu tetap "Manajemen Rekrutmen", Lowongan Pekerjaan tetap tersembunyi', (await p.locator('#nav a[href="#hrd-rec-manage"]').innerText()).includes('Manajemen Rekrutmen') && (await p.locator('#nav a[href="#hrd-rec-jobs"]').count()) === 0);
-  ok('T02 Page ID F4-NV04, judul tetap, deskripsi NP', /F4-NV04/.test(await p.locator('#view').innerText() + await p.locator('body').innerText()) && /Permintaan Tenaga & Kelola Lowongan/.test(await p.locator('h1').innerText()) && /dalam satu kanal/.test(await p.locator('body').innerText()));
-  ok('T03 Dua tab: Permintaan Tenaga (aktif default) & Lowongan Pekerjaan', JSON.stringify(await p.locator('.nv04-top .tabs a').allInnerTexts()) === '["Permintaan Tenaga","Lowongan Pekerjaan"]' && (await p.locator('.nv04-top .tab.on').innerText()) === 'Permintaan Tenaga');
-  ok('T03b Kolom tabel sesuai NV', JSON.stringify(await p.locator('.nv04-tbl th').allInnerTexts()) === JSON.stringify(['No.', 'ID Permintaan', 'Posisi', 'Outlet/Lokasi', 'Kebutuhan', 'Prioritas', 'Status', 'Aksi']));
+  /* Disesuaikan NP-HAWK-HRD-F4-NV04-004: judul Manajemen Rekrutmen, tab Lowongan disembunyikan, 12 kolom */
+  ok('T02 Page ID F4-NV04, judul Manajemen Rekrutmen, deskripsi NP-004', /F4-NV04/.test(await p.locator('#view').innerText() + await p.locator('body').innerText()) && /^Manajemen Rekrutmen/.test(await p.locator('h1').innerText()) && /dalam satu halaman/.test(await p.locator('body').innerText()));
+  ok('T03 Tab Lowongan Pekerjaan disembunyikan (NV04-004 T08)', (await p.locator('.nv04-top .tabs a').count()) === 0);
+  ok('T03b Kolom tabel sesuai NV04-004', JSON.stringify(await p.locator('.nv04-tbl th').allInnerTexts()) === JSON.stringify(['No.', 'ID Permintaan', 'Posisi', 'Outlet/Lokasi', 'Platform Publikasi', 'Kebutuhan', 'Terpenuhi', 'Gap', '% Pemenuhan', 'Prioritas', 'Status', 'Aksi']));
   await shot('NV04-002-10-after-permintaan-tenaga');
   const f0 = await S();
   ok('T09 Total Kebutuhan = jumlah Formasi permintaan Disetujui (bukan jumlah dokumen)', await sum('total') === f0.reqs.filter(r => r.status === 'Disetujui').reduce((t, r) => t + r.count, 0), String(await sum('total')));
   ok('T10/T11 Terpenuhi (kontrak ditandatangani) & Belum Terpenuhi = Total − Terpenuhi', await sum('filled') === 0 && await sum('open') === await sum('total'));
-  ok('T13 Label DATA DEMO dan sumber belum tersedia (carry-over) dinyatakan, bukan angka karangan', /DATA DEMO/.test(await p.locator('.nv04-note').innerText()) && /belum tersedia/.test(await p.locator('.nv04-note').innerText()));
-  ok('T24 Prioritas belum ada di data → "—", bukan karangan', (await p.locator('.nv04-tbl tbody td:nth-child(6)').allInnerTexts()).every(t => t.trim() === '—'));
+  ok('T13 Label DATA DEMO dan sumber belum tersedia (carry-over) dinyatakan, bukan angka karangan', /DATA DEMO/.test(await p.locator('.nv04-note').innerText()) && /belum ditetapkan/.test(await p.locator('.nv04-note').innerText()));
+  ok('T24 Prioritas belum ada di data → "—", bukan karangan', (await p.locator('.nv04-tbl tbody td:nth-child(10)').allInnerTexts()).every(t => t.trim() === '—'));
   ok('T25 Status turunan: In Progress (lowongan publik) & Open (belum publik), status asli tidak berubah', /In Progress/.test(await p.locator('tr:has-text("REQ-HR-2611-001")').innerText()) && /Open/.test(await p.locator('tr:has-text("REQ-HR-2611-003")').innerText()) && f0.reqs.every(r => ['Disetujui', 'Menunggu Persetujuan', 'Ditolak'].includes(r.status)));
 
   /* C03 form existing di pop-up */
@@ -49,11 +50,11 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await go('hrd-rec-manage');
   ok('T08 Permintaan baru tidak masuk summary sebelum disetujui (usulan P02), tanpa bypass approval', await sum('total') === 5 && /Menunggu Persetujuan/.test(await p.locator(`tr:has-text("${nr.id}")`).innerText()));
   await p.click(`tr:has-text("${nr.id}") .pk-menu summary`); await p.waitForTimeout(100);
-  ok('T26/T27 Menu ⋯: Manager HRD tidak bisa setujui tahap Operational Manager (nonaktif + alasan)', (await p.locator(`tr:has-text("${nr.id}") .pk-menu-list button[disabled]`).count()) === 1 && /Bukan wewenang/.test(await p.locator(`tr:has-text("${nr.id}") .pk-menu-list`).innerText()));
+  ok('T26/T27 Menu ⋯: Manager HRD tidak bisa setujui tahap Operational Manager (nonaktif + alasan)', (await p.locator(`tr:has-text("${nr.id}") .pk-menu-list button[disabled]:has-text("Operational Manager")`).count()) === 1 && /Bukan wewenang/.test(await p.locator(`tr:has-text("${nr.id}") .pk-menu-list`).innerText()));
   await shot('NV04-002-12-menu-aksi', false);
   await p.keyboard.press("Escape"); await p.click(`tr:has-text("REQ-HR-2611-003") .pk-menu summary`); await p.waitForTimeout(100);
   const m3 = await p.locator('tr:has-text("REQ-HR-2611-003") .pk-menu-list').innerText();
-  ok('T26 Menu ⋯ hanya aksi existing (Publikasikan, Lihat lowongan, Lihat detail), tanpa Edit/Hapus/Batalkan', /Publikasikan lowongan/.test(m3) && /Lihat lowongan/.test(m3) && /Lihat detail/.test(m3) && !/Edit|Hapus|Batalkan/.test(m3));
+  ok('T26 Menu ⋯ (NV04-004): 5 aksi NP + Publikasikan existing, tanpa Hapus', ['Lihat Detail', 'Edit Permintaan', 'Kelola Platform Publikasi', 'Riwayat Permintaan', 'Batalkan Permintaan', 'Publikasikan lowongan'].every(x => m3.includes(x)) && !/Hapus/.test(m3));
   await p.keyboard.press('Escape');
 
   /* Search */
@@ -84,10 +85,10 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
 
   /* Detail */
   await p.click('[data-nv04-id="REQ-HR-2611-001"]'); await p.waitForTimeout(300);
-  const det = await p.locator('[data-nv04-detail]').innerText();
-  ok('T23 Klik ID → panel detail (tanpa route baru): sumber, tahap, histori approval, lowongan', /#hrd-rec-manage/.test(p.url()) && /Utility Spa Ubud/.test(det) && /Histori approval/.test(det) && /Operational Manager/.test(det) && /VAC-2611-001/.test(det));
+  const det = await p.locator('[data-nv044-panel="detail"]').innerText();
+  ok('T23 Klik ID → panel detail (tanpa route baru): sumber, lowongan (histori approval di Riwayat, NV04-004)', /#hrd-rec-manage/.test(p.url()) && /Utility Spa Ubud/.test(det) && /VAC-2611-001/.test(det));
   await shot('NV04-002-14-detail');
-  await p.click('[data-nv04-detail] a:has-text("Tutup")'); await p.waitForTimeout(250);
+  await p.click('[data-nv044-panel] a[aria-label="Tutup"]'); await p.waitForTimeout(250);
 
   /* Pagination */
   await p.evaluate(() => { for (let i = 0; i < 9; i++) HL.apply('hr:req-create', { position: 'POS-THR', outlet: 'OUT-TRL', count: '1', shift: 'Pagi', skills: '', source: 'Uji pagination' }); });

@@ -39,7 +39,10 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await go('hrd-rec-manage');
   await rowAct(req, '[data-action="hr:vac-publish"]:not([data-mode])');
   const vac = (await S()).f4.reqs.find(r => r.id === req).vacancy;
-  ok('Lowongan dipublikasikan dari formasi & outlet yang disetujui', p.url().includes('tab=vac') && /Dipublikasikan/.test(await p.locator(`tr:has-text("${vac}")`).innerText()) && /Spa Ubud/.test(await p.locator(`tr:has-text("${vac}")`).innerText()), vac);
+  /* NP-HAWK-HRD-F4-NV04-004: tab Lowongan disembunyikan; publikasi tetap di Manajemen Rekrutmen, lowongan dicek lewat route ?tab=vac (tetap aktif) */
+  const vObj = (await S()).vacancies.find(v => v.id === vac);
+  await go('hrd-rec-manage?tab=vac');
+  ok('Lowongan dipublikasikan dari formasi & outlet yang disetujui', vObj && vObj.status === 'Dipublikasikan' && /Dipublikasikan/.test(await p.locator(`tr:has-text("${vac}")`).innerText()) && /Spa Ubud/.test(await p.locator(`tr:has-text("${vac}")`).innerText()), vac);
   await shot('F4-NV04-lowongan');
   /* halaman publik */
   await p.goto(BASE + 'karier.html'); await p.waitForTimeout(250); await shot('F4-NV01-landing-publik');

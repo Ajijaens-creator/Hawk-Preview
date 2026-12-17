@@ -70,7 +70,7 @@
   {
    "name": "TC-12 Reset mengembalikan semua filter termasuk Search",
    "ok": true,
-   "info": "#hrd-pay-slip"
+   "info": "#hrd-pay-slip?view=legacy"
   },
   {
    "name": "TC-13 Hasil kosong → \"Data karyawan tidak ditemukan\"",

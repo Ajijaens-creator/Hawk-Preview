@@ -5,17 +5,17 @@
     "info": ""
   },
   {
-    "name": "T02 Page ID F4-NV04, judul tetap, deskripsi NP",
+    "name": "T02 Page ID F4-NV04, judul Manajemen Rekrutmen, deskripsi NP-004",
     "ok": true,
     "info": ""
   },
   {
-    "name": "T03 Dua tab: Permintaan Tenaga (aktif default) & Lowongan Pekerjaan",
+    "name": "T03 Tab Lowongan Pekerjaan disembunyikan (NV04-004 T08)",
     "ok": true,
     "info": ""
   },
   {
-    "name": "T03b Kolom tabel sesuai NV",
+    "name": "T03b Kolom tabel sesuai NV04-004",
     "ok": true,
     "info": ""
   },
@@ -75,7 +75,7 @@
     "info": ""
   },
   {
-    "name": "T26 Menu ⋯ hanya aksi existing (Publikasikan, Lihat lowongan, Lihat detail), tanpa Edit/Hapus/Batalkan",
+    "name": "T26 Menu ⋯ (NV04-004): 5 aksi NP + Publikasikan existing, tanpa Hapus",
     "ok": true,
     "info": ""
   },
@@ -130,7 +130,7 @@
     "info": "Semua Periode | November 2026"
   },
   {
-    "name": "T23 Klik ID → panel detail (tanpa route baru): sumber, tahap, histori approval, lowongan",
+    "name": "T23 Klik ID → panel detail (tanpa route baru): sumber, lowongan (histori approval di Riwayat, NV04-004)",
     "ok": true,
     "info": ""
   },

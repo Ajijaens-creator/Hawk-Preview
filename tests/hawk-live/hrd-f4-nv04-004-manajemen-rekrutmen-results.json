@@ -1,0 +1,232 @@
+{
+  "at": "2026-12-17T01:37:23.130Z",
+  "pass": 45,
+  "fail": 0,
+  "out": [
+    {
+      "name": "T01 Sidebar \"Manajemen Rekrutmen\" aktif; Lowongan Pekerjaan tetap tersembunyi",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T01 Judul & deskripsi NP",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T08 Tab Lowongan Pekerjaan tidak tampil di halaman",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T08 Tombol + Permintaan Tenaga tetap ada",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T02 4 summary: Total, Terpenuhi, Belum Terpenuhi, Persentase",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T02 Total = Σ kebutuhan permintaan Disetujui; Terpenuhi 0 (belum ada Bergabung); %",
+      "ok": true,
+      "info": "5/0/5/0%"
+    },
+    {
+      "name": "T02 Catatan DATA DEMO + rumus dinyatakan",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T02 Total 0 → Persentase N/A (bukan 0% / NaN)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T03 Kolom tabel sesuai NP",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T03 Header tabel hitam",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T04 Gap = Kebutuhan − Terpenuhi, ditandai merah bila > 0",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T05 Progress bar % Pemenuhan (role progressbar, 0%)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "P03 Prioritas belum ada di data → \"—\"",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T06 Badge platform VAC-001: IG, FB, JobStreet, Indeed",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T06 Lainnya menampilkan Nama Platform (tooltip)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "P10 Lowongan Draf tanpa platform → \"Belum Dipublikasikan\"",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T09 Filter Platform Instagram",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T09 Filter Platform Lainnya",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T09 Filter Belum Dipublikasikan",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T09 Reset mengembalikan semua filter",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T09 Search tidak mengubah summary",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T07 Menu ⋯: 5 aksi NP berurutan",
+      "ok": true,
+      "info": "detail,edit,platform,hist,cancel"
+    },
+    {
+      "name": "P08 Edit nonaktif untuk Disetujui + alasan",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T07 Tanpa Hapus; aksi existing tetap (Lihat kandidat)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T07 Lihat Detail: drawer berisi kebutuhan, terpenuhi, gap, platform, lowongan",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Drawer tertutup, tetap di Manajemen Rekrutmen",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T06 Kelola Platform: pop-up 6 pilihan, terisi sesuai data",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "P06 Pilih Lainnya → field Nama Platform muncul & wajib",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T06 Platform tersimpan ke lowongan (satu sumber) + Nama Platform",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T06 channels/sumber lamaran tidak berubah",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T07 Riwayat Permintaan: approval + perubahan platform; waktu pengajuan lama tidak dikarang",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Permintaan baru Menunggu Persetujuan, tidak masuk summary",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "P08 Edit aktif selama Menunggu Persetujuan; Kelola Platform nonaktif (belum ada lowongan)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "P08 Edit tersimpan (kebutuhan 4) + histori, status tetap Menunggu",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "P09 Batalkan: konfirmasi dengan alasan wajib",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "P09 Status Dibatalkan, data tetap tampil",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "P09 Permintaan Disetujui yang Dibatalkan tidak dihitung di Summary",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "P01 Kandidat Bergabung → Terpenuhi 1, Gap 2, 33%",
+      "ok": true,
+      "info": "1/1"
+    },
+    {
+      "name": "RBAC Supervisor: Kelola Platform & Batalkan nonaktif (khusus HRD)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "RBAC ESS tetap ditolak",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "T08 Route ?tab=vac tetap berfungsi (hide, bukan hapus)",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Route #hrd-rec-jobs tetap aktif",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Responsive tablet 820px tanpa scroll horizontal halaman",
+      "ok": true,
+      "info": "820"
+    },
+    {
+      "name": "Responsive mobile 390px tanpa scroll horizontal halaman",
+      "ok": true,
+      "info": "390"
+    },
+    {
+      "name": "Tanpa JS error",
+      "ok": true,
+      "info": ""
+    }
+  ]
+}
