@@ -239,7 +239,8 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Owner: NV-62 lama tidak berubah', await S(() => !!document.querySelector('.ft-tl') && !document.querySelector('.nv62a')));
   await as('U-FIN');
   await go(40);
-  ok('Finance: NV-40 lama (bukan tampilan ASSET)', !(await S(() => document.querySelector('.nv40-tabs'))));
+  /* STANDARDIZATION-001 S1: NV-40 shared untuk semua role ber-akses (read-only bagi Finance) */
+  ok('Finance: NV-40 shared read-only', await S(() => !!document.querySelector('.nv40-tabs') && !document.querySelector('[data-a="pnew"], [data-a="mmedit"]')));
 
   /* ---------- responsive ---------- */
   console.log('Responsive');

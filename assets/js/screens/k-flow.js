@@ -900,7 +900,7 @@
       if (!t) return ui.toast('Dokumen tidak tersedia', 'bad');
       body = kv([['Status', esc(t.status)], ['Dari', esc(S.whName(s, t.from))], ['Ke', esc(S.whName(s, t.to))], ['PR asal', esc(t.mrf || '—')], ['Tanggal', U.datetime(t.date)]]) + ui.table([{ h: 'Item', f: (l) => esc(S.itemName(s, l.item)) }, { h: 'Qty', num: true, f: (l) => l.qty }], t.lines || []);
     }
-    ui.openModal('Dokumen · ' + esc(id), `<div id="nv62a-doc" data-id="${esc(id)}">${body}<p class="tiny muted">Tampilan dokumen read-only tanpa informasi keuangan.</p></div>`, '<button class="btn ghost" data-close-modal>Tutup</button>');
+    ui.openModal('Dokumen · ' + esc(id), `<div id="nv62a-doc" data-rec="${esc(id)}">${body}<p class="tiny muted">Tampilan dokumen read-only tanpa informasi keuangan.</p></div>`, '<button class="btn ghost" data-close-modal>Tutup</button>');
   }
 
   /* ---------- render ---------- */

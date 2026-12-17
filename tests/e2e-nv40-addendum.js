@@ -143,7 +143,8 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   console.log('Role lain & responsive');
   await as('U-WHS');
   await go(40);
-  ok('Warehouse: NV-40 lama tidak berubah (tanpa tab Addendum)', await S(() => !document.querySelector('.nv40-tabs')));
+  /* STANDARDIZATION-001 S1: role lain memakai NV-40 yang sama, read-only (tanpa Edit Min/Max & Isi alasan) */
+  ok('Warehouse: NV-40 shared read-only (tab Addendum tanpa aksi Min/Max & alasan)', await S(() => !!document.querySelector('.nv40-tabs .tab[data-v="MM"]') && !document.querySelector('[data-a="mmedit"], [data-a="ureason"]')));
   await as('U-FIN');
   await go(33);
   await S(() => { HAWK.ui.local[33] = HAWK.ui.local[33] || {}; HAWK.ui.local[33].t = 'lt'; HAWK.render(); }); await wait();

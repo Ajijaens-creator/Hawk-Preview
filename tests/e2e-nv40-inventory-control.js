@@ -236,7 +236,8 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Dari NV-04 hasil produk (?q) → Item Details item itu', await S(() => document.querySelector('.nv40-tabs .tab.on').dataset.v === 'ITEM' && /Handuk/.test(document.getElementById('nv40-prod').innerText)));
   for (const uid of ['U-WHS', 'U-FIN', 'U-OWN']) {
     await as(uid); await go(40);
-    ok(`${uid}: NV-40 lama tetap (tanpa 6 tab ASSET)`, await S(() => !document.querySelector('.nv40-tabs') && !!document.getElementById('sb-status')));
+    /* STANDARDIZATION-001 S1: satu implementasi untuk semua role ber-akses, read-only */
+    ok(`${uid}: NV-40 shared (7 tab, read-only)`, await S(() => document.querySelectorAll('.nv40-tabs .tab').length === 7 && !document.querySelector('[data-a="pnew"], [data-a="pedit"], [data-a="mmedit"], [data-a="ureason"]')));
   }
   await shot('34-other-role');
 

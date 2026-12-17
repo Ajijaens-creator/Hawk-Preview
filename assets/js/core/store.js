@@ -2097,11 +2097,13 @@
   /* migrasi D13: satu jadwal "Servis rutin" per aset dari servis terakhir + interval hari (tanggal tidak berubah) */
   S.msMigrate = (s) => {
     let n = 0;
+    /* STANDARDIZATION-001 S8: PIC default = user aktif pertama ber-role ASSET (bukan ID akun tetap). Jadwal yang sudah ada tidak diubah. */
+    const astPic = ((s.users || []).find((u) => u.role === 'ASSET' && u.status !== 'INACTIVE') || {}).id || null;
     return (s.assets || [])
       .filter((a) => a.lastService && a.serviceIntervalDays && !['DISPOSED', 'REGISTERED'].includes(a.status))
       .map((a) => ({
         id: 'MS-' + String(++n).padStart(4, '0'), asset: a.id, activity: 'Servis rutin', freq: a.serviceIntervalDays, unit: 'DAYS', method: 'ACTUAL', anchor: a.lastService, lastDone: a.lastService, next: S.addDays(a.lastService, a.serviceIntervalDays), seq: 0,
-        pic: 'U-AST', reminders: { ...S.MNT.REM_DEFAULT }, status: a.status === 'ACTIVE' ? 'ACTIVE' : 'INACTIVE', note: 'Migrasi dari servis terakhir + interval aset', migrated: true, occ: [], createdBy: 'SYSTEM', createdAt: (s.meta && s.meta.demoDate ? s.meta.demoDate + 'T00:00:00' : null), history: [{ ts: (s.meta && s.meta.demoDate ? s.meta.demoDate + 'T00:00:00' : null), by: 'SYSTEM', action: 'MIGRATE', note: `lastService ${a.lastService} + ${a.serviceIntervalDays} hari` }],
+        pic: astPic, reminders: { ...S.MNT.REM_DEFAULT }, status: a.status === 'ACTIVE' ? 'ACTIVE' : 'INACTIVE', note: 'Migrasi dari servis terakhir + interval aset', migrated: true, occ: [], createdBy: 'SYSTEM', createdAt: (s.meta && s.meta.demoDate ? s.meta.demoDate + 'T00:00:00' : null), history: [{ ts: (s.meta && s.meta.demoDate ? s.meta.demoDate + 'T00:00:00' : null), by: 'SYSTEM', action: 'MIGRATE', note: `lastService ${a.lastService} + ${a.serviceIntervalDays} hari` }],
       }));
   };
   /* D21: normalisasi data lama (tanpa seed baru) — MT/WO sebelum NV55-001 + migrasi jadwal (D13) */

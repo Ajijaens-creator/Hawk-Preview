@@ -842,12 +842,20 @@
     if (q.length < 2) return [];
     const hits = [];
     const add = (type, id, title, status, nv) => hits.push({ type, id, title, status, nv });
-    s.mrfs.forEach((m) => (m.id.toLowerCase().includes(q) || m.memo.toLowerCase().includes(q) || m.lines.some((l) => S.itemName(s, l.item).toLowerCase().includes(q))) && add('MRF', m.id, `${S.orgName(s, m.branch)} · ${m.lines.map((l) => S.itemName(s, l.item)).join(', ')}`, m.status));
+    /* STANDARDIZATION-001 S6: hasil yang terikat lokasi difilter dengan scope yang sama seperti layar modul
+       (Staff/Supervisor = cabangnya; role lain = pilihan BU/cabang di topbar). Item & supplier = master bersama, tidak difilter. */
+    const u = HAWK.currentUser && HAWK.currentUser();
+    const sc = u ? scopeInfo(u) : { bu: 'ALL', branch: 'ALL' };
+    const vis = (org) => !org || inScope(org, sc);
+    const whOrg = (wh) => (s.warehouses.find((w) => w.id === wh) || {}).org;
+    const recOrg = (r) => r.org || r.branch || (r.wh && whOrg(r.wh)) || (r.from && whOrg(r.from)) || (r.asset && (s.assets.find((a) => a.id === r.asset) || {}).org) || null;
+    s.mrfs.forEach((m) => vis(m.branch) && (m.id.toLowerCase().includes(q) || m.memo.toLowerCase().includes(q) || m.lines.some((l) => S.itemName(s, l.item).toLowerCase().includes(q))) && add('MRF', m.id, `${S.orgName(s, m.branch)} · ${m.lines.map((l) => S.itemName(s, l.item)).join(', ')}`, m.status));
     s.pos.forEach((p) => (p.id.toLowerCase().includes(q) || S.supplierName(s, p.supplier).toLowerCase().includes(q)) && add('PO', p.id, S.supplierName(s, p.supplier), p.status));
     s.items.forEach((i) => (i.id.toLowerCase().includes(q) || i.name.toLowerCase().includes(q) || i.barcode.includes(q)) && add('Item', i.id, `${i.name} · stok total ${S.totalStock(s, i.id)} ${i.unit}`, 'ACTIVE'));
     s.suppliers.forEach((x) => x.name.toLowerCase().includes(q) && add('Supplier', x.id, x.name, x.status));
-    s.assets.forEach((a) => (a.id.toLowerCase().includes(q) || a.name.toLowerCase().includes(q)) && add('Aset', a.id, a.name, a.status));
-    [...s.transfers, ...s.grns, ...s.bills, ...s.docs, ...s.journals, ...s.workOrders, ...s.maintenance].forEach((r) => r.id.toLowerCase().includes(q) && add('Dokumen', r.id, r.memo || r.invoiceNo || r.kind || r.issue || '', r.status));
+    /* S5: barcode aset ikut dicari (barcode permanen NV-53) */
+    s.assets.forEach((a) => vis(a.org) && (a.id.toLowerCase().includes(q) || a.name.toLowerCase().includes(q) || String(a.barcode || '').toLowerCase().includes(q)) && add('Aset', a.id, a.barcode ? `${a.name} · ${a.barcode}` : a.name, a.status));
+    [...s.transfers, ...s.grns, ...s.bills, ...s.docs, ...s.journals, ...s.workOrders, ...s.maintenance].forEach((r) => vis(recOrg(r)) && r.id.toLowerCase().includes(q) && add('Dokumen', r.id, r.memo || r.invoiceNo || r.kind || r.issue || '', r.status));
     return hits.slice(0, 40);
   };
 

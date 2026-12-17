@@ -241,7 +241,8 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('Idha (Finance non-approver) ditolak engine', !tax.ok);
   await as('U-FIN'); await go(46);
   ok('Asri: kartu approval adjustment di NV-46', await S(() => !!document.getElementById('nv46-fin') && !!document.querySelector('[data-a="fDecide"]')));
-  ok('Finance tetap melihat halaman NV-46 lama (tanpa 5 tab)', await S(() => !document.querySelector('.nv46-tabs')));
+  /* STANDARDIZATION-001 S2/S3: Finance memakai Center yang sama (read-only) + kartu approval + alur opname lama */
+  ok('Finance: Center 5 tab shared read-only + bagian alur lama', await S(() => !!document.querySelector('.nv46-tabs') && !document.querySelector('[data-a="cNew"], [data-a="adjNew"], [data-a="adjPost"]') && !!document.getElementById('nv46-legacy')));
   await shot('09-finance');
   await click(`[data-a="fDecide"][data-v="RETURN"][data-p="${adj.id}"]`);
   ok('Return tanpa catatan ditolak', (await S(() => HAWK.store.state.adjustments[0].status)) === 'PENDING_APPROVAL');
@@ -345,7 +346,8 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   console.log('Role lain tetap alur lama');
   for (const uid of ['U-WHS', 'U-OWN']) {
     await as(uid); await go(46);
-    ok(`${uid}: NV-46 lama (tanpa 5 tab, tanpa kartu approval)`, await S(() => !document.querySelector('.nv46-tabs') && !document.getElementById('nv46-fin')));
+    /* STANDARDIZATION-001 S2/S3: Center shared read-only, tanpa kartu approval Finance, alur opname Gudang lama tetap */
+    ok(`${uid}: NV-46 shared read-only (5 tab, tanpa kartu approval, alur lama tetap)`, await S((u) => !!document.querySelector('.nv46-tabs') && !document.getElementById('nv46-fin') && !document.querySelector('[data-a="cNew"], [data-a="adjNew"]') && (u !== 'U-WHS' || !!document.getElementById('nv46-legacy')), uid));
   }
   const legacy = await S(() => HAWK.api.call('opname.approve', { id: HAWK.store.state.opnames.find((o) => o.v2).id }, HAWK.store.state.users.find((u) => u.id === 'U-FIN')));
   ok('opname.approve lama menolak dokumen v2 (tidak ada posting ganda)', !legacy.ok);

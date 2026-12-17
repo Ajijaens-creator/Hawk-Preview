@@ -145,7 +145,8 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
 
   console.log('Role lain');
   await as('U-FIN'); await go(40);
-  ok('Role non-ASSET: NV-40 tanpa tab Product Register (view ASSET-only)', await S(() => !document.querySelector('.nv40-tabs .tab[data-v="REG"]')));
+  /* STANDARDIZATION-001 S1: Product Register dilihat semua role, Create/Edit tetap ASSET */
+  ok('Role non-ASSET: Product Register read-only (tanpa Register / Edit)', await S(() => !!document.querySelector('.nv40-tabs .tab[data-v="REG"]') && !document.querySelector('[data-a="pnew"], [data-a="pedit"]')));
 
   console.log('Mobile');
   await as('U-AST'); await p.setViewportSize({ width: 390, height: 844 });
