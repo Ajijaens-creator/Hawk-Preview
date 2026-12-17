@@ -42,7 +42,8 @@ const ok = (name, cond, info = '') => { cond ? pass++ : fail++; console.log(`${c
   ok('Summary Total/Active/Inactive tampil', /Total Business Unit\s*6/.test(t) && /Active\s*6/.test(t) && /Inactive\s*0/.test(t));
   ok('BU tanpa data penempatan = Data Unavailable', (await p.locator('.org-table tr:has-text("Care Estate") .status-chip:has-text("Data Unavailable")').count()) === 1);
   ok('Kolom BU sesuai NV03', (await p.locator('.org-table thead th').allInnerTexts()).join('|') === 'Kode|Nama Business Unit|Jumlah Outlet|Jumlah Karyawan|Status|Aksi');
-  ok('Organization Assignment & Reporting Line ditandai P2', (await p.locator('.org-cats .tab.disabled').allInnerTexts()).join('|').includes('Organization Assignment') && (await p.locator('.org-cats .tab.disabled').count()) === 2);
+  /* P2 (NP-HAWK-HRD-F1-NV02-002): kedua kategori kini aktif */
+  ok('Organization Assignment & Reporting Line aktif (P2)', (await p.locator('.org-cats .tab.disabled').count()) === 0 && (await p.locator('.org-cats a:has-text("Organization Assignment")').count()) === 1 && (await p.locator('.org-cats a:has-text("Reporting Line")').count()) === 1);
   await shot('ORG-P1-02-master-bu');
 
   /* Position: Spa Supervisor + master baru */
@@ -69,7 +70,7 @@ const ok = (name, cond, info = '') => { cond ? pass++ : fail++; console.log(`${c
   await p.click('#org-form button.btn:has-text("Simpan")'); await p.waitForTimeout(200);
   const dlgOpen = await p.locator('dialog[data-org-dlg="org-form"]').evaluate(d => d.open);
   const dlgText = dlgOpen ? await p.locator('dialog[data-org-dlg="org-form"]').innerText() : '';
-  ok('AC24: Impact Validation pop-up sebelum simpan', dlgOpen && /Jumlah karyawan terkait\s*30/.test(dlgText) && /Referensi aktif\s*31/.test(dlgText));
+  ok('AC24: Impact Validation pop-up sebelum simpan', dlgOpen && /Jumlah karyawan terkait\s*30/.test(dlgText) && /Referensi aktif\s*36/.test(dlgText) && /Jumlah Assignment terkait\s*5/.test(dlgText)); /* P2: 30 karyawan + 1 leads + 5 Organization Assignment (2 penempatan, 3 slot) */
   await shot('ORG-P1-03-impact');
   await p.click('dialog[data-org-dlg="org-form"] [data-org-cancel]'); await p.waitForTimeout(100);
   ok('Batal menutup pop-up tanpa menyimpan', !(await p.locator('dialog[data-org-dlg="org-form"]').evaluate(d => d.open)) && /act=edit/.test(p.url()));

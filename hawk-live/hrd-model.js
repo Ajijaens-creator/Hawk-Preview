@@ -235,6 +235,7 @@ const HR = (() => {
     return { schema: SCHEMA, people: r.people, placements: r.placements, roleEmp: r.roleEmp, accounts, queue, settings: SETTINGS(), vacancies: VACANCIES(), audit: SEED_AUDIT(r), seq: 5, purged: false };
   }
   /* atasan langsung dari penempatan efektif (garis Spa: Therapist/Receptionist → Supervisor → AOM → OM) */
+  /* P2 (NP-HAWK-HRD-F1-NV02-002): fungsi ini diekspor juga sebagai supervisorOfLegacy; approval (canDecide) tetap memakai aturan ini (Q1). HR.supervisorOf dapat membaca resolver Reporting Line bila hrd-org-p2-model.js dimuat. */
   function supervisorOf(hr, emp, date = TODAY) {
     const pl = placementOn(hr, emp, date) || upcomingOf(hr, emp, date); if (!pl) return null;
     const find = (fn) => hr.placements.find(x => x.from <= date && (!x.to || x.to >= date) && fn(x))?.emp || null;
@@ -422,6 +423,6 @@ const HR = (() => {
     }
   }
 
-  return { EXT, audit: (hr, ...a) => audit(hr, ...a), TODAY, COMPANY, supervisorOf, ENTITIES, BU, buName, OUTLETS, HQ, DIVISIONS, POSITIONS, EXPECTED, ROLE_DEFS, PERM_LABEL, pos, roleDef, can, fresh, ensure, placementOn, upcomingOf, joiners, locName, inScope, people, reconcile, summary, update };
+  return { EXT, audit: (hr, ...a) => audit(hr, ...a), TODAY, COMPANY, supervisorOf, supervisorOfLegacy: supervisorOf, ENTITIES, BU, buName, OUTLETS, HQ, DIVISIONS, POSITIONS, EXPECTED, ROLE_DEFS, PERM_LABEL, pos, roleDef, can, fresh, ensure, placementOn, upcomingOf, joiners, locName, inScope, people, reconcile, summary, update };
 })();
 if (typeof module !== 'undefined') module.exports = HR;

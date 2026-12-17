@@ -14,7 +14,9 @@ const chip = (t, tone = '') => `<span class="status-chip ${tone}">${esc(t)}</spa
 const STATUS = { Active: ['Active', 'ready'], Inactive: ['Inactive', 'bad'], Terjadwal: ['Terjadwal', 'sandbox'] };
 const st = (s) => chip(...(STATUS[s] || [s]));
 const NA = chip('Data Unavailable', 'sandbox');
+/* P2 (NP-HAWK-HRD-F1-NV02-002): Organization Assignment & Reporting Line aktif bila hrd-org-p2.js dimuat (H.ORG_UI) */
 const CATS = [['bu', 'Business Unit'], ['outlet', 'Outlet'], ['dept', 'Department'], ['pos', 'Position'], ['asg', 'Organization Assignment', 'P2'], ['line', 'Reporting Line', 'P2']];
+const phase = (c) => c[2] && !(H.ORG_UI && H.ORG_UI[c[0]]) ? c[2] : '';
 const TABS = [['hier', 'Hierarki Organisasi'], ['chart', 'Organization Chart', 'P4'], ['master', 'Master Organisasi']];
 const PER = 10;
 const href = (p) => `#hrd-org${qs(p)}`;
@@ -40,7 +42,7 @@ function cols(cat) {
     bu: [['Kode', x => esc(x.code)], ['Nama Business Unit', x => esc(x.name)], ['Jumlah Outlet', x => num(outlets(x))], ['Jumlah Karyawan', x => { const k = r(x); return k.dataUnavailable ? NA : num(k.employees); }]],
     outlet: [['Kode', x => esc(x.code)], ['Nama Outlet', x => esc(x.name)], ['Business Unit', x => esc(nameOf((x.rel || {}).bu))], ['Jumlah Karyawan', x => num(r(x).employees)]],
     dept: [['Kode', x => esc(x.code)], ['Nama Department', x => esc(x.name)], ['Jumlah Assignment', x => num(r(x).assignments)]],
-    pos: [['Kode', x => esc(x.code)], ['Nama Position', x => esc(x.name)], ['Jumlah Assignment', x => { const k = r(x); return k.assignments ? num(k.assignments) : `${num(0)} ${chip('Vacant', 'sandbox')}`; }]]
+    pos: [['Kode', x => esc(x.code)], ['Nama Position', x => esc(x.name)], ['Jumlah Assignment', x => { const k = r(x); return k.employees ? num(k.assignments) : `${num(k.assignments)} ${chip('Vacant', 'sandbox')}`; }]]
   }[cat];
 }
 function menu(cat, x) {
@@ -49,11 +51,12 @@ function menu(cat, x) {
   return `<details class="org-menu"><summary aria-label="Aksi ${esc(x.name)}" title="Aksi">⋮</summary><div class="org-menu-list" role="menu">${a('view', 'Lihat Detail')}${a('edit', 'Edit', m)}${a('hist', 'Lihat Histori')}${a('status', x.status === 'Inactive' ? 'Aktifkan kembali' : 'Nonaktifkan', m && !x.notYet)}${a('delete', 'Hapus', m)}</div></details>`;
 }
 function catBar(cur) {
-  return `<nav class="tabs org-cats" aria-label="Kategori Master Organisasi">${CATS.map(([k, l, ph]) => ph ? `<span class="tab disabled" aria-disabled="true" title="Dibangun pada fase ${ph}">${esc(l)} <small>(${ph})</small></span>` : `<a class="tab${k === cur ? ' on' : ''}" href="${href({ tab: 'master', cat: k })}" ${k === cur ? 'aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>`;
+  return `<nav class="tabs org-cats" aria-label="Kategori Master Organisasi">${CATS.map(c => [c[0], c[1], phase(c)]).map(([k, l, ph]) => ph ? `<span class="tab disabled" aria-disabled="true" title="Dibangun pada fase ${ph}">${esc(l)} <small>(${ph})</small></span>` : `<a class="tab${k === cur ? ' on' : ''}" href="${href({ tab: 'master', cat: k })}" ${k === cur ? 'aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>`;
 }
 function master(params) {
-  const cat = CATS.some(c => c[0] === params.cat && !c[2]) ? params.cat : 'bu';
+  const cat = CATS.some(c => c[0] === params.cat && !phase(c)) ? params.cat : 'bu';
   const label = CATS.find(c => c[0] === cat)[1];
+  if (H.ORG_UI && H.ORG_UI[cat]) return catBar(cat) + H.ORG_UI[cat](params);
   if (params.act === 'new' || params.act === 'edit') return catBar(cat) + form(cat, params);
   if (params.act === 'view') return catBar(cat) + detail(cat, params.id);
   if (params.act === 'hist') return catBar(cat) + hist(cat, params.id);
@@ -104,7 +107,7 @@ function form(cat, params) {
 }
 function impactDialog(imp, formId) {
   return `<dialog class="pk-dialog org-impact" data-org-dlg="${formId}" aria-labelledby="${formId}-imp-t"><h2 id="${formId}-imp-t">Impact Validation</h2>
-    ${table(['Item', 'Nilai'], [['Master yang akan diubah', esc(imp.master)], ['Jumlah Assignment terkait', num(imp.assignments)], ['Jumlah karyawan terkait', num(imp.employees)], ['Jumlah Reporting Line terkait', `${num(imp.reportingLines)} <small class="muted">(Reporting Line dibangun P2)</small>`], ['Referensi aktif', `${num(imp.activeRefs)}${imp.children.length ? ` · master turunan: ${imp.children.map(esc).join(', ')}` : ''}${imp.other ? ` · referensi modul lain: ${num(imp.other)}` : ''}`], ['Dampak perubahan', 'Nama/kode tampil di semua layar HRD yang membaca master ini. ID, penempatan, payroll, Legal Entity dan histori transaksi tidak berubah.']])}
+    ${table(['Item', 'Nilai'], [['Master yang akan diubah', esc(imp.master)], ['Jumlah Assignment terkait', num(imp.assignments)], ['Jumlah karyawan terkait', num(imp.employees)], ['Jumlah Reporting Line terkait', HR.ORG.P2 ? num(imp.reportingLines) : `${num(imp.reportingLines)} <small class="muted">(Reporting Line dibangun P2)</small>`], ['Referensi aktif', `${num(imp.activeRefs)}${imp.children.length ? ` · master turunan: ${imp.children.map(esc).join(', ')}` : ''}${imp.other ? ` · referensi modul lain: ${num(imp.other)}` : ''}`], ['Dampak perubahan', 'Nama/kode tampil di semua layar HRD yang membaca master ini. ID, penempatan, payroll, Legal Entity dan histori transaksi tidak berubah.']])}
     <div class="actions"><button type="button" class="btn ghost" data-org-cancel>Batal</button><button type="button" class="btn" data-org-confirm="${formId}">Konfirmasi</button></div></dialog>`;
 }
 function detail(cat, id) {
@@ -118,7 +121,7 @@ function detail(cat, id) {
     ...(cat === 'pos' ? [['Department default', (x.rel || {}).dept ? `${esc(nameOf(x.rel.dept))} <small class="muted">(legacy, penugasan lintas unit via Organization Assignment P2)</small>` : 'Global · tanpa Department tetap']] : []),
     ['Effective Date versi aktif', x.eff === '2000-01-01' ? 'Master existing (sebelum histori tersedia)' : esc(x.eff)],
     ['Jumlah karyawan (placement aktual)', r.dataUnavailable ? NA : num(r.employees)], ...(r.leads && r.leads.length ? [['Dipimpin (Spa Supervisor, penempatan aktual Corporate · Operations)', r.leads.map(e => esc(e)).join(', ')]] : []),
-    ['Jumlah Assignment (dari penempatan existing)', num(r.assignments)], ['Referensi aktif', num(r.activeRefs)],
+    ['Jumlah Organization Assignment aktif', num(r.assignments)], ['Jumlah Reporting Line terkait', num(r.reportingLines)], ['Referensi aktif', num(r.activeRefs)],
     ['Created By / At', `${esc(it.createdBy)} · ${esc(it.createdAt)}`], ['Updated By / At', `${esc(vers[vers.length - 1].by)} · ${esc(vers[vers.length - 1].at)}`]
   ]) + (x.scheduled ? `<h3>Perubahan terjadwal</h3>${table(['Effective Date', 'Kode', 'Nama', 'Status'], vers.filter(v => v.eff > HR.TODAY).map(v => [esc(v.eff), esc(v.code), esc(v.name), st(v.status)]))}` : '') +
     `<div class="actions">${back(cat)}<a class="btn ghost" href="${href({ tab: 'master', cat, act: 'hist', id })}">Lihat Histori</a>${can('org.manage') ? `<a class="btn" href="${href({ tab: 'master', cat, act: 'edit', id })}">Edit</a>` : ''}</div>`);

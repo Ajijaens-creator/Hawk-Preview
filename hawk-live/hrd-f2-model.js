@@ -197,7 +197,7 @@ const HR2 = (() => {
     if (/Owner/.test(label)) return role === 'owner';
     if (/Assistant Operational Manager/.test(label)) return role === 'ops-manager';
     if (/Operational Manager|Manager divisi/.test(label)) return role === 'ops-manager' || role === 'hrd';
-    if (/Supervisor|atasan/.test(label)) { const sup = H.supervisorOf(hr, q.emp); return (sup && hr.roleEmp[role] === sup) || role === 'ops-manager'; }
+    if (/Supervisor|atasan/.test(label)) { const sup = (H.supervisorOfLegacy || H.supervisorOf)(hr, q.emp); /* Q1: approval tetap aturan legacy, bukan resolver Reporting Line */ return (sup && hr.roleEmp[role] === sup) || role === 'ops-manager'; }
     return false;
   }
 
@@ -313,6 +313,7 @@ const HR2 = (() => {
         const loc = input.location, posId = input.position || cur.position;
         if (![...H.OUTLETS.map(o => o.id), H.HQ.id].includes(loc)) throw new Error('Lokasi tidak dikenal.');
         if (loc === cur.location && posId === cur.position) throw new Error('Penempatan tidak berubah.');
+        { const bad = placeCheck(hr, loc, posId, from); if (bad) throw new Error(bad); } /* T1-c Controlled Assignment */
         if (cur.from >= from) throw new Error('Sudah ada penempatan mulai tanggal itu atau sesudahnya.');
         cur.to = addDays(from, -1);
         const id = `PLC-${input.emp.slice(4)}-${from.replace(/-/g, '').slice(2)}`;
@@ -324,8 +325,10 @@ const HR2 = (() => {
         need('people'); if (!['hrd', 'hrd-ops'].includes(role)) throw new Error('Akses ditolak: tambah karyawan oleh HRD.');
         const name = String(input.name || '').trim(); if (name.length < 3) throw new Error('Nama minimal 3 karakter.');
         const loc = input.location, ps = H.pos(input.position);
+        { const q3 = input.position && !ps ? placeCheck(hr, loc, input.position, input.from || addDays(TODAY, 1)) : null; if (q3) throw new Error(q3); } /* Q3 */
         if (!ps) throw new Error('Pilih posisi.');
         if (![...H.OUTLETS.map(o => o.id), H.HQ.id].includes(loc)) throw new Error('Lokasi tidak dikenal.');
+        { const bad = placeCheck(hr, loc, ps.id, input.from || addDays(TODAY, 1)); if (bad) throw new Error(bad); } /* T1-c (termasuk konversi kandidat F4) */
         if (hr.people.some(p => p.name.toLowerCase() === name.toLowerCase())) throw new Error(`Nama "${name}" sudah ada. Periksa duplikat sebelum menambah.`);
         return addEmployee(hr, f2, { name, position: ps.id, location: loc, shift: input.shift || (loc === H.HQ.id ? 'Kantor' : 'Pagi'), joined: input.from || addDays(TODAY, 1), phone: input.phone || '' }, by, audit, 'Tambah karyawan');
       }
@@ -377,12 +380,15 @@ const HR2 = (() => {
     const [head, ...lines] = text.split('\n').map(l => l.split(sep));
     return { name, head, rows: lines };
   }
+  /* T1-c (NP-HAWK-HRD-F1-NV02-002): validasi Organization Assignment bila hrd-org-p2-model.js dimuat; null = boleh */
+  const placeCheck = (hr, location, position, date) => (H.ORG && H.ORG.placeCheck) ? H.ORG.placeCheck(hr, { location, position, date }) : null;
   function validateRow(hr, r, all) {
     const errs = [];
     if (!r.nama || r.nama.trim().length < 3) errs.push('Nama kosong');
     if (!posByName(r.posisi)) errs.push(`Posisi "${r.posisi || ''}" tidak dikenal`);
     if (!locByName(r.outlet)) errs.push(`Outlet "${r.outlet || ''}" tidak dikenal di organisasi`);
     if (r.shift && !SHIFTS[r.shift]) errs.push(`Shift "${r.shift}" tidak dikenal`);
+    if (posByName(r.posisi) && locByName(r.outlet)) { const bad = placeCheck(hr, locByName(r.outlet).id, posByName(r.posisi).id, r.mulai || addDays(TODAY, 1)); if (bad) errs.push(bad); } /* T1-c: impor tidak melewati validasi penempatan */
     if (hr.people.some(p => p.name.toLowerCase() === String(r.nama).toLowerCase())) errs.unshift('Duplikat: nama sudah ada di roster');
     else if (all.findIndex(x => x.nama === r.nama && x.telepon === r.telepon) !== all.indexOf(r)) errs.unshift('Duplikat: baris ganda dalam file');
     return errs;
