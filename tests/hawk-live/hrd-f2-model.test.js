@@ -21,6 +21,21 @@ ok('Manager HRD tidak bisa memutuskan tahap Supervisor', throws(() => U('decide'
 HR.update(st, 'decide', { by: 'Mila', role: 'outlet-spv', id: rq, decision: 'approve' });
 ok('Setelah disetujui, presensi memakai nilai koreksi', HR2.attendance(hr(), 'EMP-0001', '2026-11-12').in === '08:50');
 ok('Keputusan ulang ditolak (idempoten)', throws(() => HR.update(st, 'decide', { by: 'Mila', role: 'outlet-spv', id: rq, decision: 'approve' }), /sudah final/));
+/* NP-HAWK-HRD-F2-NV04-NV05-001 · E2 opsi A: koreksi berikutnya yang disetujui memperbarui waktu efektif (M1–M3) */
+const ov1 = hr().f2.overrides['ATT-20261112-EMP-0001'];
+ok('M2: koreksi pertama punya stempel finalisasi & effBefore', !!ov1.fts && ov1.fseq > 0 && ov1.effBefore && ov1.effBefore.in === a0.in && ov1.prev.length === 0);
+const rq2 = U('att-correct', { emp: 'EMP-0001', date: '2026-11-12', in: '08:40', reason: 'Koreksi kedua' });
+ok('Koreksi kedua: before = waktu efektif koreksi pertama', hr().queue.find(q => q.id === rq2).payload.before.in === '08:50');
+const rq3 = U('att-correct', { emp: 'EMP-0002', date: '2026-11-12', in: '08:45', reason: 'Ditolak nanti' });
+HR.update(st, 'decide', { by: 'Mila', role: 'ops-manager', id: rq3, decision: 'reject', reason: 'Tidak sesuai' });
+ok('Koreksi ditolak tidak mengubah waktu efektif', !hr().f2.overrides['ATT-20261112-EMP-0002']);
+ok('Koreksi kedua menunggu: waktu efektif tetap koreksi pertama', HR2.attendance(hr(), 'EMP-0001', '2026-11-12').in === '08:50');
+HR.update(st, 'decide', { by: 'Mila', role: 'outlet-spv', id: rq2, decision: 'approve' });
+const ov2 = hr().f2.overrides['ATT-20261112-EMP-0001'], a2 = HR2.attendance(hr(), 'EMP-0001', '2026-11-12');
+ok('M1: koreksi kedua disetujui memperbarui jam masuk', a2.in === '08:40' && a2.corrected.req === rq2);
+ok('M1: field yang tidak dikoreksi tetap dari koreksi pertama', a2.out === '17:05');
+ok('M2: histori koreksi pertama tersimpan, urutan naik', ov2.prev.length === 1 && ov2.prev[0].req === rq && ov2.fseq > ov2.prev[0].fseq && ov2.effBefore.in === '08:50');
+ok('M3: audit mencatat koreksi yang digantikan', hr().audit.some(a => a.detail.includes(rq2) && a.detail.includes('menggantikan koreksi ' + rq)));
 /* cuti bertingkat + saldo */
 const b0 = HR2.balance(hr(), 'EMP-0001').find(b => b.id === 'LV-ANN').left;
 const lv = HR.update(st, 'leave-request', { by: 'Putu', role: 'therapist', emp: 'EMP-0001', cat: 'LV-ANN', from: '2026-11-24', to: '2026-11-25' });

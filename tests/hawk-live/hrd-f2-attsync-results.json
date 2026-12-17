@@ -1,0 +1,276 @@
+{
+ "total": 54,
+ "fail": 0,
+ "results": [
+  {
+   "name": "T01 Approval Presensi: pemilih dataset bersama tampil, default Demo Mode v2.2",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T02 Demo Mode: hanya ID DMO- (tanpa EMP-), rentang default 7 hari (7–13 Nov)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T03 Pilih Existing di Approval: data EMP- dan pilihan ikut di Presensi & Jadwal Kerja (key bersama)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T04 Deep link Request ID (REQ/APV) tetap ke antrean Existing",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T05 Rentang Demo Mode maksimal 31 hari (dipotong dengan catatan)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T06 Edit HRD menyimpan stempel finalisasi (fts ISO + fseq) dan waktu efektif sebelumnya",
+   "ok": true,
+   "info": "{\"v\":\"08:30\",\"src\":\"Edit HRD (Time Picker)\",\"by\":\"Made Gunarsa (Manager HRD)\",\"at\":\"2026-11-13 09:13\",\"fts\":\"2026-12-16T09:13:25.971Z\",\"fseq\":1,\"effBefore\":\"12:55\"}"
+  },
+  {
+   "name": "T07 Edit HRD tidak mengubah model (queue/overrides) maupun simpanan Approval",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T08 Approval Presensi menampilkan waktu efektif 08:30 + \"Asli\" + penanda Diedit HRD (S01/S02)",
+   "ok": true,
+   "info": "\t6\tPutu Ari | JAENS Spa · EMP-0001 | \tPresensi Masuk\t10 Nov 2026 | 08:30 WITA | Asli 12:55 | Diedit HRD | \tSekitar Jaens Spa Center Ubud | 49 m · Dalam Radius |"
+  },
+  {
+   "name": "T09 Pop-up Approval: Waktu Asli vs Waktu Efektif berdampingan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T10 Histori di pop-up: Efektif Sebelum → Sesudah, sumber, oleh",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T11 Bukti asli dipertahankan: waktu asli, perangkat, IP, koordinat, foto tidak berubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T12 Koreksi menunggu tidak mengubah waktu efektif (tetap edit HRD 08:30) dan edit HRD dikunci",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T13 Koreksi APR-ATT disetujui SESUDAH edit HRD → koreksi menang (perubahan final terakhir)",
+   "ok": true,
+   "info": "08:40K"
+  },
+  {
+   "name": "T14 Approval Presensi konsisten: 08:40 + penanda Koreksi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T15 Edit HRD sesudah koreksi → edit HRD menang",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T16 Histori lengkap urut finalisasi: asli → 08:30 (HRD) → 08:40 (koreksi) → 08:35 (HRD)",
+   "ok": true,
+   "info": "Data\tWaktu Asli\tEfektif Sebelum\tEfektif Sesudah\tSumber\tOleh\tWaktu (WITA)\tStatus | Jam Masuk\t12:55\t12:55\t08:30\tEdit HRD (Time Picker)\tMade Gunarsa (Manager HRD)\t2026-11-13 09:13\tBerlaku | Jam Masuk\t12:55\t08:30\t08:40\tKorek"
+  },
+  {
+   "name": "T17 Pop-up Presensi (S03): Waktu Asli tetap, Waktu Efektif 08:35",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T18 Koreksi kedua disetujui memperbarui waktu efektif model; histori koreksi pertama tersimpan (M1–M2)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T19 Koreksi ditolak tidak mengubah waktu efektif",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T20 Presensi Harian: 08:45 / 17:10 (koreksi kedua terakhir)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T21 Audit trail mencatat koreksi yang digantikan (M3)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T22 Ringkasan Presensi memakai resolver yang sama (Terkoreksi tercatat)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T23 Detail Request ID koreksi: waktu asli, waktu efektif saat ini, histori (E14)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T24 Data lama tanpa stempel: tetap berlaku seperti sebelumnya + ditandai \"urutan tidak tercatat\"",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T25 Periode Payroll terkunci: tombol Setujui koreksi nonaktif + pesan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T26 Paksa klik tetap diblokir; status tetap Menunggu Persetujuan (alur APR-ATT tidak berubah)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T27 Fixture lembur sintetis DMO: 12 menunggu, 6 disetujui, 4 ditolak (E8)",
+   "ok": true,
+   "info": "[12,6,4]"
+  },
+  {
+   "name": "T28 Lembur DMO tampil di Approval (kategori Lembur, tab Menunggu)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T29 Fixture kunjungan klien sintetis DMO (6 kunjungan = 12 aktivitas)",
+   "ok": true,
+   "info": "12"
+  },
+  {
+   "name": "T30 Pop-up DMO: bukti sintetis berlabel Simulasi (perangkat, foto)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T31 E4: Manager HRD dapat memutuskan lembur DMO (APR-OT simulasi)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T32 Keputusan DMO tersimpan di simulasi v2.2 (bukan model, bukan store Approval existing)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T33 Presensi Harian v2.2 menampilkan lembur + status keputusan dari Approval",
+   "ok": true,
+   "info": "60 mnt\nDisetujui (simulasi)"
+  },
+  {
+   "name": "T34 Ringkasan v2.2: Total Lembur = menit lembur disetujui (simulasi)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T35 E4: Supervisor tidak dapat memutuskan lembur DMO (checkbox nonaktif)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T36 Time Picker DMO: waktu efektif 08.20 + \"Asli\" + Diedit HRD",
+   "ok": true,
+   "info": "08.20 | Asli 13.03 | Diedit HRD | ✎"
+  },
+  {
+   "name": "T37 Approval Demo Mode menampilkan edit HRD DMO (S02 pada dataset v2.2)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T38 Koreksi DMO: alasan < 5 karakter ditolak (aturan existing)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T39 Koreksi DMO menunggu: waktu efektif tetap 08.20, edit HRD terkunci",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T40 Approval Demo Mode: kartu koreksi APR-ATT simulasi, Manager HRD tidak bisa memutuskan tahap Supervisor",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T41 Supervisor outlet menyetujui koreksi DMO",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T42 E1 pada DMO: koreksi disetujui sesudah edit HRD → 08.10 berlaku",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T43 Pop-up v2.2: histori asli → 08:20 (HRD) → 08:10 (koreksi), waktu asli tetap",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T44 E2 pada DMO: koreksi kedua disetujui memperbarui waktu efektif (08.05)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T45 Koreksi DMO ditolak tidak mengubah waktu efektif (tetap 08.05)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T46 Ringkasan v2.2: kolom Terkoreksi terisi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T47 Periode Payroll terkunci (simulasi): edit HRD DMO diproteksi",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T48 Ekspor Approval (xlsx) memuat kolom Waktu Asli / Waktu Efektif / Sumber Perubahan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T49 Fixture Oktober R4 tetap 91.35 / 13.71 / 8.42",
+   "ok": true,
+   "info": "[\"91.35\",\"13.71\",\"8.42\"]"
+  },
+  {
+   "name": "T50 Fixture harian H1 (11 Nov) tetap 145 hadir / 12 terlambat / 46 mangkir",
+   "ok": true,
+   "info": "[145,12,46]"
+  },
+  {
+   "name": "T51 Isolasi: data DMO tidak masuk model, store NV04 atau NV05",
+   "ok": true,
+   "info": "{\"dmoInModel\":false,\"nv04\":false,\"nv05\":false}"
+  },
+  {
+   "name": "T52 Payroll F7 tidak dibuat/diubah oleh simulasi (hanya batch uji T25)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T53 Reset Demo Mode menghapus keputusan, koreksi dan edit HRD DMO",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T54 Tidak ada error JavaScript",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}

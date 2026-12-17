@@ -8,7 +8,10 @@
    - Lembur (arahan Owner 3 Des 2026): kebijakan DEMO 'APR-OT (simulasi)' dengan tahap 'Manager HRD' (lintas BU),
      HANYA di lapisan UI ini. Model existing (POLICY_OF Lembur -> APR-ATT, settings.approval, Payroll) TIDAK diubah;
      menjadikannya aturan model perlu izin teknis Owner (T1).
-   - Antrean koreksi presensi APR-ATT existing tetap utuh: #hrd-att-approval?view=queue dan ?id=<Request ID>. */
+   - Antrean koreksi presensi APR-ATT existing tetap utuh: #hrd-att-approval?view=queue dan ?id=<Request ID>.
+   - Integrasi (NP-HAWK-HRD-F2-NV04-NV05-001, T1 16 Des 2026): waktu aktivitas = waktu ASLI dari bukti; waktu EFEKTIF
+     (koreksi APR-ATT disetujui / edit HRD Presensi) dari resolver bersama H.ATT, ditampilkan berdampingan. Pemilih dataset
+     bersama (hawk.hrd.v22.src): Demo Mode v2.2 (DMO-, keputusan di store v22) atau Existing (EMP-). */
 (() => {
 const H = window.HL;
 if (!H || !H.REGISTRY['hrd-att-approval']) return;
@@ -46,15 +49,25 @@ const policy = (h) => h.settings.approval.find(a => a.id === 'APR-ATT');
 const OT = { id: 'APR-OT (simulasi)', name: 'Approval lembur oleh HRD (simulasi)', chain: ['Manager HRD'] };
 const polOf = (h, e) => e.cat === 'Lembur' ? OT : policy(h);
 
+/* Waktu asli vs efektif + peringatan lembur (E6) untuk satu karyawan-tanggal */
+function attach(evs, res) {
+  const otEnd = evs.find(e => e.type === 'Selesai Lembur');
+  evs.forEach(e => {
+    const f = H.ATT.TYPE_F[e.type];
+    if (f) { e.field = f; e.res = res; e.orig = e.time; e.eff = res.eff[f] || e.time; }
+    if (e.type === 'Presensi Keluar' && otEnd) { e.otEnd = otEnd.time; e.otRef = otEnd; }
+  });
+}
 function build(h, from, to) {
-  const out = [], R = HR2.RADIUS;
+  const out = [], R = HR2.RADIUS, sim = H.PRS ? H.PRS.load() : null;
   const people = HR.people(h, role());
   const days = HR2.DAYS.filter(d => d >= from && d <= to);
   days.forEach(date => {
     const geo = new Map(HR2.geo(h, date).map(g => [g.emp, g]));
     people.forEach(p => {
       if (!HR.inScope(h, role(), p.id, date)) return;
-      const a = HR2.attendance(h, p.id, date); if (!a.in) return;
+      const a = H.ATT ? H.ATT.rawAttendance(h, p.id, date) : HR2.attendance(h, p.id, date); if (!a.in) return;
+      const n0 = out.length;
       const g = geo.get(p.id), site = siteOf(h, p.id, date), bu = buOf(h, p.id, date), n = numOf(p.id);
       const trk = h.f2.tracks.find(t => t.emp === p.id && t.context.type === 'Presensi' && t.at.startsWith(date));
       const sch = HR2.scheduleOn(h, p.id, date), sh = sch && HR2.SHIFTS[sch.shift];
@@ -87,6 +100,11 @@ function build(h, from, to) {
         add('Mulai Lembur', hhmm(s), near(3), ex);
         add('Selesai Lembur', hhmm(s + a.otMin), near(4), ex);
       }
+      if (H.ATT) {
+        const mine = out.slice(n0), tOf = (t) => (mine.find(e => e.type === t) || {}).time || null;
+        const res = H.ATT.existing(h, p.id, date, { bs: tOf('Mulai Istirahat'), be: tOf('Selesai Istirahat') }, sim);
+        attach(mine, res);
+      }
     });
     /* Kunjungan Klien: dari f2.visits existing; titik dari f2.tracks; referensi = lokasi klien */
     h.f2.visits.filter(v => v.date === date && HR.inScope(h, role(), v.emp, date)).forEach(v => {
@@ -101,27 +119,45 @@ function build(h, from, to) {
       out.push({ ...base, id: `SIM-${v.id}-S`, time: v.out, type: 'Selesai Kunjungan Klien', cat: 'Kunjungan Klien', lat: la, lng: ln, dist: la === null ? null : HR2.dist(refLat, refLng, la, ln), valid: la === null ? null : (flagged ? 'out' : 'in'), actual: c ? c.name : null, ...simIp(v.emp, 4), photo: false, note: `${v.note} · ${v.id}`, late: 0, base: st, visit: v.id });
     });
   });
-  const dec = load(), pol = policy(h);
-  return out.map(e => {
+  return withDec(h, out, load());
+}
+function withDec(h, out, dec) {
+  const pol = policy(h);
+  const res = out.map(e => {
     const d = dec[e.id];
     const status = d ? d.status : e.base;
     const p = e.cat === 'Lembur' ? OT : pol;
     return { ...e, status, decision: d || null, policy: p.id, stages: p.chain, auto: e.auto && !d };
-  }).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time) || a.name.localeCompare(b.name));
+  });
+  res.forEach(e => { if (e.otRef) { const o = res.find(x => x.id === e.otRef.id); e.otStatus = o ? o.status : null; delete e.otRef; } });
+  return res.sort((a, b) => (b.date + (b.eff || b.time)).localeCompare(a.date + (a.eff || a.time)) || a.name.localeCompare(b.name));
 }
+/* ---------- sumber data: Existing (EMP-) atau Demo Mode v2.2 (DMO-) ---------- */
+const isDmo = (params) => !!(H.V22 && H.V22.useV22 && H.V22.useV22(params || H.parseHash().params));
+const LAST = () => HR2.DAYS[HR2.DAYS.length - 1];
+const SRC = {
+  existing: { kind: 'existing', min: () => HR2.DAYS[0], max: LAST, defFrom: () => HR2.DAYS[0], defTo: LAST, span: 0,
+    build: (h, from, to) => build(h, from, to), canAct: (h, e) => e.status === 'Menunggu Persetujuan' && HR2.canDecide(h, role(), pseudoReq(e)), load, save },
+  v22: { kind: 'v22', min: () => H.V22.D0, max: () => H.V22.D1, defFrom: () => H.V22.addD(H.V22.TODAY, -6), defTo: () => H.V22.TODAY, span: 31,
+    build: (h, from, to) => withDec(h, H.V22.events(from, to), H.V22.decLoad()), canAct: (h, e) => e.status === 'Menunggu Persetujuan' && H.V22.canDecide(e), load: () => H.V22.decLoad(), save: (v) => H.V22.decSave(v) }
+};
+const srcOf = (params) => isDmo(params) ? SRC.v22 : SRC.existing;
 const pseudoReq = (e) => ({ id: e.id, emp: e.emp, status: e.status, stage: 0, stages: e.stages.map(label => ({ label })) });
-const canAct = (h, e) => e.status === 'Menunggu Persetujuan' && HR2.canDecide(h, role(), pseudoReq(e));
+const canAct = (h, e) => srcOf().canAct(h, e);
 const consistent = (e) => e.dist === null || e.valid === null || (e.valid === 'in') === (e.dist <= HR2.RADIUS);
 
 /* ---------- filter ---------- */
 function filtered(h, params) {
-  const from = params.from || HR2.DAYS[0], to = params.to || HR2.DAYS[HR2.DAYS.length - 1];
+  const S = srcOf(params), ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && d >= S.min() && d <= S.max();
+  let from = ok(params.from) ? params.from : S.defFrom(), to = ok(params.to) ? params.to : S.defTo(), clamped = false;
+  if (from > to) [from, to] = [to, from];
+  if (S.span && HR2.addDays(from, S.span - 1) < to) { to = HR2.addDays(from, S.span - 1); clamped = true; }
   const tab = TABS.some(t => t[0] === params.tab) ? params.tab : 'pend';
   const cat = CATS.includes(params.cat) ? params.cat : '', bu = params.bu || '', q = (params.q || '').trim().toLowerCase();
-  const all = build(h, from, to).filter(e => (!bu || e.buId === bu) && (!cat || e.cat === cat) && (!q || `${e.name} ${e.emp}`.toLowerCase().includes(q)));
+  const all = S.build(h, from, to).filter(e => (!bu || e.buId === bu) && (!cat || e.cat === cat) && (!q || `${e.name} ${e.emp}`.toLowerCase().includes(q)));
   const label = TABS.find(t => t[0] === tab)[1];
   const counts = Object.fromEntries(TABS.map(([k, l]) => [k, all.filter(e => e.status === l).length]));
-  return { from, to, tab, cat, bu, q, all, list: all.filter(e => e.status === label), counts };
+  return { S, from, to, clamped, tab, cat, bu, q, all, list: all.filter(e => e.status === label), counts };
 }
 
 /* ---------- tampilan ---------- */
@@ -132,18 +168,20 @@ const noteCell = (e) => esc(e.note) + (e.sim ? `<span class="nv05-sub">Jam simul
 function page(params) {
   if (params.id || !HR.can(role(), 'people')) return ORIG(params);
   if (params.view === 'queue') return `<p class="small"><a href="#hrd-att-approval">‹ Kembali ke Approval Presensi (Demo Mode)</a></p>` + ORIG(params).replace('aria-label="Filter approval">', 'aria-label="Filter approval"><input type="hidden" name="view" value="queue">');
-  const h = hr(), f = filtered(h, params);
+  const h = hr(), f = filtered(h, params), dmo = f.S.kind === 'v22';
   const pages = Math.max(1, Math.ceil(f.list.length / PER)), pg = Math.min(Math.max(1, +params.page || 1), pages);
   const rows = f.list.slice((pg - 1) * PER, pg * PER);
   const keep = { from: params.from, to: params.to, bu: params.bu, cat: params.cat, q: params.q };
   const eligible = rows.filter(e => canAct(h, e)).map(e => e.id);
   SEL = new Set([...SEL].filter(id => f.list.some(e => e.id === id && canAct(h, e))));
   const queue = h.queue.filter(q => q.type === 'Koreksi presensi' && HR.inScope(h, role(), q.emp));
-  const banner = `<div class="nv05-banner" role="note"><span><b>DATA DEMO / SIMULASI</b> · Jam istirahat & lembur, perangkat, IP, foto dan keputusan di halaman ini adalah simulasi lapisan UI (NP-HAWK-HRD-F2-NV05-001). Tidak mengubah data presensi, Payroll atau workflow existing.</span> <button type="button" class="btn ghost sm" data-nv05-reset>Reset simulasi</button></div>`;
+  const srcBar = H.V22 && H.V22.srcBar ? H.V22.srcBar(params) : '';
+  const banner = dmo ? `<div class="nv05-banner v22-banner" role="note" data-att-dmo><span><b>DEMO MODE v2.2 · SIMULASI</b> · Dataset DMO- (200 karyawan fiktif, ${fmtDate(H.V22.D0)} – ${fmtDate(H.V22.D1)}). Foto, perangkat, IP, koordinat, lembur dan kunjungan adalah bukti sintetis berlabel Simulasi. Keputusan, koreksi dan edit HRD disimpan di simulasi v2.2 (direset dari Presensi/Jadwal Kerja v2.2). Model, Payroll dan data existing tidak berubah.</span></div>`
+    : `<div class="nv05-banner" role="note"><span><b>DATA DEMO / SIMULASI</b> · Jam istirahat & lembur, perangkat, IP, foto dan keputusan di halaman ini adalah simulasi lapisan UI (NP-HAWK-HRD-F2-NV05-001). Waktu efektif mengikuti koreksi APR-ATT disetujui dan edit HRD Presensi (perubahan final terakhir); waktu asli tetap ditampilkan.</span> <button type="button" class="btn ghost sm" data-nv05-reset>Reset simulasi</button></div>`;
   const filters = `<form id="filters" class="filters nv05-filters" aria-label="Filter approval presensi">
-    <label>Tanggal mulai<input type="date" name="from" value="${esc(f.from)}" min="${HR2.DAYS[0]}" max="${HR2.DAYS[HR2.DAYS.length - 1]}"></label>
-    <label>Tanggal akhir<input type="date" name="to" value="${esc(f.to)}" min="${HR2.DAYS[0]}" max="${HR2.DAYS[HR2.DAYS.length - 1]}"></label>
-    <label>Business Unit<select name="bu"><option value="">Business Unit</option>${HR.ENTITIES.map(e => `<option value="${e.id}" ${e.id === f.bu ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label>
+    <label>Tanggal mulai<input type="date" name="from" value="${esc(f.from)}" min="${f.S.min()}" max="${f.S.max()}"></label>
+    <label>Tanggal akhir<input type="date" name="to" value="${esc(f.to)}" min="${f.S.min()}" max="${f.S.max()}"></label>
+    <label>Business Unit<select name="bu"><option value="">Business Unit</option>${(dmo ? HR.ENTITIES.filter(e => ['ENT-SPA', 'ENT-HQ'].includes(e.id)) : HR.ENTITIES).map(e => `<option value="${e.id}" ${e.id === f.bu ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label>
     <input type="hidden" name="tab" value="${f.tab}"><input type="hidden" name="cat" value="${esc(f.cat)}">${f.q ? `<input type="hidden" name="q" value="${esc(params.q)}">` : ''}</form>`;
   const tabs = `<nav class="tabs nv05-tabs" aria-label="Status persetujuan">${TABS.map(([k, l]) => `<a class="tab${k === f.tab ? ' on' : ''}" href="#hrd-att-approval${qs({ ...keep, tab: k })}" ${k === f.tab ? 'aria-current="page"' : ''} data-nv05-tab="${k}">${l}${k === 'pend' ? ` <span class="nv05-count">${f.counts.pend}</span>` : ''}</a>`).join('')}</nav>`;
   const tools = `<div class="nv05-tools"><label class="nv05-cat">Kategori<select data-nv05-cat>${['', ...CATS].map(c => `<option value="${c}" ${c === f.cat ? 'selected' : ''}>${c || 'Semua'}</option>`).join('')}</select></label>
@@ -154,7 +192,7 @@ function page(params) {
     const ok = canAct(h, e);
     return [`<input type="checkbox" data-nv05-pick="${e.id}" aria-label="Pilih ${esc(e.name)} ${esc(e.type)}" ${ok ? '' : 'disabled title="Bukan wewenang tahap aktif atau sudah final"'} ${SEL.has(e.id) ? 'checked' : ''}>`,
       (pg - 1) * PER + i + 1, `<b>${esc(e.name)}</b><span class="nv05-sub">${esc(e.bu)} · ${e.emp}</span>`, esc(e.type),
-      `<button type="button" class="nv05-time" data-nv05-detail="${e.id}" aria-haspopup="dialog">${fmtDate(e.date)}<br>${e.time} WITA</button>`,
+      `<button type="button" class="nv05-time" data-nv05-detail="${e.id}" aria-haspopup="dialog">${fmtDate(e.date)}<br>${e.eff || e.time} WITA</button>${e.res && e.res.src[e.field] && e.eff !== e.orig ? `<span class="nv05-sub att-orig" data-att-orig="${e.field}">Asli ${e.orig}</span>` : ''}${e.res && e.res.src[e.field] ? `<span class="nv05-sub att-flag" data-att-flag="${e.res.src[e.field].kind}">${e.res.src[e.field].kind === 'HRD' ? 'Diedit HRD' : 'Koreksi ' + esc(e.res.src[e.field].ref)}</span>` : ''}`,
       locCell(e), devCell(e), noteCell(e),
       `<button type="button" class="btn ghost sm" data-nv05-detail="${e.id}">Detail</button>${ok ? ` <button type="button" class="btn sm" data-nv05-one="${e.id}">Putuskan</button>` : ''}`];
   });
@@ -171,7 +209,10 @@ function page(params) {
   const roleHint = f.tab === 'pend' && anyPend && !eligible.length
     ? `<div class="nv05-rolehint" role="note" data-nv05-rolehint><span><b>Checkbox nonaktif karena Role Access, bukan keterbatasan Demo Mode.</b> Data di halaman ini diputuskan: ${esc(polText)}. Role demo <b>${esc(HR.roleDef(role()).label)}</b> bukan PIC tahap tersebut untuk data di halaman ini${mineAll ? ` (${mineAll} data lain dalam filter ini dapat Anda putuskan)` : ''}.${tryRoles.length ? ' Untuk mencoba centang & approval, gunakan role demo penyetuju (pemilih role yang sama di sidebar):' : ''}</span>${tryRoles.length ? `<span class="nv05-rolebtns">${tryRoles.map(([r, l], i) => `<button type="button" class="btn ${i ? 'ghost ' : ''}sm" data-nv05-role="${r}">${esc(l)}</button>`).join('')}</span>` : ''}</div>`
     : f.tab === 'pend' && eligible.length ? `<p class="muted small nv05-rolenote">Role demo <b>${esc(HR.roleDef(role()).label)}</b> dapat memutuskan ${mineAll} data pada tahap aktif${role() === 'hrd' ? ' (termasuk seluruh lembur lintas Business Unit melalui APR-OT simulasi)' : ''}. Checkbox nonaktif = di luar cakupan role atau sudah final.</p>` : '';
-  return banner + filters + tabs + tools + roleHint + selBar + table + qline;
+  const clampNote = f.clamped ? `<p class="nv05-warn" role="note" data-att-clamp>Rentang Demo Mode maksimal ${f.S.span} hari; ditampilkan ${fmtDate(f.from)} – ${fmtDate(f.to)}.</p>` : '';
+  const corr = dmo && H.V22.corrCard ? H.V22.corrCard() : '';
+  const ql = dmo ? `<p class="muted small nv05-queue">Demo Mode v2.2: presensi/kunjungan memakai aturan APR-ATT (tahap Supervisor: Supervisor outlet sesuai cakupan atau Operational Manager), lembur memakai APR-OT simulasi (Manager HRD). Rentang default 7 hari, maksimal ${f.S.span} hari. Radius: ${HR2.RADIUS} m.</p>` : qline;
+  return srcBar + banner + filters + clampNote + tabs + tools + roleHint + selBar + table + corr + ql;
 }
 page.title = () => 'Approval Presensi';
 page.purpose = () => 'Kehadiran / Approval Presensi';
@@ -196,10 +237,10 @@ function detail(e) {
   const hist = e.decision ? `${esc(e.decision.status)} oleh ${esc(e.decision.by)} · ${esc(e.decision.at)} WITA${e.decision.reason ? ' · ' + esc(e.decision.reason) : ''}` : e.auto ? 'Tercatat otomatis (tanpa approval manual)' : '—';
   return `<dialog class="pk-dialog nv05-dlg" data-nv05-dlg aria-labelledby="nv05-dlg-t">
     <div class="nv05-dh"><h2 id="nv05-dlg-t"><span aria-hidden="true">🕘</span> Detail Presensi</h2><button type="button" class="btn ghost sm" data-nv05-close aria-label="Tutup">✕</button></div>
-    <div class="nv05-emp"><span class="nv05-av" aria-hidden="true">${esc(ini)}</span><div><b>${esc(e.name)}</b><span class="nv05-sub">${esc(e.bu)} · ${esc(e.type)}</span></div>${chip('DATA DEMO / SIMULASI', 'sandbox')}</div>
+    <div class="nv05-emp"><span class="nv05-av" aria-hidden="true">${esc(ini)}</span><div><b>${esc(e.name)}</b><span class="nv05-sub">${esc(e.bu)} · ${esc(e.type)} · Employee ID ${esc(e.emp)}${e.field ? ` · Attendance ID ${esc(e.att || HR2.attId(e.emp, e.date))}` : ''}</span></div>${chip(e.emp.startsWith('DMO-') ? 'DEMO MODE v2.2 · SIMULASI' : 'DATA DEMO / SIMULASI', 'sandbox')}</div>
     <div class="nv05-grid">
       <div>
-        <section class="nv05-box"><h3>Waktu Presensi</h3><div class="nv05-big">${e.time}</div><span class="nv05-sub">${longDate(e.date)} · WITA (UTC+08:00)${e.sim ? ' · jam simulasi' : ''}</span></section>
+        ${e.res && H.ATT ? H.ATT.timeBox(e.res, e.field, { sub: `${longDate(e.date)} · WITA (UTC+08:00)${e.sim ? ' · jam simulasi' : ''}`, warn: e.type === 'Presensi Keluar' ? H.ATT.otWarn(e.eff, e.otEnd, e.otStatus) : '' }) : `<section class="nv05-box"><h3>Waktu Presensi</h3><div class="nv05-big">${e.time}</div><span class="nv05-sub">${longDate(e.date)} · WITA (UTC+08:00)${e.sim ? ' · jam simulasi' : ''}</span></section>`}
         <section class="nv05-box"><h3>Perangkat &amp; IP Address</h3><p>Perangkat: ${esc(e.device || '—')}<br>IP Address: ${esc(e.ip || '—')} ${e.office === null || e.office === undefined ? '' : e.office ? chip('IP kantor (simulasi)', 'ready') : chip('Bukan IP kantor (simulasi)', 'sandbox')}</p></section>
         <section class="nv05-box"><h3><span aria-hidden="true">📍</span> Lokasi Presensi</h3><b>${esc(e.siteName)}</b><span class="nv05-sub">Lokasi aktual: ${hasGeo ? esc(e.actual || '—') + ` (${e.lat.toFixed(5)}, ${e.lng.toFixed(5)} · sintetis)` : 'Data Tidak Tersedia'}</span>
           <div class="nv05-kv"><span>Jarak: ${e.dist === null ? '—' : `<b class="${e.valid === 'out' ? 'nv05-red' : 'nv05-green'}" data-nv05-dist>${e.dist} m</b>`}</span><span>Radius: <b>${R} m</b></span><span>${st}</span></div>
@@ -212,7 +253,7 @@ function detail(e) {
         <section class="nv05-box"><h3>Foto Presensi</h3>${e.photo ? `<img class="nv05-photo" src="${SELFIE(e)}" alt="Foto simulasi presensi ${esc(e.name)} (bukan foto asli)">` : '<div class="nv05-nophoto" data-nv05-nophoto>Foto Tidak Tersedia</div>'}</section>
         <section class="nv05-box"><h3>Catatan</h3><p>${esc(e.note)}${e.late ? `<br>Terlambat ${e.late} menit · lampiran keterlambatan: —` : ''}</p></section>
       </div>
-    </div>
+    </div>${e.res && H.ATT ? H.ATT.histBox(e.res) : ''}
     <div class="nv05-df"><button type="button" class="btn ghost" data-nv05-close>Tutup</button></div></dialog>`;
 }
 function confirmDlg(list) {
@@ -225,7 +266,7 @@ function confirmDlg(list) {
     <div class="nv05-df"><button type="button" class="btn ghost" data-nv05-close>Batal</button><button type="button" class="btn ghost nv05-rej" data-nv05-decide="reject">Tolak</button><button type="button" class="btn" data-nv05-decide="approve">Setujui</button></div></dialog>`;
 }
 const current = () => { const { params } = H.parseHash(); return filtered(hr(), params); };
-const findEv = (id) => { const { params } = H.parseHash(); return build(hr(), params.from || HR2.DAYS[0], params.to || HR2.DAYS[HR2.DAYS.length - 1]).find(e => e.id === id); };
+const findEv = (id) => { const { params } = H.parseHash(); const f = filtered(hr(), { ...params, tab: '', cat: '', bu: '', q: '' }); return f.all.find(e => e.id === id); };
 function openDlg(html) {
   document.querySelector('[data-nv05-dlg]')?.remove();
   document.body.insertAdjacentHTML('beforeend', html);
@@ -243,10 +284,10 @@ function decide(kind) {
   const h = hr(), evs = pending.map(findEv);
   const bad = evs.filter(e => !e || !canAct(h, e));
   if (bad.length) return fail(`Gagal: ${bad.length} data bukan wewenang tahap aktif atau sudah final. Tidak ada status yang diubah.`);
-  const dec = load(), by = `${HR.roleDef(role()).label} (demo)`, at = `${HR.TODAY} ${new Date().toTimeString().slice(0, 5)}`;
+  const S = srcOf(), dec = S.load(), by = `${HR.roleDef(role()).label} (demo)`, at = `${HR.TODAY} ${new Date().toTimeString().slice(0, 5)}`;
   const status = kind === 'approve' ? 'Disetujui' : 'Ditolak';
   evs.forEach(e => { dec[e.id] = { status, by, at, reason }; });
-  if (!save(dec)) return fail('Gagal menyimpan keputusan simulasi di browser. Status tidak berubah.');
+  if (!S.save(dec)) return fail('Gagal menyimpan keputusan simulasi di browser. Status tidak berubah.');
   SEL = new Set(); pending = [];
   d.close();
   H.render(`${evs.length} data ${status.toLowerCase()} (simulasi). Data berpindah ke tab ${status}.`);
@@ -254,10 +295,11 @@ function decide(kind) {
 function exportXlsx() {
   if (!window.HLX) return;
   const f = current();
-  const head = ['No.', 'Nama Karyawan', 'Business Unit', 'Status Persetujuan', 'Tipe Presensi', 'Waktu (Zona Waktu Website)', 'Waktu (Zona Waktu JAENS Mobile)', 'Lokasi', 'IP Address', 'Keterangan', 'Lampiran Keterlambatan'];
-  const rows = f.list.map((e, i) => [i + 1, e.name, e.bu, e.status, e.type, `${e.date} ${e.time} WITA`, `${e.date} ${e.time} WITA`, e.lat === null ? 'Data Tidak Tersedia' : `${e.actual || e.siteName} · ${e.dist} m`, e.ip || '—', e.note, e.late ? `Terlambat ${e.late} menit · —` : '—']);
-  const info = [['Keterangan', 'Nilai'], ['Sumber', 'DATA DEMO / SIMULASI · NP-HAWK-HRD-F2-NV05-001'], ['Periode', `${f.from} s/d ${f.to}`], ['Business Unit', f.bu ? (HR.ENTITIES.find(x => x.id === f.bu) || {}).name : 'Semua yang dapat diakses'], ['Status', TABS.find(t => t[0] === f.tab)[1]], ['Kategori', f.cat || 'Semua'], ['Search', f.q || '—'], ['Role', HR.roleDef(role()).label], ['Struktur kolom', 'Menunggu konfirmasi PIC (C05)']];
-  HLX.download(`attendance-approval-${f.from}-${f.to}.xlsx`, HLX.xlsx([{ name: 'Approval Presensi', rows: [head, ...rows], widths: [6, 26, 16, 22, 22, 24, 24, 34, 16, 40, 24] }, { name: 'Info', rows: info, widths: [18, 60] }]), HLX.XLSX_MIME);
+  const head = ['No.', 'Nama Karyawan', 'Business Unit', 'Status Persetujuan', 'Tipe Presensi', 'Waktu (Zona Waktu Website)', 'Waktu (Zona Waktu JAENS Mobile)', 'Waktu Asli', 'Waktu Efektif', 'Sumber Perubahan', 'Lokasi', 'IP Address', 'Keterangan', 'Lampiran Keterlambatan'];
+  const chg = (e) => { const c = e.res && e.res.src[e.field]; return c ? `${c.kind === 'HRD' ? 'Diedit HRD' : 'Koreksi APR-ATT'} · ${c.label} · ${c.by} · ${c.at}` : '—'; };
+  const rows = f.list.map((e, i) => [i + 1, e.name, e.bu, e.status, e.type, `${e.date} ${e.eff || e.time} WITA`, `${e.date} ${e.eff || e.time} WITA`, e.orig || e.time, e.eff || e.time, chg(e), e.lat === null ? 'Data Tidak Tersedia' : `${e.actual || e.siteName} · ${e.dist} m`, e.ip || '—', e.note, e.late ? `Terlambat ${e.late} menit · —` : '—']);
+  const info = [['Keterangan', 'Nilai'], ['Sumber', f.S.kind === 'v22' ? 'DEMO MODE v2.2 · dataset simulasi DMO- · bukti sintetis berlabel Simulasi' : 'DATA DEMO / SIMULASI · NP-HAWK-HRD-F2-NV05-001'], ['Periode', `${f.from} s/d ${f.to}`], ['Business Unit', f.bu ? (HR.ENTITIES.find(x => x.id === f.bu) || {}).name : 'Semua yang dapat diakses'], ['Status', TABS.find(t => t[0] === f.tab)[1]], ['Kategori', f.cat || 'Semua'], ['Search', f.q || '—'], ['Role', HR.roleDef(role()).label], ['Struktur kolom', 'Menunggu konfirmasi PIC (C05)']];
+  HLX.download(`attendance-approval-${f.from}-${f.to}.xlsx`, HLX.xlsx([{ name: 'Approval Presensi', rows: [head, ...rows], widths: [6, 26, 16, 22, 22, 24, 24, 12, 12, 40, 34, 16, 40, 24] }, { name: 'Info', rows: info, widths: [18, 60] }]), HLX.XLSX_MIME);
 }
 const onPage = () => H.parseHash().id === 'hrd-att-approval';
 const syncSel = () => { const bar = document.querySelector('[data-nv05-selbar]'); if (!bar) return; bar.hidden = !SEL.size; bar.querySelector('[data-nv05-selcount]').textContent = SEL.size; const all = document.querySelector('[data-nv05-all]'); const boxes = [...document.querySelectorAll('[data-nv05-pick]:not(:disabled)')]; if (all) all.checked = boxes.length > 0 && boxes.every(b => b.checked); };
@@ -303,5 +345,5 @@ function showMap(d) {
     m.fitBounds(L.latLngBounds([[e.siteLat, e.siteLng], [e.lat, e.lng]]).pad(0.6));
   }).catch(() => { box.textContent = 'Peta tidak dapat dimuat.'; });
 }
-H.NV05 = { build: (from, to) => build(hr(), from || HR2.DAYS[0], to || HR2.DAYS[HR2.DAYS.length - 1]), KEY };
+H.NV05 = { build: (from, to) => build(hr(), from || HR2.DAYS[0], to || HR2.DAYS[HR2.DAYS.length - 1]), KEY, SELFIE, radiusBar, OT, withDec };
 })();
