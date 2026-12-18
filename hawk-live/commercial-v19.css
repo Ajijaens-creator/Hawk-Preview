@@ -820,3 +820,17 @@ body[data-active-portal="Commercial"] .cv-overview .cv-hbar-s i { color: var(--c
 /* V1.7/V1.9 rule: panel bodies in two-column rows fill the row height and centre their content */
 body[data-active-portal="Commercial"] .cv-overview .cvr-two > .cvr-panel { display: flex; flex-direction: column; }
 body[data-active-portal="Commercial"] .cv-overview .cvr-two > .cvr-panel > .cv-body { flex: 1; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+/* W1b · Navigation & Legacy Route Migration: existing screens opened from a V1.9 tab sit in a V1.9 frame
+   (hawk.css tokens only; the screen inside keeps its own Design Lock styling). */
+body[data-active-portal="Commercial"] .cv-embed { margin: 16px 0 0; border: 1px solid var(--cv-line); border-radius: 9px; background: var(--cv-surface); padding: 0 16px 16px; }
+body[data-active-portal="Commercial"] .cv-embed-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 0 -16px 16px; padding: 14px 16px; border-bottom: 1px solid var(--cv-line); }
+body[data-active-portal="Commercial"] .cv-embed-title { min-width: 0; }
+body[data-active-portal="Commercial"] .cv-embed-kicker { display: block; color: var(--cv-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+body[data-active-portal="Commercial"] .cv-embed-head h2 { margin: 2px 0 0; font-size: 16px; line-height: 1.35; }
+body[data-active-portal="Commercial"] .cv-embed-note { margin: 4px 0 0; color: var(--cv-muted); font-size: 12.5px; }
+body[data-active-portal="Commercial"] .cv-embed-back { flex: none; white-space: nowrap; }
+body[data-active-portal="Commercial"] .cv-embed > .cv-tab-content { margin: 0; }
+@media (max-width: 720px) {
+  body[data-active-portal="Commercial"] .cv-embed { padding: 0 12px 12px; }
+  body[data-active-portal="Commercial"] .cv-embed-head { flex-direction: column; gap: 10px; margin: 0 -12px 12px; padding: 12px; }
+}

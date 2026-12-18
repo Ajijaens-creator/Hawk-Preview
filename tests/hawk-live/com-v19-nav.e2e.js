@@ -42,9 +42,14 @@ const V19 = {
       reach.add(th.replace(/^#/, '')); st.subs.forEach(h => reach.add(h.replace(/^#/, '')));
     }
   }
-  const existing = ['campaign?view=overview', 'campaign?view=board', 'campaign?view=calendar', 'campaign?view=list', 'campaign?view=templates', 'digital?view=funnel', 'digital?view=ads', 'digital?view=seo', 'digital?view=experiments', 'digital?view=quality', 'attribution', 'mentor', 'social?view=calendar', 'social?view=inbox', 'social?view=analytics', 'social?view=units', 'kol', 'studio?view=board', 'studio?view=calendar', 'studio?view=list', 'studio?view=library', 'studio?view=tasks', 'brand?view=foundation', 'brand?view=visibility', 'brand?view=assets', 'brand?view=calendar', 'brand?view=messages', 'commercial-budget?view=overview', 'commercial-budget?view=campaign', 'commercial-budget?view=requests', 'commercial-budget?view=timeline', 'commercial-budget?view=recon', 'budget-2027', 'commercial-team', 'commercial-kpi', 'commercial-status'];
+  const existing = ['campaign?view=overview', 'campaign?view=board', 'campaign?view=list', 'campaign?view=templates', 'digital?view=funnel', 'digital?view=ads', 'digital?view=seo', 'digital?view=experiments', 'digital?view=quality', 'attribution', 'mentor', 'social?view=calendar', 'social?view=inbox', 'social?view=analytics', 'social?view=units', 'kol', 'studio?view=board', 'studio?view=calendar', 'studio?view=list', 'studio?view=library', 'studio?view=tasks', 'brand?view=foundation', 'brand?view=visibility', 'brand?view=calendar', 'brand?view=messages', 'commercial-budget?view=overview', 'commercial-budget?view=campaign', 'commercial-budget?view=requests', 'commercial-budget?view=timeline', 'commercial-budget?view=recon', 'budget-2027', 'commercial-team'];
   const miss = existing.filter(r => !reach.has(r));
   ok('Semua route/view Commercial existing terjangkau dari tab V1.9', miss.length === 0, miss.join(', '));
+  /* W1b navigation migration: existing routes without a function of their own are aliases of their V1.9 tab */
+  for (const [from, to] of [['campaign?view=calendar', '#campaign?cvtab=calendar'], ['brand?view=assets', '#com-asset-library?cvtab=brand'], ['commercial-kpi', '#com-xrace?cvtab=kpi'], ['commercial-status', '#com-xrace?cvtab=performance']]) {
+    await p.goto(BASE + 'portal.html#' + from); await p.waitForTimeout(220);
+    ok(`Alias #${from} → ${to} (tanpa layar lama)`, (await p.evaluate(() => location.hash)) === to && (await p.locator('.cv-tab-content, .cv-embed').count()) === 0);
+  }
   for (const [route, menu, tab] of [['campaign-detail?id=CMP-001', 'Campaign Management', 'Campaign Planner'], ['kol?id=KOL-001', 'Social Media', 'KOL & Endorsement'], ['kol?view=pipeline', 'Social Media', 'KOL & Endorsement'], ['attribution?view=exceptions', 'Digital Growth', 'Audience & Attribution'], ['budget-2027?view=lines', 'Budget Management', 'Budget Plan'], ['commercial-drill?metric=revenue', 'Overview', null]]) {
     await p.goto(BASE + 'portal.html#' + route); await p.waitForTimeout(250);
     const cur = (await p.locator('#nav a.cur').allInnerTexts()).map(s => s.trim()).join(); const on = (await p.locator('.cv-tabs a.on').allInnerTexts()).join();

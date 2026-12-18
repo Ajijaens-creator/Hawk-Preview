@@ -101,7 +101,7 @@ const MENUS = {
   ok('State demo tidak berubah setelah semua interaksi', (await state()) === before);
 
   /* ---- existing screens intact ---- */
-  for (const r of ['commercial-budget?view=overview', 'commercial-budget?view=requests', 'budget-2027', 'commercial-team', 'commercial-kpi']) {
+  for (const r of ['commercial-budget?view=overview', 'commercial-budget?view=requests', 'budget-2027', 'commercial-team']) {
     await go(r);
     ok(`Layar existing #${r} tetap render`, (await p.locator('.cvo-body').count()) === 0 && (await p.locator('#view').innerText()).trim().length > 40);
   }

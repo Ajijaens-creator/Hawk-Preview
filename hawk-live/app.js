@@ -491,9 +491,12 @@ function renderRole() {
 }
 const setNav = (open) => { $('#sidebar').classList.toggle('on', open); $('.scrim').classList.toggle('on', open); shell.classList.toggle('nav-open', open); $('#menu').setAttribute('aria-expanded', String(open)); };
 let lastFocus = null;
-function render(message = '', error = false) {
+function render(message = '', error = false, hop = 0) {
   if (!message && pendingMessage) { message = pendingMessage; pendingMessage = ''; }
   const { id, params } = parseHash();
+  /* portal-specific legacy route alias (Commercial V1.9); no hook = no change. One hop only, so an alias can never loop. */
+  const alias = !hop && HOOKS.redirect ? HOOKS.redirect(id, params) : null;
+  if (alias && alias !== location.hash) { history.replaceState(null, '', alias); return render(message, error, 1); }
   const portal = portalOf(id);
   if (portal && portal !== prefs.portal) { prefs.portal = portal; savePrefs(); }
   shell.dataset.activePortal = portal || ''; /* active-portal marker; Commercial-only styling keys off body[data-active-portal="Commercial"] */
@@ -592,7 +595,7 @@ view.addEventListener('click', (e) => {
 });
 window.addEventListener('hashchange', () => { render(); view.querySelector('h1').focus(); });
 window.addEventListener('storage', (e) => { if (e.key === KEY) { try { state = JSON.parse(e.newValue) || HAWK.fresh(); } catch (er) { state = HAWK.fresh(); } render(); } });
-window.HL = { get state() { return state; }, prefs, savePrefs, esc, num, rp, jt, pct, dec, link, button, table, card, hero, metrics, bar, qs, go, parseHash, apply, filtersOf, filterBar, activeFilters, donut, delta, outletName, campaignName, drillHref, trendChart, lostBars, insight, gauge, barLink, ROLE_SUMMARY, teams, REGISTRY, HOOKS, PORTALS, HOME, LETTER, ROLES, SCREENS, STATUS_LABEL, PURPOSE, render, condSelect };
+window.HL = { get state() { return state; }, prefs, savePrefs, esc, num, rp, jt, pct, dec, link, button, table, card, hero, metrics, bar, qs, go, parseHash, apply, filtersOf, filterBar, activeFilters, donut, delta, outletName, campaignName, drillHref, drillScreen, trendChart, lostBars, insight, gauge, barLink, ROLE_SUMMARY, teams, REGISTRY, HOOKS, PORTALS, HOME, LETTER, ROLES, SCREENS, STATUS_LABEL, PURPOSE, render, condSelect };
 /* extension scripts (commercial.js, hrd.js …) run before DOMContentLoaded and may add portals, roles and routes */
 document.addEventListener('DOMContentLoaded', () => {
   HOOKS.boot?.forEach(fn => fn());
