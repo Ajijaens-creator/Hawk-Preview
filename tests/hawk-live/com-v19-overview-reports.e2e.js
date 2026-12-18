@@ -27,7 +27,7 @@ const COLS = { 1440: { stats: 4, two: 2, funnel: 5 }, 1280: { stats: 4, two: 2, 
     const p = await b.newPage({ viewport: { width: w, height: w < 500 ? 844 : 900 } });
     p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     for (const [k, s] of Object.entries(SPEC)) {
-      await p.goto(BASE + 'portal.html#commercial?report=' + k); await p.waitForTimeout(350);
+      await p.goto(BASE + 'portal.html#commercial?report=' + k + '&r_src=hawk'); await p.waitForTimeout(350);
       const r = await p.evaluate(() => {
         const rep = document.querySelector('.cvr-report'); if (!rep) return null;
         const cols = (sel) => { const e = rep.querySelector(sel); return e ? getComputedStyle(e).gridTemplateColumns.split(' ').length : 0; };
@@ -56,12 +56,12 @@ const COLS = { 1440: { stats: 4, two: 2, funnel: 5 }, 1280: { stats: 4, two: 2, 
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
   await p.goto(BASE + 'portal.html#commercial'); await p.waitForTimeout(400);
   ok('Executive Performance Summary tetap layout sendiri (3 KPI, panel exec, tanpa layout report baru)', (await p.locator('.cv-kpis .kpi').count()) === 3 && (await p.locator('.cvr-report').count()) === 0 && (await p.locator('.cv-panel', { hasText: 'Annual Revenue Comparison' }).count()) === 1);
-  await p.goto(BASE + 'portal.html#commercial?report=ads&start=2026-08-01&end=2026-08-21'); await p.waitForTimeout(300);
+  await p.goto(BASE + 'portal.html#commercial?report=ads&start=2026-08-01&end=2026-08-21&r_src=hawk'); await p.waitForTimeout(300);
   await p.selectOption('.cvr-filters [name=r_platform]', 'Google Ads'); await p.waitForTimeout(300);
   ok('Filter Platform Ads tetap di Overview (r_platform) dan tabel hanya Google Ads', (await p.evaluate(() => location.hash)).includes('r_platform=Google') && (await p.locator('.cvr-report tbody tr').count()) === 1);
-  await p.goto(BASE + 'portal.html#commercial?report=social&start=2026-07-20&end=2026-08-05'); await p.waitForTimeout(300);
+  await p.goto(BASE + 'portal.html#commercial?report=social&start=2026-07-20&end=2026-08-05&r_src=hawk'); await p.waitForTimeout(300);
   ok('Social lintas bulan: metrik platform Data Not Available, publikasi tetap dihitung', (await p.locator('.cvr-stat-na').count()) === 7 && (await p.locator('.cvr-stat', { hasText: 'Content Published' }).locator('.cvr-stat-val').innerText()) !== '—');
-  await p.goto(BASE + 'portal.html#commercial?report=design&start=2026-08-01&end=2026-08-07'); await p.waitForTimeout(300);
+  await p.goto(BASE + 'portal.html#commercial?report=design&start=2026-08-01&end=2026-08-07&r_src=hawk'); await p.waitForTimeout(300);
   ok('Design mengikuti rentang tanggal (minggu pertama Agustus: 1 baris minggu)', (await p.locator('.cv-panel', { hasText: 'Delivery Progress per Week' }).locator('tbody tr').count()) === 1);
   await p.goto(BASE + 'portal.html#digital?view=ads'); await p.waitForTimeout(300);
   ok('Layar sumber Digital Growth tidak memakai layout report Overview', (await p.locator('.cvr-report').count()) === 0 && (await p.locator('.kpi').count()) >= 1);

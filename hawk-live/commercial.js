@@ -455,7 +455,7 @@ const REF = refDate();
 
 const fmtD = (v) => { const [y, m, d] = v.split('-'); return `${Number(d)} ${SER.MONTHS[Number(m) - 1]} ${y}`; };
 const hiddenInputs = (o) => Object.entries(o).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`).join('');
-const ovParams = (R, f, params, extra = {}) => ({ start: R.start, end: R.end, outlet: f.outlet !== 'all' ? f.outlet : '', report: params.report && params.report !== 'exec' ? params.report : '', state: params.state && params.state !== 'normal' ? params.state : '', ...extra });
+const ovParams = (R, f, params, extra = {}) => ({ start: R.start, end: R.end, outlet: f.outlet !== 'all' ? f.outlet : '', report: params.report && params.report !== 'exec' ? params.report : '', state: params.state && params.state !== 'normal' ? params.state : '', r_src: params.r_src === 'hawk' ? 'hawk' : '', ...extra });
 
 function reportFilters(R, f, params) {
   return `<form class="cv-filters" id="cv-range" aria-label="Filter laporan" data-cv-range>
@@ -463,7 +463,7 @@ function reportFilters(R, f, params) {
     <label>View by Member <select name="member" disabled aria-describedby="cv-scope-note"><option>All Members</option></select></label>
     <label>Start Date <input type="date" name="start" value="${R.start}" max="${addDays(REF, -1)}" required></label>
     <label>End Date <input type="date" name="end" value="${R.end}" max="${addDays(REF, -1)}" required></label>
-    ${hiddenInputs({ outlet: f.outlet !== 'all' ? f.outlet : '', report: params.report && params.report !== 'exec' ? params.report : '', state: params.state && params.state !== 'normal' ? params.state : '' })}
+    ${hiddenInputs({ outlet: f.outlet !== 'all' ? f.outlet : '', report: params.report && params.report !== 'exec' ? params.report : '', state: params.state && params.state !== 'normal' ? params.state : '', r_src: params.r_src === 'hawk' ? 'hawk' : '' })}
     <div class="cv-filter-actions"><button type="submit" class="btn primary">Apply</button><button type="button" class="btn ghost" data-action="nav:com-reset">Reset</button></div>
   </form>
   ${R.error ? `<p class="field-error" role="alert">${esc(R.error)} Rentang default dipakai.</p>` : ''}
@@ -491,9 +491,9 @@ function rangeLine(R, f) {
   return `<p class="cv-range-line">${R.start} – ${R.end} · WITA · ${esc(out)}${esc(src)} · dibandingkan bulan sebelumnya</p>`;
 }
 
-/* ---- chart helpers (Master UI V1.9 presentation; colours from hawk.css tokens — Design Lock D1) ---- */
-const PALETTE = ['var(--p-people)', 'var(--gold)', 'var(--info)', 'var(--p-profit)', 'var(--p-place)', 'var(--violet)', 'var(--bronze)', 'var(--p-process)', 'var(--warn)', 'var(--p-facility)', 'var(--muted)'];
-const BRANCH_COLORS = ['var(--p-facility)', 'var(--gold)', 'var(--p-people)', 'var(--p-profit)'];
+/* ---- chart helpers (Master UI V1.9 presentation; colours: Commercial-scoped --cvx-* (V1.9 values, Owner exception 18 Dec 2026, .cv-overview only) with hawk.css token fallbacks) ---- */
+const PALETTE = ['var(--p-people)', 'var(--gold)', 'var(--info)', 'var(--p-profit)', 'var(--p-place)', 'var(--violet)', 'var(--bronze)', 'var(--p-process)', 'var(--warn)', 'var(--p-facility)', 'var(--muted)'].map((v, i) => `var(--cvx-${i}, ${v})`);
+const BRANCH_COLORS = ['var(--p-facility)', 'var(--gold)', 'var(--p-people)', 'var(--p-profit)'].map((v, i) => `var(--cvx-b${i}, ${v})`);
 const shareTxt = (v, t) => t ? num(v / t * 100, 1) + '%' : '—';
 /* Top 10 + Other: when there are 10 or fewer categories all are shown as-is (no artificial grouping) */
 function top10(items) {
@@ -506,12 +506,12 @@ function rankedPie(items, total, fmtV, label, donutChart) {
   let off = 0;
   const r = donutChart ? 36 : 25, sw = donutChart ? 19 : 50;
   const segs = items.filter(i => i.value > 0).map((it, i) => { const len = total ? it.value / total * 100 : 0; const s = `<circle cx="50" cy="50" r="${r}" fill="none" style="stroke:${PALETTE[i % PALETTE.length]}" stroke-width="${sw}" pathLength="100" stroke-dasharray="${len} ${100 - len}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"><title>${esc(it.label)}: ${fmtV(it.value)} (${shareTxt(it.value, total)})</title></circle>`; off += len; return s; }).join('');
-  return `<div class="cv-ranked"><svg viewBox="0 0 100 100" role="img" aria-label="${esc(label)}: ${items.map(it => esc(it.label) + ' ' + shareTxt(it.value, total)).join('; ')}">${donutChart ? '<circle cx="50" cy="50" r="36" fill="none" style="stroke:var(--line-2)" stroke-width="19"/>' : ''}${segs}</svg>
+  return `<div class="cv-ranked"><svg viewBox="0 0 100 100" role="img" aria-label="${esc(label)}: ${items.map(it => esc(it.label) + ' ' + shareTxt(it.value, total)).join('; ')}">${donutChart ? '<circle cx="50" cy="50" r="36" fill="none" style="stroke:var(--cvx-track, var(--line-2))" stroke-width="19"/>' : ''}${segs}</svg>
   <div class="cv-ranked-list"><div class="cv-ranked-head"><span>Category</span><b>Share</b></div>${items.map((it, i) => `<a href="${it.href}"><i style="background:${it.value > 0 ? PALETTE[items.filter(x => x.value > 0).indexOf(it) % PALETTE.length] : 'var(--line)'}"></i><span>${esc(it.label)} <small>${fmtV(it.value)}</small></span><b>${shareTxt(it.value, total)}</b></a>`).join('')}</div></div>`;
 }
 /* Annual Revenue Comparison: line + area chart (area under the current year), full-Rupiah axis.
    Months without data are not plotted (no artificial values). */
-const YEAR_COLORS = { y2023: 'var(--line)', y2024: 'var(--muted)', y2025: 'var(--p-facility)', y2026: 'var(--gold)' };
+const YEAR_COLORS = { y2023: 'var(--cvx-y0, var(--line))', y2024: 'var(--cvx-y1, var(--muted))', y2025: 'var(--cvx-y2, var(--p-facility))', y2026: 'var(--cvx-y3, var(--gold))' };
 function annualChart(rows, f) {
   const keys = ['y2023', 'y2024', 'y2025', 'y2026'];
   const vals = rows.flatMap(r => keys.map(k => r[k])).filter(v => v !== null);
@@ -521,15 +521,15 @@ function annualChart(rows, f) {
   const pts = k => rows.map((r, i) => [i, r[k]]).filter(p => p[1] !== null);
   const segs = k => { const out = []; let cur = []; rows.forEach((r, i) => { if (r[k] === null) { if (cur.length) out.push(cur); cur = []; } else cur.push([i, r[k]]); }); if (cur.length) out.push(cur); return out; };
   const cur = pts('y2026');
-  const area = cur.length ? `<path d="M${x(cur[0][0])} ${y(0)} ${cur.map(([i, v]) => `L${x(i)} ${y(v)}`).join(' ')} L${x(cur[cur.length - 1][0])} ${y(0)}Z" style="fill:var(--gold)" opacity=".13"/>` : '';
+  const area = cur.length ? `<path d="M${x(cur[0][0])} ${y(0)} ${cur.map(([i, v]) => `L${x(i)} ${y(v)}`).join(' ')} L${x(cur[cur.length - 1][0])} ${y(0)}Z" style="fill:var(--cvx-y3, var(--gold))" opacity=".13"/>` : '';
   const ticks = Array.from({ length: max / step + 1 }, (_, i) => i * step);
   const last = cur.length ? rows[cur[cur.length - 1][0]].label : '';
   return `<div class="cv-legend cv-plot-legend">${keys.map(k => `<span><i style="background:${YEAR_COLORS[k]}"></i>${k.slice(1)}</span>`).join('')}</div>
   <a class="chart-link cv-annual-link" href="${H.drillHref('annual', f)}" aria-label="Buka rincian revenue bulanan"><svg class="cv-area" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Revenue bulanan 2023 sampai 2026 dalam Rupiah. Nilai lengkap ada di tabel di bawah grafik.">
-  ${ticks.map(v => `<path d="M${L} ${y(v)}H${W - R}" style="stroke:var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" style="fill:var(--muted)">${rp(v)}</text>`).join('')}
+  ${ticks.map(v => `<path d="M${L} ${y(v)}H${W - R}" style="stroke:var(--cvx-grid, var(--line))"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" style="fill:var(--cvx-axis, var(--muted))">${rp(v)}</text>`).join('')}
   ${area}
   ${keys.map(k => segs(k).map(s => `<polyline points="${s.map(([i, v]) => `${x(i)},${y(v)}`).join(' ')}" fill="none" style="stroke:${YEAR_COLORS[k]}" stroke-width="${k === 'y2026' ? 2.7 : 1.7}"/>`).join('') + pts(k).map(([i, v]) => `<circle cx="${x(i)}" cy="${y(v)}" r="${k === 'y2026' ? 3.3 : 2}" style="fill:${YEAR_COLORS[k]}"><title>${rows[i].label} ${k.slice(1)}: ${rp(v)}</title></circle>`).join('')).join('')}
-  ${rows.map((r, i) => `<text x="${x(i)}" y="${Hh - 9}" font-size="12" text-anchor="middle" style="fill:var(--muted)">${r.label}</text>`).join('')}</svg></a>
+  ${rows.map((r, i) => `<text x="${x(i)}" y="${Hh - 9}" font-size="12" text-anchor="middle" style="fill:var(--cvx-axis, var(--muted))">${r.label}</text>`).join('')}</svg></a>
   <p class="cv-note">2026 aktual sampai ${esc(last)}; bulan tanpa data tidak diplot. Sumbu dalam Rupiah penuh.</p>
   <details class="cv-details"><summary>Lihat tabel revenue bulanan</summary>${table(['Bulan', '2026', '2025', '2024', '2023', 'Sumber 2026'], rows.map(r => [r.label, ...['y2026', 'y2025', 'y2024', 'y2023'].map(k => r[k] === null ? '—' : rp(r[k])), r.source2026]))}</details>`;
 }
@@ -537,17 +537,17 @@ function annualChart(rows, f) {
 function budgetDonut(c, f, sb) {
   const real = Math.max(0, Math.min(100, (c.realization || 0) * 100)), comm = Math.max(0, Math.min(100 - real, SER.div(c.committed, c.pagu) * 100 || 0));
   return `<div class="cv-budget"><svg viewBox="0 0 100 100" role="img" aria-label="Realisasi ${pct(c.realization)} dari pagu">
-    <circle cx="50" cy="50" r="36" fill="none" style="stroke:var(--line-2)" stroke-width="19"/>
-    <circle cx="50" cy="50" r="36" fill="none" style="stroke:var(--gold)" stroke-width="19" pathLength="100" stroke-dasharray="${real} 100" transform="rotate(-90 50 50)"><title>Realisasi ${rp(c.actual)}</title></circle>
-    ${comm ? `<circle cx="50" cy="50" r="36" fill="none" style="stroke:var(--champagne)" stroke-width="19" pathLength="100" stroke-dasharray="${comm} 100" stroke-dashoffset="${-real}" transform="rotate(-90 50 50)"><title>Komitmen terbuka ${rp(c.committed)}</title></circle>` : ''}
-    <text x="50" y="49" text-anchor="middle" font-size="17" font-weight="650" style="fill:var(--ink)">${num(real, 0)}%</text><text x="50" y="61" text-anchor="middle" font-size="8" style="fill:var(--muted)">Realisasi</text></svg>
-    <dl><div><dt>Total Budget (pagu)</dt><dd>${rp(c.pagu)}</dd></div><div><dt><i style="background:var(--gold)"></i>Realisasi</dt><dd>${rp(c.actual)}</dd></div><div><dt><i style="background:var(--champagne)"></i>Komitmen terbuka</dt><dd>${rp(c.committed)}</dd></div><div><dt><i style="background:var(--line-2)"></i>Sisa tersedia</dt><dd>${rp(c.remaining)}</dd></div></dl></div>
+    <circle cx="50" cy="50" r="36" fill="none" style="stroke:var(--cvx-track, var(--line-2))" stroke-width="19"/>
+    <circle cx="50" cy="50" r="36" fill="none" style="stroke:var(--cvx-real, var(--gold))" stroke-width="19" pathLength="100" stroke-dasharray="${real} 100" transform="rotate(-90 50 50)"><title>Realisasi ${rp(c.actual)}</title></circle>
+    ${comm ? `<circle cx="50" cy="50" r="36" fill="none" style="stroke:var(--cvx-commit, var(--champagne))" stroke-width="19" pathLength="100" stroke-dasharray="${comm} 100" stroke-dashoffset="${-real}" transform="rotate(-90 50 50)"><title>Komitmen terbuka ${rp(c.committed)}</title></circle>` : ''}
+    <text x="50" y="49" text-anchor="middle" font-size="17" font-weight="650" style="fill:var(--ink)">${num(real, 0)}%</text><text x="50" y="61" text-anchor="middle" font-size="8" style="fill:var(--cvx-axis, var(--muted))">Realisasi</text></svg>
+    <dl><div><dt>Total Budget (pagu)</dt><dd>${rp(c.pagu)}</dd></div><div><dt><i style="background:var(--cvx-real, var(--gold))"></i>Realisasi</dt><dd>${rp(c.actual)}</dd></div><div><dt><i style="background:var(--cvx-commit, var(--champagne))"></i>Komitmen terbuka</dt><dd>${rp(c.committed)}</dd></div><div><dt><i style="background:var(--cvx-track, var(--line-2))"></i>Sisa tersedia</dt><dd>${rp(c.remaining)}</dd></div></dl></div>
   <p class="cv-note">Sisa tersedia = pagu − komitmen − realisasi. ${c.ids.includes('OUT-UBD') && f.period === '2026-08' ? `Termasuk CMP-001 dari sandbox: komitmen ${rp(sb.committed)}, realisasi ${rp(sb.actual)}.` : ''} <a href="#commercial-budget${qs({ period: f.period, outlet: f.outlet })}">Buka Commercial Budget ›</a></p>`;
 }
 /* ROMI: one definition per chart (ROMI kontribusi), previous vs selected month; other ratios stay contextual */
 function romiPanel(c, p, f) {
   const prevLbl = SER.MONTHS[Number(SER.prevPeriod(f.period).slice(5)) - 1], curLbl = SER.MONTHS[Number(f.period.slice(5)) - 1];
-  const bars = [[prevLbl, p.hasData ? p.romi : null, 'var(--line)'], [curLbl, c.romi, 'var(--gold)']];
+  const bars = [[prevLbl, p.hasData ? p.romi : null, 'var(--cvx-y0, var(--line))'], [curLbl, c.romi, 'var(--cvx-y3, var(--gold))']];
   const max = Math.max(...bars.map(b => b[1] || 0), 0.0001);
   return `<span class="cv-kicker">ROMI kontribusi</span><div class="cv-value">${dec(c.romi)}×</div><div class="cv-delta">${H.delta(c.romi, p.hasData ? p.romi : null)}</div>
   <div class="cv-mini" role="img" aria-label="ROMI kontribusi ${bars.map(b => b[0] + ' ' + (b[1] === null ? 'tidak ada data' : dec(b[1]) + '×')).join(', ')}">${bars.map(([l, v, col]) => `<div><b>${v === null ? '—' : dec(v) + '×'}</b><i style="height:${v === null ? 0 : Math.max(4, v / max * 52)}px;background:${col}"></i></div>`).join('')}</div>
@@ -663,6 +663,59 @@ function dateScope(key, R) {
    Source screens stay reachable ("Buka di …" + "Rincian ›" per panel); their filters, drill-downs and exports are
    unchanged. Report-level filters that existed inside Overview (Platform, Campaign, KOL Type/Stage/PIC) are kept as
    r_* params. Styling: commercial-v19.css (.cvr-*), hawk.css tokens only. */
+/* ---------- V1.9 chart primitives (shared by Data HAWK and Design Demo) ----------
+   Geometry and styling follow the Master UI V1.9 source: lineChart viewBox 640×220, margins L55 R12 T10 B32,
+   max × 1.08, five gridlines, 2.5px polylines without resting markers, hover/focus columns with a dashed guide,
+   point markers and a tooltip; x labels every 5th point (plus the last) when more than 15 points; legend
+   centred above the plot with 9px swatches. Colours come from the series classes cvr-k0…k4 (commercial-v19.css). */
+function tipAttr(label, rows) {
+  return `data-cvr-tip="${esc(JSON.stringify({ t: label, r: rows }))}" tabindex="0" aria-label="${esc(label + ': ' + rows.map(r => r[0] + ' ' + r[1]).join('; '))}"`;
+}
+function vLegend(names, cls = 'cvr-k') {
+  return `<div class="cvr-legend">${names.map((n, i) => `<span><i class="${cls}${i}" aria-hidden="true"></i>${esc(n)}</span>`).join('')}</div>`;
+}
+function vLine(o) {
+  const W = 640, Hh = 220, L = 55, R = 12, T = 10, B = 32, labels = o.labels, series = o.series;
+  const all = series.flatMap(s => s.values).filter(v => v !== null && Number.isFinite(v));
+  const max = Math.max(1, ...all) * 1.08;
+  const x = i => L + i * (W - L - R) / Math.max(1, labels.length - 1), y = v => T + (max - v) * (Hh - T - B) / max;
+  const grid = [0, 0.25, 0.5, 0.75, 1].map(q => `<path class="cvr-grid" d="M${L} ${y(q * max).toFixed(1)}H${W - R}"/><text class="cvr-axis" x="${L - 7}" y="${(y(q * max) + 4).toFixed(1)}" text-anchor="end">${esc(o.axis(q * max))}</text>`).join('');
+  const xl = labels.map((l, i) => labels.length > 15 && i % 5 !== 0 && i !== labels.length - 1 ? '' : `<text class="cvr-axis" x="${x(i).toFixed(1)}" y="${Hh - 9}" text-anchor="middle">${esc(l)}</text>`).join('');
+  const lines = series.map((s, si) => { const pts = s.values.map((v, j) => v === null || !Number.isFinite(v) ? '' : `${x(j).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean);
+    return pts.length === 1 ? `<circle class="cvr-dot cvr-k${si}" cx="${pts[0].split(',')[0]}" cy="${pts[0].split(',')[1]}" r="3.5"/>` : `<polyline class="cvr-line cvr-k${si}" points="${pts.join(' ')}"/>`; }).join('');
+  const hits = labels.map((l, j) => {
+    const left = j === 0 ? L : (x(j - 1) + x(j)) / 2, right = j === labels.length - 1 ? W - R : (x(j) + x(j + 1)) / 2;
+    const rows = series.map((s, si) => [s.name, s.values[j] === null || !Number.isFinite(s.values[j]) ? 'N/A' : o.tip(s.values[j]), si]);
+    if (o.total) rows.push([o.total, o.tip(series.reduce((t, s) => t + (s.values[j] || 0), 0)), -1]);
+    return `<g class="cvr-hit" ${tipAttr((o.tipLabels || labels)[j], rows)}><g class="cvr-marker" pointer-events="none"><line x1="${x(j).toFixed(1)}" x2="${x(j).toFixed(1)}" y1="${T}" y2="${Hh - B}"/>${series.map((s, si) => s.values[j] === null || !Number.isFinite(s.values[j]) ? '' : `<circle class="cvr-k${si}" cx="${x(j).toFixed(1)}" cy="${y(s.values[j]).toFixed(1)}" r="4"/>`).join('')}</g><rect x="${left.toFixed(1)}" y="${T}" width="${Math.max(1, right - left).toFixed(1)}" height="${Hh - B - T}" fill="transparent" pointer-events="all"/></g>`;
+  }).join('');
+  return vLegend(series.map(s => s.name)) + `<svg class="cvr-chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(o.aria || series.map(s => s.name).join(', '))}">${grid}${xl}${lines}${hits}</svg>`;
+}
+/* V1.9 reportempty: plain muted text inside the panel (no figure) */
+const vEmpty = (text) => `<div class="cvr-empty" role="status">${text}</div>`;
+/* V1.9 chart tooltip (hover / keyboard focus) */
+(() => {
+  let tip = null, active = null;
+  const hide = () => { if (tip) tip.hidden = true; if (active) active.classList.remove('tip-active'); active = null; };
+  const show = (el, cx, cy) => {
+    let d; try { d = JSON.parse(el.getAttribute('data-cvr-tip')); } catch (e) { return; }
+    if (!tip) { tip = document.createElement('div'); tip.className = 'cvr-tooltip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+    tip.innerHTML = `<strong>${esc(d.t)}</strong>` + d.r.map(r => `<div class="cvr-tip-row"><i class="${r[2] >= 0 ? 'cvr-k' + r[2] : 'cvr-ktotal'}"></i><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
+    tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, cx + 14)) + 'px';
+    tip.style.top = Math.max(8, Math.min(window.innerHeight - h - 8, cy - h - 12 < 8 ? cy + 16 : cy - h - 12)) + 'px';
+    if (active && active !== el) active.classList.remove('tip-active');
+    active = el; el.classList.add('tip-active'); shownAt = Date.now();
+  };
+  document.addEventListener('mouseover', (e) => { const el = e.target.closest && e.target.closest('[data-cvr-tip]'); if (el) show(el, e.clientX, e.clientY); else if (active) hide(); });
+  document.addEventListener('mousemove', (e) => { if (active && tip && !tip.hidden) { const el = e.target.closest && e.target.closest('[data-cvr-tip]'); if (el === active) show(el, e.clientX, e.clientY); } });
+  document.addEventListener('focusin', (e) => { const el = e.target.closest && e.target.closest('[data-cvr-tip]'); if (el) { const r = el.getBoundingClientRect(); show(el, r.left + r.width / 2, r.top); } else hide(); });
+  document.addEventListener('focusout', hide);
+  let shownAt = 0;
+  window.addEventListener('scroll', () => { if (Date.now() - shownAt > 400) hide(); }, true);
+  window.addEventListener('hashchange', hide);
+})();
 const RX = (() => {
   const V = {};
   const ds = () => SER.dataset(H.state);
@@ -680,26 +733,9 @@ const RX = (() => {
   const insight = (text) => rp_('Insight Summary', '', `<p class="cvr-insight-text">${text}</p>`, 'cvr-insight');
   const note = (text) => `<p class="cvr-note">${text}</p>`;
   const legend = (names) => `<div class="cvr-legend">${names.map((n, i) => `<span><i class="cvr-k${i}" aria-hidden="true"></i>${esc(n)}</span>`).join('')}</div>`;
-  /* line chart: one line per series over the labelled points (months that exist in the source) */
+  /* line chart (V1.9 lineChart geometry/styling, see vLine) over the labelled points that exist in the source */
   function lineChart(labels, series, fmt, aria) {
-    const W = 524, Hh = 190, L = 46, R = 12, T = 10, B = 26;
-    const max = niceMax(Math.max(1, ...series.flatMap(s => s.values).filter(v => v !== null)));
-    const x = i => labels.length < 2 ? (L + W - R) / 2 : L + i * (W - L - R) / (labels.length - 1), y = v => T + (max - v) * (Hh - T - B) / max;
-    const grid = [0, 1, 2, 3, 4].map(g => { const v = max * g / 4; return `<line class="cvr-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="cvr-axis" x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${short(v)}</text>`; }).join('');
-    const lines = series.map((s, si) => { const pts = s.values.map((v, i) => v === null ? null : [x(i), y(v), v, i]).filter(Boolean);
-      return `<path class="cvr-line cvr-k${si}" d="${pts.map((p, j) => (j ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')}"/>${pts.map(p => `<circle class="cvr-pt cvr-k${si}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5"><title>${esc(s.name)} · ${esc(labels[p[3]])}: ${fmt(p[2])}</title></circle>`).join('')}`; }).join('');
-    const xl = labels.map((l, i) => `<text class="cvr-axis" x="${x(i)}" y="${Hh - 8}" text-anchor="middle">${esc(l)}</text>`).join('');
-    return legend(series.map(s => s.name)) + `<svg class="cvr-chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(aria)}">${grid}${lines}${xl}</svg>`;
-  }
-  /* column chart: one column per category (used where the source has one value per platform for the period) */
-  function columnChart(items, fmt, aria) {
-    const W = 524, Hh = 190, L = 46, R = 12, T = 18, B = 26;
-    const max = niceMax(Math.max(1, ...items.map(i => i.value || 0)));
-    const y = v => T + (max - v) * (Hh - T - B) / max, slot = (W - L - R) / Math.max(1, items.length), bw = Math.min(64, slot * 0.5);
-    const grid = [0, 1, 2, 3, 4].map(g => { const v = max * g / 4; return `<line class="cvr-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="cvr-axis" x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${short(v)}</text>`; }).join('');
-    const cols = items.map((it, i) => { const cx0 = L + slot * i + slot / 2, v = it.value || 0;
-      return `<rect class="cvr-col cvr-k${i}" x="${(cx0 - bw / 2).toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(Hh - B - y(v)).toFixed(1)}" rx="3"><title>${esc(it.label)}: ${fmt(it.value)}</title></rect><text class="cvr-colval" x="${cx0}" y="${(y(v) - 5).toFixed(1)}" text-anchor="middle">${fmt(it.value)}</text><text class="cvr-axis" x="${cx0}" y="${Hh - 8}" text-anchor="middle">${esc(it.label)}</text>`; }).join('');
-    return legend(items.map(i => i.label)) + `<svg class="cvr-chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(aria)}">${grid}${cols}</svg>`;
+    return vLine({ labels, series, axis: (v) => short(v), tip: fmt, aria });
   }
   /* horizontal bar rows (V1.9 .barrow) */
   const bars = (rows) => `<div class="cvr-bars">${rows.map((r, i) => `<div class="cvr-barrow"><div class="cvr-bar-label"><span>${r.label}</span><b>${r.display}</b></div><div class="cvr-track"><span class="cvr-k${r.k ?? i}" style="width:${Math.max(0, Math.min(1, r.ratio || 0)) * 100}%"></span></div></div>`).join('')}</div>`;
@@ -731,8 +767,8 @@ const RX = (() => {
       return `${pct(div(n.total, s.total), 2)} to ${n.name} →`; };
     const scores = `<div class="cvr-funnel">${st.map((s, i) => `<section class="card cvr-fscore cvr-st${i}"><span class="cvr-stat-label">${s.name}</span><strong class="cvr-stat-val">${s.total === null ? '—' : num(s.total)}</strong><span class="cvr-stat-sub">${s.total === null ? `<b>${NA}</b>` : esc(s.def)}</span><div class="cvr-fnext">${nextText(i)}</div></section>`).join('')}</div>`;
     const detail = `<div class="cvr-funnel-detail">${st.map((s, i) => rp_(`${s.name} Breakdown`, s.rows ? src(i === 4 || i === 3 ? 'ads' : 'funnel') : '', s.rows === null ? naBody(esc(s.def) + '.') :
-      `<p class="cvr-sub">Contribution to ${s.name} · ${num(s.total)} total</p><div class="cvr-stack" role="img" aria-label="${esc(s.rows.map(([n, v]) => n + ': ' + pct(div(v, s.total), 1)).join('; '))}">${s.rows.map(([n, v], j) => `<span class="cvr-k${j}" style="flex-basis:${(div(v, s.total) || 0) * 100}%" title="${esc(n)}: ${num(v)}"></span>`).join('')}</div>
-      <div class="cvr-contrib">${s.rows.map(([n, v], j) => `<div class="cvr-contrib-item"><div class="cvr-contrib-label"><i class="cvr-k${j}" aria-hidden="true"></i>${esc(n)}</div><div class="cvr-contrib-val"><strong>${num(v)}</strong><b>${pct(div(v, s.total), 2)}</b></div><div class="cvr-track"><span class="cvr-k${j}" style="width:${(div(v, s.total) || 0) * 100}%"></span></div></div>`).join('')}</div>`, i < 2 ? 'cvr-span3' : 'cvr-span2')).join('')}</div>`;
+      `<p class="cvr-sub">Contribution to ${s.name} · ${num(s.total)} total</p><div class="cvr-stack" role="img" aria-label="${esc(s.rows.map(([n, v]) => n + ': ' + pct(div(v, s.total), 1)).join('; '))}">${s.rows.map(([n, v], j) => `<span class="cvr-f${j}" style="flex-basis:${(div(v, s.total) || 0) * 100}%" title="${esc(n)}: ${num(v)}"></span>`).join('')}</div>
+      <div class="cvr-contrib">${s.rows.map(([n, v], j) => `<div class="cvr-contrib-item"><div class="cvr-contrib-label"><i class="cvr-f${j}" aria-hidden="true"></i>${esc(n)}</div><div class="cvr-contrib-val"><strong>${num(v)}</strong><b>${pct(div(v, s.total), 2)}</b></div><div class="cvr-track"><span class="cvr-f${j}" style="width:${(div(v, s.total) || 0) * 100}%"></span></div></div>`).join('')}</div>`, (i < 2 ? 'cvr-span3' : 'cvr-span2') + ' cvr-fdetail cvr-st' + i)).join('')}</div>`;
     const lead = st[3].total, deal = st[4].total;
     return { filters: adsFilters(a), body: scores + detail + insight(`Klik ke lead ${pct(div(lead, st[1].total), 2)}; lead ke booking dibayar ${pct(div(deal, lead), 2)}. Tahap Desire belum punya indikator di HAWK sehingga ditampilkan Data Not Available, bukan nol. Kontribusi dihitung per platform iklan${a.platform ? ' (filter ' + esc(a.platform) + ')' : ''}. Ini rasio aktivitas agregat, bukan kohort per orang.`) +
       note('Sumber: Digital Growth · Funnel (snapshot platform iklan, lead HAWK, booking dibayar POS). Persentase dibulatkan terpisah dan bisa tidak berjumlah tepat 100%.') };
@@ -752,13 +788,13 @@ const RX = (() => {
       stat('WhatsApp Leads', num(t.wa), 'Recorded Leads (kontak WhatsApp)'),
       stat('Ads Impressions', num(t.i), 'Recorded Impressions'),
       stat('Ads Clicks', num(t.c), 'Recorded Clicks')]) +
-      two(rp_('Return on Ad Spend', src, columnChart(pf.map(r => ({ label: r.p, value: div(r.rv, r.sp) })), x, 'ROAS per platform') + `<p class="cvr-chart-note">Seri ROAS harian: ${NA} (spend hanya snapshot bulanan). Ditampilkan ROAS per platform untuk periode ini.</p>`),
+      two(rp_('Return on Ad Spend', src, vEmpty(`Seri ROAS harian: ${NA}. Spend di sumber HAWK hanya snapshot bulanan per platform; ROAS periode ini ada di KPI dan per platform di Ads by Platform.`)),
         rp_('WhatsApp Leads', src, months.length ? lineChart(months.map(MONLBL), waSeries, v => num(v), 'WhatsApp leads per outlet per bulan') + `<p class="cvr-chart-note">Per outlet per bulan (lead tidak bertanggal harian). Seri harian: ${NA}.</p>` : naBody('Belum ada lead untuk periode ini.'))) +
-      two(rp_('Digital Ads Impressions', src, columnChart(pf.map(r => ({ label: r.p, value: r.i })), v => short(v || 0), 'Impressions per platform') + `<p class="cvr-chart-note">Snapshot bulanan per platform; seri harian: ${NA}.</p>`),
-        rp_('Digital Ads Clicks', src, columnChart(pf.map(r => ({ label: r.p, value: r.c })), v => short(v || 0), 'Clicks per platform') + `<p class="cvr-chart-note">Snapshot bulanan per platform; seri harian: ${NA}.</p>`)) +
+      two(rp_('Digital Ads Impressions', src, vEmpty(`Seri impressions harian per platform: ${NA}. Sumber HAWK menyimpan snapshot bulanan; nilainya ada di Ads by Platform.`)),
+        rp_('Digital Ads Clicks', src, vEmpty(`Seri clicks harian per platform: ${NA}. Sumber HAWK menyimpan snapshot bulanan; nilainya ada di Ads by Platform.`))) +
       stats([stat('CTR', pct(div(t.c, t.i), 2), 'Clicks ÷ Impressions'), stat('CPC', rp(div(t.sp, t.c)), 'Cost per Click'), stat('CPL', rp(div(t.sp, t.l)), `Cost per Lead · ${num(t.l)} lead`), stat('CPM', rp(t.i ? t.sp / t.i * 1000 : null), 'Cost per Mille')]) +
-      rp_('Ads by Platform', src, table(['Platform', 'Impressions', 'Clicks', 'Spend'], pf.map(r => [esc(r.p), num(r.i), num(r.c), rp(r.sp)]))) +
-      insight(`Click-to-lead ${pct(div(t.l, t.c), 2)}. ROAS memakai revenue POS dibayar dari campaign ber-UTM dibagi spend snapshot platform, bukan ROAS laporan platform. Snapshot spend tersedia per bulan, jadi grafik harian V1.9 ditampilkan per platform atau per bulan.`);
+      rp_('Ads by Platform', src, table(['Platform', 'Impressions', 'Clicks', 'Spend', 'ROAS'], pf.map(r => [esc(r.p), num(r.i), num(r.c), rp(r.sp), x(div(r.rv, r.sp))]))) +
+      insight(`Click-to-lead ${pct(div(t.l, t.c), 2)}. ROAS memakai revenue POS dibayar dari campaign ber-UTM dibagi spend snapshot platform, bukan ROAS laporan platform. Snapshot spend tersedia per bulan, jadi grafik harian V1.9 tidak diisi (tanpa pemecahan angka bulanan); pilih Design Demo untuk meninjau tampilan grafik harian.`);
     return { filters: adsFilters(a), body };
   };
 
@@ -910,15 +946,213 @@ const RX = (() => {
   return V;
 })();
 
+/* ================= W1b · Design Demo — visual fidelity review against Master UI V1.9 =================
+   Owner decision (18 Dec 2026): the 10 non-Executive reports open in "Design Demo"; "Data HAWK" shows the
+   existing reports (RX above) with the same V1.9 styling. Design Demo is an ISOLATED, DETERMINISTIC, SYNTHETIC
+   dataset made only for visual review of the V1.9 chart types and daily granularity:
+     • every value is generated from a hash of (metric, series, date) — the same date always gives the same
+       value, any Start–End range works, a previous period of equal length gives the comparison;
+     • nothing is read from or written to HAWK state (H.state, SER, MK, CX records) and no figure, name or
+       record is copied from the V1.9 HTML; monthly HAWK figures are never split into days;
+     • dimension labels reuse neutral names: HAWK outlets (Center/Shanti/Triloka/Bisma) and ad/social platform
+       names; brands, units, members, partners, websites and keywords are "Demo …" labels;
+     • every report shows the DESIGN DEMO badge and a notice; the source toggle switches to Data HAWK.
+   Daily charts follow the V1.9 rule (up to 93 days). */
+const DD = (() => {
+  const h32 = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const rnd = (key) => { let t = (h32(key) + 0x6D2B79F5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const WD = [1.14, 0.9, 0.93, 0.96, 1.0, 1.07, 1.17];
+  const wd = (d) => WD[new Date(d + 'T00:00:00Z').getUTCDay()];
+  const val = (key, d, base, spread = 0.22) => base * wd(d) * (1 - spread + 2 * spread * rnd(key + '|' + d));
+  const days = (R) => { const out = []; for (let d = R.start; d <= R.end && out.length < 732; d = addDays(d, 1)) out.push(d); return out; };
+  const prev = (R) => { const n = days(R).length; return { start: addDays(R.start, -n), end: addDays(R.start, -1) }; };
+  const sum = (a) => a.reduce((t, v) => t + (v || 0), 0);
+  return { rnd, val, days, prev, sum };
+})();
+const DV = (() => {
+  const V = {}, NA = 'Data Not Available', { rnd, val, days, prev, sum } = DD;
+  const OUT = ['Center', 'Shanti', 'Triloka', 'Bisma'], ADS = ['Google Ads', 'Meta Ads', 'TikTok Ads'], SOC = ['Facebook', 'Instagram', 'TikTok'];
+  const ADB = { 'Google Ads': { imp: 52000, ctr: 0.086, cpc: 128 }, 'Meta Ads': { imp: 96000, ctr: 0.094, cpc: 92 }, 'TikTok Ads': { imp: 21000, ctr: 0.026, cpc: 315 } };
+  const LEAD = { Center: 31, Shanti: 8, Triloka: 9, Bisma: 8 };
+  const SOB = { Facebook: { reach: 21000, ir: 0.0042, nf: 4, pv: 160, pub: 0.45 }, Instagram: { reach: 26000, ir: 0.0061, nf: 7, pv: 330, pub: 0.45 }, TikTok: { reach: 17500, ir: 0.0049, nf: 5, pv: 120, pub: 0.3 } };
+  const UNITS = { 'Demo Unit A': { reach: 6400, ir: 0.0071, nf: 3 }, 'Demo Unit B': { reach: 3900, ir: 0.0083, nf: 2 } };
+  /* ---- generators (per day) ---- */
+  const imp = (d, p) => Math.round(val('imp|' + p, d, ADB[p].imp, 0.24));
+  const clk = (d, p) => Math.round(imp(d, p) * ADB[p].ctr * (0.85 + 0.3 * rnd('ctr|' + p + '|' + d)));
+  const spend = (d, p) => Math.round(clk(d, p) * ADB[p].cpc * (0.9 + 0.2 * rnd('cpc|' + p + '|' + d)));
+  const lead = (d, o) => Math.round(val('lead|' + o, d, LEAD[o], 0.35));
+  const deal = (d, o) => Math.round(lead(d, o) * (0.55 + 0.12 * rnd('deal|' + o + '|' + d)));
+  const dealRev = (d) => sum(OUT.map(o => deal(d, o) * (620000 + 200000 * rnd('tkt|' + o + '|' + d))));
+  const reach = (d, p, B = SOB) => Math.round(val('reach|' + p, d, B[p].reach, 0.3));
+  const inter = (d, p, B = SOB) => Math.round(reach(d, p, B) * B[p].ir * (0.75 + 0.5 * rnd('ir|' + p + '|' + d)));
+  const newF = (d, p, B = SOB) => Math.round(val('nf|' + p, d, B[p].nf, 0.6));
+  const unf = (d, p) => Math.round(newF(d, p) * (0.6 + 0.5 * rnd('unf|' + p + '|' + d)));
+  const visits = (d, p) => Math.round(val('pv|' + p, d, SOB[p].pv, 0.3));
+  const pubs = (d, p) => rnd('pub|' + p + '|' + d) < SOB[p].pub ? 1 : 0;
+  const sess = (d) => Math.round(val('sess', d, 9800, 0.2));
+  const engaged = (d) => Math.round(sess(d) * (0.35 + 0.05 * rnd('eng|' + d)));
+  const tot = (R, f) => sum(days(R).map(f));
+  /* ---- shared presentation (V1.9) ---- */
+  const nm = (v) => num(v), rpv = (v) => rp(v);
+  const k = (v) => num(v / 1000, 1) + 'k';
+  const rate = (a, b, d = 2) => b ? pct(a / b, d) : '—';
+  const delta = (cur, before) => { if (!before) return ''; const c = (cur - before) / before; return `<span class="${c < 0 ? 'cvr-neg' : 'cvr-pos'}">${c < 0 ? '−' : '+'}${num(Math.abs(c) * 100, 1)}% vs periode lalu</span>`; };
+  const stat = (label, value, sub) => `<section class="card cvr-stat"><span class="cvr-stat-label">${esc(label)}</span><strong class="cvr-stat-val">${value}</strong><span class="cvr-stat-sub">${sub}</span></section>`;
+  const stats = (items) => `<div class="cvr-stats">${items.join('')}</div>`;
+  const pnl = (title, body, cls = '') => `<section class="card cv-panel cvr-panel ${cls}"><div class="card-head"><h2>${esc(title)}</h2></div><div class="cv-body">${body}</div></section>`;
+  const two = (a, b) => `<div class="cvr-two">${a}${b}</div>`;
+  const insight = (t) => pnl('Insight Summary', `<p class="cvr-insight-text">${t}</p>`, 'cvr-insight');
+  const note = (t) => `<p class="cvr-note">${t}</p>`;
+  const bars = (rows, max) => `<div class="cvr-bars">${rows.map(([l, v, disp]) => `<div class="cvr-barrow" ${tipAttr(l, [['Value', disp, 3]])}><div class="cvr-bar-label"><span>${esc(l)}</span><b>${disp}</b></div><div class="cvr-track"><span class="cvr-k3" style="width:${Math.max(0, Math.min(100, v / (max || 1) * 100))}%"></span></div></div>`).join('')}</div>`;
+  const items = (rows) => `<div class="cvr-items">${rows.map(([a, b]) => `<div class="cvr-item"><strong>${a}</strong><span>${b}</span></div>`).join('')}</div>`;
+  const fdate = (d) => `${Number(d.slice(8))} ${SER.MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+  /* daily multi-series line (V1.9 dailySeries): ≤ 93 days, otherwise the V1.9 empty text */
+  const dailyLine = (R, names, fn, unit = '', opts = {}) => {
+    const ds = days(R);
+    if (ds.length > 93) return vEmpty('Pilih rentang maksimal 93 hari untuk rincian harian.');
+    const scale = unit === 'k' ? 1000 : 1;
+    return vLine({ labels: ds.map(d => d.slice(5)), tipLabels: ds.map(fdate), series: names.map(n => ({ name: n, values: ds.map(d => fn(d, n) / scale) })),
+      axis: (v) => unit === 'k' ? num(v, 1) + 'k' : unit === '×' ? num(v, 1) + '×' : num(v), tip: (v) => unit === 'k' ? num(Math.round(v * 1000)) : unit === '×' ? num(v, 2) + '×' : num(v),
+      total: opts.total, aria: opts.aria });
+  };
+
+  /* ---------- Marketing Funnel Overview ---------- */
+  V.funnel = ({ R }) => {
+    const st = [
+      ['Awareness', [['Google Ads Impressions', d => imp(d, 'Google Ads')], ['Meta Ads Impressions', d => imp(d, 'Meta Ads')], ['TikTok Ads Impressions', d => imp(d, 'TikTok Ads')], ['Meta Reach', d => reach(d, 'Facebook') + reach(d, 'Instagram')], ['TikTok Reach', d => reach(d, 'TikTok')], ['Website Sessions', sess]]],
+      ['Interest', [['Google Ads Clicks', d => clk(d, 'Google Ads')], ['Meta Ads Clicks', d => clk(d, 'Meta Ads')], ['TikTok Ads Clicks', d => clk(d, 'TikTok Ads')], ['Meta Interactions', d => inter(d, 'Facebook') + inter(d, 'Instagram')], ['TikTok Interactions', d => inter(d, 'TikTok')], ['Engaged Website Sessions', engaged]]],
+      ['Desire', [['Booking Page Views', d => Math.round(val('bv', d, 460, 0.25))], ['Linktree Clicks', d => Math.round(val('lt', d, 105, 0.3))], ['Inquiries / DM', d => Math.round(val('dm', d, 2.3, 0.7))]]],
+      ['Leads', OUT.map(o => [o, d => lead(d, o)])],
+      ['Deals', OUT.map(o => [o, d => deal(d, o)])]
+    ].map(([name, defs]) => { const rows = defs.map(([n, f]) => [n, tot(R, f)]); return { name, rows, total: sum(rows.map(r => r[1])), before: sum(defs.map(([, f]) => tot(prev(R), f))) }; });
+    const scores = `<div class="cvr-funnel">${st.map((s, i) => `<section class="card cvr-fscore cvr-st${i}"><span class="cvr-stat-label">${s.name}</span><strong class="cvr-stat-val">${nm(s.total)}</strong><span class="cvr-stat-sub">${s.rows.length}/${s.rows.length} indicators available · ${delta(s.total, s.before)}</span><div class="cvr-fnext">${i < 4 ? `${rate(st[i + 1].total, s.total)} to ${st[i + 1].name} →` : `${rate(s.total, st[0].total)} of Awareness`}</div></section>`).join('')}</div>`;
+    const detail = `<div class="cvr-funnel-detail">${st.map((s, i) => pnl(`${s.name} Breakdown`, `<p class="cvr-sub">Share of recorded indicators, not unique people.</p><div class="cvr-stack" role="img" aria-label="${esc(s.rows.map(([n, v]) => n + ': ' + rate(v, s.total)).join('; '))}">${s.rows.map(([n, v], j) => `<span class="cvr-f${j}" style="flex-basis:${v / s.total * 100}%" ${tipAttr(n, [[s.name, nm(v), j], ['Contribution', rate(v, s.total), j]]).replace(/cvr-k/g, 'cvr-f')}></span>`).join('')}</div><div class="cvr-contrib">${s.rows.map(([n, v], j) => `<div class="cvr-contrib-item"><div class="cvr-contrib-label"><i class="cvr-f${j}" aria-hidden="true"></i>${esc(n)}</div><div class="cvr-contrib-val"><strong>${nm(v)}</strong><b>${rate(v, s.total)}</b></div><div class="cvr-track"><span class="cvr-f${j}" style="width:${v / s.total * 100}%"></span></div></div>`).join('')}</div>`, (i < 2 ? 'cvr-span3' : 'cvr-span2') + ' cvr-fdetail cvr-st' + i)).join('')}</div>`;
+    return scores + detail + insight(`Leads-to-Deals ${rate(st[4].total, st[3].total)}; Interest-to-Leads ${rate(st[3].total, st[1].total)}. Kontribusi memakai jumlah indikator yang tercatat di tiap tahap; ini rasio aktivitas agregat, bukan kohort per orang.`) +
+      note('Design Demo · dataset sintetis harian untuk review visual. Persentase dibulatkan terpisah dan bisa tidak berjumlah tepat 100%.');
+  };
+
+  /* ---------- Ads Performance & Profitability ---------- */
+  V.ads = ({ R }) => {
+    const P = prev(R), T = (r, f) => tot(r, d => sum(ADS.map(p => f(d, p))));
+    const i = T(R, imp), c = T(R, clk), sp = T(R, spend), l = tot(R, d => sum(OUT.map(o => lead(d, o)))), rev = tot(R, dealRev);
+    const iP = T(P, imp), cP = T(P, clk), spP = T(P, spend), lP = tot(P, d => sum(OUT.map(o => lead(d, o)))), revP = tot(P, dealRev);
+    return stats([stat('ROAS (Design Demo)', num(rev / sp, 2) + '×', delta(rev / sp, revP / spP) || 'Deal revenue ÷ ad spend'), stat('WhatsApp Leads', nm(l), delta(l, lP)), stat('Ads Impressions', nm(i), delta(i, iP)), stat('Ads Clicks', nm(c), delta(c, cP))]) +
+      two(pnl('Return on Ad Spend', dailyLine(R, ['Daily ROAS'], (d) => dealRev(d) / sum(ADS.map(p => spend(d, p))), '×', { aria: 'Daily ROAS' })),
+        pnl('WhatsApp Leads', dailyLine(R, OUT, lead, '', { aria: 'Daily WhatsApp leads per outlet' }))) +
+      two(pnl('Digital Ads Impressions', dailyLine(R, ADS, imp, 'k', { total: 'Overall', aria: 'Daily impressions per platform' })),
+        pnl('Digital Ads Clicks', dailyLine(R, ADS, clk, 'k', { total: 'Overall', aria: 'Daily clicks per platform' }))) +
+      stats([stat('CTR', rate(c, i), 'Clicks ÷ Impressions'), stat('CPC', rpv(sp / c), 'Cost per Click'), stat('CPL', rpv(sp / l), 'Cost per Lead'), stat('CPM', rpv(sp / i * 1000), 'Cost per Mille')]) +
+      pnl('Ads by Platform', table(['Platform', 'Impressions', 'Clicks', 'Spend'], ADS.map(p => [p, nm(tot(R, d => imp(d, p))), nm(tot(R, d => clk(d, p))), rpv(tot(R, d => spend(d, p)))]))) +
+      insight(`Click-to-Lead ratio ${rate(l, c)}. Semua metrik dihitung ulang dari seri harian Design Demo yang sama; ROAS = deal revenue ÷ ad spend (definisi visual review, bukan atribusi terverifikasi).`);
+  };
+
+  /* ---------- SEO Funnel Performance & Execution ---------- */
+  V.seo = ({ R }) => {
+    const ds = days(R), m = R.end.slice(0, 7), eng = tot(R, d => Math.round(engaged(d) * 0.41));
+    const tos = Math.round(sum(ds.map(d => val('tos', d, 56, 0.12))) / ds.length);
+    const art = ds.filter(d => rnd('art|' + d) < 0.38).length, upd = sum(ds.map(d => Math.round(val('upd', d, 1.3, 0.9))));
+    const health = [['Performance', 46 + Math.round(rnd('hp|' + m) * 14)], ['Accessibility', 86 + Math.round(rnd('ha|' + m) * 8)], ['Best Practices', 90 + Math.round(rnd('hb|' + m) * 8)], ['SEO', 94 + Math.round(rnd('hs|' + m) * 6)]];
+    const st = (key) => ['Done', 'Ongoing', 'Ongoing', 'Planned'][Math.floor(rnd(key + m) * 4)];
+    const kw = ['A', 'B', 'C', 'D', 'E', 'F'].map((x, j) => { const d = ds[Math.floor(rnd('kwd|' + x + m) * ds.length)]; return [d, 'demo-site.example', 'Demo keyword ' + x, num(1 + rnd('kwp|' + x + m) * 14, 1), nm(Math.round(40 + rnd('kwc|' + x + m) * 900))]; }).sort((a, b) => a[0] < b[0] ? -1 : 1);
+    return stats([stat('Engaged Sessions', nm(eng), 'SEO report definition (organic)'), stat('Average Time on Site', tos + 's', 'Target 60s'), stat('Articles Published or Refreshed', nm(art), 'Selected period'), stat('Content Updates', nm(upd), 'Activity records')]) +
+      two(pnl('Technical Health Score', bars(health.map(([n, v]) => [n, v, v + '/100']), 100)),
+        pnl('SEO Execution', table(['Area', 'Status'], [['Target Keywords on Page 1', st('s1')], ['Engaged Sessions', st('s2')], ['Average Time on Site', st('s3')], ['Technical Health Score', st('s4')], ['Articles Published or Refreshed', st('s5')], ['Content Updates', st('s6')]]))) +
+      pnl('Keyword Ranking & Activity Details', table(['Date', 'Website', 'Query', 'Position', 'Clicks'], kw)) +
+      note('Design Demo · keyword dan aktivitas sintetis; sesi SEO memakai definisi laporan SEO, bukan total funnel.');
+  };
+
+  /* ---------- Social Media Performance Overview ---------- */
+  V.social = ({ R }) => {
+    const P = prev(R), S = (r, f) => tot(r, d => sum(SOC.map(p => f(d, p))));
+    const re = S(R, reach), it = S(R, inter), nf = S(R, newF), pv = S(R, visits), pb = S(R, pubs), net = nf - S(R, unf);
+    const top = SOC.map(p => [p, tot(R, d => inter(d, p))]).sort((a, b) => b[1] - a[1])[0][0];
+    const posts = [1, 2, 3, 4, 5].map(n => { const p = SOC[Math.floor(rnd('tpp' + n + R.start) * 3)]; return [`Demo post ${n}`, p, ['Reels', 'Feed', 'Video', 'Carousel'][Math.floor(rnd('tpf' + n + R.start) * 4)], Math.round(4000 + rnd('tpv' + n + R.end) * 52000)]; }).sort((a, b) => b[3] - a[3]);
+    return stats([stat('Overall Reach', nm(re), delta(re, S(P, reach)) || 'Recorded reach, not unique cross-platform'), stat('Overall Interactions', nm(it), delta(it, S(P, inter))), stat('Engagement Rate', rate(it, re), 'Interactions ÷ Reach'), stat('Total New Followers', nm(nf), delta(nf, S(P, newF)))]) +
+      stats([stat('Net Follower Growth', nm(net), 'New followers − unfollows'), stat('Content Published', nm(pb), 'Publications, not unique assets'), stat('Total Profile Visits', nm(pv), delta(pv, S(P, visits))), stat('Top Performing Platform', esc(top), 'Highest interactions')]) +
+      two(pnl('Reach by Platform', dailyLine(R, SOC, reach, 'k', { aria: 'Daily reach per platform' })), pnl('Interactions by Platform', dailyLine(R, SOC, inter, '', { aria: 'Daily interactions per platform' }))) +
+      two(pnl('New Followers by Platform', dailyLine(R, SOC, newF, '', { aria: 'Daily new followers per platform' })),
+        pnl('Content Published by Platform', table(['Platform', 'Format', 'Published'], SOC.map(p => [p, p === 'TikTok' ? 'Video' : 'Feed / Reels', nm(tot(R, d => pubs(d, p)))])))) +
+      pnl('Top Performing Content by Views', table(['Content', 'Platform', 'Format', 'Views'], posts.map(r => [r[0], r[1], r[2], nm(r[3])]))) +
+      insight(`Engagement rate ${rate(it, re)} dari ${nm(re)} reach; platform dengan interactions tertinggi: ${esc(top)}. ${nm(pb)} publikasi lintas platform tidak dihitung sebagai aset unik.`);
+  };
+
+  /* ---------- Unit Business Social Growth ---------- */
+  V.units = ({ R }) => pnl('Social Growth by Business Unit', table(['Business Unit', 'New Followers', 'Reach', 'Interactions'], Object.keys(UNITS).map(u => [u, nm(tot(R, d => newF(d, u, UNITS))), nm(tot(R, d => reach(d, u, UNITS))), nm(tot(R, d => inter(d, u, UNITS)))]))) +
+    note('Design Demo · jumlah baris harian sintetis, bukan reach bulanan yang dideduplikasi.');
+
+  /* ---------- Content Production Report ---------- */
+  V.content = ({ R }) => {
+    const ds = days(R), MEM = ['Demo Member A', 'Demo Member B', 'Demo Member C'], FMT = ['Portrait Video', 'Landscape Video', 'Photography'];
+    const prod = (d, m) => Math.round(val('prod|' + m, d, 0.45, 0.9));
+    const done = sum(ds.flatMap(d => MEM.map(m => prod(d, m)))), appr = Math.round(done * (0.86 + 0.08 * rnd('appr' + R.end)));
+    const onTime = 0.8 + 0.15 * rnd('ot' + R.start + R.end), revs = Math.round(done * (0.3 + 0.2 * rnd('rev' + R.end)));
+    const st = ['Done', 'Done', 'In Review', 'In Progress', 'Revision'];
+    const work = [1, 2, 3, 4, 5].map(n => [`Demo production ${n}`, 'Content Creator', MEM[n % 3], ds[Math.min(ds.length - 1, Math.floor(rnd('wd' + n + R.start) * ds.length))], st[n - 1]]);
+    return stats([stat('Approved Assets', nm(appr), 'Approved in period'), stat('Completed Productions', nm(done), 'Completed work records'), stat('On-Time Delivery', pct(onTime, 1), 'Delivered ≤ due date'), stat('Revisions', nm(revs), 'Versions after v1')]) +
+      pnl('Production by Format and Member', table(['Member', 'Format', 'Completed'], MEM.map((m, i) => [m, FMT[i], nm(sum(ds.map(d => prod(d, m))))]))) +
+      pnl('Work Evidence', table(['Work Item', 'Team', 'PIC', 'Due', 'Status'], work));
+  };
+
+  /* ---------- Commercial Design Report ---------- */
+  V.design = ({ R }) => {
+    const ds = days(R), B = ['Demo Brand A', 'Demo Brand B', 'Demo Brand C', 'Demo Brand D'];
+    const weeks = []; for (let d = R.start, i = 1; d <= R.end && i <= 9; d = addDays(d, 7), i++) { const e = addDays(d, 6) < R.end ? addDays(d, 6) : R.end; const t = 6 + Math.round(rnd('wt' + d) * 2), c = Math.min(t, Math.round(t * (0.7 + 0.32 * rnd('wc' + d)))); weeks.push([`Week ${i} · ${d.slice(5)}–${e.slice(5)}`, c, t]); }
+    const tgt = sum(weeks.map(w => w[2])), cmp = sum(weeks.map(w => w[1]));
+    const prog = B.map(b => [b, Math.round(72 + rnd('bp|' + b + R.end.slice(0, 7)) * 26)]);
+    const PL = ['Demo voucher artwork', 'Demo promotion poster', 'Demo menu board', 'Demo standing banner'];
+    return stats([stat('Brands Tracked', nm(B.length), 'Brand Foundation'), stat('Offline Design Target', nm(tgt), 'Selected period'), stat('Designs Completed', nm(cmp), 'Approved or distributed'), stat('Achievement', rate(cmp, tgt), `${nm(cmp)} of ${nm(tgt)} designs`)]) +
+      two(pnl('Completion Status by Brand', bars(prog.map(([b, v]) => [b, v, v + '%']), 100)),
+        pnl('Delivery Progress per Week', table(['Week', 'Completed', 'Target', 'Achievement'], weeks.map(w => [w[0], nm(w[1]), nm(w[2]), rate(w[1], w[2], 0)])))) +
+      pnl('Brand Placement', items(PL.map((p, i) => [p, rnd('pl' + i + R.end) < 0.5 ? 'Asset reference pending' : (n => `${n} placement${n > 1 ? 's' : ''}`)(1 + Math.floor(rnd('pn' + i + R.end) * 9))]))) +
+      insight(`${nm(cmp)} dari ${nm(tgt)} desain offline selesai (${rate(cmp, tgt)}). Rata-rata kelengkapan brand foundation ${num(sum(prog.map(p => p[1])) / prog.length, 1)}% di ${B.length} brand demo.`);
+  };
+
+  /* ---------- Website Project Execution ---------- */
+  V.website = ({ R }) => {
+    const m = R.end.slice(0, 7), P = [1, 2, 3, 4, 5, 6].map(n => [`Demo Website ${n}`, n === 6 || rnd('ws' + n + m) < 0.15 ? 'Optimization' : 'Completed']);
+    const done = P.filter(p => p[1] === 'Completed').length;
+    const steps = ['Backup website', 'Compress images', 'Minify CSS & JS', 'Review hosting plan', 'Check dead clicks', 'Fix dead-click elements', 'Final QA'];
+    return stats([stat('Total Projects', nm(P.length), 'All demo websites'), stat('Completed', nm(done), 'Live and handed over'), stat('Under Optimization', nm(P.length - done), 'Optimization backlog'), stat('Overall Progress', rate(done, P.length, 0), `${done} of ${P.length} projects`)]) +
+      two(pnl('Project Status', table(['Project', 'Status'], P)), pnl('Website Optimization', items(steps.map((s, i) => [`${i + 1}. ${s}`, rnd('st' + i + m) < 0.55 ? 'Done' : 'Pending'])))) +
+      note('Design Demo · daftar proyek dan langkah optimasi sintetis.');
+  };
+
+  /* ---------- Sales & Partnership Development ---------- */
+  V.partnership = ({ R }) => {
+    const ds = days(R), visits = (d) => Math.round(val('bv2', d, 3, 0.7)), guests = (d) => visits(d) * (2 + Math.round(rnd('bg' + d) * 3));
+    const v = sum(ds.map(visits)), g = sum(ds.map(guests)), np = sum(ds.map(d => rnd('np' + d) < 0.9 ? Math.round(val('np', d, 1.1, 0.8)) : 0)), rev = g * 820000;
+    const scale = Math.max(1, Math.round(ds.length / 30.4));
+    const PT = [1, 2, 3, 4, 5, 6].map(n => { const vv = Math.max(1, Math.round(v * (0.08 + 0.2 * rnd('pv' + n + R.end)))); return [`Demo Partner ${n}`, ['Hotel', 'Travel agent', 'Driver', 'Corporate'][n % 4], nm(vv), nm(vv * 3), rpv(vv * 3 * 820000)]; });
+    return stats([stat('New B2B Partners', `${nm(np)} / ${nm(80 * scale)}`, 'Actual / demo target'), stat('B2B Visits', `${nm(v)} / ${nm(100 * scale)}`, 'Actual / demo target'), stat('B2B Guests', `${nm(g)} / ${nm(600 * scale)}`, 'Actual / demo target'), stat('B2B Revenue', rpv(rev), 'Selected period')]) +
+      pnl('Sales Activity & Partner Performance', table(['Partner', 'Type', 'Visits', 'Guests', 'Revenue'], PT));
+  };
+
+  /* ---------- Media Partner & KOL Performance ---------- */
+  V.kol = ({ R }) => {
+    const m = R.start + R.end, ST = ['Proposal', 'Shortlist', 'Review', 'Published', 'Published'];
+    const K = [1, 2, 3, 4, 5].map(n => { const dl = 1 + Math.floor(rnd('kd' + n + m) * 4), pb = ST[n - 1] === 'Published' ? dl : Math.floor(dl * rnd('kp' + n + m)); return [`Demo KOL ${n}`, n % 3 ? 'KOL' : 'Media partner', ST[n - 1], dl, pb, Math.round(rnd('kb' + n + m) * 18)]; });
+    return stats([stat('Active Collaborations', nm(K.filter(k => k[2] !== 'Proposal').length), 'Shortlist to Published'), stat('Deliverables', nm(sum(K.map(k => k[3]))), 'Agreed deliverables'), stat('Published Content', nm(sum(K.map(k => k[4]))), 'Published deliverables'), stat('Performance', nm(sum(K.map(k => k[5]))) + ' bookings', 'Booking via partner code')]) +
+      pnl('KOL & Media Partner Performance', table(['Partner', 'Type', 'Stage', 'Deliverables', 'Published', 'Bookings'], K.map(k => [k[0], k[1], k[2], nm(k[3]), nm(k[4]), nm(k[5])])));
+  };
+  return V;
+})();
+
 /* V1.9 report head: title + range line, report filters, source link, demo badge; date scope stays visible */
 const SRC_LINK = { funnel: ['#digital', { view: 'funnel' }, 'Digital Growth'], ads: ['#digital', { view: 'ads' }, 'Digital Growth'], seo: ['#digital', { view: 'seo' }, 'Digital Growth'], social: ['#social', { view: 'analytics' }, 'Social Media'], units: ['#social', { view: 'units' }, 'Social Media'], content: ['#studio', { view: 'board' }, 'Content Creator'], design: ['#com-branding', { cvtab: 'design-performance' }, 'Branding'], website: ['#digital', { cvtab: 'website' }, 'Digital Growth'], partnership: ['#com-sales-b2b', { cvtab: 'performance' }, 'Sales B2B'], kol: ['#kol', { view: 'performance' }, 'Social Media'] };
 function v19Report(rep, R, f, params) {
-  const k = rep[0], sc = dateScope(k, R), [route, p, label] = SRC_LINK[k];
+  const k = rep[0], [route, p, label] = SRC_LINK[k], design = params.r_src !== 'hawk';
+  const toggle = `<div class="cvr-src" role="group" aria-label="Sumber data laporan"><a class="${design ? 'on' : ''}" aria-current="${design}" href="#commercial${qs({ ...params, r_src: '' })}">Design Demo</a><a class="${design ? '' : 'on'}" aria-current="${!design}" href="#commercial${qs({ ...params, r_src: 'hawk' })}">Data HAWK</a></div>`;
+  if (design) {
+    const head = `<div class="cv-report-head cvr-head"><div><h2>${esc(rep[1])}</h2><p class="cv-range-line">${R.start} – ${R.end} · WITA · Design Demo · dataset sintetis harian</p>${toggle}</div><div class="cvr-head-side"><a class="btn ghost sm" href="${route}${qs(p)}">Buka di ${esc(label)} ›</a><span class="badge cvr-dd-badge">DESIGN DEMO</span></div></div>
+  <p class="cv-date-scope cvr-dd-note" role="status" data-date-scope="design">Design Demo: dataset sintetis dan deterministik untuk review visual Master UI V1.9, bukan data HAWK dan tidak dicampur dengan data HAWK. Start–End Date berlaku per hari. Pilih Data HAWK untuk laporan dari sumber existing.</p>`;
+    return head + `<div class="cvr-report cvr-design" data-report="${k}" data-src="design" data-dates="day">${DV[k]({ R })}</div>`;
+  }
+  const sc = dateScope(k, R);
   const extra = sc.mode === 'month' && sc.applies ? { period: R.period, outlet: f.outlet !== 'all' ? f.outlet : '' } : sc.mode === 'day' && route === '#social' ? { range: 'custom', start: R.start, end: R.end } : {};
   const out = sc.missing ? { filters: '', body: unavailable(rep[1], R.period ? 'period' : 'range') } : RX[k]({ R, f, params });
-  const head = `<div class="cv-report-head cvr-head"><div><h2>${esc(rep[1])}</h2><p class="cv-range-line">${R.start} – ${R.end} · WITA · Sumber: ${esc(rep[3])} · data demo</p></div><div class="cvr-head-side">${out.filters}<a class="btn ghost sm" href="${route}${qs({ ...p, ...extra })}">Buka di ${esc(label)} ›</a><span class="badge demo">DATA DEMO</span></div></div>
+  const head = `<div class="cv-report-head cvr-head"><div><h2>${esc(rep[1])}</h2><p class="cv-range-line">${R.start} – ${R.end} · WITA · Sumber: ${esc(rep[3])} · data demo</p>${toggle}</div><div class="cvr-head-side">${out.filters}<a class="btn ghost sm" href="${route}${qs({ ...p, ...extra })}">Buka di ${esc(label)} ›</a><span class="badge demo">DATA DEMO</span></div></div>
   <p class="cv-date-scope ${sc.applies ? 'on' : 'off'}" role="status" data-date-scope="${sc.mode}">${esc(sc.text)}</p>`;
-  return head + `<div class="cvr-report" data-report="${k}" data-dates="${sc.mode}">${out.body}</div>`;
+  return head + `<div class="cvr-report" data-report="${k}" data-src="hawk" data-dates="${sc.mode}">${out.body}</div>`;
 }
 function overview(params) {
   const R = resolveRange(params);
@@ -948,14 +1182,14 @@ document.addEventListener('submit', (e) => {
   if (!form) return;
   e.preventDefault();
   const d = Object.fromEntries(new FormData(form));
-  H.go('commercial', { start: d.start, end: d.end, outlet: d.outlet, report: d.report, state: d.state });
+  H.go('commercial', { start: d.start, end: d.end, outlet: d.outlet, report: d.report, state: d.state, r_src: d.r_src });
 });
 /* Reset / retry keep the selected report and stay on Overview */
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-action="nav:com-reset"], [data-action="nav:com-retry"]');
   if (!b || H.parseHash().id !== 'commercial') return;
   const { params } = H.parseHash();
-  if (b.dataset.action === 'nav:com-reset') H.go('commercial', { report: params.report });
+  if (b.dataset.action === 'nav:com-reset') H.go('commercial', { report: params.report, r_src: params.r_src });
   else H.go('commercial', { start: params.start, end: params.end, period: params.period, outlet: params.outlet, report: params.report });
 });
 /* Report-level filters (Platform, Campaign, KOL Type/Stage/PIC) apply on change and stay on Overview as r_* params */
@@ -964,7 +1198,7 @@ document.addEventListener('change', (e) => {
   if (!form) return;
   e.stopImmediatePropagation();
   const { params } = H.parseHash();
-  const keep = {}; Object.entries(params).forEach(([k, v]) => { if (!k.startsWith('r_')) keep[k] = v; });
+  const keep = {}; Object.entries(params).forEach(([k, v]) => { if (!k.startsWith('r_') || k === 'r_src') keep[k] = v; });
   const inner = {}; Object.entries(Object.fromEntries(new FormData(form))).forEach(([k, v]) => { if (v) inner[k] = v; });
   H.go('commercial', { ...keep, ...inner }, true);
 }, true);
