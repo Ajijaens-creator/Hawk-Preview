@@ -601,3 +601,103 @@ body[data-active-portal="Commercial"] .cv-overview .cv-filters label { font-weig
   body[data-active-portal="Commercial"] .cv-overview .cv-kpis .kpi .val { font-size: 24px; }
   body[data-active-portal="Commercial"] .cv-overview .kpi .lbl, body[data-active-portal="Commercial"] .cv-overview .cv-kpi-top .lbl { font-size: 14px; }
 }
+
+/* ---------- W1b Overview remaining reports = Master UI V1.9 report layout (10 reports; Executive untouched) ----------
+   Structure per V1.9: stat rows (4 columns), two-column panels, full-width tables, Insight Summary, report note.
+   Panels/cards reuse the agreed Overview card + button styling (PR #110). Series colours come from hawk.css tokens
+   (muted greys, ink, gold); tables keep the HAWK .tbl pattern (black header) per Design Lock. */
+body[data-active-portal="Commercial"] .cvr-report { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+body[data-active-portal="Commercial"] .cvr-head .cvr-head-side { display: flex; flex-wrap: nowrap; align-items: flex-end; justify-content: flex-end; gap: 10px; margin-left: auto; }
+body[data-active-portal="Commercial"] .cvr-head .cvr-head-side > .badge { align-self: center; margin-top: 18px; white-space: nowrap; }
+body[data-active-portal="Commercial"] .cvr-head .cvr-head-side > .btn { white-space: nowrap; }
+body[data-active-portal="Commercial"] .cvr-filters { display: flex; flex-wrap: nowrap; gap: 8px; align-items: flex-end; margin: 0; padding: 0; border: 0; background: none; }
+body[data-active-portal="Commercial"] .cvr-filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 400; }
+body[data-active-portal="Commercial"] #view .cv-overview .cvr-filters select { min-width: 150px; max-width: 220px; }
+body[data-active-portal="Commercial"] .cvr-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-stat { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 18px; min-width: 0; }
+body[data-active-portal="Commercial"] .cvr-stat-label { font-size: 15px; font-weight: 650; line-height: 1.35; color: var(--ink); }
+body[data-active-portal="Commercial"] .cvr-stat-val { font-size: clamp(19px, 1.65vw, 23.76px); font-weight: 650; line-height: 1.25; letter-spacing: -0.035em; color: var(--ink); overflow-wrap: anywhere; }
+body[data-active-portal="Commercial"] .cvr-stat-sub { font-size: 12px; line-height: 1.5; color: var(--muted); }
+body[data-active-portal="Commercial"] .cvr-stat-sub b, body[data-active-portal="Commercial"] .cvr-na b { color: var(--ink-2); font-weight: 650; }
+body[data-active-portal="Commercial"] .cvr-stat-na .cvr-stat-val { color: var(--muted); }
+body[data-active-portal="Commercial"] .cvr-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-panel { margin: 0; min-width: 0; }
+body[data-active-portal="Commercial"] .cvr-panel .cv-body { padding: 18px; gap: 0; }
+body[data-active-portal="Commercial"] .cvr-panel.cvr-tall .cv-body { min-height: 260px; justify-content: center; }
+body[data-active-portal="Commercial"] .cvr-panel .cvr-note:last-child { margin-bottom: 0; }
+body[data-active-portal="Commercial"] .cvr-na { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 120px; padding: 18px; text-align: center; border: 1px dashed var(--line); border-radius: 6px; background: var(--canvas); font-size: 12px; color: var(--muted); }
+body[data-active-portal="Commercial"] .cvr-na p { margin: 0; max-width: 46ch; line-height: 1.5; }
+body[data-active-portal="Commercial"] .cvr-note, body[data-active-portal="Commercial"] .cvr-chart-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+body[data-active-portal="Commercial"] .cvr-panel .cvr-note, body[data-active-portal="Commercial"] .cvr-chart-note { margin-top: 10px; }
+body[data-active-portal="Commercial"] .cvr-insight-text { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink); }
+body[data-active-portal="Commercial"] .cvr-sub { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+/* charts */
+body[data-active-portal="Commercial"] .cvr-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 0 0 8px; font-size: 12px; color: var(--ink-2); }
+body[data-active-portal="Commercial"] .cvr-legend span { display: inline-flex; align-items: center; gap: 6px; }
+body[data-active-portal="Commercial"] .cvr-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; background: currentColor; }
+body[data-active-portal="Commercial"] .cvr-chart { display: block; width: 100%; height: auto; overflow: visible; }
+body[data-active-portal="Commercial"] .cvr-grid { stroke: var(--line); stroke-width: 1; }
+body[data-active-portal="Commercial"] .cvr-axis { font-size: 10px; fill: var(--muted); }
+body[data-active-portal="Commercial"] .cvr-colval { font-size: 11px; font-weight: 600; fill: var(--ink-2); }
+body[data-active-portal="Commercial"] .cvr-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+body[data-active-portal="Commercial"] .cvr-pt { stroke: var(--surface); stroke-width: 1.5; }
+body[data-active-portal="Commercial"] .cvr-k0 { --cvr-c: color-mix(in srgb, var(--muted) 50%, var(--surface)); }
+body[data-active-portal="Commercial"] .cvr-k1 { --cvr-c: var(--muted); }
+body[data-active-portal="Commercial"] .cvr-k2 { --cvr-c: var(--ink-2); }
+body[data-active-portal="Commercial"] .cvr-k3 { --cvr-c: var(--gold); }
+body[data-active-portal="Commercial"] .cvr-k4 { --cvr-c: var(--gold-dark); }
+body[data-active-portal="Commercial"] .cvr-legend i[class*='cvr-k'] { background: var(--cvr-c); }
+body[data-active-portal="Commercial"] .cvr-line[class*='cvr-k'] { stroke: var(--cvr-c); }
+body[data-active-portal="Commercial"] .cvr-pt[class*='cvr-k'], body[data-active-portal="Commercial"] .cvr-col[class*='cvr-k'] { fill: var(--cvr-c); }
+/* bar rows (V1.9 barrow) */
+body[data-active-portal="Commercial"] .cvr-bars { display: flex; flex-direction: column; gap: 12px; }
+body[data-active-portal="Commercial"] .cvr-bar-label { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 13px; color: var(--ink); }
+body[data-active-portal="Commercial"] .cvr-bar-label b { font-weight: 600; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+body[data-active-portal="Commercial"] .cvr-track { height: 8px; border-radius: 4px; background: var(--line-2); overflow: hidden; }
+body[data-active-portal="Commercial"] .cvr-track span { display: block; height: 100%; border-radius: 4px; background: var(--cvr-c, var(--gold)); }
+/* Marketing Funnel: 5 stage scores + breakdown grid (2 large, 3 small) */
+body[data-active-portal="Commercial"] .cvr-funnel { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-fscore { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 18px; border-top: 3px solid var(--cvr-c); min-width: 0; }
+body[data-active-portal="Commercial"] .cvr-fscore.cvr-st0 { --cvr-c: var(--ink-2); } body[data-active-portal="Commercial"] .cvr-fscore.cvr-st1 { --cvr-c: var(--muted); } body[data-active-portal="Commercial"] .cvr-fscore.cvr-st2 { --cvr-c: var(--line); } body[data-active-portal="Commercial"] .cvr-fscore.cvr-st3 { --cvr-c: var(--gold); } body[data-active-portal="Commercial"] .cvr-fscore.cvr-st4 { --cvr-c: var(--gold-dark); }
+body[data-active-portal="Commercial"] .cvr-fnext { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; font-weight: 550; color: var(--ink-2); }
+body[data-active-portal="Commercial"] .cvr-funnel-detail { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+body[data-active-portal="Commercial"] .cvr-funnel-detail .cvr-span3 { grid-column: span 3; }
+body[data-active-portal="Commercial"] .cvr-funnel-detail .cvr-span2 { grid-column: span 2; }
+body[data-active-portal="Commercial"] .cvr-stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line-2); margin-bottom: 14px; }
+body[data-active-portal="Commercial"] .cvr-stack span { background: var(--cvr-c); min-width: 2px; }
+body[data-active-portal="Commercial"] .cvr-contrib { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+body[data-active-portal="Commercial"] .cvr-span2 .cvr-contrib { grid-template-columns: minmax(0, 1fr); }
+body[data-active-portal="Commercial"] .cvr-contrib-label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+body[data-active-portal="Commercial"] .cvr-contrib-label i { width: 8px; height: 8px; border-radius: 2px; background: var(--cvr-c); flex: 0 0 auto; }
+body[data-active-portal="Commercial"] .cvr-contrib-val { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 6px; }
+body[data-active-portal="Commercial"] .cvr-contrib-val strong { font-size: 16px; font-weight: 650; letter-spacing: -0.02em; }
+body[data-active-portal="Commercial"] .cvr-contrib-val b { font-size: 12px; font-weight: 600; color: var(--muted); }
+body[data-active-portal="Commercial"] .cvr-panel .tbl-wrap + .tbl-wrap { margin-top: 14px; }
+@media (max-width: 1100px) {
+  body[data-active-portal="Commercial"] .cvr-head .cvr-head-side, body[data-active-portal="Commercial"] .cvr-filters { flex-wrap: wrap; }
+  body[data-active-portal="Commercial"] .cvr-funnel { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body[data-active-portal="Commercial"] .cvr-funnel-detail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-active-portal="Commercial"] .cvr-funnel-detail .cvr-span3, body[data-active-portal="Commercial"] .cvr-funnel-detail .cvr-span2 { grid-column: span 1; }
+}
+@media (max-width: 1024px) {
+  body[data-active-portal="Commercial"] .cvr-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+@media (max-width: 900px) {
+  body[data-active-portal="Commercial"] .cvr-two { grid-template-columns: minmax(0, 1fr); }
+  body[data-active-portal="Commercial"] .cvr-head { flex-wrap: wrap; }
+  body[data-active-portal="Commercial"] .cvr-head .cvr-head-side { width: 100%; justify-content: flex-start; margin-left: 0; }
+}
+@media (max-width: 720px) {
+  body[data-active-portal="Commercial"] .cvr-report { gap: 12px; }
+  body[data-active-portal="Commercial"] .cvr-two, body[data-active-portal="Commercial"] .cvr-funnel-detail { gap: 12px; }
+  body[data-active-portal="Commercial"] .cvr-funnel { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  body[data-active-portal="Commercial"] .cvr-funnel-detail { grid-template-columns: minmax(0, 1fr); }
+  body[data-active-portal="Commercial"] .cv-overview .cvr-stat, body[data-active-portal="Commercial"] .cv-overview .cvr-fscore { padding: 14px; }
+  body[data-active-portal="Commercial"] .cvr-stat-label { font-size: 14px; }
+  body[data-active-portal="Commercial"] .cvr-stat-val { font-size: 20px; }
+  body[data-active-portal="Commercial"] .cvr-panel .cv-body { padding: 14px; }
+  body[data-active-portal="Commercial"] .cvr-filters { width: 100%; }
+  body[data-active-portal="Commercial"] .cvr-filters label { flex: 1 1 140px; }
+  body[data-active-portal="Commercial"] #view .cv-overview .cvr-filters select { min-width: 0; max-width: none; width: 100%; }
+  body[data-active-portal="Commercial"] .cvr-contrib { grid-template-columns: minmax(0, 1fr); }
+}

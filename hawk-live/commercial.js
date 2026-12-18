@@ -387,7 +387,7 @@ const H = window.HL;
 if (!H || typeof SER === 'undefined') return;
 const { esc, num, rp, jt, pct, dec, qs, table } = H;
 
-/* [key, V1.9 report name, existing screen rendered inside Overview: [route, params] | null, source label] */
+/* [key, V1.9 report name, source screen [route, params] ("Buka di …"), source label] */
 const REPORTS = [
   ['exec', 'Executive Performance Summary', null, ''],
   ['funnel', 'Marketing Funnel Overview', ['digital', { view: 'funnel' }], 'Digital Growth · Funnel (F2-05)'],
@@ -396,12 +396,11 @@ const REPORTS = [
   ['social', 'Social Media Performance Overview', ['social', { view: 'analytics' }], 'Social Media · Analytics (F2-06)'],
   ['units', 'Unit Business Social Growth', ['social', { view: 'units' }], 'Social Media · Unit Business Growth (F2-06)'],
   ['content', 'Content Production Report', ['studio', { view: 'board' }], 'Content Creator · Production Board (F2-04)'],
-  ['design', 'Commercial Design Report', null, ''],
-  ['website', 'Website Project Execution', null, ''],
-  ['partnership', 'Sales & Partnership Development', null, ''],
+  ['design', 'Commercial Design Report', ['com-branding', { cvtab: 'design-performance' }], 'Branding · Design Requests, Brand Foundation & Visibility'],
+  ['website', 'Website Project Execution', ['digital', { cvtab: 'website' }], 'Digital Growth · Website Management'],
+  ['partnership', 'Sales & Partnership Development', ['com-sales-b2b', { cvtab: 'performance' }], 'Sales B2B · POS Partner & Referral'],
   ['kol', 'Media Partner & KOL Performance', ['kol', { view: 'performance' }], 'Social Media · KOL & Endorsement (F2-07)']
 ];
-const NO_SOURCE = ['design', 'website', 'partnership'];
 
 /* ---- F02 date reference. Two modes, kept separate:
    • demo   (sandbox, today): reference date = CX.TODAY (fallback 2026-08-22) so the SER demo stays deterministic;
@@ -642,8 +641,8 @@ function unavailable(name, why) {
    'day'   : source filters by day range → global Start/End Date is passed through (Social Media range=custom);
    'month' : source is monthly (SER period) → global range applies when it lies inside one available month;
    'none'  : source has no date filter (current workflow state) → global dates do not apply; scope shown. */
-const DATES = { funnel: 'month', ads: 'month', seo: 'month', social: 'day', units: 'day', content: 'none', kol: 'none' };
-const INTERNAL = { funnel: 'Platform, Campaign', ads: 'Platform, Campaign', seo: 'Platform, Campaign', social: 'Platform', units: 'Platform', content: 'tahap dan filter board', kol: 'Kanal, Status, PIC' };
+const DATES = { funnel: 'month', ads: 'month', seo: 'month', social: 'day', units: 'day', content: 'none', design: 'day', website: 'none', partnership: 'day', kol: 'none' };
+const INTERNAL = { funnel: 'Platform, Campaign', ads: 'Platform, Campaign', seo: 'tidak ada (snapshot SEO bulanan)', social: 'Platform', units: 'Platform', content: 'tidak ada (kondisi board saat ini)', design: 'tidak ada; tanggal tenggat dan tanggal selesai permintaan desain', website: 'tidak ada', partnership: 'tidak ada; tanggal transaksi POS', kol: 'Type, Stage, PIC' };
 function dateScope(key, R) {
   const mode = DATES[key];
   if (mode === 'day') return { mode, applies: true, text: `Start–End Date global berlaku: ${R.start} – ${R.end} (WITA). Filter internal: ${INTERNAL[key]}.` };
@@ -654,20 +653,272 @@ function dateScope(key, R) {
   }
   return { mode: 'none', applies: false, text: `Start–End Date global tidak berlaku untuk laporan ini: sumbernya menampilkan kondisi kerja saat ini tanpa filter tanggal. Filter yang berlaku: ${INTERNAL[key]} (milik laporan).` };
 }
-/* existing screen rendered inside Overview (user stays on Overview; its own view row and duplicated date fields are hidden) */
-function embedded(rep, R, f, params) {
-  const [route, p] = rep[2];
-  const fn = (H.REGISTRY[route] && H.REGISTRY[route].__cvOrig) || H.REGISTRY[route];
-  if (!fn) return unavailable(rep[1]);
-  const sc = dateScope(rep[0], R);
-  const inner = {}; Object.entries(params).forEach(([k, v]) => { if (k.startsWith('r_')) inner[k.slice(2)] = v; });
-  /* global range wins over the report's own date fields */
-  if (sc.mode === 'day') Object.assign(inner, { range: 'custom', start: R.start, end: R.end, period: '' });
-  if (sc.mode === 'month') Object.assign(inner, { period: R.period, outlet: f.outlet });
-  const head = `<div class="cv-report-head"><div><h2>${esc(rep[1])}</h2><p class="cv-range-line">Sumber: ${esc(rep[3])} · data demo</p></div><a class="btn ghost sm" href="#${route}${qs({ ...p, ...(sc.mode === 'month' && sc.applies ? { period: R.period, outlet: f.outlet !== 'all' ? f.outlet : '' } : {}) })}">Buka di ${esc(rep[3].split(' · ')[0])} ›</a></div>
+/* ================= W1b · Overview report presentation = Master UI V1.9 (10 reports, not Executive) =================
+   Each report is laid out like its V1.9 counterpart (stat rows, two-column chart panels, tables, Insight Summary,
+   report note) and reads ONLY existing HAWK-Preview sources: SER POS dataset (tx, leads), MK platform snapshots
+   (ads, SEO, social, KOL), CX (content, assets, publications, brands, offline design requests) and the shared
+   Commercial work/operations records (H.cvWork, H.cvOps). Nothing is copied from the V1.9 HTML.
+   Where a V1.9 metric or series has no HAWK source (daily series, technical health, time on site, website project
+   master…) the slot keeps its V1.9 position and shows "Data Not Available" with the reason — no figure is invented.
+   Source screens stay reachable ("Buka di …" + "Rincian ›" per panel); their filters, drill-downs and exports are
+   unchanged. Report-level filters that existed inside Overview (Platform, Campaign, KOL Type/Stage/PIC) are kept as
+   r_* params. Styling: commercial-v19.css (.cvr-*), hawk.css tokens only. */
+const RX = (() => {
+  const V = {};
+  const ds = () => SER.dataset(H.state);
+  const cx = () => CX.ensure(H.state);
+  const mk = () => cx().mk;
+  const person = (id) => id ? esc(CX.personName(id)) : '—';
+  const NA = 'Data Not Available';
+  const short = (v) => { const a = Math.abs(v); return a >= 1e9 ? dec(v / 1e9) + 'M' : a >= 1e6 ? dec(v / 1e6) + 'jt' : a >= 1e3 ? dec(v / 1e3) + 'rb' : dec(v); };
+  const niceMax = (v) => { const p = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1)))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+  const stat = (label, value, sub, na) => `<section class="card cvr-stat${na ? ' cvr-stat-na' : ''}"><span class="cvr-stat-label">${esc(label)}</span><strong class="cvr-stat-val">${na ? '—' : value}</strong><span class="cvr-stat-sub">${na ? `<b>${NA}</b> · ${sub}` : sub}</span></section>`;
+  const stats = (items, cls = '') => `<div class="cvr-stats ${cls}">${items.join('')}</div>`;
+  const rp_ = (title, href, body, cls = '') => panel(esc(title), href ? more(href) : '', body, 'cvr-panel ' + cls);
+  const naBody = (why) => `<div class="cvr-na" role="status"><b>${NA}</b><p>${why}</p></div>`;
+  const two = (a, b) => `<div class="cvr-two">${a}${b}</div>`;
+  const insight = (text) => rp_('Insight Summary', '', `<p class="cvr-insight-text">${text}</p>`, 'cvr-insight');
+  const note = (text) => `<p class="cvr-note">${text}</p>`;
+  const legend = (names) => `<div class="cvr-legend">${names.map((n, i) => `<span><i class="cvr-k${i}" aria-hidden="true"></i>${esc(n)}</span>`).join('')}</div>`;
+  /* line chart: one line per series over the labelled points (months that exist in the source) */
+  function lineChart(labels, series, fmt, aria) {
+    const W = 524, Hh = 190, L = 46, R = 12, T = 10, B = 26;
+    const max = niceMax(Math.max(1, ...series.flatMap(s => s.values).filter(v => v !== null)));
+    const x = i => labels.length < 2 ? (L + W - R) / 2 : L + i * (W - L - R) / (labels.length - 1), y = v => T + (max - v) * (Hh - T - B) / max;
+    const grid = [0, 1, 2, 3, 4].map(g => { const v = max * g / 4; return `<line class="cvr-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="cvr-axis" x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${short(v)}</text>`; }).join('');
+    const lines = series.map((s, si) => { const pts = s.values.map((v, i) => v === null ? null : [x(i), y(v), v, i]).filter(Boolean);
+      return `<path class="cvr-line cvr-k${si}" d="${pts.map((p, j) => (j ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')}"/>${pts.map(p => `<circle class="cvr-pt cvr-k${si}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5"><title>${esc(s.name)} · ${esc(labels[p[3]])}: ${fmt(p[2])}</title></circle>`).join('')}`; }).join('');
+    const xl = labels.map((l, i) => `<text class="cvr-axis" x="${x(i)}" y="${Hh - 8}" text-anchor="middle">${esc(l)}</text>`).join('');
+    return legend(series.map(s => s.name)) + `<svg class="cvr-chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(aria)}">${grid}${lines}${xl}</svg>`;
+  }
+  /* column chart: one column per category (used where the source has one value per platform for the period) */
+  function columnChart(items, fmt, aria) {
+    const W = 524, Hh = 190, L = 46, R = 12, T = 18, B = 26;
+    const max = niceMax(Math.max(1, ...items.map(i => i.value || 0)));
+    const y = v => T + (max - v) * (Hh - T - B) / max, slot = (W - L - R) / Math.max(1, items.length), bw = Math.min(64, slot * 0.5);
+    const grid = [0, 1, 2, 3, 4].map(g => { const v = max * g / 4; return `<line class="cvr-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="cvr-axis" x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${short(v)}</text>`; }).join('');
+    const cols = items.map((it, i) => { const cx0 = L + slot * i + slot / 2, v = it.value || 0;
+      return `<rect class="cvr-col cvr-k${i}" x="${(cx0 - bw / 2).toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(Hh - B - y(v)).toFixed(1)}" rx="3"><title>${esc(it.label)}: ${fmt(it.value)}</title></rect><text class="cvr-colval" x="${cx0}" y="${(y(v) - 5).toFixed(1)}" text-anchor="middle">${fmt(it.value)}</text><text class="cvr-axis" x="${cx0}" y="${Hh - 8}" text-anchor="middle">${esc(it.label)}</text>`; }).join('');
+    return legend(items.map(i => i.label)) + `<svg class="cvr-chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(aria)}">${grid}${cols}</svg>`;
+  }
+  /* horizontal bar rows (V1.9 .barrow) */
+  const bars = (rows) => `<div class="cvr-bars">${rows.map((r, i) => `<div class="cvr-barrow"><div class="cvr-bar-label"><span>${r.label}</span><b>${r.display}</b></div><div class="cvr-track"><span class="cvr-k${r.k ?? i}" style="width:${Math.max(0, Math.min(1, r.ratio || 0)) * 100}%"></span></div></div>`).join('')}</div>`;
+  const sel = (name, label, options, value) => `<label>${label}<select name="${name}">${options.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(value || '') ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  const filters = (items) => items.length ? `<form class="cvr-filters" data-cv-rep aria-label="Filter laporan ini">${items.join('')}</form>` : '';
+  const div = (a, b) => b ? a / b : null;
+  const monthsUpTo = (period, list) => list.filter(p => p <= period).sort();
+  const MONLBL = (p) => SER.MONTHS[Number(p.slice(5)) - 1] + ' ' + p.slice(2, 4);
+
+  /* ---------- Marketing Funnel Overview (monthly) ---------- */
+  function adsRows(period, params) {
+    const platform = MK.PLATFORMS.includes(params.r_platform) ? params.r_platform : '';
+    return { platform, campaign: params.r_campaign || '', rows: MK.adsView(ds(), period).filter(r => !platform || r.platform === platform).filter(r => !params.r_campaign || r.campaign === params.r_campaign) };
+  }
+  const adsFilters = (a) => filters([sel('r_platform', 'Platform', [['', 'All Platforms'], ...MK.PLATFORMS.map(p => [p, p])], a.platform), sel('r_campaign', 'Campaign', [['', 'All Campaigns'], ...cx().campaigns.map(c => [c.id, c.id + ' · ' + c.name])], a.campaign)]);
+  const byPlatform = (rows, key) => MK.PLATFORMS.map(p => [p, rows.filter(r => r.platform === p).reduce((s, r) => s + r[key], 0)]).filter(([, v], i, all) => rows.some(r => r.platform === all[i][0]));
+  V.funnel = (ctx) => {
+    const a = adsRows(ctx.R.period, ctx.params), src = (v) => `#digital${qs({ view: v, period: ctx.R.period, platform: a.platform, campaign: a.campaign })}`;
+    const st = [
+      { name: 'Awareness', def: 'Ads impressions (platform snapshot)', rows: byPlatform(a.rows, 'impressions') },
+      { name: 'Interest', def: 'Ads clicks (platform snapshot)', rows: byPlatform(a.rows, 'clicks') },
+      { name: 'Desire', def: 'Tidak ada indikator Desire di sumber HAWK (engagement/intent belum didefinisikan)', rows: null },
+      { name: 'Leads', def: 'Lead tercatat HAWK dari campaign iklan', rows: byPlatform(a.rows, 'leads') },
+      { name: 'Deals', def: 'Booking dibayar POS dari campaign iklan', rows: byPlatform(a.rows, 'bookings') }
+    ].map(s => ({ ...s, total: s.rows ? s.rows.reduce((t, [, v]) => t + v, 0) : null }));
+    const nextText = (i) => { const s = st[i], n = st[i + 1];
+      if (!n) return `${pct(div(s.total, st[0].total), 2)} of Awareness`;
+      if (s.total === null || n.total === null) return `${n.name}: ${NA}`;
+      return `${pct(div(n.total, s.total), 2)} to ${n.name} →`; };
+    const scores = `<div class="cvr-funnel">${st.map((s, i) => `<section class="card cvr-fscore cvr-st${i}"><span class="cvr-stat-label">${s.name}</span><strong class="cvr-stat-val">${s.total === null ? '—' : num(s.total)}</strong><span class="cvr-stat-sub">${s.total === null ? `<b>${NA}</b>` : esc(s.def)}</span><div class="cvr-fnext">${nextText(i)}</div></section>`).join('')}</div>`;
+    const detail = `<div class="cvr-funnel-detail">${st.map((s, i) => rp_(`${s.name} Breakdown`, s.rows ? src(i === 4 || i === 3 ? 'ads' : 'funnel') : '', s.rows === null ? naBody(esc(s.def) + '.') :
+      `<p class="cvr-sub">Contribution to ${s.name} · ${num(s.total)} total</p><div class="cvr-stack" role="img" aria-label="${esc(s.rows.map(([n, v]) => n + ': ' + pct(div(v, s.total), 1)).join('; '))}">${s.rows.map(([n, v], j) => `<span class="cvr-k${j}" style="flex-basis:${(div(v, s.total) || 0) * 100}%" title="${esc(n)}: ${num(v)}"></span>`).join('')}</div>
+      <div class="cvr-contrib">${s.rows.map(([n, v], j) => `<div class="cvr-contrib-item"><div class="cvr-contrib-label"><i class="cvr-k${j}" aria-hidden="true"></i>${esc(n)}</div><div class="cvr-contrib-val"><strong>${num(v)}</strong><b>${pct(div(v, s.total), 2)}</b></div><div class="cvr-track"><span class="cvr-k${j}" style="width:${(div(v, s.total) || 0) * 100}%"></span></div></div>`).join('')}</div>`, i < 2 ? 'cvr-span3' : 'cvr-span2')).join('')}</div>`;
+    const lead = st[3].total, deal = st[4].total;
+    return { filters: adsFilters(a), body: scores + detail + insight(`Klik ke lead ${pct(div(lead, st[1].total), 2)}; lead ke booking dibayar ${pct(div(deal, lead), 2)}. Tahap Desire belum punya indikator di HAWK sehingga ditampilkan Data Not Available, bukan nol. Kontribusi dihitung per platform iklan${a.platform ? ' (filter ' + esc(a.platform) + ')' : ''}. Ini rasio aktivitas agregat, bukan kohort per orang.`) +
+      note('Sumber: Digital Growth · Funnel (snapshot platform iklan, lead HAWK, booking dibayar POS). Persentase dibulatkan terpisah dan bisa tidak berjumlah tepat 100%.') };
+  };
+
+  /* ---------- Ads Performance & Profitability (monthly) ---------- */
+  V.ads = (ctx) => {
+    const a = adsRows(ctx.R.period, ctx.params), t = a.rows.reduce((s, r) => ({ i: s.i + r.impressions, c: s.c + r.clicks, sp: s.sp + r.spend, l: s.l + r.leads, wa: s.wa + r.waLeads, rv: s.rv + r.revenue }), { i: 0, c: 0, sp: 0, l: 0, wa: 0, rv: 0 });
+    const src = `#digital${qs({ view: 'ads', period: ctx.R.period, platform: a.platform, campaign: a.campaign })}`;
+    const pf = MK.PLATFORMS.filter(p => a.rows.some(r => r.platform === p)).map(p => { const rs = a.rows.filter(r => r.platform === p); return { p, i: rs.reduce((s, r) => s + r.impressions, 0), c: rs.reduce((s, r) => s + r.clicks, 0), sp: rs.reduce((s, r) => s + r.spend, 0), rv: rs.reduce((s, r) => s + r.revenue, 0) }; });
+    /* WhatsApp leads per outlet per month: SER lead records (contact WhatsApp) of the campaigns in view */
+    const camps = a.rows.map(r => r.campaign).filter(Boolean), months = monthsUpTo(ctx.R.period, [...new Set(ds().leads.map(l => l.period))]);
+    const waSeries = SER.OUTLETS.map(o => ({ name: o.name.replace('Jaens Spa ', ''), values: months.map(m => ds().leads.filter(l => l.period === m && l.outlet === o.id && l.contact === 'WhatsApp' && camps.includes(l.campaign)).length) }));
+    const x = (v) => v === null ? '—' : dec(v) + '×';
+    const body = stats([
+      stat('ROAS (Verified POS)', x(div(t.rv, t.sp)), 'Revenue POS dibayar ÷ spend snapshot'),
+      stat('WhatsApp Leads', num(t.wa), 'Recorded Leads (kontak WhatsApp)'),
+      stat('Ads Impressions', num(t.i), 'Recorded Impressions'),
+      stat('Ads Clicks', num(t.c), 'Recorded Clicks')]) +
+      two(rp_('Return on Ad Spend', src, columnChart(pf.map(r => ({ label: r.p, value: div(r.rv, r.sp) })), x, 'ROAS per platform') + `<p class="cvr-chart-note">Seri ROAS harian: ${NA} (spend hanya snapshot bulanan). Ditampilkan ROAS per platform untuk periode ini.</p>`),
+        rp_('WhatsApp Leads', src, months.length ? lineChart(months.map(MONLBL), waSeries, v => num(v), 'WhatsApp leads per outlet per bulan') + `<p class="cvr-chart-note">Per outlet per bulan (lead tidak bertanggal harian). Seri harian: ${NA}.</p>` : naBody('Belum ada lead untuk periode ini.'))) +
+      two(rp_('Digital Ads Impressions', src, columnChart(pf.map(r => ({ label: r.p, value: r.i })), v => short(v || 0), 'Impressions per platform') + `<p class="cvr-chart-note">Snapshot bulanan per platform; seri harian: ${NA}.</p>`),
+        rp_('Digital Ads Clicks', src, columnChart(pf.map(r => ({ label: r.p, value: r.c })), v => short(v || 0), 'Clicks per platform') + `<p class="cvr-chart-note">Snapshot bulanan per platform; seri harian: ${NA}.</p>`)) +
+      stats([stat('CTR', pct(div(t.c, t.i), 2), 'Clicks ÷ Impressions'), stat('CPC', rp(div(t.sp, t.c)), 'Cost per Click'), stat('CPL', rp(div(t.sp, t.l)), `Cost per Lead · ${num(t.l)} lead`), stat('CPM', rp(t.i ? t.sp / t.i * 1000 : null), 'Cost per Mille')]) +
+      rp_('Ads by Platform', src, table(['Platform', 'Impressions', 'Clicks', 'Spend'], pf.map(r => [esc(r.p), num(r.i), num(r.c), rp(r.sp)]))) +
+      insight(`Click-to-lead ${pct(div(t.l, t.c), 2)}. ROAS memakai revenue POS dibayar dari campaign ber-UTM dibagi spend snapshot platform, bukan ROAS laporan platform. Snapshot spend tersedia per bulan, jadi grafik harian V1.9 ditampilkan per platform atau per bulan.`);
+    return { filters: adsFilters(a), body };
+  };
+
+  /* ---------- SEO Funnel Performance & Execution (monthly snapshot) ---------- */
+  V.seo = (ctx) => {
+    const src = `#digital${qs({ view: 'seo', period: ctx.R.period })}`, per = SER.PERIODS.find(p => p.id === ctx.R.period);
+    const eng = MK.SEO.reduce((s, q) => s + q.engaged, 0);
+    const body = stats([stat('Engaged Sessions', num(eng), 'Snapshot GA4 demo'), stat('Average Time on Site', '', 'durasi sesi tidak ada di sumber', true), stat('Articles Published or Refreshed', '', 'belum ada catatan artikel website', true), stat('Content Updates', '', 'belum ada log pembaruan konten website', true)]) +
+      two(rp_('Technical Health Score', '', naBody('HAWK belum menyimpan audit teknis website (kecepatan, indeks, error crawl).'), 'cvr-tall'),
+        rp_('SEO Execution', src, naBody('Status eksekusi SEO belum dicatat sebagai data. Backlog SEO tetap tersedia di layar sumber.'), 'cvr-tall')) +
+      rp_('Keyword Ranking & Activity Details', src, table(['Date', 'Website', 'Query', 'Position', 'Clicks'], MK.SEO.map(q => [esc(per ? per.label : '—'), `<code>${esc(q.url)}</code>`, esc(q.query), num(q.rank, 1), num(q.clicks)])) + note('Snapshot GSC demo bulanan (tanpa tanggal harian); kolom Date menunjukkan bulan laporan.')) +
+      note('Sumber: Digital Growth · SEO & SEM (snapshot GSC / GA4 demo).');
+    return { filters: '', body };
+  };
+
+  /* ---------- Social media (day range; platform metrics monthly) ---------- */
+  function socialCtx(ctx) {
+    const R = { start: ctx.R.start, end: ctx.R.end }, platform = ['Instagram', 'TikTok', 'Facebook'].includes(ctx.params.r_platform) ? ctx.params.r_platform : '';
+    const month = MK.singleMonth(R), accOf = (id) => mk().accounts.find(a => a.id === id) || {};
+    const rowsOf = (m) => mk().social.filter(s => s.period === m && (!platform || accOf(s.account).platform === platform));
+    return { R, platform, month, accOf, rowsOf };
+  }
+  const socialFilters = (s) => filters([sel('r_platform', 'Platform', [['', 'All Platforms'], ['Instagram', 'Instagram'], ['TikTok', 'TikTok'], ['Facebook', 'Facebook']], s.platform)]);
+  V.social = (ctx) => {
+    const s = socialCtx(ctx), src = (v) => `#social${qs({ view: v, range: 'custom', start: s.R.start, end: s.R.end, platform: s.platform })}`;
+    const rows = s.month ? s.rowsOf(s.month) : [], has = rows.length > 0, sum = (k) => rows.reduce((t, r) => t + r[k], 0);
+    const pfs = ['Facebook', 'Instagram', 'TikTok'].filter(p => !s.platform || p === s.platform);
+    const pfAgg = (m, k) => pfs.map(p => mk().social.filter(r => r.period === m && s.accOf(r.account).platform === p).reduce((t, r) => t + r[k], 0));
+    const top = has ? pfs.map((p, i) => [p, pfAgg(s.month, 'interactions')[i]]).sort((a, b) => b[1] - a[1])[0] : null;
+    const pubs = cx().publications.filter(p => !s.platform || p.platform === s.platform).map(p => ({ p, st: MK.pubStatus(p, CX.TODAY) }));
+    const published = pubs.filter(x => x.st === 'Published' && MK.inRange(s.R, x.p.publishedAt || x.p.scheduledAt));
+    const why = s.month ? `belum ada metrik platform untuk ${SER.PERIODS.find(p => p.id === s.month)?.label || s.month}` : 'metrik platform per bulan; rentang lintas bulan tidak dijumlahkan';
+    const months = s.month ? monthsUpTo(s.month, [...new Set(mk().social.map(r => r.period))]) : [];
+    const trend = (k, title) => rp_(title, src('analytics'), has ? lineChart(months.map(MONLBL), pfs.map(p => ({ name: p, values: months.map(m => mk().social.filter(r => r.period === m && s.accOf(r.account).platform === p).reduce((t, r) => t + r[k], 0)) })), v => num(v), title + ' per bulan') + `<p class="cvr-chart-note">Titik bulanan dari sumber; seri harian: ${NA}.</p>` : naBody(why + '.'));
+    const body = stats([
+      stat('Overall Reach', num(sum('reach')), 'Recorded reach, tidak unik lintas platform', !has),
+      stat('Overall Interactions', num(sum('interactions')), 'Recorded Interactions', !has),
+      stat('Engagement Rate', pct(div(sum('interactions'), sum('reach')), 2), 'Interactions ÷ Reach', !has),
+      stat('Total New Followers', num(sum('newFollowers')), 'Recorded New Followers', !has)]) +
+      stats([
+        stat('Net Follower Growth', num(sum('netFollowers')), 'Snapshot bulanan', !has),
+        stat('Content Published', num(published.length), 'Publikasi terbit pada rentang ini'),
+        stat('Total Profile Visits', num(sum('visits')), 'Recorded Profile Visits', !has),
+        stat('Top Performing Platform', top ? esc(top[0]) : '', 'Interactions tertinggi pada bulan ini', !has)]) +
+      two(trend('reach', 'Reach by Platform'), trend('interactions', 'Interactions by Platform')) +
+      two(trend('newFollowers', 'New Followers by Platform'),
+        rp_('Content Published by Platform', src('calendar'), table(['Platform', 'Published', 'Scheduled / Upcoming'], pfs.map(p => [esc(p), num(published.filter(x => x.p.platform === p).length), num(pubs.filter(x => x.p.platform === p && x.st === 'Scheduled').length)])) + note('Published = terbit pada rentang. Scheduled / Upcoming tidak dihitung sebagai Published.'))) +
+      rp_('Top Performing Content by Views', src('analytics'), (() => { const t = cx().content.filter(c => c.results && c.results.views).sort((a, b) => b.results.views - a.results.views).slice(0, 5);
+        return t.length ? table(['Content', 'Format', 'Views', 'Clicks', 'Leads', 'Bookings'], t.map(c => [`<a href="#studio${qs({ content: c.id, ctab: 'analytics' })}">${c.id} · ${esc(c.title)}</a>`, esc(c.format), num(c.results.views), num(c.results.clicks), num(c.results.leads), num(c.results.bookings)])) + note('Hasil kumulatif per konten (belum bertanggal), tidak mengikuti rentang tanggal.') : naBody('Belum ada referensi views per konten.'); })()) +
+      insight(has ? `Engagement rate ${pct(div(sum('interactions'), sum('reach')), 2)} dari ${num(sum('reach'))} reach. Platform dengan interactions tertinggi: ${esc(top[0])}. Metrik platform adalah angka bulanan; publikasi dihitung dari tanggal terbit pada rentang.` : `Metrik platform ${why}. Publikasi tetap dihitung dari tanggal terbit pada rentang.`);
+    return { filters: socialFilters(s), body };
+  };
+  V.units = (ctx) => {
+    const s = socialCtx(ctx), src = `#social${qs({ view: 'units', range: 'custom', start: s.R.start, end: s.R.end, platform: s.platform })}`;
+    const rows = s.month ? s.rowsOf(s.month) : [];
+    const units = [...new Set(mk().accounts.map(a => a.unit))].map(u => { const rs = rows.filter(r => s.accOf(r.account).unit === u); return [esc(u), num(rs.reduce((t, r) => t + r.newFollowers, 0)), num(rs.reduce((t, r) => t + r.reach, 0)), num(rs.reduce((t, r) => t + r.interactions, 0))]; });
+    const body = rp_('Social Growth by Business Unit', src, rows.length ? table(['Business Unit', 'New Followers', 'Reach', 'Interactions'], units) : naBody(s.month ? 'Belum ada metrik platform untuk bulan ini.' : 'Metrik platform tersedia per bulan; rentang lintas bulan tidak dijumlahkan.')) +
+      note(`Metrik per unit dijumlah dari akun milik unit (${s.month ? 'bulanan · ' + (SER.PERIODS.find(p => p.id === s.month)?.label || s.month) : 'lintas bulan'}). Reach tidak unik lintas akun. Net follower dan ER tetap di layar sumber.`);
+    return { filters: socialFilters(s), body };
+  };
+
+  /* ---------- Content Production Report (current workflow state) ---------- */
+  V.content = () => {
+    const done = ['Scheduled', 'Published', 'Analysed'], C = cx().content.filter(c => !c.archived);
+    const completed = C.filter(c => done.includes(c.stage));
+    const pubOf = (c) => cx().publications.filter(p => p.content === c.id && p.status === 'published' && p.publishedAt);
+    const timed = C.filter(c => c.due && pubOf(c).length), onTime = timed.filter(c => pubOf(c).some(p => p.publishedAt.slice(0, 10) <= c.due));
+    const rev = cx().assets.reduce((s, a) => s + Math.max(0, (a.version || 1) - 1), 0);
+    const groups = {}; completed.forEach(c => { const k = (c.pics.creator || '') + '|' + c.format; groups[k] = (groups[k] || 0) + 1; });
+    const work = H.cvWork ? H.cvWork.records().filter(w => w.team_ref === 'Content Creator') : [];
+    const body = stats([
+      stat('Approved Assets', num(cx().assets.filter(a => a.status === 'approved').length), `dari ${num(cx().assets.length)} aset`),
+      stat('Completed Productions', num(completed.length), 'Konten Scheduled, Published atau Analysed'),
+      stat('On-Time Delivery', timed.length ? pct(div(onTime.length, timed.length), 1) : '', timed.length ? `${num(onTime.length)} dari ${num(timed.length)} konten terbit ≤ tenggat` : 'belum ada konten terbit bertenggat', !timed.length),
+      stat('Revisions', num(rev), 'Versi aset setelah v1')]) +
+      rp_('Production by Format and Member', '#studio?view=board', table(['Member', 'Format', 'Completed'], Object.entries(groups).sort((a, b) => b[1] - a[1]).map(([k, n]) => { const [pic, f] = k.split('|'); return [person(pic), esc(f), num(n)]; }))) +
+      rp_('Work Evidence', '#com-work-management?cvtab=list', table(['Work Item', 'Team', 'PIC', 'Due', 'Status'], work.map(w => [esc(w.title), esc(w.team_ref), person(w.assignee_ref), w.due_at || '—', esc(w.status)]))) +
+      note('Sumber: Content Creator · Production Board, Content Studio (aset, publikasi) dan work record bersama. Kondisi kerja saat ini; tidak difilter tanggal.');
+    return { filters: '', body };
+  };
+
+  /* ---------- Commercial Design Report (offline design requests by due/done date) ---------- */
+  V.design = (ctx) => {
+    const R = ctx.R, off = cx().offline, inR = (d) => !!d && d >= R.start && d <= R.end;
+    const target = off.filter(o => inR(o.due)), doneR = off.filter(o => inR(o.done) && ['Terdistribusi', 'Disetujui'].includes(o.status));
+    const brands = cx().brands.map(b => ({ b, p: CX.brandProgress(b) }));
+    /* weeks: 7-day blocks from Start Date */
+    const weeks = []; for (let d = R.start, i = 1; d <= R.end && i <= 9; d = addDays(d, 7), i++) { const e = addDays(d, 6) < R.end ? addDays(d, 6) : R.end; const t = off.filter(o => o.due >= d && o.due <= e).length, c = off.filter(o => o.done && o.done >= d && o.done <= e && ['Terdistribusi', 'Disetujui'].includes(o.status)).length; weeks.push([`W${i} · ${d.slice(5)}–${e.slice(5)}`, num(c), num(t), t ? pct(c / t, 1) : '—']); }
+    const placed = off.filter(o => o.status === 'Terdistribusi' && inR(o.done));
+    const types = [...new Set(placed.map(o => o.type))].map(t => [t, placed.filter(o => o.type === t).reduce((s, o) => s + o.placements, 0)]).sort((a, b) => b[1] - a[1]);
+    const pmax = Math.max(1, ...types.map(t => t[1]));
+    const work = H.cvWork ? H.cvWork.records().filter(w => w.team_ref === 'Branding') : [];
+    const ach = div(doneR.length, target.length);
+    const body = stats([
+      stat('Brands Tracked', num(brands.length), 'Brand di Brand Foundation'),
+      stat('Offline Design Target', num(target.length), 'Permintaan desain offline bertenggat di rentang'),
+      stat('Designs Completed', num(doneR.length), 'Disetujui / terdistribusi di rentang'),
+      stat('Achievement', pct(ach, 1), 'Completed ÷ Target', !target.length)]) +
+      two(rp_('Completion Status by Brand', '#brand?view=foundation', bars(brands.map(({ b, p }) => ({ label: esc(b.name), display: `${pct(p.ratio, 0)} · ${p.pending.length} pending`, ratio: p.ratio || 0, k: 1 }))) + note('Bobot elemen brand yang sudah approved ÷ elemen yang berlaku.')),
+        rp_('Delivery Progress per Week', '#com-branding?cvtab=design-requests', table(['Week', 'Completed', 'Target', 'Achievement'], weeks))) +
+      rp_('Brand Placement', '#brand?view=visibility', types.length ? bars(types.map(([t, n]) => ({ label: esc(t), display: num(n) + ' titik', ratio: n / pmax, k: 3 }))) : naBody('Tidak ada desain terdistribusi pada rentang ini.')) +
+      insight(target.length ? `${num(doneR.length)} dari ${num(target.length)} desain offline bertenggat di rentang sudah disetujui atau terdistribusi (${pct(ach, 1)}). ${num(placed.reduce((s, o) => s + o.placements, 0))} titik penempatan tercatat. Kelengkapan brand foundation dihitung dari elemen yang sudah approved.` : 'Tidak ada permintaan desain offline bertenggat pada rentang ini.') +
+      note('Sumber: Branding · permintaan desain offline (REQ-OFF), Brand Foundation dan Brand Visibility. Rentang tanggal memakai tanggal tenggat dan tanggal selesai.') +
+      rp_('Design Work & Placements', '#com-branding?cvtab=design-board', table(['Work Item', 'Team', 'PIC', 'Due', 'Status'], work.map(w => [esc(w.title), esc(w.team_ref), person(w.assignee_ref), w.due_at || '—', esc(w.status)])) +
+        table(['Placement', 'Date', 'PIC'], placed.slice(-8).reverse().map(o => [`${esc(o.id)} · ${esc(o.type)} (${num(o.placements)})`, o.done, person(o.pic)])));
+    return { filters: '', body };
+  };
+
+  /* ---------- Website Project Execution ---------- */
+  V.website = (ctx) => {
+    const recs = H.cvOps && H.cvOps.SRC.site ? H.cvOps.SRC.site() : [];
+    const why = 'HAWK belum punya master proyek website';
+    const body = stats([stat('Total Projects', '', why, true), stat('Completed', '', why, true), stat('Under Optimization', '', why, true), stat('Overall Progress', '', why, true)]) +
+      two(rp_('Project Status', '', naBody(why + ', jadi status per proyek belum bisa ditampilkan.'), 'cvr-tall'), rp_('Website Optimization', '', naBody('Belum ada data optimasi website (kecepatan, konversi halaman) di HAWK.'), 'cvr-tall')) +
+      note('KPI proyek website diisi setelah sumber master proyek disetujui.') +
+      rp_('Recorded Website Milestones', '#digital?cvtab=website', recs.length ? table(['Website', 'Milestone', 'Date', 'Status'], recs.map(r => [esc(r.site || '—'), esc(r.title), r.date || '—', esc(r.stage)])) + note('Record contoh (demo) dari Digital Growth › Website Management, bukan KPI.') : naBody('Belum ada catatan website.'));
+    return { filters: '', body };
+  };
+
+  /* ---------- Sales & Partnership Development (POS partner & referral, by date) ---------- */
+  V.partnership = (ctx) => {
+    const R = ctx.R, all = ds().tx.filter(t => t.status === 'paid' && t.group === 'Partner & Referral' && t.partner);
+    const tx = all.filter(t => t.date >= R.start && t.date <= R.end);
+    const first = {}; all.forEach(t => { if (!first[t.partner] || t.date < first[t.partner]) first[t.partner] = t.date; });
+    const newP = Object.values(first).filter(d => d >= R.start && d <= R.end).length;
+    const recs = H.cvOps && H.cvOps.SRC.sales ? H.cvOps.SRC.sales().filter(r => !r.date || (r.date >= R.start && r.date <= R.end)) : [];
+    const body = stats([
+      stat('New B2B Partners', num(newP), 'Partner dengan transaksi pertama di rentang'),
+      stat('B2B Visits', num(tx.length), 'Kunjungan dibayar POS dari partner & referral'),
+      stat('B2B Guests', num(tx.reduce((s, t) => s + t.guests, 0)), 'Tamu dari kunjungan tersebut'),
+      stat('B2B Revenue', rp(tx.reduce((s, t) => s + t.amount, 0)), 'Revenue POS dibayar')]) +
+      rp_('B2B Activities', '#com-sales-b2b?cvtab=activities', recs.length ? table(['Date', 'Partner Reference', 'Activity', 'Status'], recs.map(r => [r.date || '—', esc(r.title), esc(r.kind), esc(r.stage)])) + note('Record contoh (demo) dari Sales B2B › Sales Activities.') : naBody('Tidak ada aktivitas B2B tercatat pada rentang ini.')) +
+      note('Sumber: transaksi POS dibayar grup Partner & Referral (partner ber-ID) dan Sales Activities. Master partner dan voucher tetap di HAWK POS.');
+    return { filters: '', body };
+  };
+
+  /* ---------- Media Partner & KOL Performance (current pipeline) ---------- */
+  V.kol = (ctx) => {
+    const p = ctx.params, ps = mk().partners.filter(x => (!p.r_type || x.type === p.r_type) && (!p.r_stage || x.stage === p.r_stage) && (!p.r_pic || x.pic === p.r_pic));
+    const f = filters([sel('r_type', 'Type', [['', 'All Types'], ...[...new Set(mk().partners.map(x => x.type))].map(t => [t, t])], p.r_type), sel('r_stage', 'Stage', [['', 'All Stages'], ...MK.KOL_STAGES.map(s => [s, s])], p.r_stage), sel('r_pic', 'PIC', [['', 'All PIC'], ...[...new Set(mk().partners.map(x => x.pic))].map(id => [id, CX.personName(id)])], p.r_pic)]);
+    const body = stats([
+      stat('Collaboration Records', num(ps.length), 'Media partner & KOL tercatat'),
+      stat('Published / Review Stage', num(ps.filter(x => ['Publikasi', 'Review'].includes(x.stage)).length), 'Tahap Publikasi atau Review'),
+      stat('Recorded Fee', rp(ps.reduce((s, x) => s + (x.fee || 0), 0)), 'Fee tercatat (bukan realisasi Finance)')]) +
+      rp_('Media Partner & KOL', `#kol${qs({ type: p.r_type, stage: p.r_stage, pic: p.r_pic })}`, table(['Partner', 'Type', 'Stage', 'PIC'], ps.map(x => [`<a href="#kol${qs({ id: x.id })}">${esc(x.name)}</a>`, esc(x.type), esc(x.stage), person(x.pic)]))) +
+      note('Sumber: Social Media · KOL & Endorsement. Pipeline saat ini, tidak difilter tanggal. Performa booking per kode dan ekspor Excel/PDF tetap di layar sumber.');
+    return { filters: f, body };
+  };
+  return V;
+})();
+
+/* V1.9 report head: title + range line, report filters, source link, demo badge; date scope stays visible */
+const SRC_LINK = { funnel: ['#digital', { view: 'funnel' }, 'Digital Growth'], ads: ['#digital', { view: 'ads' }, 'Digital Growth'], seo: ['#digital', { view: 'seo' }, 'Digital Growth'], social: ['#social', { view: 'analytics' }, 'Social Media'], units: ['#social', { view: 'units' }, 'Social Media'], content: ['#studio', { view: 'board' }, 'Content Creator'], design: ['#com-branding', { cvtab: 'design-performance' }, 'Branding'], website: ['#digital', { cvtab: 'website' }, 'Digital Growth'], partnership: ['#com-sales-b2b', { cvtab: 'performance' }, 'Sales B2B'], kol: ['#kol', { view: 'performance' }, 'Social Media'] };
+function v19Report(rep, R, f, params) {
+  const k = rep[0], sc = dateScope(k, R), [route, p, label] = SRC_LINK[k];
+  const extra = sc.mode === 'month' && sc.applies ? { period: R.period, outlet: f.outlet !== 'all' ? f.outlet : '' } : sc.mode === 'day' && route === '#social' ? { range: 'custom', start: R.start, end: R.end } : {};
+  const out = sc.missing ? { filters: '', body: unavailable(rep[1], R.period ? 'period' : 'range') } : RX[k]({ R, f, params });
+  const head = `<div class="cv-report-head cvr-head"><div><h2>${esc(rep[1])}</h2><p class="cv-range-line">${R.start} – ${R.end} · WITA · Sumber: ${esc(rep[3])} · data demo</p></div><div class="cvr-head-side">${out.filters}<a class="btn ghost sm" href="${route}${qs({ ...p, ...extra })}">Buka di ${esc(label)} ›</a><span class="badge demo">DATA DEMO</span></div></div>
   <p class="cv-date-scope ${sc.applies ? 'on' : 'off'}" role="status" data-date-scope="${sc.mode}">${esc(sc.text)}</p>`;
-  if (sc.missing) return head + unavailable(rep[1], R.period ? 'period' : 'range');
-  return head + `<div class="cv-embed" data-report="${rep[0]}" data-dates="${sc.mode}">${fn({ ...inner, ...p })}</div>`;
+  return head + `<div class="cvr-report" data-report="${k}" data-dates="${sc.mode}">${out.body}</div>`;
 }
 function overview(params) {
   const R = resolveRange(params);
@@ -679,7 +930,7 @@ function overview(params) {
   if (cond === 'loading') { setTimeout(() => { if (H.parseHash().params.state === 'loading') H.go('commercial', { ...ovParams(R, f, params), state: '' }, true); }, 1200); return `<div class="cv-overview">${top}<div class="loading" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span> Memuat data POS dan budget (simulasi)…</div><div class="skeleton-grid" aria-hidden="true">${'<div class="card skeleton"></div>'.repeat(10)}</div></div>`; }
   if (cond === 'error') return `<div class="cv-overview">${top}<div class="card error-state" role="alert"><h2>Data belum dapat dimuat (simulasi)</h2><p>Sumber POS demo tidak merespons. Tidak ada angka yang ditampilkan agar tidak menyesatkan.</p><button type="button" class="btn" data-action="nav:com-retry">Coba lagi</button></div></div>`;
   let body;
-  if (rep[0] !== 'exec') body = rep[2] ? embedded(rep, R, f, params) : unavailable(rep[1]);
+  if (rep[0] !== 'exec') body = v19Report(rep, R, f, params);
   else if (!R.period) body = `<div class="cv-report-head"><div><h2>Commercial Overview</h2>${rangeLine(R, f)}</div>${contextFilters(R, f, params)}</div>` + unavailable('Executive Performance Summary', 'range');
   else if (!known) body = `<div class="cv-report-head"><div><h2>Commercial Overview</h2>${rangeLine(R, f)}</div>${contextFilters(R, f, params)}</div>` + unavailable('Executive Performance Summary', 'period');
   else body = execSummary(R, f, params);
@@ -707,34 +958,15 @@ document.addEventListener('click', (e) => {
   if (b.dataset.action === 'nav:com-reset') H.go('commercial', { report: params.report });
   else H.go('commercial', { start: params.start, end: params.end, period: params.period, outlet: params.outlet, report: params.report });
 });
-/* A report rendered inside Overview keeps its own filters: they are stored as r_* params so Overview stays the route */
+/* Report-level filters (Platform, Campaign, KOL Type/Stage/PIC) apply on change and stay on Overview as r_* params */
 document.addEventListener('change', (e) => {
-  const form = e.target.closest('.cv-embed form#filters');
+  const form = e.target.closest && e.target.closest('form[data-cv-rep]');
   if (!form) return;
   e.stopImmediatePropagation();
   const { params } = H.parseHash();
   const keep = {}; Object.entries(params).forEach(([k, v]) => { if (!k.startsWith('r_')) keep[k] = v; });
-  const inner = {}; Object.entries(Object.fromEntries(new FormData(form))).forEach(([k, v]) => { if (k !== 'view') inner['r_' + k] = v; });
+  const inner = {}; Object.entries(Object.fromEntries(new FormData(form))).forEach(([k, v]) => { if (v) inner[k] = v; });
   H.go('commercial', { ...keep, ...inner }, true);
-}, true);
-/* Social Media date-range form inside Overview: same validation as the source screen, result kept on Overview */
-document.addEventListener('submit', (e) => {
-  const form = e.target.closest && e.target.closest('.cv-embed form[data-range="social"]');
-  if (!form || typeof MK === 'undefined') return;
-  e.preventDefault(); e.stopImmediatePropagation();
-  const d = Object.fromEntries(new FormData(form));
-  const { params } = H.parseHash();
-  const keep = {}; Object.entries(params).forEach(([k, v]) => { if (!k.startsWith('r_')) keep[k] = v; });
-  /* dates come from the global Start/End Date (F01); only the report's own Platform filter is stored */
-  H.go('commercial', { ...keep, r_platform: d.platform });
-}, true);
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('.cv-embed [data-action="filter-reset"]');
-  if (!b) return;
-  e.stopImmediatePropagation();
-  const { params } = H.parseHash();
-  const keep = {}; Object.entries(params).forEach(([k, v]) => { if (!k.startsWith('r_')) keep[k] = v; });
-  H.go('commercial', keep);
 }, true);
 })();
 
