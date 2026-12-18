@@ -494,7 +494,41 @@
       const target=A.dailyRevenueTarget(ledgers,outletIds,iso);
       return {date:A.docDate(iso),dateIso:iso,service:s.gross,serviceDiscount:s.disc,retail:rt.gross,retailDiscount:rt.disc,total,target,achievement:target>0?total/target*100:null,bills,avgBill:bills>0?total/bills:null};
     });
-    return {columns:A.DAILY_REVENUE_COLUMNS,rows:out,variant:'daily',title:'DAILY REVENUE PERFORMANCE',countLabel:'hari',searchKeys:['dateIso'],detailNote:'Basis demo: Service/Retail = revenue net demo per kategori (diskon belum memiliki sumber → "—"). Total Bill = invoice unik (outlet + Invoice ID) terverifikasi. Target harian = target bulanan ledger Finance ÷ jumlah hari kalender bulan tersebut. All Outlet = gabungan outlet dalam lingkup akun.',emptyText:'Belum ada data revenue pada periode ini.'};
+    return {columns:A.DAILY_REVENUE_COLUMNS,rows:out,variant:'daily',xlsxAct:'daily-rev-xlsx',xlsxBusy:'dailyRevXlsxBusy',xlsxApi:'dailyRevExcel',title:'DAILY REVENUE PERFORMANCE',countLabel:'hari',searchKeys:['dateIso'],detailNote:'Basis demo: Service/Retail = revenue net demo per kategori (diskon belum memiliki sumber → "—"). Total Bill = invoice unik (outlet + Invoice ID) terverifikasi. Target harian = target bulanan ledger Finance ÷ jumlah hari kalender bulan tersebut. All Outlet = gabungan outlet dalam lingkup akun.',emptyText:'Belum ada data revenue pada periode ini.'};
+  };
+  /* NP-HAWK-OP-DASHBOARD-015 v1.0 · CAPACITY & PRODUCTIVITY SUMMARY harian per outlet (PIC Tika; Aji 18 Des 2026 "sesuai NP").
+     Revenue area = Service terverifikasi, net demo (amount; bila ada grossAmount → gross − discount, tanpa potong diskon ganda).
+     Mapping area (H1, berbasis roomType record revenue; belum ada master resmi): Massage Room = Couple Room + Single Room,
+     Foot Massage = Foot Massage Room, Salon = Salon Room, Beauty Room = Beauty Room. Room type lain/kosong → tidak terklasifikasi →
+     Total "—" (tidak lengkap). Tanpa record Service pada tanggal+outlet → 4 area & Total "—". Paket/alokasi: tidak ada di sumber.
+     Occupancy Room = rumus existing Σ roomMinutes ÷ Σ availableRoomMinutes × 100 dari record kapasitas tanggal+outlet itu; N/A bila tidak ada/0. */
+  A.CAPACITY_AREAS=[['massage','Revenue Massage Room',['Couple Room','Single Room']],['foot','Revenue Foot Massage',['Foot Massage Room']],['salon','Revenue Salon',['Salon Room']],['beauty','Revenue Beauty Room',['Beauty Room']]];
+  A.capacityArea=roomType=>{const t=String(roomType||'').trim();const a=A.CAPACITY_AREAS.find(x=>x[2].includes(t));return a?a[0]:null;};
+  A.CAPACITY_DAILY_COLUMNS=[
+    {key:'date',label:'Date',align:'left'},
+    {key:'outlet',label:'Outlet',align:'left'},
+    ...A.CAPACITY_AREAS.map(a=>({key:a[0],label:a[1],unit:'idr',na:'—',csvFull:true})),
+    {key:'total',label:'Total Revenue',unit:'idr',na:'—',strong:true,csvFull:true},
+    {key:'occupancy',label:'Occupancy Room',unit:'pct1',na:'N/A',csvFull:true}
+  ];
+  A.capacityDailyTable=(capRows,serviceRows,outletIds)=>{
+    const num=(x,k)=>{const v=x?.values?.[k];return v===null||v===undefined||v===''||!Number.isFinite(Number(v))?null:Number(v);};
+    const order=H.outlets.map(o=>o.id),allowed=new Set(outletIds),key=x=>x.date+'|'+x.outlet,cap=new Map(),svc=new Map();
+    capRows.filter(x=>allowed.has(x.outlet)).forEach(x=>{if(!cap.has(key(x)))cap.set(key(x),[]);cap.get(key(x)).push(x);});
+    serviceRows.filter(x=>allowed.has(x.outlet)).forEach(x=>{if(!svc.has(key(x)))svc.set(key(x),[]);svc.get(key(x)).push(x);});
+    const keys=[...new Set([...cap.keys(),...svc.keys()])].map(k=>{const [date,outlet]=k.split('|');return {k,date,outlet};}).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:order.indexOf(a.outlet)-order.indexOf(b.outlet));
+    const rows=keys.map(({k,date,outlet})=>{
+      const list=svc.get(k)||[],c=cap.get(k)||[],row={date:A.docDate(date),dateIso:date,outlet:H.outlets.find(o=>o.id===outlet)?.short||outlet,outletId:outlet};
+      if(list.length){const a={massage:0,foot:0,salon:0,beauty:0};let unclassified=0;
+        list.forEach(x=>{const g=num(x,'grossAmount'),net=g!==null?g-(num(x,'discount')||0):(num(x,'amount')||0),area=A.capacityArea(x.values.roomType);if(area)a[area]+=net;else unclassified++;});
+        Object.assign(row,a,{total:unclassified?null:a.massage+a.foot+a.salon+a.beauty,unclassified});}
+      else Object.assign(row,{massage:null,foot:null,salon:null,beauty:null,total:null,unclassified:0});
+      const den=c.reduce((s,x)=>s+(num(x,'availableRoomMinutes')||0),0),use=c.reduce((s,x)=>s+(num(x,'roomMinutes')||0),0);
+      row.occupancy=c.length&&den>0?use/den*100:null;
+      return row;
+    });
+    return {columns:A.CAPACITY_DAILY_COLUMNS,rows,variant:'daily',frozenCols:2,xlsxAct:'cap-xlsx',xlsxBusy:'capXlsxBusy',xlsxApi:'capacityExcel',countLabel:'baris',searchKeys:['dateIso'],emptyText:'Tidak ada data yang ditemukan.',
+      detailNote:'Basis demo: revenue Service terverifikasi (net demo, tanpa potong diskon ganda) per area dari jenis ruang pada transaksi: Massage Room = Couple + Single Room; Foot Massage, Salon, Beauty Room sesuai nama ruang. Total = 4 area ("—" bila ada transaksi belum terklasifikasi). Occupancy Room = menit ruang terpakai ÷ menit ruang tersedia (rumus existing) pada tanggal & outlet ini.'};
   };
   A.model=id=>{
     const d=A.definitions.find(x=>x.id===id);if(!d)return {cards:[],charts:[],table:table([],[]),sourceCount:0,verifiedCount:0};
@@ -530,7 +564,9 @@
       m.cards=[card('room-revenue','Room revenue',r.length?sum(revenue,x=>v(x,'amount')):null,'currency','higher'),card('daily-utility','Avg utility/day',days?total('therapistMinutes')/60/days:null,'hours','range','Total jam layanan per hari dengan data; bukan persentase okupansi.'),card('person-utility','Avg utility/person',total('therapistCount')?total('therapistMinutes')/60/total('therapistCount'):null,'hours','range','Jam layanan per therapist-shift.'),card('absence','Absensi karyawan',r.length?total('absenceCount'):null,'number','lower','Kejadian tidak hadir demo; definisi izin/sakit/cuti menunggu kontrak HRD.')];
       const categories=grouped(revenue,x=>x.values.roomType,rr=>sum(rr,x=>v(x,'amount')));
       m.charts=[chart('room-category','Room revenue by category','bar','currency',categories.keys,[{name:'Revenue',values:categories.values}],{orientation:'horizontal'}),makeOutletChart('utility-composition','Utility composition','donut','hours',r,rr=>sum(rr,x=>v(x,'therapistMinutes'))/60),makeOutletChart('absence-composition','Absensi composition','donut','number',r,rr=>sum(rr,x=>v(x,'absenceCount'))),makeOutletChart('room-outlet','Room revenue by outlet','bar','currency',revenue,rr=>sum(rr,x=>v(x,'amount')),{direction:'higher'})];
-      m.table=table([col('outlet','Outlet'),col('hours','Jam layanan','hours'),{...col('utilization','Utilisasi ruang','percent'),header:'Occupancy Room'},{...col('absence','Tidak hadir','number'),header:'Absensi'}],outletSeries(r,rr=>rr).map(o=>({outlet:o.label,hours:sum(o.value,x=>v(x,'therapistMinutes'))/60,utilization:pct(sum(o.value,x=>v(x,'roomMinutes')),sum(o.value,x=>v(x,'availableRoomMinutes'))),absence:sum(o.value,x=>v(x,'absenceCount'))})));
+      /* NP-HAWK-OP-DASHBOARD-015: CAPACITY & PRODUCTIVITY SUMMARY = 1 tanggal + 1 outlet = 1 baris (8 kolom). Jam layanan & Absensi
+         hanya dihapus dari tabel ini; data & kartu/diagram lain tetap. */
+      m.table=A.capacityDailyTable(r,revenue,outletSeries(r,()=>0).map(o=>o.id));
     }else if(id==='waste'){
       const waste=r.filter(x=>x.values.kind==='Waste'),stock=r.filter(x=>x.values.kind==='Stock opname'),value=rr=>sum(rr,x=>v(x,'quantity')*v(x,'unitCost')),accuracy=pct(stock.filter(x=>v(x,'systemQty')===v(x,'countedQty')).length,stock.length);
       m.cards=[card('total-waste','Total waste',r.length?value(waste):null,'currency','lower'),card('bhp','Waste BHP',r.length?value(waste.filter(x=>x.values.category==='BHP')):null,'currency','lower'),card('retail','Waste retail',r.length?value(waste.filter(x=>x.values.category==='Retail')):null,'currency','lower'),card('accuracy','Stock accuracy',accuracy,'percent','higher','Proporsi baris stock opname yang tepat. Rumus resmi harus disepakati Inventory.')];

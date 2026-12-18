@@ -1463,8 +1463,10 @@ a.st-chip:hover { background: #f5e4b5; }
 .opx .an-daily .an-daily-table th,.opx .an-daily .an-daily-table td{white-space:nowrap}
 .opx .an-daily .an-daily-table .an-num{text-align:right;font-variant-numeric:tabular-nums}
 .opx .an-daily .an-daily-table th.an-num{text-align:right}
-.opx .an-daily .an-daily-table .an-dfrz{position:sticky;left:0;z-index:2;min-width:120px;text-align:left;background:#fff;box-shadow:inset -1px 0 0 #cfd8c9,4px 0 6px -4px #1b2b1433}
-.opx .an-daily .an-daily-table th.an-dfrz{z-index:3;background:#0b5527;box-shadow:inset -1px 0 0 #ffffff55,4px 0 6px -4px #1b2b1433}
+.opx .an-daily .an-daily-table .an-dfrz{position:sticky;left:0;z-index:2;min-width:120px;text-align:left;background:#fff}
+.opx .an-daily .an-daily-table .an-dfrz-last{box-shadow:inset -1px 0 0 #cfd8c9,4px 0 6px -4px #1b2b1433}
+.opx .an-daily .an-daily-table th.an-dfrz{z-index:3;background:#0b5527}
+.opx .an-daily .an-daily-table th.an-dfrz-last{box-shadow:inset -1px 0 0 #ffffff55,4px 0 6px -4px #1b2b1433}
 .opx .an-daily .an-daily-table tr:nth-child(even) td.an-dfrz{background:#f8f9f7}
 .opx .an-daily .an-daily-table tbody tr:hover td.an-dfrz{background:#fbf8f0}
 .opx .an-daily .an-daily-table td.an-dstrong{font-weight:750}
@@ -1475,3 +1477,9 @@ a.st-chip:hover { background: #f5e4b5; }
 .opx .an-daily .an-table-exports{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 .opx .an-xlsx-btn.is-empty{opacity:.55;cursor:not-allowed}
 @media(max-width:720px){.opx .an-daily .an-chart-head{flex-wrap:wrap;gap:8px}}
+/* NP-HAWK-OP-DASHBOARD-015 · CAPACITY & PRODUCTIVITY SUMMARY: Date + Outlet beku (hanya .an-daily-f2) */
+.opx .an-daily-f2 .an-daily-table{min-width:1150px}
+.opx .an-daily-f2 .an-daily-table .an-dfrz-0{box-sizing:border-box;width:125px;min-width:125px;max-width:125px}
+.opx .an-daily-f2 .an-daily-table .an-dfrz-1{box-sizing:border-box;left:125px;width:140px;min-width:140px;max-width:140px}
+.opx .an-daily-f2 .an-daily-table th{white-space:normal}
+@media(max-width:720px){.opx .an-daily-f2 .an-daily-table .an-dfrz-0{width:98px;min-width:98px;max-width:98px;white-space:normal}.opx .an-daily-f2 .an-daily-table .an-dfrz-1{left:98px;width:100px;min-width:100px;max-width:100px;white-space:normal}}
