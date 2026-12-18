@@ -113,7 +113,10 @@ const HELPERS = () => {
   ok('Supervisor tidak punya pemilih outlet lain', await ev(() => { const s = document.getElementById('outlet-select'); return s.disabled && s.options.length === 1; }));
   await ev(() => OPX.actions['analytics-export']({ dataset: { id: 'revenue' } }));
   const csv = await ev(() => T.downloads.at(-1));
-  ok('CSV Supervisor hanya outlet sendiri', !!csv && /Ubud/.test(csv.data) && !/Shanti|Triloka|Bisma/.test(csv.data));
+  /* NP-HAWK-OP-DASHBOARD-014: tabel Revenue kini DAILY REVENUE PERFORMANCE (tanpa kolom Outlet) → cek Σ Total Revenue CSV = revenue outlet sendiri */
+  const own = await ev(() => T.A().records('revenue').filter(r => r.outlet === 'CTR').reduce((a, r) => a + Number(r.values.amount), 0));
+  const csvTotal = csv ? csv.data.replace(/^\uFEFF/, '').split('\r\n').slice(1).reduce((a, l) => a + Number((l.split(',')[5] || '').replace(/"/g, '')), 0) : -1;
+  ok('CSV Supervisor hanya outlet sendiri', !!csv && /Total Revenue/.test(csv.data) && !/Shanti|Triloka|Bisma/.test(csv.data) && own > 0 && csvTotal === own, `${csvTotal} vs ${own}`);
   await ev(() => T.as('reception-CTR')); const nDl = await ev(() => T.downloads.length);
   await ev(() => OPX.actions['analytics-export']({ dataset: { id: 'pnl' } }));
   ok('Staff tidak dapat membuka/ekspor P&L', (await ev(() => T.downloads.length)) === nDl && (await ev(() => !T.A().canViewDashboard('pnl'))));
