@@ -701,3 +701,122 @@ body[data-active-portal="Commercial"] .cvr-panel .tbl-wrap + .tbl-wrap { margin-
   body[data-active-portal="Commercial"] #view .cv-overview .cvr-filters select { min-width: 0; max-width: none; width: 100%; }
   body[data-active-portal="Commercial"] .cvr-contrib { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ================= W1b · Overview Visual Identity & Chart Fidelity (Master UI V1.9) =================
+   OWNER EXCEPTION (Aji, decision card 18 Dec 2026 13.51 WITA, "Ya, khusus Overview"): inside the Commercial
+   Overview ONLY (.cv-overview) the V1.9 chart palette, chart lines/grid/axis text, panel border/radius and the
+   V1.9 canvas are used. Values are taken from the Master UI V1.9 source CSS/JS (palette, executiveColors,
+   funnel stage + contribution colours, lineChart, executiveAnnual/Cancellation, .panel, .chart-tooltip …).
+   They are Commercial-scoped custom properties (--cvr-* / --cvx-*), not global tokens: hawk.css, style.css,
+   DESIGN-LOCK.md and every other portal are unchanged. Not covered by the exception and therefore kept:
+   tables keep the HAWK .tbl black header, the primary button keeps --gold-grad, sidebar/topbar untouched. */
+body[data-active-portal="Commercial"] .cv-overview {
+  --cvr-p0: #a8afb9; --cvr-p1: #788494; --cvr-p2: #40566c; --cvr-p3: #b89b62; --cvr-p4: #28764f;
+  --cvr-s0: #40566c; --cvr-s1: #526f8d; --cvr-s2: #527a65; --cvr-s3: #a48043; --cvr-s4: #91605f;
+  --cvr-f0: #40566c; --cvr-f1: #b89b62; --cvr-f2: #7b92a8; --cvr-f3: #879b86; --cvr-f4: #bba7a0; --cvr-f5: #a6a5b6;
+  --cvr-ink: #20242a; --cvr-muted: #626b77; --cvr-line: #e2e5e9; --cvr-line-2: #edf0f2; --cvr-track: #eef0f3; --cvr-canvas: #f5f6f8; --cvr-guide: #a6aeb8;
+  --cvr-pos: #28764f; --cvr-neg: #b83d3d;
+  --cvx-0: #456b79; --cvx-1: #b89b62; --cvx-2: #7794b1; --cvx-3: #6e8d72; --cvx-4: #aa7772; --cvx-5: #8983a4; --cvx-6: #8e704c; --cvx-7: #608f93; --cvx-8: #b9a8c1; --cvx-9: #a5a96c; --cvx-10: #e0e3e6;
+  --cvx-b0: #b89b62; --cvx-b1: #7796a1; --cvx-b2: #71856c; --cvx-b3: #a9b3c7;
+  --cvx-y0: #b4bcc6; --cvx-y1: #8794a3; --cvx-y2: #536776; --cvx-y3: #b89b62;
+  --cvx-real: #28764f; --cvx-commit: #9fc2ae; --cvx-track: #e1e6e3; --cvx-grid: #e2e5e9; --cvx-axis: #626b77;
+}
+/* surface: V1.9 canvas behind the Overview; panels = V1.9 .panel (white, 1px #e2e5e9, radius 9px, no shadow) */
+body[data-active-portal="Commercial"] .main:has(.cv-overview) { background: var(--cvr-canvas, #f5f6f8); }
+body[data-active-portal="Commercial"] .cv-overview .cv-report-content .card { border-color: var(--cvr-line); border-radius: 9px; box-shadow: none; }
+body[data-active-portal="Commercial"] .cv-overview .cv-report-content .kpi { border-color: var(--cvr-line); border-radius: 9px; box-shadow: none; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-panel > .card-head, body[data-active-portal="Commercial"] .cv-overview .cv-report-content .cv-panel > .card-head { min-height: 48px; padding: 14px 18px; border-bottom: 1px solid var(--cvr-line); margin: 0; align-items: center; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-panel > .card-head h2, body[data-active-portal="Commercial"] .cv-overview .cv-report-content .cv-panel > .card-head h2 { font-size: 15px; font-weight: 650; letter-spacing: -0.015em; color: var(--cvr-ink); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-panel .cv-body { padding: 18px; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-stat-label { color: var(--cvr-ink); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-stat-val { color: var(--cvr-ink); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-stat-sub, body[data-active-portal="Commercial"] .cv-overview .cvr-note, body[data-active-portal="Commercial"] .cv-overview .cvr-chart-note, body[data-active-portal="Commercial"] .cv-overview .cvr-sub { color: var(--cvr-muted); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-pos { color: var(--cvr-pos); } body[data-active-portal="Commercial"] .cv-overview .cvr-neg { color: var(--cvr-neg); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-insight-text { font-size: 14px; color: var(--cvr-ink); }
+/* series colours (V1.9 palette) */
+body[data-active-portal="Commercial"] .cv-overview .cvr-k0 { --cvr-c: var(--cvr-p0); } body[data-active-portal="Commercial"] .cv-overview .cvr-k1 { --cvr-c: var(--cvr-p1); } body[data-active-portal="Commercial"] .cv-overview .cvr-k2 { --cvr-c: var(--cvr-p2); } body[data-active-portal="Commercial"] .cv-overview .cvr-k3 { --cvr-c: var(--cvr-p3); } body[data-active-portal="Commercial"] .cv-overview .cvr-k4 { --cvr-c: var(--cvr-p4); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-ktotal { --cvr-c: var(--cvr-ink); }
+body[data-active-portal="Commercial"] .cvr-f0 { --cvr-c: var(--cvr-f0, var(--ink-2)); } body[data-active-portal="Commercial"] .cvr-f1 { --cvr-c: var(--cvr-f1, var(--gold)); } body[data-active-portal="Commercial"] .cvr-f2 { --cvr-c: var(--cvr-f2, var(--muted)); } body[data-active-portal="Commercial"] .cvr-f3 { --cvr-c: var(--cvr-f3, var(--p-facility)); } body[data-active-portal="Commercial"] .cvr-f4 { --cvr-c: var(--cvr-f4, var(--line)); } body[data-active-portal="Commercial"] .cvr-f5 { --cvr-c: var(--cvr-f5, var(--muted)); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-stack span[class*='cvr-f'], body[data-active-portal="Commercial"] .cv-overview .cvr-track span[class*='cvr-f'], body[data-active-portal="Commercial"] .cv-overview .cvr-contrib-label i[class*='cvr-f'] { background: var(--cvr-c); }
+/* V1.9 lineChart */
+body[data-active-portal="Commercial"] .cv-overview .cvr-legend { justify-content: center; align-items: center; gap: 12px; margin: 0 0 10px; font-size: 12px; color: var(--cvr-muted); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-legend span { gap: 0; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-legend i { width: 9px; height: 9px; margin-right: 4px; border-radius: 2px; background: var(--cvr-c); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-chart { overflow: visible; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-chart .cvr-grid { stroke: var(--cvr-line); stroke-width: 1; fill: none; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-chart .cvr-axis { font-size: 10px; fill: var(--cvr-muted); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-chart .cvr-line { fill: none; stroke: var(--cvr-c); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: butt; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-chart .cvr-dot { fill: var(--cvr-c); }
+body[data-active-portal="Commercial"] .cvr-hit { cursor: crosshair; outline: none; }
+body[data-active-portal="Commercial"] .cvr-marker { opacity: 0; }
+body[data-active-portal="Commercial"] .cvr-hit.tip-active .cvr-marker, body[data-active-portal="Commercial"] .cvr-hit:focus-visible .cvr-marker { opacity: 1; }
+body[data-active-portal="Commercial"] .cvr-marker line { stroke: var(--cvr-guide, var(--muted)); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+body[data-active-portal="Commercial"] .cvr-marker circle { fill: var(--cvr-c); stroke: #fff; stroke-width: 1.3; }
+body[data-active-portal="Commercial"] .cvr-hit:focus-visible > rect { stroke: var(--cvr-p3, var(--gold)); stroke-width: 1; stroke-dasharray: 3 3; }
+body[data-active-portal="Commercial"] .cv-overview [data-cvr-tip]:not(.cvr-hit) { cursor: help; }
+body[data-active-portal="Commercial"] .cv-overview [data-cvr-tip]:focus-visible { outline: 2px solid var(--cvr-p3, var(--gold)); outline-offset: 2px; }
+/* V1.9 .chart-tooltip */
+body[data-active-portal="Commercial"] .cvr-tooltip { --cvr-p0: #a8afb9; --cvr-p1: #788494; --cvr-p2: #40566c; --cvr-p3: #b89b62; --cvr-p4: #28764f; --cvr-f0: #40566c; --cvr-f1: #b89b62; --cvr-f2: #7b92a8; --cvr-f3: #879b86; --cvr-f4: #bba7a0; --cvr-f5: #a6a5b6;
+  position: fixed; z-index: 9999; background: #fff; color: #20242a; border: 1px solid #e2e5e9; border-radius: 7px; padding: 11px 13px; box-shadow: 0 5px 18px #20242a26; min-width: 180px; max-width: calc(100vw - 16px); font-size: 12px; pointer-events: none; line-height: 1.4; }
+body[data-active-portal="Commercial"] .cvr-tooltip[hidden] { display: none; }
+body[data-active-portal="Commercial"] .cvr-tooltip > strong { display: block; margin-bottom: 7px; font-size: 13px; }
+body[data-active-portal="Commercial"] .cvr-tip-row { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 3px 0; }
+body[data-active-portal="Commercial"] .cvr-tip-row i { width: 8px; height: 8px; border-radius: 2px; background: var(--cvr-c, #20242a); }
+body[data-active-portal="Commercial"] .cvr-tooltip .cvr-k0 { --cvr-c: var(--cvr-p0); } body[data-active-portal="Commercial"] .cvr-tooltip .cvr-k1 { --cvr-c: var(--cvr-p1); } body[data-active-portal="Commercial"] .cvr-tooltip .cvr-k2 { --cvr-c: var(--cvr-p2); } body[data-active-portal="Commercial"] .cvr-tooltip .cvr-k3 { --cvr-c: var(--cvr-p3); } body[data-active-portal="Commercial"] .cvr-tooltip .cvr-k4 { --cvr-c: var(--cvr-p4); } body[data-active-portal="Commercial"] .cvr-tooltip .cvr-ktotal { --cvr-c: #20242a; }
+body[data-active-portal="Commercial"] .cvr-tip-row b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* V1.9 .barrow / .bartrack / .barfill */
+body[data-active-portal="Commercial"] .cv-overview .cvr-bars { gap: 0; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-barrow { margin: 6px 0; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-bar-label { margin-bottom: 4px; font-size: 12px; color: var(--cvr-ink); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-bar-label b { font-size: 12px; color: var(--cvr-ink); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-track { height: 6px; border-radius: 4px; background: var(--cvr-track); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-track span { border-radius: 4px; background: var(--cvr-c, var(--cvr-p3)); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-track span.cvr-k1, body[data-active-portal="Commercial"] .cv-overview .cvr-track span.cvr-k3 { background: var(--cvr-p3); }
+/* V1.9 funnel (.funnel-score / .funnel-detail / .contribution) */
+body[data-active-portal="Commercial"] .cv-overview .cvr-st0 { --cvr-st: var(--cvr-s0); } body[data-active-portal="Commercial"] .cv-overview .cvr-st1 { --cvr-st: var(--cvr-s1); } body[data-active-portal="Commercial"] .cv-overview .cvr-st2 { --cvr-st: var(--cvr-s2); } body[data-active-portal="Commercial"] .cv-overview .cvr-st3 { --cvr-st: var(--cvr-s3); } body[data-active-portal="Commercial"] .cv-overview .cvr-st4 { --cvr-st: var(--cvr-s4); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-fscore { border-top: 3px solid var(--cvr-st); padding: 18px; gap: 3px; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-fscore .cvr-stat-label { color: var(--cvr-st); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-fscore .cvr-stat-val { margin: 3px 0; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-fnext { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--cvr-line); font-size: 11px; font-weight: 400; color: var(--cvr-muted); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-fdetail { border-top: 3px solid var(--cvr-st); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-stack { height: 10px; border-radius: 4px; gap: 1px; background: none; margin-bottom: 12px; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-stack span { min-width: 0; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-contrib { gap: 10px; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-span2 .cvr-contrib { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-contrib-item { display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--cvr-line); border-radius: 6px; padding: 11px; min-width: 0; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-contrib-label { gap: 5px; font-size: 11px; line-height: 1.35; color: var(--cvr-muted); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-contrib-label i { width: 7px; height: 7px; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-contrib-val { flex-wrap: wrap; gap: 3px; margin: 5px 0; font-variant-numeric: tabular-nums; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-contrib-val strong { font-size: 16px; letter-spacing: -0.025em; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-contrib-val b { color: var(--cvr-st); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-contrib .cvr-track { height: 4px; }
+/* V1.9 .reportempty, .item, .notice */
+body[data-active-portal="Commercial"] .cv-overview .cvr-empty, body[data-active-portal="Commercial"] .cv-overview .cvr-na { display: block; min-height: 0; padding: 15px 18px; border: 0; border-radius: 0; background: none; text-align: left; font-size: 13px; line-height: 1.5; color: var(--cvr-muted); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-na b { display: block; color: var(--cvr-ink); }
+body[data-active-portal="Commercial"] .cv-overview .cvr-na p { max-width: none; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-panel.cvr-tall .cv-body { min-height: 0; justify-content: flex-start; }
+body[data-active-portal="Commercial"] .cvr-items { display: flex; flex-direction: column; }
+body[data-active-portal="Commercial"] .cvr-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #eceef1; font-size: 12px; color: var(--cvr-muted, var(--muted)); }
+body[data-active-portal="Commercial"] .cvr-item:last-child { border-bottom: 0; }
+body[data-active-portal="Commercial"] .cvr-item strong { font-size: 13px; font-weight: 600; color: var(--cvr-ink, var(--ink)); }
+body[data-active-portal="Commercial"] .cv-overview .cv-date-scope.cvr-dd-note { background: #f9f6ef; border: 1px solid #e6dbc2; color: #68562f; border-radius: 7px; padding: 11px 13px; font-size: 12px; }
+body[data-active-portal="Commercial"] .cv-overview .badge.cvr-dd-badge { display: inline-flex; align-items: center; gap: 5px; background: #fbf1df; color: #84550e; border: 0; border-radius: 4px; padding: 3px 7px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
+body[data-active-portal="Commercial"] .cv-overview .badge.cvr-dd-badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+/* source toggle: Design Demo | Data HAWK (segmented, V1.9 button styling) */
+body[data-active-portal="Commercial"] .cvr-src { display: inline-flex; margin-top: 8px; border: 1px solid #d4d8de; border-radius: 6px; overflow: hidden; background: #fff; white-space: nowrap; }
+body[data-active-portal="Commercial"] .cvr-src a { padding: 6px 10px; font-size: 12px; font-weight: 550; color: var(--cvr-ink, var(--ink)); text-decoration: none; }
+body[data-active-portal="Commercial"] .cvr-src a + a { border-left: 1px solid #d4d8de; }
+body[data-active-portal="Commercial"] .cvr-src a.on { background: #34302a; color: #fff; }
+body[data-active-portal="Commercial"] .cvr-src a:focus-visible { outline: 3px solid #3865a2; outline-offset: -3px; }
+/* Executive: V1.9 meter bars + grid text inside the exception scope */
+body[data-active-portal="Commercial"] .cv-overview .cv-branch-bars .meter { height: 6px; border-radius: 4px; background: var(--cvr-track); }
+body[data-active-portal="Commercial"] .cv-overview .cv-branch-bars .meter > span { background: var(--cvr-p3); border-radius: 4px; }
+body[data-active-portal="Commercial"] .cv-overview .cv-hbar-s i { color: var(--cvr-ink); }
+@media (max-width: 720px) {
+  body[data-active-portal="Commercial"] .cv-overview .cvr-span2 .cvr-contrib { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-active-portal="Commercial"] .cv-overview .cvr-fscore { padding: 12px; }
+  body[data-active-portal="Commercial"] .cv-overview .cvr-contrib-item { padding: 9px; }
+}
+/* V1.7/V1.9 rule: panel bodies in two-column rows fill the row height and centre their content */
+body[data-active-portal="Commercial"] .cv-overview .cvr-two > .cvr-panel { display: flex; flex-direction: column; }
+body[data-active-portal="Commercial"] .cv-overview .cvr-two > .cvr-panel > .cv-body { flex: 1; display: flex; flex-direction: column; justify-content: center; min-width: 0; }

@@ -65,25 +65,25 @@ const REPORTS = ['Executive Performance Summary', 'Marketing Funnel Overview', '
     ok(`Laporan "${name}" tetap di Overview dengan layout report V1.9 (panel, tanpa layar sumber di-embed)`, st.h.startsWith('#commercial?') && st.sel === name && st.cur === 'Overview' && st.rep > 200 && st.panels >= 1 && !st.embed, JSON.stringify(st));
   }
   /* F01: global Start/End Date per report data source */
-  await p.goto(BASE + 'portal.html#commercial?report=social&start=2026-07-01&end=2026-07-15'); await p.waitForTimeout(250);
+  await p.goto(BASE + 'portal.html#commercial?report=social&start=2026-07-01&end=2026-07-15&r_src=hawk'); await p.waitForTimeout(250);
   ok('F01 Social (sumber harian): Start–End global berlaku, tanpa field tanggal internal', (await p.locator('.cv-range-line').innerText()).includes('2026-07-01 – 2026-07-15') && (await p.locator('.cv-date-scope.on[data-date-scope="day"]').count()) === 1 && (await p.locator('.cvr-report [name=range], .cvr-report [name=start]').count()) === 0);
   await p.selectOption('.cvr-filters [name=r_platform]', 'Instagram'); await p.waitForTimeout(250);
   ok('F01 Filter Platform Social tetap di Overview dan rentang global dipertahankan', (await hash()).startsWith('#commercial?') && (await hash()).includes('r_platform=Instagram') && (await hash()).includes('start=2026-07-01') && (await p.inputValue('.cvr-filters [name=r_platform]')) === 'Instagram');
-  await p.goto(BASE + 'portal.html#commercial?report=funnel&start=2026-07-01&end=2026-07-20'); await p.waitForTimeout(250);
+  await p.goto(BASE + 'portal.html#commercial?report=funnel&start=2026-07-01&end=2026-07-20&r_src=hawk'); await p.waitForTimeout(250);
   ok('F01 Funnel (sumber bulanan): berlaku per bulan, label jujur, Periode internal disembunyikan', /menampilkan Juli 2026 \(bulan penuh/.test(await p.locator('.cv-date-scope').innerText()) && (await p.locator('.cvr-report[data-dates="month"]').count()) === 1 && (await p.locator('.cvr-report [name=period]').count()) === 0 && (await p.locator('.cv-report-head a.btn', { hasText: 'Buka di' }).getAttribute('href')).includes('period=2026-07'));
-  await p.goto(BASE + 'portal.html#commercial?report=ads&start=2026-07-20&end=2026-08-05'); await p.waitForTimeout(250);
+  await p.goto(BASE + 'portal.html#commercial?report=ads&start=2026-07-20&end=2026-08-05&r_src=hawk'); await p.waitForTimeout(250);
   ok('F01 Ads lintas bulan: Data Not Available, tanpa angka', (await p.locator('.cv-unavailable').count()) === 1 && (await p.locator('.cvr-stat').count()) === 0);
-  await p.goto(BASE + 'portal.html#commercial?report=content'); await p.waitForTimeout(250);
+  await p.goto(BASE + 'portal.html#commercial?report=content&r_src=hawk'); await p.waitForTimeout(250);
   ok('F01 Content (tanpa filter tanggal): global dinyatakan tidak berlaku', (await p.locator('.cv-date-scope.off[data-date-scope="none"]').innerText()).includes('tidak berlaku'));
-  await p.goto(BASE + 'portal.html#commercial?start=2026-07-01&end=2026-07-31'); await p.waitForTimeout(200);
+  await p.goto(BASE + 'portal.html#commercial?start=2026-07-01&end=2026-07-31&r_src=hawk'); await p.waitForTimeout(200);
   await p.locator('.cv-reports a', { hasText: 'Marketing Funnel Overview' }).click(); await p.waitForTimeout(200);
   await p.locator('.cv-reports a', { hasText: 'Social Media Performance Overview' }).click(); await p.waitForTimeout(200);
-  ok('Pindah report mempertahankan Start/End', (await hash()).includes('start=2026-07-01') && (await hash()).includes('report=social') && (await p.inputValue('#cv-range [name=end]')) === '2026-07-31');
+  ok('Pindah report mempertahankan Start/End dan sumber Data HAWK', (await hash()).includes('r_src=hawk') && (await hash()).includes('start=2026-07-01') && (await hash()).includes('report=social') && (await p.inputValue('#cv-range [name=end]')) === '2026-07-31');
   await p.goBack(); await p.waitForTimeout(250);
   ok('Browser back kembali ke report sebelumnya dengan rentang sama', (await hash()).includes('report=funnel') && (await hash()).includes('start=2026-07-01') && (await p.locator('.cv-reports .selected').innerText()) === 'Marketing Funnel Overview');
   await p.goForward(); await p.waitForTimeout(250);
   ok('Browser forward kembali ke Social', (await hash()).includes('report=social'));
-  await p.goto(BASE + 'portal.html#commercial?report=kol'); await p.waitForTimeout(250);
+  await p.goto(BASE + 'portal.html#commercial?report=kol&r_src=hawk'); await p.waitForTimeout(250);
   await p.selectOption('.cvr-filters [name=r_type]', 'KOL'); await p.waitForTimeout(250);
   ok('Filter KOL di dalam Overview: tetap di Overview', (await hash()).startsWith('#commercial?') && (await hash()).includes('r_type=KOL') && (await p.locator('.cvr-report tbody tr').count()) === 3);
   ok('Tombol "Buka di …" tetap tersedia ke layar sumber', (await p.locator('.cv-report-head a.btn', { hasText: 'Buka di' }).getAttribute('href')).startsWith('#kol'));
