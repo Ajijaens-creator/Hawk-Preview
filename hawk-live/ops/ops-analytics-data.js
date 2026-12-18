@@ -70,6 +70,9 @@
     const v=Number(value);
     if(unit==='currency')return H.compact(v);
     if(unit==='percent')return v.toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
+    if(unit==='idr')return H.money(v);/* NP-014: Rupiah penuh */
+    if(unit==='pct1')return v.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';/* NP-014: 1 desimal */
+    if(unit==='int')return Math.round(v).toLocaleString('id-ID');
     if(unit==='rating')return v.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:2})+' / 5';
     if(unit==='hours')return v.toLocaleString('id-ID',{maximumFractionDigits:2})+' jam';
     return v.toLocaleString('id-ID',{maximumFractionDigits:2});
@@ -454,6 +457,45 @@
     const counts=names.map(cat=>tagged.filter(t=>t.category===cat).length);
     return chart('revenue-composition','Revenue Category','donut','currency',names,[{name:'Revenue category',values}],{variant:'category',colors:REVENUE_CATEGORIES.map(c=>c[1]),centerLabel:'Total Revenue',counts,simulated:tagged.some(t=>t.simulated)});
   }
+  /* NP-HAWK-OP-DASHBOARD-014 v1.0 · DAILY REVENUE PERFORMANCE (PIC Tika; Aji 18 Des 2026 "oke" G1–G11). DATA DEMO.
+     G1 Service/Retail = Σ amount (net demo) per kategori; field opsional values.grossAmount + values.discount dibaca bila ada
+        (record tanpa grossAmount → amount, tanpa diskon). Diskon tanpa sumber → "—". Total = (Service − Disc) + (Retail − Disc).
+     G2 Total Bill = invoice unik (outlet + invoiceRef) dari record terverifikasi. G3 Target harian = revenueTarget bulanan ledger
+        Finance ÷ jumlah hari kalender bulan tsb (kabisat aman), dicari per bulan baris, tidak bergantung panjang filter.
+     G4 All Outlet: target = Σ outlet berwenang; jika ada outlet tanpa target bulan itu → "—" dan Achievement N/A. */
+  const daysIn=ym=>new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5,7),0)).getUTCDate();
+  A.daysInMonth=daysIn;
+  A.DAILY_REVENUE_COLUMNS=[
+    {key:'date',label:'Date',align:'left'},
+    {key:'service',label:'Service',unit:'idr'},
+    {key:'serviceDiscount',label:'Service Discount',unit:'idr',na:'—'},
+    {key:'retail',label:'Retail',unit:'idr'},
+    {key:'retailDiscount',label:'Retail Discount',unit:'idr',na:'—'},
+    {key:'total',label:'Total Revenue',unit:'idr',strong:true},
+    {key:'target',label:'Revenue Target',unit:'idr',na:'—'},
+    {key:'achievement',label:'Achievement',unit:'pct1',na:'N/A',achievement:true},
+    {key:'bills',label:'Total Bill',unit:'int'},
+    {key:'avgBill',label:'Avg/Bill',unit:'idr',na:'N/A'}
+  ];
+  A.dailyRevenueTarget=(ledgers,outletIds,iso)=>{
+    if(!outletIds.length)return null;const ym=String(iso).slice(0,7),days=daysIn(ym);let t=0;
+    for(const id of outletIds){const l=ledgers.find(x=>x.outlet===id&&String(x.date).slice(0,7)===ym),v=Number(l?.values?.revenueTarget);if(!l||!Number.isFinite(v)||v<=0)return null;t+=v/days;}
+    return t;
+  };
+  A.dailyRevenueTable=(rows,outletIds)=>{
+    const fin=(x,k)=>{const v=x?.values?.[k];return v===null||v===undefined||v===''||!Number.isFinite(Number(v))?null:Number(v);};
+    const ledgers=A.records('finance',true,{from:'0000-01-01',to:'9999-12-31'});
+    const byDate=new Map();rows.forEach(x=>{if(!byDate.has(x.date))byDate.set(x.date,[]);byDate.get(x.date).push(x);});
+    const part=list=>{let gross=0,disc=null;list.forEach(x=>{const g=fin(x,'grossAmount');if(g!==null){gross+=g;const d=fin(x,'discount');if(d!==null)disc=(disc||0)+d;}else gross+=fin(x,'amount')||0;});return {gross,disc};};
+    const out=[...byDate.keys()].sort().map(iso=>{
+      const list=byDate.get(iso),s=part(list.filter(x=>x.values.category==='Service')),rt=part(list.filter(x=>x.values.category==='Retail'));
+      const total=(s.gross-(s.disc||0))+(rt.gross-(rt.disc||0));
+      const bills=new Set(list.filter(x=>String(x.values.invoiceRef||'').trim()).map(x=>x.outlet+'|'+String(x.values.invoiceRef).trim())).size;
+      const target=A.dailyRevenueTarget(ledgers,outletIds,iso);
+      return {date:A.docDate(iso),dateIso:iso,service:s.gross,serviceDiscount:s.disc,retail:rt.gross,retailDiscount:rt.disc,total,target,achievement:target>0?total/target*100:null,bills,avgBill:bills>0?total/bills:null};
+    });
+    return {columns:A.DAILY_REVENUE_COLUMNS,rows:out,variant:'daily',title:'DAILY REVENUE PERFORMANCE',countLabel:'hari',searchKeys:['dateIso'],detailNote:'Basis demo: Service/Retail = revenue net demo per kategori (diskon belum memiliki sumber → "—"). Total Bill = invoice unik (outlet + Invoice ID) terverifikasi. Target harian = target bulanan ledger Finance ÷ jumlah hari kalender bulan tersebut. All Outlet = gabungan outlet dalam lingkup akun.',emptyText:'Belum ada data revenue pada periode ini.'};
+  };
   A.model=id=>{
     const d=A.definitions.find(x=>x.id===id);if(!d)return {cards:[],charts:[],table:table([],[]),sourceCount:0,verifiedCount:0};
     if(!A.canViewDashboard(id))return {id,title:d.title,cards:[],charts:[],table:table([],[]),sourceCount:0,verifiedCount:0,accessDenied:true};
@@ -465,8 +507,11 @@
       m.cards=[card('total','Total revenue',r.length?total('amount'):null,'currency','higher'),card('service','Revenue service',r.length?sum(service,x=>v(x,'amount')):null,'currency','higher'),card('retail','Revenue retail',r.length?sum(retail,x=>v(x,'amount')):null,'currency','higher'),card('daily','Avg/day service',dates?sum(service,x=>v(x,'amount'))/dates:null,'currency','higher','Rerata hari dengan data demo; definisi hari operasional perlu kontrak.')];
       const trend=grouped(service,x=>x.date,rr=>sum(rr,x=>v(x,'amount')));
       m.charts=[chart('service-trend','Revenue service trend','line','currency',trend.keys,[{name:'Revenue service',values:trend.values}],{width:'full',direction:'higher',metricKey:'service'}),revenueCategoryChart(r),chart('revenue-outlet','Revenue by outlet','stacked','currency',outletSeries(r,()=>0).map(x=>x.label),['Service','Retail'].map(cat=>({name:cat,values:outletSeries(r,rr=>sum(rr.filter(x=>x.values.category===cat),x=>v(x,'amount'))).map(x=>x.value)})),{orientation:'horizontal',metricKey:'total',direction:'higher'})];
-      const finance=A.records('finance');m.table=table([col('outlet','Outlet'),col('service','Service','currency'),col('retail','Retail','currency'),col('total','Total','currency'),col('target','Target demo','currency'),col('achievement','Pencapaian demo','percent')],outletSeries(r,rr=>rr).map(o=>{const amount=sum(o.value,x=>v(x,'amount')),target=sum(finance.filter(x=>x.outlet===o.id),x=>v(x,'revenueTarget'));return {outlet:o.label,service:sum(o.value.filter(x=>x.values.category==='Service'),x=>v(x,'amount')),retail:sum(o.value.filter(x=>x.values.category==='Retail'),x=>v(x,'amount')),total:amount,target:target||null,achievement:pct(amount,target)};}));
-      m.outletCards=m.table.rows.map(row=>({outlet:row.outlet,label:row.outlet,actual:row.total,target:row.target,unit:'currency',achievement:row.achievement}));
+      const finance=A.records('finance');const outletTable=table([col('outlet','Outlet'),col('service','Service','currency'),col('retail','Retail','currency'),col('total','Total','currency'),col('target','Target demo','currency'),col('achievement','Pencapaian demo','percent')],outletSeries(r,rr=>rr).map(o=>{const amount=sum(o.value,x=>v(x,'amount')),target=sum(finance.filter(x=>x.outlet===o.id),x=>v(x,'revenueTarget'));return {outlet:o.label,service:sum(o.value.filter(x=>x.values.category==='Service'),x=>v(x,'amount')),retail:sum(o.value.filter(x=>x.values.category==='Retail'),x=>v(x,'amount')),total:amount,target:target||null,achievement:pct(amount,target)};}));
+      /* NP-HAWK-OP-DASHBOARD-014: Data Pendukung = DAILY REVENUE PERFORMANCE (1 tanggal = 1 baris). Ringkasan per outlet lama tetap
+         dihitung untuk outletCards (tidak berubah). */
+      m.outletCards=outletTable.rows.map(row=>({outlet:row.outlet,label:row.outlet,actual:row.total,target:row.target,unit:'currency',achievement:row.achievement}));
+      m.table=A.dailyRevenueTable(r,outletSeries(r,()=>0).map(o=>o.id));
     }else if(id==='pnl'){
       const rev=total('revenue'),expense=total('expense'),profit=rev-expense,target=total('profitTarget');
       m.cards=[card('revenue','Total revenue',r.length?rev:null,'currency','higher'),card('expense','Total expense',r.length?expense:null,'currency','range','Biaya lebih rendah tidak selalu lebih baik; bandingkan budget dan mutu layanan.'),card('profit','Net profit',r.length?profit:null,'currency','higher'),card('variance','Variance to target',r.length?profit-target:null,'currency','higher','Selisih laba aktual demo terhadap target laba demo.')];
