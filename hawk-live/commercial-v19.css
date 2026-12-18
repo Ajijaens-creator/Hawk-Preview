@@ -517,3 +517,87 @@ body[data-active-portal="Commercial"] .cvr-invalid .cvw-field { border-color: va
   body[data-active-portal="Commercial"] .cvo-toolbar .cvw-search { flex: 1 1 100%; }
   body[data-active-portal="Commercial"] .cvo-body > .cvw-panel, body[data-active-portal="Commercial"] .cvo-body > .cvw-board, body[data-active-portal="Commercial"] .cvo-body > .cvo-grid { margin-bottom: 16px; }
 }
+
+/* ---------- W1b Overview card & button refinement = Master UI V1.9 (Overview only) ----------
+   Scoped to .cv-overview, which also wraps the existing reports embedded in Overview. The same screens
+   opened from their own menus keep their HAWK style. Shape, size, padding and typography follow V1.9;
+   colours stay on hawk.css tokens. Design Lock: the primary button keeps --gold-grad. White KPI cards
+   (no HAWK gradient) are an Owner exception granted 18 Dec 2026 for the Commercial Overview only;
+   DESIGN-LOCK.md and every other screen keep the gradient KPI pattern. */
+body[data-active-portal="Commercial"] .cv-overview { --cv-ov-pad: 18px; --cv-ov-radius: 9px; --cv-ov-btn-radius: 6px; --cv-ov-field: color-mix(in srgb, var(--line) 78%, var(--ink-2)); }
+
+/* cards: V1.9 panel = white surface, 1px neutral border, radius 9, no shadow, 18px body */
+body[data-active-portal="Commercial"] .cv-overview .card,
+body[data-active-portal="Commercial"] .cv-overview .kpi,
+body[data-active-portal="Commercial"] .cv-overview .board-card { border-radius: var(--cv-ov-radius); box-shadow: none; }
+body[data-active-portal="Commercial"] .cv-overview .card { border: 1px solid var(--line); }
+body[data-active-portal="Commercial"] .cv-overview .cv-embed .card:not(.pad0) { padding: var(--cv-ov-pad); }
+body[data-active-portal="Commercial"] .cv-overview .card h3,
+body[data-active-portal="Commercial"] .cv-overview .card-head h2,
+body[data-active-portal="Commercial"] .cv-overview .card > h2 { font-size: 15px; font-weight: 650; line-height: 1.4; letter-spacing: -0.015em; }
+body[data-active-portal="Commercial"] .cv-overview .cv-embed .card > h3:first-child,
+body[data-active-portal="Commercial"] .cv-overview .cv-embed .card > .card-head:first-child { margin-bottom: 14px; }
+
+/* KPI / summary cards: V1.9 stat = label 15/650 → value 650 → comparison 12px, 18px padding, compact */
+body[data-active-portal="Commercial"] .cv-overview .cv-embed .kpis { gap: 12px; }
+body[data-active-portal="Commercial"] .cv-overview .cv-embed .kpi { padding: var(--cv-ov-pad); display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+body[data-active-portal="Commercial"] .cv-overview .kpi .lbl { font-size: 15px; font-weight: 650; line-height: 1.35; }
+body[data-active-portal="Commercial"] .cv-overview .cv-embed .kpi .val { font-size: clamp(19px, 1.65vw, 24px); font-weight: 650; line-height: 1.2; letter-spacing: -0.035em; margin: 0; }
+body[data-active-portal="Commercial"] .cv-overview .kpi .sub { font-size: 12px; line-height: 1.45; margin: 0; }
+body[data-active-portal="Commercial"] .cv-overview .cv-kpi .cv-kpi-main { padding: var(--cv-ov-pad) var(--cv-ov-pad) 12px; gap: 6px; justify-content: flex-start; min-height: 0; }
+body[data-active-portal="Commercial"] .cv-overview .cv-kpi-top .lbl { font-size: 15px; font-weight: 650; }
+body[data-active-portal="Commercial"] .cv-overview .cv-kpi-top .more { font-size: 12px; font-weight: 550; }
+body[data-active-portal="Commercial"] .cv-overview .cv-kpis .kpi .val { font-size: clamp(22px, 7.6cqi, 28.8px); font-weight: 650; line-height: 1.3; letter-spacing: -0.035em; margin: 0; }
+body[data-active-portal="Commercial"] .cv-overview .cv-kpi-ctx { padding: 10px var(--cv-ov-pad) 12px; font-size: 12px; }
+
+/* Owner exception (Overview only): V1.9 white KPI cards with neutral border, ink text, status-coloured deltas */
+body[data-active-portal="Commercial"] .cv-overview .kpi[class*='g-'] { background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+body[data-active-portal="Commercial"] .cv-overview .kpi[class*='g-'] .lbl { color: var(--ink); }
+body[data-active-portal="Commercial"] .cv-overview .kpi[class*='g-'] .val { color: var(--ink); }
+body[data-active-portal="Commercial"] .cv-overview .kpi[class*='g-'] .sub,
+body[data-active-portal="Commercial"] .cv-overview .kpi[class*='g-'] .muted,
+body[data-active-portal="Commercial"] .cv-overview .kpi[class*='g-'] .small { color: var(--muted); }
+body[data-active-portal="Commercial"] .cv-overview .kpi[class*='g-'] .sub .up { color: var(--ok); }
+body[data-active-portal="Commercial"] .cv-overview .kpi[class*='g-'] .sub .down { color: var(--bad); }
+body[data-active-portal="Commercial"] .cv-overview .kpi[class*='g-'] .more { color: var(--gold-dark); }
+body[data-active-portal="Commercial"] .cv-overview .kpi[class*='g-'] .ico { color: var(--muted); }
+body[data-active-portal="Commercial"] .cv-overview .kpi[class*='g-'] .gauge text { fill: var(--muted); }
+body[data-active-portal="Commercial"] .cv-overview .cv-kpi-ctx { border-top-color: var(--line); color: var(--ink-2); }
+
+/* information / empty-state cards: V1.9 notice + empty panel */
+body[data-active-portal="Commercial"] .cv-overview .cv-date-scope { padding: 11px 13px; border-radius: 7px; font-size: 12px; line-height: 1.45; }
+body[data-active-portal="Commercial"] .cv-overview .cv-unavailable { padding: var(--cv-ov-pad); }
+body[data-active-portal="Commercial"] .cv-overview .cv-unavailable h2,
+body[data-active-portal="Commercial"] .cv-overview .cv-unavailable h3 { font-size: 15px; font-weight: 650; }
+
+/* buttons: V1.9 btn = 8px 12px, radius 6, 1px border, 14px/550, no shadow; small = 6px 10px, 12px */
+body[data-active-portal="Commercial"] .cv-overview .btn { min-height: 0; padding: 8px 12px; border-radius: var(--cv-ov-btn-radius); font-size: 14px; font-weight: 550; line-height: 21px; box-shadow: none; gap: 7px; }
+body[data-active-portal="Commercial"] .cv-overview .btn.sm { padding: 6px 10px; font-size: 12px; line-height: 18px; }
+body[data-active-portal="Commercial"] .cv-overview .btn.ghost { border-color: var(--cv-ov-field); }
+body[data-active-portal="Commercial"] .cv-overview .btn.ghost:hover { border-color: var(--gold); background: var(--surface); }
+body[data-active-portal="Commercial"] .cv-overview .btn:not(.ghost):hover { filter: brightness(1.04); }
+body[data-active-portal="Commercial"] .cv-overview .btn:active { transform: translateY(1px); }
+body[data-active-portal="Commercial"] .cv-overview .btn:focus-visible,
+body[data-active-portal="Commercial"] .cv-overview .cv-report-link:focus-visible,
+body[data-active-portal="Commercial"] .cv-overview select:focus-visible,
+body[data-active-portal="Commercial"] .cv-overview input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+body[data-active-portal="Commercial"] .cv-overview .btn:disabled,
+body[data-active-portal="Commercial"] .cv-overview .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+/* report selector: V1.9 reportlinks = 6px 10px, 12px/550, radius 6, 32px high */
+body[data-active-portal="Commercial"] .cv-overview .cv-report-link { min-height: 32px; font-weight: 550; line-height: 18px; border-color: var(--cv-ov-field); }
+
+/* filter controls: V1.9 field = 8px 10px, radius 6, 12px; labels 12px muted.
+   #view raises specificity over style.css "#view select, #view input" without touching style.css */
+body[data-active-portal="Commercial"] #view .cv-overview select,
+body[data-active-portal="Commercial"] #view .cv-overview input[type=date],
+body[data-active-portal="Commercial"] #view .cv-overview input[type=search],
+body[data-active-portal="Commercial"] #view .cv-overview input[type=text] { padding: 8px 10px; border-radius: var(--cv-ov-btn-radius); border-color: var(--cv-ov-field); font-size: 12px; font-weight: 400; line-height: 18px; box-shadow: none; }
+body[data-active-portal="Commercial"] .cv-overview .cv-filters label { font-weight: 400; gap: 5px; }
+
+@media (max-width: 720px) {
+  body[data-active-portal="Commercial"] .cv-overview { --cv-ov-pad: 14px; }
+  body[data-active-portal="Commercial"] .cv-overview .cv-embed .kpi .val { font-size: 20px; }
+  body[data-active-portal="Commercial"] .cv-overview .cv-kpis .kpi .val { font-size: 24px; }
+  body[data-active-portal="Commercial"] .cv-overview .kpi .lbl, body[data-active-portal="Commercial"] .cv-overview .cv-kpi-top .lbl { font-size: 14px; }
+}
