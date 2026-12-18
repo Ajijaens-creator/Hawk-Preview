@@ -266,21 +266,41 @@ const { esc, qs, card } = H;
 /* shells without a static <link> still get the Commercial stylesheet (it is inert outside Commercial) */
 if (!document.querySelector('link[href="commercial-v19.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'commercial-v19.css'; document.head.appendChild(l); }
 const T = (route, params = {}, label = '', ctx = false) => [route, params, label, ctx];
+/* W1b Navigation & Legacy Route Migration: every existing screen that is still reachable from a V1.9 tab is labelled by
+   the function it holds (actions, exports or analysis not yet rebuilt in V1.9 = W1c) and opens inside the V1.9 frame.
+   Existing screens without a unique function are no longer listed here; their routes are aliased to V1.9 (ALIAS below). */
 const MENUS = [
-  ['com-my-workspace', 'My Workspace', [['tasks', 'My Tasks', [T('studio', { view: 'tasks' })]], ['requests', 'My Requests'], ['calendar', 'My Calendar'], ['approvals', 'My Approvals'], ['performance', 'My Performance']]],
+  ['com-my-workspace', 'My Workspace', [['tasks', 'My Tasks', [T('studio', { view: 'tasks' }, 'Content Production Tasks')]], ['requests', 'My Requests'], ['calendar', 'My Calendar'], ['approvals', 'My Approvals'], ['performance', 'My Performance']]],
   ['com-work-management', 'Work Management', [['board', 'Board'], ['list', 'List'], ['calendar', 'Calendar'], ['requests', 'Requests'], ['review', 'Review & Approval']]],
-  ['campaign', 'Campaign Management', [['planner', 'Campaign Planner', [T('campaign', { view: 'overview' }, 'Overview'), T('campaign', { view: 'list' }, 'List'), T('campaign-detail', {}, '', true)]], ['board', 'Campaign Board', [T('campaign', { view: 'board' })]], ['calendar', 'Campaign Calendar', [T('campaign', { view: 'calendar' })]], ['performance', 'Campaign Performance'], ['templates', 'Templates', [T('campaign', { view: 'templates' })]]]],
-  ['digital', 'Digital Growth', [['ads', 'Paid Advertising', [T('digital', { view: 'ads' })]], ['seo', 'SEO & SEM', [T('digital', { view: 'seo' })]], ['website', 'Website Management'], ['reputation', 'Online Reputation'], ['attribution', 'Audience & Attribution', [T('attribution', {}, 'Audience & Attribution'), T('digital', { view: 'funnel' }, 'Funnel')]], ['research', 'Research & Experiments', [T('digital', { view: 'experiments' }, 'Experiment Board'), T('mentor', {}, 'AI Marketing Mentor')]]]],
-  ['com-social', 'Social Media', [['planning', 'Content Planning', [T('brand', { view: 'calendar' }, 'Kalender komunikasi')]], ['publishing', 'Publishing Calendar', [T('social', { view: 'calendar' })]], ['analytics', 'Social Media Analytics', [T('social', { view: 'analytics' }, 'Analytics'), T('social', { view: 'units' }, 'Unit Business Growth')]], ['kol', 'KOL & Endorsement', [T('kol')]], ['inquiries', 'Partnership Inquiries'], ['community', 'Community Management', [T('social', { view: 'inbox' })]]]],
-  ['studio', 'Content Creator', [['board', 'Production Board', [T('studio', { view: 'board' })]], ['calendar', 'Production Calendar', [T('studio', { view: 'calendar' })]], ['projects', 'Photo & Video Projects', [T('studio', { view: 'list' })]], ['review', 'Review & Revision']]],
-  ['com-branding', 'Branding', [['design-board', 'Design Board'], ['design-requests', 'Design Requests'], ['identity', 'Brand Identity', [T('brand', { view: 'foundation' })]], ['placement', 'Brand Placement', [T('brand', { view: 'visibility' })]], ['design-performance', 'Design Performance']]],
+  ['campaign', 'Campaign Management', [['planner', 'Campaign Planner', [T('campaign', { view: 'overview' }, 'Campaign Overview & Approval'), T('campaign', { view: 'list' }, 'Campaign List · Booking vs Target'), T('campaign-detail', {}, 'Campaign Detail', true)]], ['board', 'Campaign Board', [T('campaign', { view: 'board' }, 'Campaign Lifecycle Board')]], ['calendar', 'Campaign Calendar'], ['performance', 'Campaign Performance'], ['templates', 'Templates', [T('campaign', { view: 'templates' }, 'Create Campaign from Template')]]]],
+  ['digital', 'Digital Growth', [['ads', 'Paid Advertising', [T('digital', { view: 'ads' }, 'Ads Analysis · Platform → Campaign → Creative')]], ['seo', 'SEO & SEM', [T('digital', { view: 'seo' }, 'SEO Query → URL & Backlog')]], ['website', 'Website Management'], ['reputation', 'Online Reputation'], ['attribution', 'Audience & Attribution', [T('attribution', {}, 'Attribution & Booking Journey'), T('digital', { view: 'funnel' }, 'Paid Funnel · Daily Spend & Results')]], ['research', 'Research & Experiments', [T('digital', { view: 'experiments' }, 'Experiment Board'), T('mentor', {}, 'AI Marketing Mentor')]]]],
+  ['com-social', 'Social Media', [['planning', 'Content Planning', [T('brand', { view: 'calendar' }, 'Communication Calendar')]], ['publishing', 'Publishing Calendar', [T('social', { view: 'calendar' }, 'Publication Calendar & Export')]], ['analytics', 'Social Media Analytics', [T('social', { view: 'analytics' }, 'Social Analytics & Export'), T('social', { view: 'units' }, 'Unit Business Growth')]], ['kol', 'KOL & Endorsement', [T('kol', {}, 'KOL Pipeline, Deliverables & Export')]], ['inquiries', 'Partnership Inquiries'], ['community', 'Community Management', [T('social', { view: 'inbox' }, 'Social Inbox · Tag & Handoff')]]]],
+  ['studio', 'Content Creator', [['board', 'Production Board', [T('studio', { view: 'board' }, 'Production Board · Stage Actions')]], ['calendar', 'Production Calendar', [T('studio', { view: 'calendar' }, 'Production Calendar · Stage Actions')]], ['projects', 'Photo & Video Projects', [T('studio', { view: 'list' }, 'Project List · Stage Actions')]], ['review', 'Review & Revision']]],
+  ['com-branding', 'Branding', [['design-board', 'Design Board'], ['design-requests', 'Design Requests'], ['identity', 'Brand Identity', [T('brand', { view: 'foundation' }, 'Brand Foundation · Submit & Approval')]], ['placement', 'Brand Placement', [T('brand', { view: 'visibility' }, 'Offline Design Requests & Visibility')]], ['design-performance', 'Design Performance']]],
   ['com-sales-b2b', 'Sales B2B', [['activities', 'Sales Activities'], ['visits', 'Partner Visits & Follow-up'], ['target', 'Target & Realization'], ['performance', 'B2B Performance']]],
-  ['commercial-budget', 'Budget Management', [['overview', 'Budget Overview', [T('commercial-budget', { view: 'overview' }, 'Overview'), T('commercial-budget', { view: 'campaign' }, 'Campaign Budget')]], ['plan', 'Budget Plan', [T('budget-2027')]], ['finance', 'Finance Status', [T('commercial-budget', { view: 'requests' }, 'Pengajuan'), T('commercial-budget', { view: 'timeline' }, 'Approval Timeline')]], ['recon', 'Reconciliation', [T('commercial-budget', { view: 'recon' })]]]],
-  ['com-xrace', 'X-Race & KPI', [['ser', 'SER'], ['vegen', 'Race Vegen'], ['beacon', 'Race Beacon'], ['daily', 'Daily Race', [T('commercial-team')]], ['race2re', 'Race 2 Re'], ['kpi', 'KPI Realization', [T('commercial-kpi')]], ['performance', 'Performance', [T('commercial-status')]]]],
-  ['com-reporting', 'Reporting Center', [['sources', 'Report Sources'], ['validation', 'Data Validation', [T('digital', { view: 'quality' })]], ['finance', 'Finance References'], ['preview', 'Report Preview'], ['export', 'Export']]],
-  ['com-asset-library', 'Asset Library', [['all', 'All Assets', [T('studio', { view: 'library' })]], ['brand', 'Brand Assets', [T('brand', { view: 'assets' })]], ['photo', 'Photo Library'], ['video', 'Video Library'], ['design', 'Design Assets'], ['templates', 'Templates & References'], ['messages', 'Message Library', [T('brand', { view: 'messages' })]]]],
+  ['commercial-budget', 'Budget Management', [['overview', 'Budget Overview', [T('commercial-budget', { view: 'overview' }, 'Budget Position'), T('commercial-budget', { view: 'campaign' }, 'Campaign Budget')]], ['plan', 'Budget Plan', [T('budget-2027', {}, 'Master Budget 2027 Planner')]], ['finance', 'Finance Status', [T('commercial-budget', { view: 'requests' }, 'MRF Requests · Submit & Approval'), T('commercial-budget', { view: 'timeline' }, 'Approval Timeline')]], ['recon', 'Reconciliation', [T('commercial-budget', { view: 'recon' }, 'Budget ↔ MRF ↔ Posting')]]]],
+  ['com-xrace', 'X-Race & KPI', [['ser', 'SER'], ['vegen', 'Race Vegen'], ['beacon', 'Race Beacon'], ['daily', 'Daily Race', [T('commercial-team', {}, 'Ambidex & XRace · Verify Done')]], ['race2re', 'Race 2 Re'], ['kpi', 'KPI Realization'], ['performance', 'Performance']]],
+  ['com-reporting', 'Reporting Center', [['sources', 'Report Sources'], ['validation', 'Data Validation', [T('digital', { view: 'quality' }, 'Data Quality · Snapshot Import & UTM Mapping')]], ['finance', 'Finance References'], ['preview', 'Report Preview'], ['export', 'Export']]],
+  ['com-asset-library', 'Asset Library', [['all', 'All Assets', [T('studio', { view: 'library' }, 'Content Asset Library · Reuse')]], ['brand', 'Brand Assets'], ['photo', 'Photo Library'], ['video', 'Video Library'], ['design', 'Design Assets'], ['templates', 'Templates & References'], ['messages', 'Message Library', [T('brand', { view: 'messages' }, 'Message Library · Versioning')]]]],
   ['com-settings', 'Settings', [['references', 'Master References'], ['workflow', 'Workflow Configuration'], ['access', 'User & Access Information'], ['states', 'System States']]]
 ];
+/* Legacy routes with an equivalent V1.9 tab and no function of their own: direct URL, refresh, Back/Forward and old links
+   open the V1.9 tab instead (history entry replaced, one hop, context kept). [route, view, menu, cvtab, param map] */
+const CTX = ['q', 'start', 'end', 'outlet', 'mo', 'platform', 'rec', 'work'];
+const ALIAS = [
+  ['commercial-kpi', null, 'com-xrace', 'kpi', {}],
+  ['commercial-status', null, 'com-xrace', 'performance', {}],
+  ['campaign', 'calendar', 'campaign', 'calendar', { period: 'mo' }],
+  ['brand', 'assets', 'com-asset-library', 'brand', {}]
+];
+const aliasOf = (id, params) => ALIAS.find(a => a[0] === id && (a[1] === null || params.view === a[1]));
+H.HOOKS.redirect = (id, params) => {
+  const a = aliasOf(id, params || {});
+  if (!a) return null;
+  const p = { cvtab: a[3] };
+  Object.entries(params || {}).forEach(([k, v]) => { const to = a[4][k] || (CTX.includes(k) ? k : null); if (to && v !== '' && v != null) p[to] = v; });
+  return '#' + a[2] + qs(p);
+};
 /* default view of each existing route when ?view is absent (read from the screens themselves) */
 const DEFAULT_VIEW = { campaign: 'overview', digital: 'funnel', social: 'calendar', studio: 'board', brand: 'foundation', 'commercial-budget': 'overview' };
 const isMenu = (route) => MENUS.some(m => m[0] === route);
@@ -317,7 +337,10 @@ const carry = (route, p) => { const cur = H.parseHash(); if (cur.id !== route) r
 const linkOf = (route, p) => '#' + route + qs(carry(route, p));
 /* V1.9 pages link tabs to their V1.9 layout; on an existing screen (e.g. #social?view=calendar) tabs keep the existing
    target and carried filters (Social G2/G3 date range), so existing navigation behaves exactly as before. */
-const hrefOf = (menu, tab, loc) => V19(menu[0]) && (!loc || loc.v19 || !tab[2]) ? '#' + menu[0] + qs({ cvtab: tab[0] }) : tab[2] ? linkOf(tab[2][0][0], tab[2][0][1]) : linkOf(menu[0], { cvtab: tab[0] });
+/* W1b navigation migration: the V1.9 tab row always opens the V1.9 tab; from an existing screen the date range / search
+   context travels along (social range=custom start/end, q). */
+const tabCtx = (loc) => { if (!loc || loc.v19) return {}; const c = H.parseHash().params, o = {}; ['start', 'end', 'q'].forEach(k => { if (c[k]) o[k] = c[k]; }); return o; };
+const hrefOf = (menu, tab, loc) => (V19(menu[0]) || menu[0] === 'com-my-workspace' || menu[0] === 'com-work-management') ? '#' + menu[0] + qs({ cvtab: tab[0], ...tabCtx(loc) }) : tab[2] ? linkOf(tab[2][0][0], tab[2][0][1]) : linkOf(menu[0], { cvtab: tab[0] });
 function tabBar(loc) {
   const [, name, tabs] = loc.menu;
   const row = `<nav class="tabs cv-tabs${V19(loc.menu[0]) ? ' cvw-tabs' : ''}" aria-label="${esc(name)}">${tabs.map(t => { const on = t === loc.tab; return `<a class="tab${on ? ' on' : ''}" href="${hrefOf(loc.menu, t, loc)}" data-cvtab="${t[0]}" ${on ? 'aria-current="page"' : ''}>${esc(t[1])}</a>`; }).join('')}</nav>`;
@@ -325,10 +348,18 @@ function tabBar(loc) {
   if (V19(loc.menu[0]) && list.length) {
     /* V1.9 layout first, then the existing screens of this tab (kept reachable with their own actions) */
     const v = `<a class="${loc.v19 ? 'on' : ''}" href="#${loc.menu[0]}${qs({ cvtab: loc.tab[0] })}" ${loc.v19 ? 'aria-current="page"' : ''}>${esc(loc.tab[1])}</a>`;
-    return row + `<nav class="cv-subtabs cvo-subtabs" aria-label="${esc(loc.tab[1])}">${v}<span class="cvo-subsep" aria-hidden="true">·</span><span class="cvo-sublabel">Existing</span>${list.map(x => { const on = x === loc.target; return `<a class="${on ? 'on' : ''}" href="${linkOf(x[0], x[1])}" ${on ? 'aria-current="page"' : ''}>${esc(x[2] || 'Existing screen')}</a>`; }).join('')}</nav>`;
+    return row + `<nav class="cv-subtabs cvo-subtabs" aria-label="${esc(loc.tab[1])}">${v}<span class="cvo-subsep" aria-hidden="true">·</span><span class="cvo-sublabel">Existing workflow</span>${list.map(x => { const on = x === loc.target; return `<a class="${on ? 'on' : ''}" href="${linkOf(x[0], x[1])}" ${on ? 'aria-current="page"' : ''}>${esc(x[2] || 'Existing screen')}</a>`; }).join('')}</nav>`;
   }
   const sub = list.length > 1 ? `<nav class="cv-subtabs" aria-label="${esc(loc.tab[1])}">${list.map(x => { const on = x === loc.target; return `<a class="${on ? 'on' : ''}" href="${linkOf(x[0], x[1])}" ${on ? 'aria-current="page"' : ''}>${esc(x[2])}</a>`; }).join('')}</nav>` : '';
   return row + sub;
+}
+/* existing screen opened from a V1.9 tab: V1.9 frame (menu › tab, function name, way back) around the unchanged screen */
+function embed(loc, route, params, inner) {
+  const [menu, tab, x] = [loc.menu, loc.tab, loc.target];
+  const det = (route === 'campaign-detail') || (route === 'kol' && params.id);
+  const label = det ? (route === 'kol' ? 'KOL Detail' : 'Campaign Detail') : (x && x[2]) || tab[1];
+  const back = '#' + menu[0] + qs({ cvtab: tab[0] });
+  return `<section class="cv-embed" data-legacy-route="${esc(route)}" aria-labelledby="cv-embed-h"><header class="cv-embed-head"><div class="cv-embed-title"><span class="cv-embed-kicker">${esc(menu[1])} › ${esc(tab[1])} · Existing workflow</span><h2 id="cv-embed-h">${esc(label)}</h2><p class="cv-embed-note">Fungsi, data dan aksi demo layar existing, tanpa perubahan logika. Pembangunan ulang ke komponen V1.9 dijadwalkan di W1c.</p></div><a class="btn ghost sm cv-embed-back" href="${back}">‹ ${esc(tab[1])}</a></header>${inner}</section>`;
 }
 const underDev = (menu, tab) => `<section class="card empty-state cv-unavailable cv-underdev" role="status"><h2>Under Development</h2><p>Tab <b>${esc(tab[1])}</b> di menu <b>${esc(menu[1])}</b> sudah tersedia di struktur navigasi Master UI V1.9, tetapi fungsinya belum dikembangkan. Halaman ini tidak menampilkan data atau aksi.</p></section>`;
 const plannedCard = (code) => { const s = (H.SCREENS || []).find(x => x[0] === code); return card('Belum dibuat', `<p>Layar ${code} termasuk kontrak Fase ${s ? s[2] : '—'}. Belum ada interaksi di layar ini.</p>`); };
@@ -347,7 +378,7 @@ function wrapAll() {
       const fn = r === route ? orig : (H.REGISTRY[r] && H.REGISTRY[r].__cvOrig) || H.REGISTRY[r] || FALLBACK[r];
       const args = loc.dflt ? { ...params, ...p } : params;
       const hide = Object.keys(p).length > 0;
-      return tabBar(loc) + `<div class="cv-tab-content${hide ? ' cv-hide-inner' : ''}">${fn ? fn(args) : ''}</div>`;
+      return tabBar(loc) + embed(loc, route, params, `<div class="cv-tab-content${hide ? ' cv-hide-inner' : ''}">${fn ? fn(args) : ''}</div>`);
     };
     if (orig) Object.keys(orig).forEach(k => { page[k] = orig[k]; });
     page.__cvOrig = orig;
@@ -372,7 +403,21 @@ function portalSwitch() {
   b.addEventListener('click', () => brand.click());
   brand.insertAdjacentElement('afterend', b);
 }
-H.HOOKS.boot = [...(H.HOOKS.boot || []), wrapAll, portalSwitch];
+/* Executive Summary drill-down (F1-03): definitions, outlet reconciliation and POS transactions have no V1.9 equivalent
+   yet, so the existing drill screen stays, inside the V1.9 Overview frame. Its links keep the Overview range (ovs/ove) and
+   "Back" returns to the same Overview report and range instead of the old month-only Executive Summary. */
+function drillFrame() {
+  if (!H.drillScreen) return;
+  H.REGISTRY['commercial-drill'] = (params) => {
+    const ov = params.ovs && params.ove ? { ovs: params.ovs, ove: params.ove } : null;
+    let html = H.drillScreen(params);
+    const back = '#commercial' + qs(ov ? { start: ov.ovs, end: ov.ove, outlet: params.outlet && params.outlet !== 'all' ? params.outlet : '' } : { period: params.period, outlet: params.outlet });
+    html = html.replace(/<a class="back" href="[^"]*">[^<]*<\/a>/, `<a class="back" href="${back}">‹ Kembali ke Overview</a>`);
+    if (ov) html = html.replace(/href="#commercial-drill\?([^"]*)"/g, (m, q) => `href="#commercial-drill?${q}&amp;ovs=${esc(ov.ovs)}&amp;ove=${esc(ov.ove)}"`);
+    return `<section class="cv-embed cv-embed-drill" data-legacy-route="commercial-drill" aria-labelledby="cv-embed-h"><header class="cv-embed-head"><div class="cv-embed-title"><span class="cv-embed-kicker">Overview › Executive Performance Summary · Rincian</span><h2 id="cv-embed-h">Metric Drill-down</h2><p class="cv-embed-note">Definisi metrik, rekonsiliasi per outlet dan transaksi POS pendukung (layar existing F1-03, logika tidak berubah).</p></div></header>${html}</section>`;
+  };
+}
+H.HOOKS.boot = [...(H.HOOKS.boot || []), wrapAll, portalSwitch, drillFrame];
 })();
 
 /* ================= Commercial Overview = Master UI V1.9 =================
@@ -512,6 +557,10 @@ function rankedPie(items, total, fmtV, label, donutChart) {
 /* Annual Revenue Comparison: line + area chart (area under the current year), full-Rupiah axis.
    Months without data are not plotted (no artificial values). */
 const YEAR_COLORS = { y2023: 'var(--cvx-y0, var(--line))', y2024: 'var(--cvx-y1, var(--muted))', y2025: 'var(--cvx-y2, var(--p-facility))', y2026: 'var(--cvx-y3, var(--gold))' };
+/* W1b navigation migration: Executive Summary drill-downs keep the Overview range (ovs/ove) so "Back" returns to the same
+   Overview; Budget Realization opens the V1.9 Budget Management tab (equivalent V1.9 destination). */
+let OVC = {};
+const dh = (m, f, x = {}) => m === 'budget' ? '#commercial-budget' + qs({ cvtab: 'overview', start: OVC.ovs, end: OVC.ove }) : H.drillHref(m, f, { ...x, ...OVC });
 function annualChart(rows, f) {
   const keys = ['y2023', 'y2024', 'y2025', 'y2026'];
   const vals = rows.flatMap(r => keys.map(k => r[k])).filter(v => v !== null);
@@ -525,7 +574,7 @@ function annualChart(rows, f) {
   const ticks = Array.from({ length: max / step + 1 }, (_, i) => i * step);
   const last = cur.length ? rows[cur[cur.length - 1][0]].label : '';
   return `<div class="cv-legend cv-plot-legend">${keys.map(k => `<span><i style="background:${YEAR_COLORS[k]}"></i>${k.slice(1)}</span>`).join('')}</div>
-  <a class="chart-link cv-annual-link" href="${H.drillHref('annual', f)}" aria-label="Buka rincian revenue bulanan"><svg class="cv-area" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Revenue bulanan 2023 sampai 2026 dalam Rupiah. Nilai lengkap ada di tabel di bawah grafik.">
+  <a class="chart-link cv-annual-link" href="${dh('annual', f)}" aria-label="Buka rincian revenue bulanan"><svg class="cv-area" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Revenue bulanan 2023 sampai 2026 dalam Rupiah. Nilai lengkap ada di tabel di bawah grafik.">
   ${ticks.map(v => `<path d="M${L} ${y(v)}H${W - R}" style="stroke:var(--cvx-grid, var(--line))"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" style="fill:var(--cvx-axis, var(--muted))">${rp(v)}</text>`).join('')}
   ${area}
   ${keys.map(k => segs(k).map(s => `<polyline points="${s.map(([i, v]) => `${x(i)},${y(v)}`).join(' ')}" fill="none" style="stroke:${YEAR_COLORS[k]}" stroke-width="${k === 'y2026' ? 2.7 : 1.7}"/>`).join('') + pts(k).map(([i, v]) => `<circle cx="${x(i)}" cy="${y(v)}" r="${k === 'y2026' ? 3.3 : 2}" style="fill:${YEAR_COLORS[k]}"><title>${rows[i].label} ${k.slice(1)}: ${rp(v)}</title></circle>`).join('')).join('')}
@@ -559,13 +608,13 @@ function romiPanel(c, p, f) {
 function cancelBars(cancel, f) {
   const reasons = SER.LOST_REASONS.map(r => ({ r, total: cancel.reduce((s, x) => s + (x.reasons[r] || 0), 0) })).filter(x => x.total > 0).sort((a, b) => b.total - a.total);
   const shown = reasons.slice(0, 8), rest = reasons.slice(8);
-  const rows = shown.map(x => ({ label: x.r, href: H.drillHref('cancel', f, { q: x.r }), parts: cancel.map(b => b.reasons[x.r] || 0), total: x.total }))
-    .concat(rest.length ? [{ label: `Lainnya (${rest.length} alasan)`, href: H.drillHref('cancel', f), parts: cancel.map(b => rest.reduce((s, x) => s + (b.reasons[x.r] || 0), 0)), total: rest.reduce((s, x) => s + x.total, 0) }] : []);
+  const rows = shown.map(x => ({ label: x.r, href: dh('cancel', f, { q: x.r }), parts: cancel.map(b => b.reasons[x.r] || 0), total: x.total }))
+    .concat(rest.length ? [{ label: `Lainnya (${rest.length} alasan)`, href: dh('cancel', f), parts: cancel.map(b => rest.reduce((s, x) => s + (b.reasons[x.r] || 0), 0)), total: rest.reduce((s, x) => s + x.total, 0) }] : []);
   const max = Math.max(1, ...rows.map(r => r.total));
-  return `<div class="cv-legend">${cancel.map((b, i) => `<a href="${H.drillHref('cancel', f, { branch: b.outlet })}"><i style="background:${BRANCH_COLORS[i % 4]}"></i>${esc(b.name)}</a>`).join('')}</div>
+  return `<div class="cv-legend">${cancel.map((b, i) => `<a href="${dh('cancel', f, { branch: b.outlet })}"><i style="background:${BRANCH_COLORS[i % 4]}"></i>${esc(b.name)}</a>`).join('')}</div>
   <div class="cv-hbars" role="list">${rows.map(r => `<a class="cv-hbar" role="listitem" href="${r.href}" aria-label="${esc(r.label)}: ${r.total} kejadian (${cancel.map((b, i) => esc(b.name) + ' ' + r.parts[i]).join(', ')})"><span class="cv-hbar-l">${esc(r.label)}</span><span class="cv-hbar-t"><span class="cv-hbar-s" style="width:${r.total / max * 100}%">${r.parts.map((v, i) => v ? `<i style="flex:${v};background:${BRANCH_COLORS[i % 4]}" title="${esc(cancel[i].name)}: ${v}">${v >= 6 ? v : ''}</i>` : '').join('')}</span></span><b>${r.total}</b></a>`).join('')}</div>
   <p class="cv-note">Jumlah kejadian per alasan (inquiry lost + booking batal), dipecah per outlet.</p>
-  <details class="cv-details"><summary>Rincian per outlet dan semua alasan</summary>${table(['Outlet', 'Inquiry lost', 'Booking batal', 'Total'], cancel.map(x => [`<a href="${H.drillHref('cancel', f, { branch: x.outlet })}">${esc(x.name)}</a>`, num(x.lost), num(x.cancelled), `<b>${num(x.total)}</b>`]))}${table(['Alasan', ...cancel.map(x => esc(x.name)), 'Total'], reasons.map(x => [x.r, ...cancel.map(b => num(b.reasons[x.r] || 0)), `<b>${num(x.total)}</b>`]))}</details>`;
+  <details class="cv-details"><summary>Rincian per outlet dan semua alasan</summary>${table(['Outlet', 'Inquiry lost', 'Booking batal', 'Total'], cancel.map(x => [`<a href="${dh('cancel', f, { branch: x.outlet })}">${esc(x.name)}</a>`, num(x.lost), num(x.cancelled), `<b>${num(x.total)}</b>`]))}${table(['Alasan', ...cancel.map(x => esc(x.name)), 'Total'], reasons.map(x => [x.r, ...cancel.map(b => num(b.reasons[x.r] || 0)), `<b>${num(x.total)}</b>`]))}</details>`;
 }
 /* Executive Insight: four V1.9 groups, each sentence computed from the same summary (no unsupported claims);
    existing findings → hypothesis → action → PIC → review → "Buat tindakan" stay in the contextual detail. */
@@ -593,14 +642,15 @@ function insightPanel(S, f) {
 }
 
 function execSummary(R, f, params) {
+  OVC = { ovs: R.start, ove: R.end };
   const state = H.state, S = SER.summary(state, f.period, f.outlet), c = S.cur, p = S.prev;
   const role = H.prefs.role, roleName = (H.ROLES.find(r => r[0] === role) || [, role])[1];
-  const roleLine = `<p class="cv-role"><b>Ringkasan ${esc(roleName)}:</b> ${H.ROLE_SUMMARY[role] || ''} <span class="cv-role-links"><a href="${H.drillHref('revenue', f)}">Rincian revenue</a> · <a href="#commercial-budget${qs({ period: f.period, outlet: f.outlet })}">Commercial Budget</a> · <a href="#screens">Peta layar</a></span></p>`;
+  const roleLine = `<p class="cv-role"><b>Ringkasan ${esc(roleName)}:</b> ${H.ROLE_SUMMARY[role] || ''} <span class="cv-role-links"><a href="${dh('revenue', f)}">Rincian revenue</a> · <a href="${dh('budget', f)}">Budget Management</a> · <a href="#screens">Peta layar</a></span></p>`;
   const head = `<div class="cv-report-head"><div><h2>Commercial Overview</h2>${rangeLine(R, f)}</div>${contextFilters(R, f, params)}<span class="badge demo">DATA DEMO</span></div>`;
   const missing = c.missingTarget && c.missingTarget.length;
   /* three V1.9 KPIs (full Rupiah); existing metrics kept as contextual detail lines, each with its own drill-down */
-  const ctx = (metric, label, value) => `<a class="cv-ctx" href="${H.drillHref(metric, f)}">${label} <b>${value}</b></a>`;
-  const k = (metric, title, value, delta, extra, cls) => `<div class="kpi ${cls} cv-kpi"><a class="kpi-btn cv-kpi-main" href="${H.drillHref(metric, f)}"><span class="cv-kpi-top"><span class="lbl">${title}</span><span class="more">Rincian ›</span></span><span class="val">${value}</span><span class="sub">${delta}</span></a><div class="cv-kpi-ctx">${extra}</div></div>`;
+  const ctx = (metric, label, value) => `<a class="cv-ctx" href="${dh(metric, f)}">${label} <b>${value}</b></a>`;
+  const k = (metric, title, value, delta, extra, cls) => `<div class="kpi ${cls} cv-kpi"><a class="kpi-btn cv-kpi-main" href="${dh(metric, f)}"><span class="cv-kpi-top"><span class="lbl">${title}</span><span class="more">Rincian ›</span></span><span class="val">${value}</span><span class="sub">${delta}</span></a><div class="cv-kpi-ctx">${extra}</div></div>`;
   const kpis = `<div class="kpis kpi-row cv-kpis">
     ${k('revenue', 'Total Revenue', rp(c.hasData ? c.revenue : null), `${H.delta(c.hasData ? c.revenue : null, p.revenue)}${S.sameMonthLastYear ? ' · ' + H.delta(c.revenue, S.sameMonthLastYear, 'vs ' + SER.MONTHS[Number(f.period.slice(5)) - 1] + ' 2025') : ''}`,
       ctx('etr', 'Revenue Target Attainment', c.hasData && c.target === null ? 'Belum ditetapkan' : `${pct(c.etr)} dari ${rp(c.hasData ? c.target : null)}${missing ? ` · ${missing} outlet tanpa target` : ''}`), 'g-teal')}
@@ -611,25 +661,25 @@ function execSummary(R, f, params) {
   </div>`;
   if (!c.hasData) return head + roleLine + `<div class="card empty-state" role="status"><h2>Belum ada transaksi POS</h2><p>${esc(S.periodInfo?.note || 'Tidak ada data untuk filter ini.')}</p><p>Semua KPI ditampilkan “—”, bukan nol. Pilih rentang lain atau <button type="button" class="btn ghost sm" data-action="nav:com-reset">reset</button>.</p></div>` + kpis;
   const sb = HAWK.totals(state);
-  const groups = top10(S.groups.slice().sort((a, b) => (a.key === 'Tidak diketahui') - (b.key === 'Tidak diketahui') || b.revenue - a.revenue).map(g => ({ key: g.key, label: g.key, value: g.revenue, href: H.drillHref('channel', f, { group: g.key }), hrefAll: H.drillHref('channel', f) })));
+  const groups = top10(S.groups.slice().sort((a, b) => (a.key === 'Tidak diketahui') - (b.key === 'Tidak diketahui') || b.revenue - a.revenue).map(g => ({ key: g.key, label: g.key, value: g.revenue, href: dh('channel', f, { group: g.key }), hrefAll: dh('channel', f) })));
   const tail = (k) => ['Lainnya', 'Tidak diketahui'].indexOf(k) + 1;
-  const countries = top10(S.countries.slice().sort((a, b) => tail(a.key) - tail(b.key) || b.customers - a.customers).map(x => ({ key: x.key, label: x.key, value: x.customers, href: H.drillHref('country', f, { country: x.key }), hrefAll: H.drillHref('country', f) })));
+  const countries = top10(S.countries.slice().sort((a, b) => tail(a.key) - tail(b.key) || b.customers - a.customers).map(x => ({ key: x.key, label: x.key, value: x.customers, href: dh('country', f, { country: x.key }), hrefAll: dh('country', f) })));
   /* Revenue by Branch: the same SER slice per outlet (paid POS revenue, guests) as the outlet filter */
   const outs = (f.outlet === 'all' ? SER.OUTLETS : SER.OUTLETS.filter(o => o.key === f.outlet)).map(o => ({ o, x: SER.slice(S.ds, f.period, o.key) }));
   const maxRev = Math.max(1, ...outs.map(r => r.x.revenue || 0));
-  const branch = `<div class="cv-branch-bars">${outs.map(({ o, x }) => H.barLink(H.drillHref('revenue', { period: f.period, outlet: o.key }), esc(o.name), x.hasData ? rp(x.revenue) : '—', (x.revenue || 0) / maxRev)).join('')}</div>` +
+  const branch = `<div class="cv-branch-bars">${outs.map(({ o, x }) => H.barLink(dh('revenue', { period: f.period, outlet: o.key }), esc(o.name), x.hasData ? rp(x.revenue) : '—', (x.revenue || 0) / maxRev)).join('')}</div>` +
     table(['Branch', 'Revenue', 'Guests'], outs.map(({ o, x }) => [esc(o.name), x.hasData ? rp(x.revenue) : '—', x.hasData ? num(x.guests) : '—']));
   return head + roleLine + kpis + `
   <div class="cv-grid">
-    ${panel('Annual Revenue Comparison', more(H.drillHref('annual', f)), annualChart(S.annual, f), 'cv-span7 cv-annual')}
+    ${panel('Annual Revenue Comparison', more(dh('annual', f)), annualChart(S.annual, f), 'cv-span7 cv-annual')}
     <div class="cv-side cv-span5">
-      ${panel('Budget Realization', more(H.drillHref('budget', f)), budgetDonut(c, f, sb), 'cv-budget-panel')}
-      ${panel('Return on Marketing Investment', more(H.drillHref('romi', f)), romiPanel(c, p, f), 'cv-romi')}
+      ${panel('Budget Realization', more(dh('budget', f)), budgetDonut(c, f, sb), 'cv-budget-panel')}
+      ${panel('Return on Marketing Investment', more(dh('romi', f)), romiPanel(c, p, f), 'cv-romi')}
     </div>
-    ${panel('Tracking by Channel Group', more(H.drillHref('channel', f)), `${rankedPie(groups, c.revenue, rp, 'Revenue per grup channel', false)}<p class="cv-note">Top 10 + Other · share revenue POS dibayar per grup sumber akuisisi (penyebut ${rp(c.revenue)}).</p><p class="cv-panel-foot">${ctx('channel', 'Coverage atribusi', `${pct(c.coverage)} <small class="muted">(revenue bersumber ÷ total revenue)</small>`)}</p>`, 'cv-span6 cv-channel')}
-    ${panel('Tracking by Country', more(H.drillHref('country', f)), `${rankedPie(countries, c.customers, v => num(v), 'Pelanggan per negara', true)}<p class="cv-note">Top 10 + Other · ${S.countries.length <= 10 ? `semua ${S.countries.length} kategori ditampilkan` : 'sisanya digabung ke Other'} · share pelanggan unik (penyebut ${num(c.customers)}).</p><p class="cv-panel-foot">${ctx('forecast', 'Country Forecast Accuracy', `${pct(c.forecastAccuracy)} <small class="muted">bias ${c.forecastBias === null ? '—' : (c.forecastBias >= 0 ? '+' : '') + pct(c.forecastBias)} · ${num(c.forecastTotal)} forecast vs ${num(c.forecastActual)} aktual</small>`)}</p>`, 'cv-span6 cv-country')}
-    ${panel('Cancellation Reason by Branch', more(H.drillHref('cancel', f)), cancelBars(S.cancel, f), 'cv-span6 cv-cancel')}
-    ${panel('Revenue by Branch', more(H.drillHref('revenue', f)), `${branch}<p class="cv-note">Revenue POS dibayar per outlet · definisi sama dengan Total Revenue.</p>`, 'cv-span6 cv-branch')}
+    ${panel('Tracking by Channel Group', more(dh('channel', f)), `${rankedPie(groups, c.revenue, rp, 'Revenue per grup channel', false)}<p class="cv-note">Top 10 + Other · share revenue POS dibayar per grup sumber akuisisi (penyebut ${rp(c.revenue)}).</p><p class="cv-panel-foot">${ctx('channel', 'Coverage atribusi', `${pct(c.coverage)} <small class="muted">(revenue bersumber ÷ total revenue)</small>`)}</p>`, 'cv-span6 cv-channel')}
+    ${panel('Tracking by Country', more(dh('country', f)), `${rankedPie(countries, c.customers, v => num(v), 'Pelanggan per negara', true)}<p class="cv-note">Top 10 + Other · ${S.countries.length <= 10 ? `semua ${S.countries.length} kategori ditampilkan` : 'sisanya digabung ke Other'} · share pelanggan unik (penyebut ${num(c.customers)}).</p><p class="cv-panel-foot">${ctx('forecast', 'Country Forecast Accuracy', `${pct(c.forecastAccuracy)} <small class="muted">bias ${c.forecastBias === null ? '—' : (c.forecastBias >= 0 ? '+' : '') + pct(c.forecastBias)} · ${num(c.forecastTotal)} forecast vs ${num(c.forecastActual)} aktual</small>`)}</p>`, 'cv-span6 cv-country')}
+    ${panel('Cancellation Reason by Branch', more(dh('cancel', f)), cancelBars(S.cancel, f), 'cv-span6 cv-cancel')}
+    ${panel('Revenue by Branch', more(dh('revenue', f)), `${branch}<p class="cv-note">Revenue POS dibayar per outlet · definisi sama dengan Total Revenue.</p>`, 'cv-span6 cv-branch')}
     ${panel('Executive Insight <span class="badge demo">SIMULASI</span>', '', insightPanel(S, f), 'cv-span12 insight cv-insight')}
   </div>
   <p class="cv-foot muted small">Data demo / simulasi dari dataset SER HAWK-Preview. Revenue = transaksi POS dibayar (Finance); performa X-Race/Commercial tetap provisional dan tidak dicampur dengan revenue Finance.</p>`;
@@ -870,7 +920,7 @@ const RX = (() => {
       stat('Completed Productions', num(completed.length), 'Konten Scheduled, Published atau Analysed'),
       stat('On-Time Delivery', timed.length ? pct(div(onTime.length, timed.length), 1) : '', timed.length ? `${num(onTime.length)} dari ${num(timed.length)} konten terbit ≤ tenggat` : 'belum ada konten terbit bertenggat', !timed.length),
       stat('Revisions', num(rev), 'Versi aset setelah v1')]) +
-      rp_('Production by Format and Member', '#studio?view=board', table(['Member', 'Format', 'Completed'], Object.entries(groups).sort((a, b) => b[1] - a[1]).map(([k, n]) => { const [pic, f] = k.split('|'); return [person(pic), esc(f), num(n)]; }))) +
+      rp_('Production by Format and Member', '#studio?cvtab=board', table(['Member', 'Format', 'Completed'], Object.entries(groups).sort((a, b) => b[1] - a[1]).map(([k, n]) => { const [pic, f] = k.split('|'); return [person(pic), esc(f), num(n)]; }))) +
       rp_('Work Evidence', '#com-work-management?cvtab=list', table(['Work Item', 'Team', 'PIC', 'Due', 'Status'], work.map(w => [esc(w.title), esc(w.team_ref), person(w.assignee_ref), w.due_at || '—', esc(w.status)]))) +
       note('Sumber: Content Creator · Production Board, Content Studio (aset, publikasi) dan work record bersama. Kondisi kerja saat ini; tidak difilter tanggal.');
     return { filters: '', body };
@@ -893,9 +943,9 @@ const RX = (() => {
       stat('Offline Design Target', num(target.length), 'Permintaan desain offline bertenggat di rentang'),
       stat('Designs Completed', num(doneR.length), 'Disetujui / terdistribusi di rentang'),
       stat('Achievement', pct(ach, 1), 'Completed ÷ Target', !target.length)]) +
-      two(rp_('Completion Status by Brand', '#brand?view=foundation', bars(brands.map(({ b, p }) => ({ label: esc(b.name), display: `${pct(p.ratio, 0)} · ${p.pending.length} pending`, ratio: p.ratio || 0, k: 1 }))) + note('Bobot elemen brand yang sudah approved ÷ elemen yang berlaku.')),
+      two(rp_('Completion Status by Brand', '#com-branding?cvtab=identity', bars(brands.map(({ b, p }) => ({ label: esc(b.name), display: `${pct(p.ratio, 0)} · ${p.pending.length} pending`, ratio: p.ratio || 0, k: 1 }))) + note('Bobot elemen brand yang sudah approved ÷ elemen yang berlaku.')),
         rp_('Delivery Progress per Week', '#com-branding?cvtab=design-requests', table(['Week', 'Completed', 'Target', 'Achievement'], weeks))) +
-      rp_('Brand Placement', '#brand?view=visibility', types.length ? bars(types.map(([t, n]) => ({ label: esc(t), display: num(n) + ' titik', ratio: n / pmax, k: 3 }))) : naBody('Tidak ada desain terdistribusi pada rentang ini.')) +
+      rp_('Brand Placement', '#com-branding?cvtab=placement', types.length ? bars(types.map(([t, n]) => ({ label: esc(t), display: num(n) + ' titik', ratio: n / pmax, k: 3 }))) : naBody('Tidak ada desain terdistribusi pada rentang ini.')) +
       insight(target.length ? `${num(doneR.length)} dari ${num(target.length)} desain offline bertenggat di rentang sudah disetujui atau terdistribusi (${pct(ach, 1)}). ${num(placed.reduce((s, o) => s + o.placements, 0))} titik penempatan tercatat. Kelengkapan brand foundation dihitung dari elemen yang sudah approved.` : 'Tidak ada permintaan desain offline bertenggat pada rentang ini.') +
       note('Sumber: Branding · permintaan desain offline (REQ-OFF), Brand Foundation dan Brand Visibility. Rentang tanggal memakai tanggal tenggat dan tanggal selesai.') +
       rp_('Design Work & Placements', '#com-branding?cvtab=design-board', table(['Work Item', 'Team', 'PIC', 'Due', 'Status'], work.map(w => [esc(w.title), esc(w.team_ref), person(w.assignee_ref), w.due_at || '—', esc(w.status)])) +
@@ -939,7 +989,7 @@ const RX = (() => {
       stat('Collaboration Records', num(ps.length), 'Media partner & KOL tercatat'),
       stat('Published / Review Stage', num(ps.filter(x => ['Publikasi', 'Review'].includes(x.stage)).length), 'Tahap Publikasi atau Review'),
       stat('Recorded Fee', rp(ps.reduce((s, x) => s + (x.fee || 0), 0)), 'Fee tercatat (bukan realisasi Finance)')]) +
-      rp_('Media Partner & KOL', `#kol${qs({ type: p.r_type, stage: p.r_stage, pic: p.r_pic })}`, table(['Partner', 'Type', 'Stage', 'PIC'], ps.map(x => [`<a href="#kol${qs({ id: x.id })}">${esc(x.name)}</a>`, esc(x.type), esc(x.stage), person(x.pic)]))) +
+      rp_('Media Partner & KOL', `#com-social${qs({ cvtab: 'kol' })}`, table(['Partner', 'Type', 'Stage', 'PIC'], ps.map(x => [`<a href="#com-social${qs({ cvtab: 'kol', rec: x.id })}">${esc(x.name)}</a>`, esc(x.type), esc(x.stage), person(x.pic)]))) +
       note('Sumber: Social Media · KOL & Endorsement. Pipeline saat ini, tidak difilter tanggal. Performa booking per kode dan ekspor Excel/PDF tetap di layar sumber.');
     return { filters: f, body };
   };
@@ -1138,19 +1188,19 @@ const DV = (() => {
 })();
 
 /* V1.9 report head: title + range line, report filters, source link, demo badge; date scope stays visible */
-const SRC_LINK = { funnel: ['#digital', { view: 'funnel' }, 'Digital Growth'], ads: ['#digital', { view: 'ads' }, 'Digital Growth'], seo: ['#digital', { view: 'seo' }, 'Digital Growth'], social: ['#social', { view: 'analytics' }, 'Social Media'], units: ['#social', { view: 'units' }, 'Social Media'], content: ['#studio', { view: 'board' }, 'Content Creator'], design: ['#com-branding', { cvtab: 'design-performance' }, 'Branding'], website: ['#digital', { cvtab: 'website' }, 'Digital Growth'], partnership: ['#com-sales-b2b', { cvtab: 'performance' }, 'Sales B2B'], kol: ['#kol', { view: 'performance' }, 'Social Media'] };
+/* "Buka di …" = the V1.9 tab that owns the report source (W1b navigation migration); the Overview range travels along */
+const SRC_LINK = { funnel: ['#digital', { cvtab: 'attribution' }, 'Digital Growth'], ads: ['#digital', { cvtab: 'ads' }, 'Digital Growth'], seo: ['#digital', { cvtab: 'seo' }, 'Digital Growth'], social: ['#com-social', { cvtab: 'analytics' }, 'Social Media'], units: ['#com-social', { cvtab: 'analytics' }, 'Social Media'], content: ['#studio', { cvtab: 'board' }, 'Content Creator'], design: ['#com-branding', { cvtab: 'design-performance' }, 'Branding'], website: ['#digital', { cvtab: 'website' }, 'Digital Growth'], partnership: ['#com-sales-b2b', { cvtab: 'performance' }, 'Sales B2B'], kol: ['#com-social', { cvtab: 'kol' }, 'Social Media'] };
 function v19Report(rep, R, f, params) {
   const k = rep[0], [route, p, label] = SRC_LINK[k], design = params.r_src !== 'hawk';
   const toggle = `<div class="cvr-src" role="group" aria-label="Sumber data laporan"><a class="${design ? 'on' : ''}" aria-current="${design}" href="#commercial${qs({ ...params, r_src: '' })}">Design Demo</a><a class="${design ? '' : 'on'}" aria-current="${!design}" href="#commercial${qs({ ...params, r_src: 'hawk' })}">Data HAWK</a></div>`;
   if (design) {
-    const head = `<div class="cv-report-head cvr-head"><div><h2>${esc(rep[1])}</h2><p class="cv-range-line">${R.start} – ${R.end} · WITA · Design Demo · dataset sintetis harian</p>${toggle}</div><div class="cvr-head-side"><a class="btn ghost sm" href="${route}${qs(p)}">Buka di ${esc(label)} ›</a><span class="badge cvr-dd-badge">DESIGN DEMO</span></div></div>
+    const head = `<div class="cv-report-head cvr-head"><div><h2>${esc(rep[1])}</h2><p class="cv-range-line">${R.start} – ${R.end} · WITA · Design Demo · dataset sintetis harian</p>${toggle}</div><div class="cvr-head-side"><a class="btn ghost sm" href="${route}${qs({ ...p, start: R.start, end: R.end })}">Buka di ${esc(label)} ›</a><span class="badge cvr-dd-badge">DESIGN DEMO</span></div></div>
   <p class="cv-date-scope cvr-dd-note" role="status" data-date-scope="design">Design Demo: dataset sintetis dan deterministik untuk review visual Master UI V1.9, bukan data HAWK dan tidak dicampur dengan data HAWK. Start–End Date berlaku per hari. Pilih Data HAWK untuk laporan dari sumber existing.</p>`;
     return head + `<div class="cvr-report cvr-design" data-report="${k}" data-src="design" data-dates="day">${DV[k]({ R })}</div>`;
   }
   const sc = dateScope(k, R);
-  const extra = sc.mode === 'month' && sc.applies ? { period: R.period, outlet: f.outlet !== 'all' ? f.outlet : '' } : sc.mode === 'day' && route === '#social' ? { range: 'custom', start: R.start, end: R.end } : {};
   const out = sc.missing ? { filters: '', body: unavailable(rep[1], R.period ? 'period' : 'range') } : RX[k]({ R, f, params });
-  const head = `<div class="cv-report-head cvr-head"><div><h2>${esc(rep[1])}</h2><p class="cv-range-line">${R.start} – ${R.end} · WITA · Sumber: ${esc(rep[3])} · data demo</p>${toggle}</div><div class="cvr-head-side">${out.filters}<a class="btn ghost sm" href="${route}${qs({ ...p, ...extra })}">Buka di ${esc(label)} ›</a><span class="badge demo">DATA DEMO</span></div></div>
+  const head = `<div class="cv-report-head cvr-head"><div><h2>${esc(rep[1])}</h2><p class="cv-range-line">${R.start} – ${R.end} · WITA · Sumber: ${esc(rep[3])} · data demo</p>${toggle}</div><div class="cvr-head-side">${out.filters}<a class="btn ghost sm" href="${route}${qs({ ...p, start: R.start, end: R.end })}">Buka di ${esc(label)} ›</a><span class="badge demo">DATA DEMO</span></div></div>
   <p class="cv-date-scope ${sc.applies ? 'on' : 'off'}" role="status" data-date-scope="${sc.mode}">${esc(sc.text)}</p>`;
   return head + `<div class="cvr-report" data-report="${k}" data-src="hawk" data-dates="${sc.mode}">${out.body}</div>`;
 }
@@ -1765,13 +1815,13 @@ function raceView(tab, p) {
     const rr = [...mgRows('vegen', p), ...mgRows('beacon', p)];
     return stats([['SER Expectations', mgRows('ser', p).length, 'Selected period · Illustrative'], ['Monthly KPI Records', mgRows('vegen', p).length, 'Race Vegen'], ['Weekly Targets', mgRows('beacon', p).length, 'Race Beacon'], ['Official Achievement', 'N/A', 'Company KPI rules pending']])
       + U.panel('Target & Realization Preview', rtable(['KPI', 'Period', 'PIC', 'Target', 'Actual Preview', 'Basis', 'Official Score'], rr.map(x => { const a = kpiPreview(x, p); return [esc(x.title), esc(x.start + ' – ' + x.end), esc(who(x.pic)), esc(nf(x.target) + ' ' + x.unit), a === null ? 'Data Not Available' : esc(nf(a)), x.metric === 'Completed Creative Work' || x.metric === 'Publications' ? 'Assigned / linked evidence' : 'Team metric, not personal', U.tag('Pending Policy', 'warn')]; })))
-      + notice('Only period-only KPI previews are calculated. Cumulative, snapshot, weighting, cap, XScore and RSF are not inferred; approved company definitions required. A completed task is not a KPI achievement.') + `<p class="cvw-small cvo-source">Layar existing: <a class="cvw-link cvo-existing" href="#commercial-status">Status Tim ›</a> <a class="cvw-link cvo-existing" href="#commercial-kpi">Kinerja & KPI ›</a></p>`;
+      + notice('Only period-only KPI previews are calculated. Cumulative, snapshot, weighting, cap, XScore and RSF are not inferred; approved company definitions required. A completed task is not a KPI achievement.');
   }
   const k = { ser: 'ser', vegen: 'vegen', beacon: 'beacon', daily: 'daily', race2re: 'retrospective', kpi: 'realization' }[tab];
   const rs = mgRows(k, p);
   let extra = '';
   if (k === 'daily') { const r = range(p), day = (t) => String(t.due_at || '').slice(0, 10), done = WK.records().filter(t => t.status === 'Done' && day(t) && (r.all || (day(t) >= r.start && day(t) <= r.end))); extra = U.panel('Dated Completed Work (Shared Records)', rtable(['Work Item', 'Due', 'Status'], done.map(t => [`<a class="cvw-link" href="${U.href({ work: t.work_id, wtab: '', rec: '', add: '' })}">${esc(t.title)}</a>`, esc(day(t)), U.tag('Done', 'ok')]))); }
-  return notice(esc(XINFO[k])) + mgSection(k, rs) + extra + existingLinks(rs) + (k === 'realization' ? `<p class="cvw-small cvo-source">Layar existing: <a class="cvw-link cvo-existing" href="#commercial-kpi">Kinerja & KPI ›</a></p>` : '');
+  return notice(esc(XINFO[k])) + mgSection(k, rs) + extra + existingLinks(rs);
 }
 const GROUPS = [['Digital Growth', ['ads', 'funnel', 'seo', 'site', 'reputation', 'experiment']], ['Social Media', ['publication', 'social', 'kol', 'inquiry', 'community']], ['Branding', ['identity', 'placement']], ['Sales B2B', ['sales', 'b2b']], ['Commercial Management', ['campaign', 'budgetPlan', 'budgetActual', 'finance']], ['X-Race & KPI', ['ser', 'vegen', 'beacon', 'daily', 'realization', 'retrospective']]];
 const SKEYS = GROUPS.flatMap(g => g[1]);

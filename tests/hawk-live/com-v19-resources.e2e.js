@@ -119,7 +119,7 @@ const STATES = ['Empty', 'No Results', 'Loading', 'Validation Error', 'Permissio
   ok('Tidak ada tab Commercial yang masih Under Development', under.length === 0, under.join(', '));
 
   /* ---- existing screens intact ---- */
-  for (const r of ['studio?view=library', 'brand?view=assets', 'brand?view=messages', 'campaign?view=templates']) {
+  for (const r of ['studio?view=library', 'brand?view=messages', 'campaign?view=templates']) {
     await go(r);
     ok(`Layar existing #${r} tetap render`, (await p.locator('.cvo-body').count()) === 0 && (await p.locator('#view').innerText()).trim().length > 40);
   }

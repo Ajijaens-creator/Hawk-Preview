@@ -104,7 +104,8 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await p.reload(); await p.waitForTimeout(200);
   ok('T10 Refresh mempertahankan rentang', (await val('start')) === '2026-08-03' && (await val('end')) === '2026-08-06');
   await p.click('.cv-tabs a:has-text("Community Management")'); /* V1.9: Inbox = tab Community Management */ await p.waitForTimeout(150);
-  ok('T10 Pindah tab mempertahankan rentang', /start=2026-08-03/.test(await hash()) && (await val('end')) === '2026-08-06');
+  /* W1b navigation migration: the V1.9 tab row opens the V1.9 tab (no return to the existing screen); the range travels in the URL */
+  ok('T10 Pindah tab → tab V1.9 Community Management, rentang ikut di URL', /^#com-social\?/.test(await hash()) && /cvtab=community/.test(await hash()) && /start=2026-08-03/.test(await hash()) && /end=2026-08-06/.test(await hash()), await hash());
   await p.goBack(); await p.waitForTimeout(150);
   ok('T10 Back kembali ke Calendar dengan rentang sama', /view=calendar/.test(await hash()) && (await val('start')) === '2026-08-03');
 
