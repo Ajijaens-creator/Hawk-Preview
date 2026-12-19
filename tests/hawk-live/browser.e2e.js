@@ -60,8 +60,13 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   ok('F1-02 loading selesai lalu data tampil', (await p.locator('.kpi-row .kpi').count()) === 3);
   /* F1-03 */
   await p.goto(BASE + 'index.html#commercial?period=2026-08&outlet=ubud'); await p.waitForSelector('.kpi-row .kpi');
+  /* W1b Executive Summary link refinement: KPI → native V1.9 Reporting Center › Finance References (outlet as search);
+     the F1-03 drill screen itself stays reachable by its URL and is tested there */
   await p.locator('.kpi-row .kpi-btn').nth(0).click(); await p.waitForTimeout(150);
-  ok('F1-03 klik kartu Revenue membuka drill-down dengan filter induk', p.url().includes('commercial-drill') && p.url().includes('outlet=ubud') && p.url().includes('period=2026-08'));
+  ok('Exec: klik kartu Revenue membuka Finance References V1.9 dengan outlet induk', p.url().includes('#com-reporting?cvtab=finance') && p.url().includes('q=Center'), p.url());
+  await p.goBack(); await p.waitForTimeout(150);
+  await p.goto(BASE + 'index.html#commercial-drill?metric=revenue&period=2026-08&outlet=ubud'); await p.waitForTimeout(150);
+  ok('F1-03 drill-down tetap terbuka lewat URL dengan filter induk', p.url().includes('commercial-drill') && p.url().includes('outlet=ubud') && p.url().includes('period=2026-08'));
   const pageInfo = await text('.pager span');
   ok('F1-03 jumlah baris tabel = order KPI (1.920)', pageInfo.includes('1.920 baris'), pageInfo);
   ok('F1-03 definisi dan periode pembanding tampil', (await p.locator('.def').count()) >= 2 && (await text('.grid')).includes('Juli 2026'));
@@ -70,7 +75,9 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await p.click('a.back'); await p.waitForTimeout(150);
   ok('F1-03 kembali ke ringkasan dengan filter tetap', p.url().includes('outlet=ubud') && (await rev()) === 'Rp 1.680.000.000');
   await p.locator('.cv-grid .cv-channel .cv-ranked-list a', { hasText: 'Paid' }).first().click(); await p.waitForTimeout(150);
-  ok('F1-03 klik bar channel membuka baris grup Paid', p.url().includes('metric=channel') && decodeURIComponent(p.url()).includes('group=Paid'));
+  ok('Exec: klik grup channel Paid membuka Audience & Attribution V1.9', p.url().includes('#digital?cvtab=attribution'), p.url());
+  await p.goto(BASE + 'index.html#commercial-drill?metric=channel&period=2026-08&outlet=ubud&group=Paid'); await p.waitForTimeout(150);
+  ok('F1-03 drill channel grup Paid tetap terbuka lewat URL', (await p.locator('#view table').count()) > 0 && decodeURIComponent(p.url()).includes('group=Paid'));
   await p.goto(BASE + 'index.html#commercial-drill?metric=budget&period=2026-08&outlet=ubud'); await p.waitForTimeout(150);
   ok('F1-03 budget Ubud: baris CMP-001 dari sandbox', (await text('table')).length > 0 && (await p.locator('td').filter({ hasText: 'BGL-UBD-2608-01' }).count()) === 1);
   /* sandbox → SER through the UI */
