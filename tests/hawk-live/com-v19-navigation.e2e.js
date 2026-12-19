@@ -108,19 +108,18 @@ const ALIAS = [['campaign?view=calendar&period=2026-07&outlet=ubud', '#campaign?
     const h = await p.evaluate((t) => { const pn = [...document.querySelectorAll('.cvr-panel')].find(x => x.querySelector('h2,h3')?.innerText.trim() === t); const a = pn && pn.querySelector('.card-head a, a.cv-more, a.more'); return a ? a.getAttribute('href') : null; }, title);
     ok(`Overview ${r} › ${title}: "Rincian" → ${want}`, h === want, String(h));
   }
-  /* Executive Summary: drill keeps the Overview range, Back returns to the same Overview; Budget → V1.9 Budget Management */
+  /* Executive Summary (W1b link refinement): native V1.9 tabs with the Overview range; no legacy drill, no frame.
+     Full sweep of every Executive Summary link is in com-v19-exec-links.e2e.js. */
   await go('#commercial?start=2026-08-01&end=2026-08-15');
   await p.locator('.cv-kpis a.kpi-btn').first().click(); await p.waitForTimeout(250);
   let st = await page();
-  ok('Exec KPI drill: F1-03 inside the V1.9 Overview frame, Overview active', st.hash.startsWith('#commercial-drill?metric=revenue') && /ovs=2026-08-01/.test(st.hash) && /ove=2026-08-15/.test(st.hash) && st.embed && st.cur.join() === 'Overview', st.hash);
-  const tabsKeep = await p.$$eval('#view nav.tabs a', as => as.every(a => /ovs=2026-08-01/.test(a.getAttribute('href'))));
-  ok('Drill metric tabs keep the Overview range', tabsKeep);
-  await p.click('a.back'); await p.waitForTimeout(250);
-  ok('Drill "Kembali ke Overview" → same Overview range', (await hash()) === '#commercial?start=2026-08-01&end=2026-08-15', await hash());
+  ok('Exec Total Revenue → Reporting Center › Finance References (V1.9) with range, no frame', st.hash === '#com-reporting?cvtab=finance&start=2026-08-01&end=2026-08-15' && !st.embed && st.cur.join() === 'Reporting Center', st.hash);
+  await p.goBack(); await p.waitForTimeout(250);
+  ok('Back returns to the same Overview range', (await hash()) === '#commercial?start=2026-08-01&end=2026-08-15', await hash());
   const budget = await p.evaluate(() => { const pn = [...document.querySelectorAll('.cv-panel')].find(x => /Budget Realization/.test(x.innerText)); const a = pn && pn.querySelector('.card-head a'); return a && a.getAttribute('href'); });
   ok('Exec Budget Realization → Budget Management › Budget Overview (V1.9) with range', budget === '#commercial-budget?cvtab=overview&start=2026-08-01&end=2026-08-15', String(budget));
-  await p.goBack(); await p.waitForTimeout(200);
-  ok('Back from Overview returns to the drill (history intact)', (await hash()).startsWith('#commercial-drill'));
+  const drills = await p.$$eval('#view .cv-report-content a[href]', as => as.filter(a => /commercial-drill|#screens/.test(a.getAttribute('href'))).length);
+  ok('Exec Summary has no link to the legacy F1-03 drill or the shell catalog', drills === 0, String(drills));
 
   /* 6 · Cross-portal navigation unchanged */
   await go('#commercial');

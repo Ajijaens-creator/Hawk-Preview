@@ -30,7 +30,8 @@ const REPORTS = ['Executive Performance Summary', 'Marketing Funnel Overview', '
   ok('Total Revenue dalam Rupiah penuh', (await rev()) === 'Rp 4.130.000.000', await rev());
   ok('Total Customers ≠ Total Guests (definisi existing)', (await p.locator('.cv-kpis .kpi .val').nth(1).innerText()) === '4.885' && (await p.locator('.cv-ctx', { hasText: 'Total Guests' }).innerText()).includes('5.574'));
   ok('Revenue per Guest = formula existing (Rp 740.940)', (await p.locator('.cv-kpis .kpi .val').nth(2).innerText()) === 'Rp 740.940');
-  for (const [m, t] of [['etr', 'Revenue Target Attainment'], ['guests', 'Total Guests'], ['aov', 'Average Order Value'], ['forecast', 'Country Forecast Accuracy'], ['channel', 'Coverage atribusi']]) ok(`Metrik existing tetap + drill-down: ${t}`, await p.locator(`.cv-ctx[href*="metric=${m}"]`, { hasText: t }).count() === 1);
+  /* W1b Executive Summary link refinement: native V1.9 destination where one exists, otherwise disabled in place */
+  for (const [sel, t] of [['[data-cv-off="etr"]', 'Revenue Target Attainment'], ['[href^="#com-reporting?cvtab=finance"]', 'Total Guests'], ['[data-cv-off="aov"]', 'Average Order Value'], ['[data-cv-off="forecast"]', 'Country Forecast Accuracy'], ['[href^="#digital?cvtab=attribution"]', 'Coverage atribusi']]) ok(`Metrik existing tetap + tujuan V1.9/nonaktif: ${t}`, await p.locator(`.cv-ctx${sel}`, { hasText: t }).count() === 1);
   const panels = (await p.locator('.cv-grid .cv-panel .card-head h2').allInnerTexts()).map(s => s.replace(/\s*SIMULASI$/, '').trim());
   ok('8 panel V1.9 berurutan', panels.join('|') === 'Annual Revenue Comparison|Budget Realization|Return on Marketing Investment|Tracking by Channel Group|Tracking by Country|Cancellation Reason by Branch|Revenue by Branch|Executive Insight', panels.join('|'));
   ok('Annual lebih lebar, Budget & ROMI di kanan', await p.evaluate(() => { const a = document.querySelector('.cv-annual').getBoundingClientRect(), s = document.querySelector('.cv-side').getBoundingClientRect(); return a.width > s.width && s.left > a.left && Math.abs(s.top - a.top) < 2; }));
@@ -38,9 +39,9 @@ const REPORTS = ['Executive Performance Summary', 'Marketing Funnel Overview', '
   ok('Revenue by Branch = total revenue semua outlet', await p.evaluate(() => { const n = s => Number(s.replace(/\D/g, '')); const rows = [...document.querySelectorAll('.cv-branch tbody tr')].map(r => n(r.children[1].textContent)); return rows.length === 4 && rows.reduce((a, x) => a + x, 0) === n(document.querySelector('.cv-kpis .kpi .val').textContent); }));
   ok('Ringkasan role & Buat tindakan tetap tersedia', (await p.locator('.cv-role').count()) === 1 && (await p.locator('.cv-panel.insight button').count()) >= 1);
   await p.locator('.cv-kpis a.kpi-btn').first().click(); await p.waitForTimeout(200);
-  ok('Drill-down Total Revenue tetap ke F1-03 (sidebar Overview aktif)', (await hash()).startsWith('#commercial-drill?metric=revenue') && (await p.locator('#nav a.cur').innerText()).trim() === 'Overview');
-  await p.click('a.back'); await p.waitForTimeout(200);
-  ok('Kembali dari drill-down ke Overview', (await hash()).startsWith('#commercial') && (await rev()) === 'Rp 4.130.000.000');
+  ok('Total Revenue → Reporting Center › Finance References (V1.9 native)', (await hash()).startsWith('#com-reporting?cvtab=finance') && (await p.locator('#nav a.cur').innerText()).trim() === 'Reporting Center', await hash());
+  await p.goBack(); await p.waitForTimeout(200);
+  ok('Kembali (Back) ke Overview', (await hash()).startsWith('#commercial') && (await rev()) === 'Rp 4.130.000.000');
   await p.goto(BASE + 'portal.html#commercial'); await p.waitForTimeout(200);
   await p.fill('#cv-range [name=start]', '2026-07-01'); await p.fill('#cv-range [name=end]', '2026-07-31'); await p.click('#cv-range button[type=submit]'); await p.waitForTimeout(200);
   ok('Apply rentang Juli', (await hash()).includes('start=2026-07-01') && (await rev()) === 'Rp 3.765.000.000', await rev());

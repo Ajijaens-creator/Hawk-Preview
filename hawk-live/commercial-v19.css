@@ -834,3 +834,10 @@ body[data-active-portal="Commercial"] .cv-embed > .cv-tab-content { margin: 0; }
   body[data-active-portal="Commercial"] .cv-embed { padding: 0 12px 12px; }
   body[data-active-portal="Commercial"] .cv-embed-head { flex-direction: column; gap: 10px; margin: 0 -12px 12px; padding: 12px; }
 }
+/* W1b Executive Summary link refinement: links without a native V1.9 destination are disabled in place
+   (same label, position and layout; no pointer affordance, no hover change; text links muted). */
+body[data-active-portal="Commercial"] .cv-overview a[data-cv-off] { cursor: default; }
+body[data-active-portal="Commercial"] .cv-overview a[data-cv-off]:hover, body[data-active-portal="Commercial"] .cv-overview a[data-cv-off]:hover * { text-decoration: none; }
+body[data-active-portal="Commercial"] .cv-overview .cv-legend a[data-cv-off]:hover { color: inherit; }
+body[data-active-portal="Commercial"] .cv-overview .card-head a[data-cv-off], body[data-active-portal="Commercial"] .cv-overview .cv-role-links a[data-cv-off], body[data-active-portal="Commercial"] .cv-overview a[data-cv-off] .more, body[data-active-portal="Commercial"] .cv-overview .cv-note a[data-cv-off], body[data-active-portal="Commercial"] .cv-overview table a[data-cv-off] { color: var(--muted); }
+body[data-active-portal="Commercial"] .cv-overview .kpi[class*='g-'] a[data-cv-off] .more { color: var(--muted); }

@@ -528,7 +528,7 @@ function contextFilters(R, f, params) {
   </form>`;
 }
 const panel = (title, more, body, cls = '') => `<section class="card cv-panel ${cls}"><div class="card-head"><h2>${title}</h2>${more || ''}</div><div class="cv-body">${body}</div></section>`;
-const more = (href) => `<a href="${href}">Rincian ›</a>`;
+const more = (attrs) => `<a ${attrs}>Rincian ›</a>`;
 function rangeLine(R, f) {
   const out = f.outlet === 'all' ? 'Semua outlet' : SER.OUTLETS.find(o => o.key === f.outlet).name;
   const per = R.period && SER.PERIODS.find(p => p.id === R.period);
@@ -544,7 +544,7 @@ const shareTxt = (v, t) => t ? num(v / t * 100, 1) + '%' : '—';
 function top10(items) {
   if (items.length <= 10) return items;
   const rest = items.slice(10);
-  return items.slice(0, 10).concat([{ key: 'other', label: `Other (${rest.length} lainnya)`, value: rest.reduce((s, x) => s + x.value, 0), href: rest[0].hrefAll || items[0].hrefAll }]);
+  return items.slice(0, 10).concat([{ key: 'other', label: `Other (${rest.length} lainnya)`, value: rest.reduce((s, x) => s + x.value, 0), attrs: rest[0].attrsAll || items[0].attrsAll }]);
 }
 /* ranked pie / donut + list (V1.9 "ranked-pie"): Category | Share, value as small text; each row drills down */
 function rankedPie(items, total, fmtV, label, donutChart) {
@@ -552,15 +552,35 @@ function rankedPie(items, total, fmtV, label, donutChart) {
   const r = donutChart ? 36 : 25, sw = donutChart ? 19 : 50;
   const segs = items.filter(i => i.value > 0).map((it, i) => { const len = total ? it.value / total * 100 : 0; const s = `<circle cx="50" cy="50" r="${r}" fill="none" style="stroke:${PALETTE[i % PALETTE.length]}" stroke-width="${sw}" pathLength="100" stroke-dasharray="${len} ${100 - len}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"><title>${esc(it.label)}: ${fmtV(it.value)} (${shareTxt(it.value, total)})</title></circle>`; off += len; return s; }).join('');
   return `<div class="cv-ranked"><svg viewBox="0 0 100 100" role="img" aria-label="${esc(label)}: ${items.map(it => esc(it.label) + ' ' + shareTxt(it.value, total)).join('; ')}">${donutChart ? '<circle cx="50" cy="50" r="36" fill="none" style="stroke:var(--cvx-track, var(--line-2))" stroke-width="19"/>' : ''}${segs}</svg>
-  <div class="cv-ranked-list"><div class="cv-ranked-head"><span>Category</span><b>Share</b></div>${items.map((it, i) => `<a href="${it.href}"><i style="background:${it.value > 0 ? PALETTE[items.filter(x => x.value > 0).indexOf(it) % PALETTE.length] : 'var(--line)'}"></i><span>${esc(it.label)} <small>${fmtV(it.value)}</small></span><b>${shareTxt(it.value, total)}</b></a>`).join('')}</div></div>`;
+  <div class="cv-ranked-list"><div class="cv-ranked-head"><span>Category</span><b>Share</b></div>${items.map((it, i) => `<a ${it.attrs}><i style="background:${it.value > 0 ? PALETTE[items.filter(x => x.value > 0).indexOf(it) % PALETTE.length] : 'var(--line)'}"></i><span>${esc(it.label)} <small>${fmtV(it.value)}</small></span><b>${shareTxt(it.value, total)}</b></a>`).join('')}</div></div>`;
 }
 /* Annual Revenue Comparison: line + area chart (area under the current year), full-Rupiah axis.
    Months without data are not plotted (no artificial values). */
 const YEAR_COLORS = { y2023: 'var(--cvx-y0, var(--line))', y2024: 'var(--cvx-y1, var(--muted))', y2025: 'var(--cvx-y2, var(--p-facility))', y2026: 'var(--cvx-y3, var(--gold))' };
-/* W1b navigation migration: Executive Summary drill-downs keep the Overview range (ovs/ove) so "Back" returns to the same
-   Overview; Budget Realization opens the V1.9 Budget Management tab (equivalent V1.9 destination). */
+/* W1b Executive Summary link refinement: every Executive Performance Summary link opens a native Commercial V1.9 tab
+   with the Overview range (start/end) and, where the tab supports it, the outlet as its search (q). Metrics without a
+   native V1.9 destination (legacy F1-03 drill, Reservation/Operational data, Preview shell catalog) are disabled in
+   place: same label and position, href="#", aria-disabled, click prevented (no hash change, no scroll). The legacy
+   drill route and its code stay untouched for W1c–W5. */
 let OVC = {};
-const dh = (m, f, x = {}) => m === 'budget' ? '#commercial-budget' + qs({ cvtab: 'overview', start: OVC.ovs, end: OVC.ove }) : H.drillHref(m, f, { ...x, ...OVC });
+const EXEC_DEST = { revenue: 'fin', annual: 'fin', guests: 'fin', rpg: 'fin', romi: 'fin', budget: 'bud', channel: 'attr' };
+const outletQ = (o) => { const x = o && o !== 'all' && SER.OUTLETS.find(y => y.key === o); return x ? x.name.replace(/^Jaens Spa /, '') : ''; };
+const dh = (m, f, x = {}) => {
+  const r = { start: OVC.ovs, end: OVC.ove };
+  if (EXEC_DEST[m] === 'fin') return '#com-reporting' + qs({ cvtab: 'finance', ...r, q: x.q || outletQ(f.outlet) });
+  if (EXEC_DEST[m] === 'bud') return '#commercial-budget' + qs({ cvtab: 'overview', ...r });
+  if (EXEC_DEST[m] === 'attr') return '#digital' + qs({ cvtab: 'attribution', ...r });
+  return null;
+};
+const OFF_TITLE = { screens: 'Tautan lintas portal dinonaktifkan di Executive Summary' };
+const offAttrs = (key) => `href="#" aria-disabled="true" tabindex="-1" data-cv-off="${key}" title="${OFF_TITLE[key] || 'Rincian belum tersedia di Commercial V1.9 (dinonaktifkan sementara)'}"`;
+/* link attributes for an Executive Summary metric: native V1.9 href, or the disabled state */
+const ha = (m, f, x = {}) => { const h = dh(m, f, x); return h ? `href="${h}"` : offAttrs(m); };
+/* disabled links: no navigation, no hash change, no scroll jump (capture phase, before any other handler) */
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('a[data-cv-off]');
+  if (a) { e.preventDefault(); e.stopPropagation(); }
+}, true);
 function annualChart(rows, f) {
   const keys = ['y2023', 'y2024', 'y2025', 'y2026'];
   const vals = rows.flatMap(r => keys.map(k => r[k])).filter(v => v !== null);
@@ -574,7 +594,7 @@ function annualChart(rows, f) {
   const ticks = Array.from({ length: max / step + 1 }, (_, i) => i * step);
   const last = cur.length ? rows[cur[cur.length - 1][0]].label : '';
   return `<div class="cv-legend cv-plot-legend">${keys.map(k => `<span><i style="background:${YEAR_COLORS[k]}"></i>${k.slice(1)}</span>`).join('')}</div>
-  <a class="chart-link cv-annual-link" href="${dh('annual', f)}" aria-label="Buka rincian revenue bulanan"><svg class="cv-area" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Revenue bulanan 2023 sampai 2026 dalam Rupiah. Nilai lengkap ada di tabel di bawah grafik.">
+  <a class="chart-link cv-annual-link" ${ha('annual', f)} aria-label="Buka rincian revenue bulanan"><svg class="cv-area" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Revenue bulanan 2023 sampai 2026 dalam Rupiah. Nilai lengkap ada di tabel di bawah grafik.">
   ${ticks.map(v => `<path d="M${L} ${y(v)}H${W - R}" style="stroke:var(--cvx-grid, var(--line))"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" style="fill:var(--cvx-axis, var(--muted))">${rp(v)}</text>`).join('')}
   ${area}
   ${keys.map(k => segs(k).map(s => `<polyline points="${s.map(([i, v]) => `${x(i)},${y(v)}`).join(' ')}" fill="none" style="stroke:${YEAR_COLORS[k]}" stroke-width="${k === 'y2026' ? 2.7 : 1.7}"/>`).join('') + pts(k).map(([i, v]) => `<circle cx="${x(i)}" cy="${y(v)}" r="${k === 'y2026' ? 3.3 : 2}" style="fill:${YEAR_COLORS[k]}"><title>${rows[i].label} ${k.slice(1)}: ${rp(v)}</title></circle>`).join('')).join('')}
@@ -591,7 +611,7 @@ function budgetDonut(c, f, sb) {
     ${comm ? `<circle cx="50" cy="50" r="36" fill="none" style="stroke:var(--cvx-commit, var(--champagne))" stroke-width="19" pathLength="100" stroke-dasharray="${comm} 100" stroke-dashoffset="${-real}" transform="rotate(-90 50 50)"><title>Komitmen terbuka ${rp(c.committed)}</title></circle>` : ''}
     <text x="50" y="49" text-anchor="middle" font-size="17" font-weight="650" style="fill:var(--ink)">${num(real, 0)}%</text><text x="50" y="61" text-anchor="middle" font-size="8" style="fill:var(--cvx-axis, var(--muted))">Realisasi</text></svg>
     <dl><div><dt>Total Budget (pagu)</dt><dd>${rp(c.pagu)}</dd></div><div><dt><i style="background:var(--cvx-real, var(--gold))"></i>Realisasi</dt><dd>${rp(c.actual)}</dd></div><div><dt><i style="background:var(--cvx-commit, var(--champagne))"></i>Komitmen terbuka</dt><dd>${rp(c.committed)}</dd></div><div><dt><i style="background:var(--cvx-track, var(--line-2))"></i>Sisa tersedia</dt><dd>${rp(c.remaining)}</dd></div></dl></div>
-  <p class="cv-note">Sisa tersedia = pagu − komitmen − realisasi. ${c.ids.includes('OUT-UBD') && f.period === '2026-08' ? `Termasuk CMP-001 dari sandbox: komitmen ${rp(sb.committed)}, realisasi ${rp(sb.actual)}.` : ''} <a href="#commercial-budget${qs({ period: f.period, outlet: f.outlet })}">Buka Commercial Budget ›</a></p>`;
+  <p class="cv-note">Sisa tersedia = pagu − komitmen − realisasi. ${c.ids.includes('OUT-UBD') && f.period === '2026-08' ? `Termasuk CMP-001 dari sandbox: komitmen ${rp(sb.committed)}, realisasi ${rp(sb.actual)}.` : ''} <a ${ha('budget', f)}>Buka Commercial Budget ›</a></p>`;
 }
 /* ROMI: one definition per chart (ROMI kontribusi), previous vs selected month; other ratios stay contextual */
 function romiPanel(c, p, f) {
@@ -608,13 +628,13 @@ function romiPanel(c, p, f) {
 function cancelBars(cancel, f) {
   const reasons = SER.LOST_REASONS.map(r => ({ r, total: cancel.reduce((s, x) => s + (x.reasons[r] || 0), 0) })).filter(x => x.total > 0).sort((a, b) => b.total - a.total);
   const shown = reasons.slice(0, 8), rest = reasons.slice(8);
-  const rows = shown.map(x => ({ label: x.r, href: dh('cancel', f, { q: x.r }), parts: cancel.map(b => b.reasons[x.r] || 0), total: x.total }))
-    .concat(rest.length ? [{ label: `Lainnya (${rest.length} alasan)`, href: dh('cancel', f), parts: cancel.map(b => rest.reduce((s, x) => s + (b.reasons[x.r] || 0), 0)), total: rest.reduce((s, x) => s + x.total, 0) }] : []);
+  const rows = shown.map(x => ({ label: x.r, attrs: ha('cancel', f, { q: x.r }), parts: cancel.map(b => b.reasons[x.r] || 0), total: x.total }))
+    .concat(rest.length ? [{ label: `Lainnya (${rest.length} alasan)`, attrs: ha('cancel', f), parts: cancel.map(b => rest.reduce((s, x) => s + (b.reasons[x.r] || 0), 0)), total: rest.reduce((s, x) => s + x.total, 0) }] : []);
   const max = Math.max(1, ...rows.map(r => r.total));
-  return `<div class="cv-legend">${cancel.map((b, i) => `<a href="${dh('cancel', f, { branch: b.outlet })}"><i style="background:${BRANCH_COLORS[i % 4]}"></i>${esc(b.name)}</a>`).join('')}</div>
-  <div class="cv-hbars" role="list">${rows.map(r => `<a class="cv-hbar" role="listitem" href="${r.href}" aria-label="${esc(r.label)}: ${r.total} kejadian (${cancel.map((b, i) => esc(b.name) + ' ' + r.parts[i]).join(', ')})"><span class="cv-hbar-l">${esc(r.label)}</span><span class="cv-hbar-t"><span class="cv-hbar-s" style="width:${r.total / max * 100}%">${r.parts.map((v, i) => v ? `<i style="flex:${v};background:${BRANCH_COLORS[i % 4]}" title="${esc(cancel[i].name)}: ${v}">${v >= 6 ? v : ''}</i>` : '').join('')}</span></span><b>${r.total}</b></a>`).join('')}</div>
+  return `<div class="cv-legend">${cancel.map((b, i) => `<a ${ha('cancel', f, { branch: b.outlet })}><i style="background:${BRANCH_COLORS[i % 4]}"></i>${esc(b.name)}</a>`).join('')}</div>
+  <div class="cv-hbars" role="list">${rows.map(r => `<a class="cv-hbar" role="listitem" ${r.attrs} aria-label="${esc(r.label)}: ${r.total} kejadian (${cancel.map((b, i) => esc(b.name) + ' ' + r.parts[i]).join(', ')})"><span class="cv-hbar-l">${esc(r.label)}</span><span class="cv-hbar-t"><span class="cv-hbar-s" style="width:${r.total / max * 100}%">${r.parts.map((v, i) => v ? `<i style="flex:${v};background:${BRANCH_COLORS[i % 4]}" title="${esc(cancel[i].name)}: ${v}">${v >= 6 ? v : ''}</i>` : '').join('')}</span></span><b>${r.total}</b></a>`).join('')}</div>
   <p class="cv-note">Jumlah kejadian per alasan (inquiry lost + booking batal), dipecah per outlet.</p>
-  <details class="cv-details"><summary>Rincian per outlet dan semua alasan</summary>${table(['Outlet', 'Inquiry lost', 'Booking batal', 'Total'], cancel.map(x => [`<a href="${dh('cancel', f, { branch: x.outlet })}">${esc(x.name)}</a>`, num(x.lost), num(x.cancelled), `<b>${num(x.total)}</b>`]))}${table(['Alasan', ...cancel.map(x => esc(x.name)), 'Total'], reasons.map(x => [x.r, ...cancel.map(b => num(b.reasons[x.r] || 0)), `<b>${num(x.total)}</b>`]))}</details>`;
+  <details class="cv-details"><summary>Rincian per outlet dan semua alasan</summary>${table(['Outlet', 'Inquiry lost', 'Booking batal', 'Total'], cancel.map(x => [`<a ${ha('cancel', f, { branch: x.outlet })}>${esc(x.name)}</a>`, num(x.lost), num(x.cancelled), `<b>${num(x.total)}</b>`]))}${table(['Alasan', ...cancel.map(x => esc(x.name)), 'Total'], reasons.map(x => [x.r, ...cancel.map(b => num(b.reasons[x.r] || 0)), `<b>${num(x.total)}</b>`]))}</details>`;
 }
 /* Executive Insight: four V1.9 groups, each sentence computed from the same summary (no unsupported claims);
    existing findings → hypothesis → action → PIC → review → "Buat tindakan" stay in the contextual detail. */
@@ -638,19 +658,19 @@ function insightPanel(S, f) {
   if (!c.hasData || !p.hasData) return `<p>Data tidak cukup untuk membuat insight pada filter ini. Pilih periode atau outlet yang sudah punya transaksi POS.</p>`;
   const n = H.insightCount ? H.insightCount(S, f) : null;
   return `<div class="cv-insights">${insightGroups(S, f).map(([t, s]) => `<div><b>${t}</b><p>${s}</p></div>`).join('')}</div>
-  <details class="cv-details cv-insight-detail"><summary>Temuan, hipotesis &amp; tindakan${n ? ` (${n})` : ''}</summary>${H.insight(S, f)}</details>`;
+  <details class="cv-details cv-insight-detail"><summary>Temuan, hipotesis &amp; tindakan${n ? ` (${n})` : ''}</summary>${H.insight(S, f).replace(/href="#commercial-team"/g, `href="#com-xrace${qs({ cvtab: 'daily', start: OVC.ovs, end: OVC.ove })}"`)}</details>`;
 }
 
 function execSummary(R, f, params) {
   OVC = { ovs: R.start, ove: R.end };
   const state = H.state, S = SER.summary(state, f.period, f.outlet), c = S.cur, p = S.prev;
   const role = H.prefs.role, roleName = (H.ROLES.find(r => r[0] === role) || [, role])[1];
-  const roleLine = `<p class="cv-role"><b>Ringkasan ${esc(roleName)}:</b> ${H.ROLE_SUMMARY[role] || ''} <span class="cv-role-links"><a href="${dh('revenue', f)}">Rincian revenue</a> · <a href="${dh('budget', f)}">Budget Management</a> · <a href="#screens">Peta layar</a></span></p>`;
+  const roleLine = `<p class="cv-role"><b>Ringkasan ${esc(roleName)}:</b> ${H.ROLE_SUMMARY[role] || ''} <span class="cv-role-links"><a ${ha('revenue', f)}>Rincian revenue</a> · <a ${ha('budget', f)}>Budget Management</a> · <a ${offAttrs('screens')}>Peta layar</a></span></p>`;
   const head = `<div class="cv-report-head"><div><h2>Commercial Overview</h2>${rangeLine(R, f)}</div>${contextFilters(R, f, params)}<span class="badge demo">DATA DEMO</span></div>`;
   const missing = c.missingTarget && c.missingTarget.length;
   /* three V1.9 KPIs (full Rupiah); existing metrics kept as contextual detail lines, each with its own drill-down */
-  const ctx = (metric, label, value) => `<a class="cv-ctx" href="${dh(metric, f)}">${label} <b>${value}</b></a>`;
-  const k = (metric, title, value, delta, extra, cls) => `<div class="kpi ${cls} cv-kpi"><a class="kpi-btn cv-kpi-main" href="${dh(metric, f)}"><span class="cv-kpi-top"><span class="lbl">${title}</span><span class="more">Rincian ›</span></span><span class="val">${value}</span><span class="sub">${delta}</span></a><div class="cv-kpi-ctx">${extra}</div></div>`;
+  const ctx = (metric, label, value) => `<a class="cv-ctx" ${ha(metric, f)}>${label} <b>${value}</b></a>`;
+  const k = (metric, title, value, delta, extra, cls) => `<div class="kpi ${cls} cv-kpi"><a class="kpi-btn cv-kpi-main" ${ha(metric, f)}><span class="cv-kpi-top"><span class="lbl">${title}</span><span class="more">Rincian ›</span></span><span class="val">${value}</span><span class="sub">${delta}</span></a><div class="cv-kpi-ctx">${extra}</div></div>`;
   const kpis = `<div class="kpis kpi-row cv-kpis">
     ${k('revenue', 'Total Revenue', rp(c.hasData ? c.revenue : null), `${H.delta(c.hasData ? c.revenue : null, p.revenue)}${S.sameMonthLastYear ? ' · ' + H.delta(c.revenue, S.sameMonthLastYear, 'vs ' + SER.MONTHS[Number(f.period.slice(5)) - 1] + ' 2025') : ''}`,
       ctx('etr', 'Revenue Target Attainment', c.hasData && c.target === null ? 'Belum ditetapkan' : `${pct(c.etr)} dari ${rp(c.hasData ? c.target : null)}${missing ? ` · ${missing} outlet tanpa target` : ''}`), 'g-teal')}
@@ -661,25 +681,25 @@ function execSummary(R, f, params) {
   </div>`;
   if (!c.hasData) return head + roleLine + `<div class="card empty-state" role="status"><h2>Belum ada transaksi POS</h2><p>${esc(S.periodInfo?.note || 'Tidak ada data untuk filter ini.')}</p><p>Semua KPI ditampilkan “—”, bukan nol. Pilih rentang lain atau <button type="button" class="btn ghost sm" data-action="nav:com-reset">reset</button>.</p></div>` + kpis;
   const sb = HAWK.totals(state);
-  const groups = top10(S.groups.slice().sort((a, b) => (a.key === 'Tidak diketahui') - (b.key === 'Tidak diketahui') || b.revenue - a.revenue).map(g => ({ key: g.key, label: g.key, value: g.revenue, href: dh('channel', f, { group: g.key }), hrefAll: dh('channel', f) })));
+  const groups = top10(S.groups.slice().sort((a, b) => (a.key === 'Tidak diketahui') - (b.key === 'Tidak diketahui') || b.revenue - a.revenue).map(g => ({ key: g.key, label: g.key, value: g.revenue, attrs: ha('channel', f, { group: g.key }), attrsAll: ha('channel', f) })));
   const tail = (k) => ['Lainnya', 'Tidak diketahui'].indexOf(k) + 1;
-  const countries = top10(S.countries.slice().sort((a, b) => tail(a.key) - tail(b.key) || b.customers - a.customers).map(x => ({ key: x.key, label: x.key, value: x.customers, href: dh('country', f, { country: x.key }), hrefAll: dh('country', f) })));
+  const countries = top10(S.countries.slice().sort((a, b) => tail(a.key) - tail(b.key) || b.customers - a.customers).map(x => ({ key: x.key, label: x.key, value: x.customers, attrs: ha('country', f, { country: x.key }), attrsAll: ha('country', f) })));
   /* Revenue by Branch: the same SER slice per outlet (paid POS revenue, guests) as the outlet filter */
   const outs = (f.outlet === 'all' ? SER.OUTLETS : SER.OUTLETS.filter(o => o.key === f.outlet)).map(o => ({ o, x: SER.slice(S.ds, f.period, o.key) }));
   const maxRev = Math.max(1, ...outs.map(r => r.x.revenue || 0));
-  const branch = `<div class="cv-branch-bars">${outs.map(({ o, x }) => H.barLink(dh('revenue', { period: f.period, outlet: o.key }), esc(o.name), x.hasData ? rp(x.revenue) : '—', (x.revenue || 0) / maxRev)).join('')}</div>` +
+  const branch = `<div class="cv-branch-bars">${outs.map(({ o, x }) => H.barLink(dh('revenue', f, { q: outletQ(o.key) }), esc(o.name), x.hasData ? rp(x.revenue) : '—', (x.revenue || 0) / maxRev)).join('')}</div>` +
     table(['Branch', 'Revenue', 'Guests'], outs.map(({ o, x }) => [esc(o.name), x.hasData ? rp(x.revenue) : '—', x.hasData ? num(x.guests) : '—']));
   return head + roleLine + kpis + `
   <div class="cv-grid">
-    ${panel('Annual Revenue Comparison', more(dh('annual', f)), annualChart(S.annual, f), 'cv-span7 cv-annual')}
+    ${panel('Annual Revenue Comparison', more(ha('annual', f)), annualChart(S.annual, f), 'cv-span7 cv-annual')}
     <div class="cv-side cv-span5">
-      ${panel('Budget Realization', more(dh('budget', f)), budgetDonut(c, f, sb), 'cv-budget-panel')}
-      ${panel('Return on Marketing Investment', more(dh('romi', f)), romiPanel(c, p, f), 'cv-romi')}
+      ${panel('Budget Realization', more(ha('budget', f)), budgetDonut(c, f, sb), 'cv-budget-panel')}
+      ${panel('Return on Marketing Investment', more(ha('romi', f)), romiPanel(c, p, f), 'cv-romi')}
     </div>
-    ${panel('Tracking by Channel Group', more(dh('channel', f)), `${rankedPie(groups, c.revenue, rp, 'Revenue per grup channel', false)}<p class="cv-note">Top 10 + Other · share revenue POS dibayar per grup sumber akuisisi (penyebut ${rp(c.revenue)}).</p><p class="cv-panel-foot">${ctx('channel', 'Coverage atribusi', `${pct(c.coverage)} <small class="muted">(revenue bersumber ÷ total revenue)</small>`)}</p>`, 'cv-span6 cv-channel')}
-    ${panel('Tracking by Country', more(dh('country', f)), `${rankedPie(countries, c.customers, v => num(v), 'Pelanggan per negara', true)}<p class="cv-note">Top 10 + Other · ${S.countries.length <= 10 ? `semua ${S.countries.length} kategori ditampilkan` : 'sisanya digabung ke Other'} · share pelanggan unik (penyebut ${num(c.customers)}).</p><p class="cv-panel-foot">${ctx('forecast', 'Country Forecast Accuracy', `${pct(c.forecastAccuracy)} <small class="muted">bias ${c.forecastBias === null ? '—' : (c.forecastBias >= 0 ? '+' : '') + pct(c.forecastBias)} · ${num(c.forecastTotal)} forecast vs ${num(c.forecastActual)} aktual</small>`)}</p>`, 'cv-span6 cv-country')}
-    ${panel('Cancellation Reason by Branch', more(dh('cancel', f)), cancelBars(S.cancel, f), 'cv-span6 cv-cancel')}
-    ${panel('Revenue by Branch', more(dh('revenue', f)), `${branch}<p class="cv-note">Revenue POS dibayar per outlet · definisi sama dengan Total Revenue.</p>`, 'cv-span6 cv-branch')}
+    ${panel('Tracking by Channel Group', more(ha('channel', f)), `${rankedPie(groups, c.revenue, rp, 'Revenue per grup channel', false)}<p class="cv-note">Top 10 + Other · share revenue POS dibayar per grup sumber akuisisi (penyebut ${rp(c.revenue)}).</p><p class="cv-panel-foot">${ctx('channel', 'Coverage atribusi', `${pct(c.coverage)} <small class="muted">(revenue bersumber ÷ total revenue)</small>`)}</p>`, 'cv-span6 cv-channel')}
+    ${panel('Tracking by Country', more(ha('country', f)), `${rankedPie(countries, c.customers, v => num(v), 'Pelanggan per negara', true)}<p class="cv-note">Top 10 + Other · ${S.countries.length <= 10 ? `semua ${S.countries.length} kategori ditampilkan` : 'sisanya digabung ke Other'} · share pelanggan unik (penyebut ${num(c.customers)}).</p><p class="cv-panel-foot">${ctx('forecast', 'Country Forecast Accuracy', `${pct(c.forecastAccuracy)} <small class="muted">bias ${c.forecastBias === null ? '—' : (c.forecastBias >= 0 ? '+' : '') + pct(c.forecastBias)} · ${num(c.forecastTotal)} forecast vs ${num(c.forecastActual)} aktual</small>`)}</p>`, 'cv-span6 cv-country')}
+    ${panel('Cancellation Reason by Branch', more(ha('cancel', f)), cancelBars(S.cancel, f), 'cv-span6 cv-cancel')}
+    ${panel('Revenue by Branch', more(ha('revenue', f)), `${branch}<p class="cv-note">Revenue POS dibayar per outlet · definisi sama dengan Total Revenue.</p>`, 'cv-span6 cv-branch')}
     ${panel('Executive Insight <span class="badge demo">SIMULASI</span>', '', insightPanel(S, f), 'cv-span12 insight cv-insight')}
   </div>
   <p class="cv-foot muted small">Data demo / simulasi dari dataset SER HAWK-Preview. Revenue = transaksi POS dibayar (Finance); performa X-Race/Commercial tetap provisional dan tidak dicampur dengan revenue Finance.</p>`;
@@ -777,7 +797,7 @@ const RX = (() => {
   const niceMax = (v) => { const p = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1)))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
   const stat = (label, value, sub, na) => `<section class="card cvr-stat${na ? ' cvr-stat-na' : ''}"><span class="cvr-stat-label">${esc(label)}</span><strong class="cvr-stat-val">${na ? '—' : value}</strong><span class="cvr-stat-sub">${na ? `<b>${NA}</b> · ${sub}` : sub}</span></section>`;
   const stats = (items, cls = '') => `<div class="cvr-stats ${cls}">${items.join('')}</div>`;
-  const rp_ = (title, href, body, cls = '') => panel(esc(title), href ? more(href) : '', body, 'cvr-panel ' + cls);
+  const rp_ = (title, href, body, cls = '') => panel(esc(title), href ? more(`href="${href}"`) : '', body, 'cvr-panel ' + cls);
   const naBody = (why) => `<div class="cvr-na" role="status"><b>${NA}</b><p>${why}</p></div>`;
   const two = (a, b) => `<div class="cvr-two">${a}${b}</div>`;
   const insight = (text) => rp_('Insight Summary', '', `<p class="cvr-insight-text">${text}</p>`, 'cvr-insight');
