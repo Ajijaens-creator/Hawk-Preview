@@ -73,6 +73,8 @@
     if(unit==='idr')return H.money(v);/* NP-014: Rupiah penuh */
     if(unit==='pct1')return v.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';/* NP-014: 1 desimal */
     if(unit==='int')return Math.round(v).toLocaleString('id-ID');
+    if(unit==='pct2')return v.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';/* NP-016: 2 desimal */
+    if(unit==='pp'){const r=Math.round(v*100)/100,z=r===0||Object.is(r,-0);return (z?'':r>0?'+':'\u2212')+Math.abs(z?0:r).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+' pp';}/* NP-016: GAP poin persen, tanpa −0 */
     if(unit==='rating')return v.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:2})+' / 5';
     if(unit==='hours')return v.toLocaleString('id-ID',{maximumFractionDigits:2})+' jam';
     return v.toLocaleString('id-ID',{maximumFractionDigits:2});
@@ -530,6 +532,66 @@
     return {columns:A.CAPACITY_DAILY_COLUMNS,rows,variant:'daily',frozenCols:2,xlsxAct:'cap-xlsx',xlsxBusy:'capXlsxBusy',xlsxApi:'capacityExcel',countLabel:'baris',searchKeys:['dateIso'],emptyText:'Tidak ada data yang ditemukan.',
       detailNote:'Basis demo: revenue Service terverifikasi (net demo, tanpa potong diskon ganda) per area dari jenis ruang pada transaksi: Massage Room = Couple + Single Room; Foot Massage, Salon, Beauty Room sesuai nama ruang. Total = 4 area ("—" bila ada transaksi belum terklasifikasi). Occupancy Room = menit ruang terpakai ÷ menit ruang tersedia (rumus existing) pada tanggal & outlet ini.'};
   };
+  /* NP-HAWK-OP-DASHBOARD-016 v1.0 · Waste & Accuracy (PIC Tika): dua tabel pendukung menjadi 1 outlet + 1 bulan = 1 baris.
+     Tracking Waste (10 kolom): Revenue Service/Retail = record revenue terverifikasi kategori Service/Retail (field amount, definisi existing),
+     Waste BHP/Retail = valuasi existing quantity × unitCost dari record waste kind 'Waste' per kategori. Outlet-bulan tanpa record Waste → waste N/A
+     (bukan 0); ada record Waste tetapi kategori kosong → Rp 0 (nol sah). % BHP = Waste BHP ÷ Revenue Service; % Retail = Waste Retail ÷ Revenue Retail;
+     Total Waste = BHP + Retail; % Total = Total Waste ÷ (Service + Retail) — dari nilai sumber, bukan rata-rata/penjumlahan persen. Penyebut ≤ 0 → N/A.
+     Accuracy Stock Opname (7 kolom): rumus existing (baris systemQty = countedQty ÷ baris diperiksa × 100) diterapkan terpisah per kategori BHP/Retail;
+     kategori tanpa baris → N/A. Target Accuracy: TIDAK ADA sumber resmi di HAWK-Preview → A.stockAccuracyTarget() mengembalikan null (N/A),
+     tidak ada target default/hardcode. GAP = Accuracy − Target (pp), N/A bila salah satu kosong. Bulan parsial: perilaku existing (hanya record dalam rentang). */
+  A.stockAccuracyTarget=(outletId,month)=>null;/* sumber target resmi belum tersedia (NP-016 K1) */
+  const mKey=x=>x.date.slice(0,7)+'|'+x.outlet,outletOrder=()=>H.outlets.map(o=>o.id);
+  const sortOM=keys=>keys.map(k=>{const [month,outlet]=k.split('|');return {k,month,outlet};}).sort((a,b)=>a.month<b.month?-1:a.month>b.month?1:outletOrder().indexOf(a.outlet)-outletOrder().indexOf(b.outlet));
+  const groupOM=rows=>{const g=new Map();rows.forEach(x=>{const k=mKey(x);if(!g.has(k))g.set(k,[]);g.get(k).push(x);});return g;};
+  const numV=(x,k)=>{const v=x?.values?.[k];return v===null||v===undefined||v===''||!Number.isFinite(Number(v))?null:Number(v);};
+  const cleanPct=x=>x===null||!Number.isFinite(x)?null:(Object.is(x,-0)?0:x);/* presisi penuh; hanya −0 → 0 */
+  const ratio=(n,d)=>n===null||d===null||!(d>0)?null:n/d*100;
+  A.WASTE_TRACKING_COLUMNS=[
+    {key:'outlet',label:'Outlet',align:'left'},
+    {key:'month',label:'Month',align:'left'},
+    {key:'service',label:'Revenue Service',unit:'idr',na:'N/A',csvFull:true},
+    {key:'bhp',label:'Waste BHP',unit:'idr',na:'N/A',csvFull:true},
+    {key:'bhpPct',label:'% BHP',unit:'pct2',na:'N/A',csvFull:true},
+    {key:'retail',label:'Revenue Retail',unit:'idr',na:'N/A',csvFull:true},
+    {key:'retailWaste',label:'Waste Retail',unit:'idr',na:'N/A',csvFull:true},
+    {key:'retailPct',label:'% Retail',unit:'pct2',na:'N/A',csvFull:true},
+    {key:'total',label:'Total Waste',unit:'idr',na:'N/A',strong:true,csvFull:true},
+    {key:'totalPct',label:'% Total',unit:'pct2',na:'N/A',strong:true,csvFull:true}
+  ];
+  A.ACCURACY_COLUMNS=[
+    {key:'outlet',label:'Outlet',align:'left'},
+    {key:'month',label:'Month',align:'left'},
+    {key:'target',label:'Target Accuracy',unit:'pct2',na:'N/A',csvFull:true},
+    {key:'accBhp',label:'Accuracy BHP',unit:'pct2',na:'N/A',csvFull:true},
+    {key:'accRetail',label:'Accuracy Retail',unit:'pct2',na:'N/A',csvFull:true},
+    {key:'gapBhp',label:'GAP BHP',unit:'pp',na:'N/A',gap:true,strong:true,csvFull:true},
+    {key:'gapRetail',label:'GAP Retail',unit:'pp',na:'N/A',gap:true,strong:true,csvFull:true}
+  ];
+  A.wasteValue=rr=>rr.reduce((s,x)=>s+(numV(x,'quantity')||0)*(numV(x,'unitCost')||0),0);/* valuasi existing quantity × unitCost */
+  A.stockAccuracy=rr=>rr.length?rr.filter(x=>numV(x,'systemQty')===numV(x,'countedQty')).length/rr.length*100:null;/* rumus existing */
+  A.wasteTrackingTable=(wasteRows,salesRows,outletIds)=>{
+    const allowed=new Set(outletIds),w=groupOM(wasteRows.filter(x=>allowed.has(x.outlet)&&x.values.kind==='Waste')),s=groupOM(salesRows.filter(x=>allowed.has(x.outlet)));
+    const rows=sortOM([...new Set([...w.keys(),...s.keys()])]).map(({k,month,outlet})=>{
+      const ww=w.get(k),ss=s.get(k)||[],sum=cat=>{const rr=ss.filter(x=>x.values.category===cat);return rr.length?rr.reduce((a,x)=>a+(numV(x,'amount')||0),0):null;};
+      const service=sum('Service'),retail=sum('Retail'),bhp=ww?A.wasteValue(ww.filter(x=>x.values.category==='BHP')):null,retailWaste=ww?A.wasteValue(ww.filter(x=>x.values.category==='Retail')):null;
+      const total=bhp!==null&&retailWaste!==null?bhp+retailWaste:null,den=service!==null&&retail!==null&&service>=0&&retail>=0?service+retail:null;
+      return {outlet:short(outlet),outletId:outlet,month,service,bhp,bhpPct:cleanPct(ratio(bhp,service)),retail,retailWaste,retailPct:cleanPct(ratio(retailWaste,retail)),total,totalPct:cleanPct(ratio(total,den))};
+    });
+    return {title:'Tracking waste table',columns:A.WASTE_TRACKING_COLUMNS,rows,variant:'daily',frozenCols:2,csvOwn:true,csvName:'tracking-waste',cls:'an-waste10',xlsxAct:'waste-xlsx',xlsxBusy:'wasteXlsxBusy',xlsxApi:'wasteExcel',countLabel:'baris',
+      detailNote:'Basis demo per outlet & bulan: Revenue Service/Retail = transaksi revenue terverifikasi (definisi existing). Waste = jumlah × nilai satuan referensi (valuasi existing). % BHP = Waste BHP ÷ Revenue Service; % Retail = Waste Retail ÷ Revenue Retail; % Total = Total Waste ÷ (Revenue Service + Revenue Retail). N/A = data tidak tersedia atau penyebut 0.'};
+  };
+  A.accuracyTable=(stockRows,outletIds)=>{
+    const allowed=new Set(outletIds),g=groupOM(stockRows.filter(x=>allowed.has(x.outlet)&&x.values.kind==='Stock opname'));
+    const rows=sortOM([...g.keys()]).map(({k,month,outlet})=>{
+      const rr=g.get(k),cat=c=>{const x=rr.filter(r=>r.values.category===c);return x.length?A.stockAccuracy(x):null;};
+      const t=A.stockAccuracyTarget(outlet,month),target=t===null||t===undefined||!Number.isFinite(Number(t))?null:Number(t),accBhp=cat('BHP'),accRetail=cat('Retail');
+      const gap=a=>a===null||target===null?null:cleanPct(a-target);
+      return {outlet:short(outlet),outletId:outlet,month,target,accBhp,accRetail,gapBhp:gap(accBhp),gapRetail:gap(accRetail)};
+    });
+    return {title:'Accuracy stock opname table',columns:A.ACCURACY_COLUMNS,rows,variant:'daily',frozenCols:2,csvOwn:true,csvName:'accuracy-stock-opname',cls:'an-acc7',xlsxAct:'accuracy-xlsx',xlsxBusy:'accuracyXlsxBusy',xlsxApi:'accuracyExcel',countLabel:'baris',
+      detailNote:'Basis demo per outlet & bulan: Accuracy = baris stock opname dengan jumlah fisik = jumlah sistem ÷ baris diperiksa (rumus existing), dihitung terpisah untuk BHP dan Retail. Target Accuracy resmi belum tersedia → N/A. GAP = Accuracy − Target dalam poin persen (pp).'};
+  };
   A.model=id=>{
     const d=A.definitions.find(x=>x.id===id);if(!d)return {cards:[],charts:[],table:table([],[]),sourceCount:0,verifiedCount:0};
     if(!A.canViewDashboard(id))return {id,title:d.title,cards:[],charts:[],table:table([],[]),sourceCount:0,verifiedCount:0,accessDenied:true};
@@ -574,8 +636,10 @@
       const dates=[...new Set(waste.map(x=>byMonth?x.date.slice(0,7):x.date))].sort();
       m.charts=[chart('waste-trend','Waste trend','bar','currency',dates,['BHP','Retail'].map(cat=>({name:'Waste '+cat,values:dates.map(date=>value(waste.filter(x=>(byMonth?x.date.slice(0,7):x.date)===date&&x.values.category===cat)))})),{direction:'lower',metricKey:'total-waste'}),chart('waste-ytd','Waste percentage · selected months','donut','currency',months,[{name:'Waste',values:months.map(month=>value(waste.filter(x=>x.date.startsWith(month))))}],{note:'Distribusi nilai waste per bulan pada periode terpilih; YTD jika filter dimulai 1 Januari.'}),makeOutletChart('accuracy-outlet','Stock accuracy by outlet','bar','percent',stock,rr=>pct(rr.filter(x=>v(x,'systemQty')===v(x,'countedQty')).length,rr.length),{direction:'higher',metricKey:'accuracy'}),wasteContribution(waste,value)];
       m.table=table([col('date','Tanggal'),col('outlet','Outlet'),col('kind','Jenis'),col('item','Item'),col('waste','Nilai waste','currency'),col('system','Qty sistem','number'),col('physical','Qty fisik','number'),col('reference','Source ID')],r.map(x=>({date:x.date,outlet:short(x.outlet),kind:x.values.kind,item:x.values.item,waste:x.values.kind==='Waste'?v(x,'quantity')*v(x,'unitCost'):null,system:x.values.kind==='Stock opname'?v(x,'systemQty'):null,physical:x.values.kind==='Stock opname'?v(x,'countedQty'):null,reference:x.id})));
-      const sales=A.records('revenue'),stockMonths=[...new Set(stock.map(x=>x.date.slice(0,7)))].sort();
-      m.tables=[{title:'Tracking waste table',...table([col('month','Bulan'),col('service','Revenue service','currency'),col('bhp','Waste BHP','currency'),col('retail','Revenue retail','currency'),col('retailWaste','Waste retail','currency')],months.map(month=>({month,service:sales.length?sum(sales.filter(x=>x.date.startsWith(month)&&x.values.category==='Service'),x=>v(x,'amount')):null,bhp:value(waste.filter(x=>x.date.startsWith(month)&&x.values.category==='BHP')),retail:sales.length?sum(sales.filter(x=>x.date.startsWith(month)&&x.values.category==='Retail'),x=>v(x,'amount')):null,retailWaste:value(waste.filter(x=>x.date.startsWith(month)&&x.values.category==='Retail'))})))},{title:'Accuracy stock opname table',...table([col('month','Bulan'),col('target','Target resmi','percent'),col('accuracy','Actual accuracy demo','percent'),col('matched','Baris sesuai','number'),col('checked','Baris diperiksa','number')],stockMonths.map(month=>{const rr=stock.filter(x=>x.date.startsWith(month)),matched=rr.filter(x=>v(x,'systemQty')===v(x,'countedQty')).length;return {month,target:null,accuracy:pct(matched,rr.length),matched,checked:rr.length};}))}];
+      const sales=A.records('revenue');
+      /* NP-016: dua tabel pendukung per outlet + bulan (lihat A.wasteTrackingTable / A.accuracyTable). Scorecard & diagram di atas tidak diubah. */
+      const outletsInScope=outletSeries(r,()=>0).map(o=>o.id);
+      m.tables=[A.wasteTrackingTable(r,sales,outletsInScope),A.accuracyTable(r,outletsInScope)];
     }else if(id==='reviews'||id==='satisfaction'){
       const online=r.filter(x=>x.values.channel==='Online'),offline=r.filter(x=>x.values.channel==='Offline'),happy=r.filter(x=>x.values.satisfaction==='Puas'),unhappy=r.filter(x=>x.values.satisfaction==='Tidak puas');
       if(id==='reviews'){

@@ -1,6 +1,8 @@
 /* HAWK Operational · NP-HAWK-OP-DASHBOARD-007 Diagram 04 Waste Contribution by Outlet (Playwright)
    python3 -m http.server 8811   lalu   BASE=http://localhost:8811/hawk-live/ node tests/hawk-live/op-waste-contribution.e2e.js
-   Baseline kartu, Diagram 01–03, tabel dan akses diambil dari main c8d59fc (audit Phase 1, 29 Nov 2026). DATA DEMO / SIMULASI. */
+   Baseline kartu, Diagram 01–03, tabel dan akses diambil dari main c8d59fc (audit Phase 1, 29 Nov 2026). DATA DEMO / SIMULASI.
+   NP-HAWK-OP-DASHBOARD-016 (20 Des 2026): kedua tabel pendukung diganti per outlet + bulan; T19 kini membandingkan baris tabel lama yang dibangun ulang
+   dari record yang sama (bukti sumber/rumus tidak berubah), bukan tampilan tabel. */
 'use strict';
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -87,10 +89,10 @@ const FILTERS = { oktAll: ['2026-10-01', '2026-10-31', 'all'], oktCTR: ['2026-10
   const regress = [];
   for (const k of Object.keys(FILTERS)) {
     await setF(k);
-    const x = await ev(() => { const m = OPX.analytics.model('waste'); const cards = [...document.querySelectorAll('#opx-root .an-chart-card')].map(c => c.innerText); return { cards: m.cards, charts: m.charts, table: m.table, tables: m.tables, chartHTML: cards, kpiHTML: document.querySelector('#opx-root .an-kpis, #opx-root .an-kpi-grid')?.innerText || [...document.querySelectorAll('#opx-root .an-kpi')].map(y => y.innerText).join('|'), tablesHTML: [...document.querySelectorAll('#opx-root .an-report-main table')].map(t => t.innerText) }; });
+    const x = await ev(() => { const m = OPX.analytics.model('waste'); const cards = [...document.querySelectorAll('#opx-root .an-chart-card')].map(c => c.innerText); /* NP-016: kedua tabel pendukung sengaja diganti (per outlet + bulan). Baris tabel lama dibangun ulang dari record yang sama dengan rumus lama untuk membuktikan sumber, valuasi & rumus accuracy tidak berubah. */ const A = OPX.analytics, r = A.records('waste', true), waste = r.filter(x => x.values.kind === 'Waste'), stock = r.filter(x => x.values.kind === 'Stock opname'), sales = A.records('revenue'), v = (x, k) => Number(x.values[k]) || 0, val = rr => rr.reduce((a, x) => a + v(x, 'quantity') * v(x, 'unitCost'), 0), sum = (rr, f) => rr.reduce((a, x) => a + f(x), 0), pct = (n, d) => d > 0 ? n / d * 100 : null; const months = [...new Set(waste.map(x => x.date.slice(0, 7)))].sort(), sm = [...new Set(stock.map(x => x.date.slice(0, 7)))].sort(); const legacy = r.length ? [months.map(month => ({ month, service: sales.length ? sum(sales.filter(x => x.date.startsWith(month) && x.values.category === 'Service'), x => v(x, 'amount')) : null, bhp: val(waste.filter(x => x.date.startsWith(month) && x.values.category === 'BHP')), retail: sales.length ? sum(sales.filter(x => x.date.startsWith(month) && x.values.category === 'Retail'), x => v(x, 'amount')) : null, retailWaste: val(waste.filter(x => x.date.startsWith(month) && x.values.category === 'Retail')) })), sm.map(month => { const rr = stock.filter(x => x.date.startsWith(month)), matched = rr.filter(x => v(x, 'systemQty') === v(x, 'countedQty')).length; return { month, target: null, accuracy: pct(matched, rr.length), matched, checked: rr.length }; })] : [[], []]; return { cards: m.cards, charts: m.charts, table: m.table, legacy, chartHTML: cards, kpiHTML: document.querySelector('#opx-root .an-kpis, #opx-root .an-kpi-grid')?.innerText || [...document.querySelectorAll('#opx-root .an-kpi')].map(y => y.innerText).join('|'), tablesHTML: [...document.querySelectorAll('#opx-root .an-report-main table')].map(t => t.innerText) }; });
     const b = BL.filters[k];
     if (!same(x.cards, b.cards)) regress.push(k + ':cards'); if (!same(x.charts.slice(0, 3), b.charts)) regress.push(k + ':charts');
-    if (!same(x.table, b.table) || !same(x.tables, b.tables) || !same(x.tablesHTML, b.tablesHTML)) regress.push(k + ':tables');
+    if (!same(x.table, b.table) || !same(x.legacy, b.tables.map(t => t.rows))) regress.push(k + ':tables'); /* NP-016: tablesHTML tidak dibandingkan lagi (tampilan tabel diganti NP-016) */
     if (x.kpiHTML !== b.kpiHTML || !same(x.chartHTML.slice(0, 3), b.chartHTML)) regress.push(k + ':dom');
     const c4 = x.charts[3], tot = c4 ? c4.series[0].values.reduce((a, y) => a + y, 0) : null;
     if (b.cards[0].value !== null && tot !== b.cards[0].value) regress.push(k + ':total ' + tot + '≠' + b.cards[0].value);
