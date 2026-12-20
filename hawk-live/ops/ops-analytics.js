@@ -223,11 +223,90 @@
     const items=y.outlets.map(o=>`<div class="an-ytd-item${o.complete?'':' is-incomplete'}" data-outlet="${E(o.label)}"><span class="an-ytd-name"><i style="background:${o.color}"></i>${E(o.label)}</span><strong>${o.ytd===null?'—':E(H.money(o.ytd))}</strong><small>${E(desc(o))}</small></div>`).join('');
     return `${strip}<div class="an-ytd-summary"><div class="an-ytd-head"><span>NET PROFIT YTD SUMMARY</span><small>Akumulasi per outlet dari ledger terverifikasi</small></div><div class="an-ytd-grid">${items}</div></div>`; /* total YTD tidak ditampilkan di diagram (permintaan Aji, 2 Des 2026); total tetap di Detail & Insight */
   }
+  /* NP-HAWK-OP-DASHBOARD-017: Diagram 05/06 (c.trend) — multi-series line per outlet, pemilih metrik lokal, garis Official Target
+     putus-putus (bila ada), label hanya di titik terakhir tiap outlet (disusun agar tidak bertumpuk), tooltip per titik,
+     Latest Month Summary dan insight deterministik. Bentuk marker berbeda per outlet agar tidak hanya mengandalkan warna. */
+  const TREND_SHAPES=['circle','square','triangle','diamond'];
+  function trendMarker(shape,x,y,r,fill,extra){
+    const X=x.toFixed(2),Y=y.toFixed(2);
+    if(shape==='square')return `<rect x="${(x-r).toFixed(2)}" y="${(y-r).toFixed(2)}" width="${(2*r).toFixed(2)}" height="${(2*r).toFixed(2)}" fill="${fill}" ${extra}`;
+    if(shape==='triangle')return `<polygon points="${X},${(y-r-1).toFixed(2)} ${(x+r+.5).toFixed(2)},${(y+r).toFixed(2)} ${(x-r-.5).toFixed(2)},${(y+r).toFixed(2)}" fill="${fill}" ${extra}`;
+    if(shape==='diamond')return `<polygon points="${X},${(y-r-1).toFixed(2)} ${(x+r+1).toFixed(2)},${Y} ${X},${(y+r+1).toFixed(2)} ${(x-r-1).toFixed(2)},${Y}" fill="${fill}" ${extra}`;
+    return `<circle cx="${X}" cy="${Y}" r="${r}" fill="${fill}" ${extra}`;
+  }
+  function trendNice(max){if(!(max>0))return 1;const raw=max/4,p=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(k=>k*p).find(s=>s>=raw);return st*4;}
+  function trendVal(t,v,full){if(v===null||v===undefined)return 'N/A';return t.unit==='idr'?(full?H.money(v):short(v,'currency')):A.format(v,'pct2');}
+  function trendChange(t,o){
+    if(o.change===null)return {cls:'na',arrow:'',text:'N/A'};
+    const good=t.direction==='higher'?o.changeSign>0:o.changeSign<0,bad=t.direction==='higher'?o.changeSign<0:o.changeSign>0;
+    const text=t.unit==='idr'?(o.changeSign>0?'+':o.changeSign<0?'\u2212':'')+H.money(Math.abs(Math.round(o.change))):A.format(o.change,'pp');
+    return {cls:good?'good':bad?'bad':'neutral',arrow:o.changeSign>0?'▲':o.changeSign<0?'▼':'•',text};
+  }
+  function trendLegend(c,id){
+    return `<div class="an-chart-legend an-trend-legend">${c.trend.outlets.map(o=>`<button class="an-legend-item" data-act="analytics-detail" ${attr(id,c.id,`data-series="${E(o.label)}"`)}><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${trendMarker(TREND_SHAPES[o.shape],6,6,4,o.color,'/>')}</svg>${E(o.label)}</button>`).join('')}${c.trend.targetAvailable?`<span class="an-legend-item an-trend-target-key"><i></i>Official Target</span>`:''}</div>`;
+  }
+  function trendPlot(c,id){
+    const t=c.trend,months=t.months,w=640,h=292,left=58,right=94,top=18,bottom=40,pw=w-left-right,ph=h-top-bottom;
+    const vals=t.outlets.flatMap(o=>o.values.filter(v=>v!==null)),tv=t.target.filter(v=>v!==null),all=vals.concat(tv);
+    let lo=0,hi;
+    if(t.kind==='accuracy'){const mn=Math.min(...all),mx=Math.max(...all);lo=Math.max(0,Math.floor((mn-5)/10)*10);hi=mx<=100?100:Math.ceil(mx/10)*10;if(hi-lo<10)lo=Math.max(0,hi-10);}
+    else{const mx=Math.max(0,...all);hi=trendNice(mx*1.12);lo=Math.min(0,...all);}
+    const range=hi-lo||1,x=j=>left+(months.length<=1?pw/2:pw*j/(months.length-1)),y=v=>top+(hi-v)/range*ph;
+    const axis=v=>t.unit==='idr'?(v===0?'0':short(v,'currency')):v.toLocaleString('id-ID',{maximumFractionDigits:2})+'%';
+    let grid='';for(let i=0;i<=4;i++){const v=lo+range*i/4,gy=y(v);grid+=`<line x1="${left}" y1="${gy.toFixed(2)}" x2="${w-right}" y2="${gy.toFixed(2)}" class="an-grid-line"/><text x="${left-8}" y="${(gy+4).toFixed(2)}" text-anchor="end" class="an-axis-label">${E(axis(v))}</text>`;}
+    /* garis target resmi: putus-putus netral, mengikuti target per bulan (tanpa nilai rekaan) */
+    let target='';const segs=[];let cur=[];t.target.forEach((v,j)=>{if(v!==null)cur.push(j);else if(cur.length){segs.push(cur);cur=[];}});if(cur.length)segs.push(cur);
+    segs.forEach(sg=>{const pts=sg.length===1?[[x(sg[0])-8,y(t.target[sg[0]])],[x(sg[0])+8,y(t.target[sg[0]])]]:sg.map(j=>[x(j),y(t.target[j])]);target+=`<polyline class="an-trend-target" points="${pts.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' ')}" fill="none" data-months="${E(sg.map(j=>months[j].key).join(','))}"/>`;});
+    /* label pada titik target terakhir, rata kanan di kiri titik (di atas garis) agar tidak bertabrakan dengan label data di kanan */
+    const lastSeg=segs[segs.length-1];
+    if(lastSeg){const jl=lastSeg[lastSeg.length-1],xl=lastSeg.length===1?x(jl)+8:x(jl);target+=`<text x="${(Math.max(left+150,xl-4)).toFixed(2)}" y="${(y(t.target[jl])-6).toFixed(2)}" text-anchor="end" class="an-trend-target-label">Official Target: ${E(t.target[jl].toLocaleString('id-ID',{maximumFractionDigits:2}))}%</text>`;}
+    const tip=(o,j)=>{const v=o.values[j],L=[`Outlet: ${o.label}`,`Period: ${months[j].long}`];
+      if(t.kind==='accuracy'){L.push(`Metric: ${t.modeLabel} Accuracy`,`Actual Accuracy: ${A.format(v,'pct2')}`);if(o.targets[j]!==null)L.push(`Official Target: ${A.format(o.targets[j],'pct2')}`);L.push(`GAP: ${o.gaps[j]===null?'N/A':A.format(o.gaps[j],'pp')}`);}
+      else if(t.mode==='value')L.push(`Actual Total Waste Value: ${H.money(v)}`);else L.push(`Actual Waste Percentage: ${A.format(v,'pct2')}`);
+      return L.join('\n');};
+    const lines=t.outlets.map(o=>{const sg=[];let c2=[];o.values.forEach((v,j)=>{if(v!==null)c2.push(`${x(j).toFixed(2)},${y(v).toFixed(2)}`);else if(c2.length){sg.push(c2);c2=[];}});if(c2.length)sg.push(c2);
+      return `<g class="an-trend-series" data-outlet="${E(o.label)}">`+sg.map(s=>s.length>1?`<polyline points="${s.join(' ')}" fill="none" stroke="${o.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`:'').join('')+
+        o.values.map((v,j)=>v===null?'':trendMarker(TREND_SHAPES[o.shape],x(j),y(v),3.6,o.color,`class="an-trend-point" data-outlet="${E(o.label)}" data-month="${E(months[j].key)}" data-value="${E(String(v))}"><title>${E(tip(o,j))}</title></${TREND_SHAPES[o.shape]==='circle'?'circle':TREND_SHAPES[o.shape]==='square'?'rect':'polygon'}>`)).join('')+'</g>';}).join('');
+    /* label data: titik terakhir yang tersedia per outlet, disusun vertikal tanpa tumpang tindih */
+    const fs=11,gapY=fs+3,lab=t.outlets.map(o=>{let j=-1;o.values.forEach((v,k)=>{if(v!==null)j=k;});return j<0?null:{o,j,v:o.values[j],py:y(o.values[j])};}).filter(Boolean).sort((a,b)=>a.py-b.py);
+    lab.forEach((l,k)=>{l.ly=l.py+4;if(k&&l.ly<lab[k-1].ly+gapY)l.ly=lab[k-1].ly+gapY;});
+    const over=lab.length?lab[lab.length-1].ly-(h-bottom+4):0;if(over>0)lab.forEach(l=>{l.ly-=over;});
+    for(let k=lab.length-2;k>=0;k--)if(lab[k].ly>lab[k+1].ly-gapY)lab[k].ly=lab[k+1].ly-gapY;
+    const lx=x(months.length-1)+12;
+    const labels=lab.map(l=>`<line x1="${(x(l.j)+5).toFixed(2)}" y1="${l.py.toFixed(2)}" x2="${(lx-2).toFixed(2)}" y2="${(l.ly-4).toFixed(2)}" stroke="${l.o.color}" stroke-width="1" opacity=".5"/><text x="${lx.toFixed(2)}" y="${l.ly.toFixed(2)}" class="an-trend-label" fill="${l.o.color}" data-outlet="${E(l.o.label)}" data-month="${E(months[l.j].key)}" data-value="${E(String(l.v))}">${E(trendVal(t,l.v,false))}</text>`).join('');
+    const stride=Math.max(1,Math.ceil(months.length/12)),ticks=months.map((m,j)=>j%stride===0||j===months.length-1?`<text x="${x(j).toFixed(2)}" y="${h-14}" text-anchor="middle" class="an-axis-label an-trend-month">${E(m.short)}</text>`:'').join('');
+    return `<button class="an-visual-button" data-act="analytics-detail" ${attr(id,c.id)} aria-label="Buka detail ${E(c.title)}"><svg class="an-plot an-trend-plot" viewBox="0 0 ${w} ${h}" role="img" aria-label="${E(c.title)} · ${E(t.modeLabel)}">${grid}${target}${lines}${labels}${ticks}</svg></button>`;
+  }
+  function trendSummaryHTML(t){
+    const last=t.months[t.months.length-1],first=t.months[0];
+    const items=t.outlets.map(o=>{const ch=trendChange(t,o);
+      return `<div class="an-trend-item" data-outlet="${E(o.label)}"><span class="an-trend-name"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">${trendMarker(TREND_SHAPES[o.shape],6,6,4.5,o.color,'/>')}</svg>${E(o.label)}</span><strong>${E(trendVal(t,o.latest,true))}</strong><span class="an-trend-change ${ch.cls}" data-change="${E(o.change===null?'':String(o.change))}">${ch.arrow?`<b aria-hidden="true">${ch.arrow}</b> `:''}${E(ch.text)}</span><small>vs ${E(first.long)}</small>${t.kind==='accuracy'&&o.latestGap!==null?`<small class="an-trend-gap">GAP vs target: ${E(A.format(o.latestGap,'pp'))}</small>`:''}</div>`;}).join('');
+    return `<div class="an-trend-summary"><div class="an-ytd-head"><span>LATEST MONTH SUMMARY · ${E(last.long.toUpperCase())}</span><small>${t.months.length===1?'Periode satu bulan: bulan pertama = bulan terakhir':`Perubahan ${t.unit==='idr'?'(Rp)':'(pp)'} = ${E(last.long)} − ${E(first.long)}`}</small></div><div class="an-trend-grid">${items}</div></div>`;
+  }
+  function trendModes(c,id){
+    const t=c.trend,key=t.kind==='accuracy'?'acc':'waste';
+    return `<div class="an-trend-modes" role="group" aria-label="Metric ${E(c.title)}">${t.modes.map(m=>`<button type="button" class="${m.key===t.mode?'active':''}" aria-pressed="${m.key===t.mode}" data-act="waste-trend-mode" data-id="${E(id)}" data-chart="${E(c.id)}" data-trend="${key}" data-mode="${E(m.key)}">${E(m.label)}</button>`).join('')}</div>`;
+  }
+  function trendHead(c,id){const t=c.trend;return `${trendModes(c,id)}<p class="an-ytd-period an-trend-period">${H.icon('calendar',13)} <span>${E(t.period.label)}</span>${t.period.partialNote?` <b class="an-ytd-flag" title="${E(t.period.partialNote)}">Parsial</b>`:''}${t.conflict.length?` <b class="an-ytd-flag">Target berbeda antar outlet</b>`:''}</p>`;}
+  function trendVisual(c,id){
+    const t=c.trend;
+    if(!t.hasData)return `<div class="an-empty-chart an-trend-empty"><span class="an-empty-icon">${H.icon('chart',28)}</span><strong>${E(A.TREND_EMPTY_TEXT)}</strong><p>${E(t.kind==='accuracy'&&t.mode==='retail'?'Accuracy Retail: N/A. Data kosong tidak dihitung sebagai nol.':'Data kosong tidak dihitung sebagai nol.')}</p></div>`;
+    return trendPlot(c,id)+trendSummaryHTML(t);
+  }
+  H.actions['waste-trend-mode']=el=>{
+    const key=el.dataset.trend,mode=el.dataset.mode,list=key==='acc'?A.TREND_ACC_MODES:key==='waste'?A.TREND_WASTE_MODES:null;
+    if(!list||!list.some(x=>x.key===mode))return;
+    if(key==='acc')H.ui.wasteTrendAcc=mode;else H.ui.wasteTrendWaste=mode;
+    const id=el.dataset.id||'waste',chartId=el.dataset.chart,model=A.model(id),idx=(model.charts||[]).findIndex(c=>c.id===chartId),sec=document.querySelector(`.an-chart-card[data-chart-id="${chartId}"]`);
+    if(idx<0||!sec)return H.render();
+    sec.outerHTML=chartHTML(model.charts[idx],id,idx);
+    const btn=document.querySelector(`.an-chart-card[data-chart-id="${chartId}"] [data-act="waste-trend-mode"][data-mode="${mode}"]`);if(btn)btn.focus();
+  };
   function chartHTML(c,id,index){
     const has=chartHasValues(c);
-    const visual=!has?emptyChart():c.type==='line'&&c.ytd?ytdLine(c,id)+ytdSections(c,id):c.type==='donut'?donut(c,id):c.type==='line'?line(c,id):c.orientation==='horizontal'?horizontalBars(c,id):verticalBars(c,id);
+    const visual=c.trend?trendVisual(c,id):!has?emptyChart():c.type==='line'&&c.ytd?ytdLine(c,id)+ytdSections(c,id):c.type==='donut'?donut(c,id):c.type==='line'?line(c,id):c.orientation==='horizontal'?horizontalBars(c,id):verticalBars(c,id);
     const full=c.width==='full'||c.type==='line';
-    return `<section class="an-chart-card ${full?'an-wide':''}" data-chart-id="${E(c.id)}"><div class="an-chart-head"><div><span class="an-widget-index">DIAGRAM ${String(index+1).padStart(2,'0')}</span><h3>${E(c.title)}</h3>${c.info?`<p class="an-chart-info">${E(c.info)}</p>`:''}${c.sourceLabel?`<span class="an-chart-source">${E(c.sourceLabel)}</span>`:''}</div>${outlineAction('analytics-detail','Detail',id,c.id)}</div>${c.ytd?ytdPeriod(c):''}${legend(c,id)}${visual}<div class="an-insight-slot">${A.insightSummary?A.insightSummary(c,id):`<span>${H.icon('star',14)} Insight AI · simulasi</span>${outlineAction('analytics-insight','Baca insight',id,c.id,'star')}`}</div><div class="an-chart-meta"><span>${c.direction==='neutral'?'Komposisi · tanpa penilaian baik/buruk':E(c.direction==='lower'?'Arah nilai: lebih kecil lebih baik':c.direction==='range'?'Arah nilai: rentang sehat':'Arah nilai: lebih tinggi lebih baik')}</span>${outlineAction('analytics-standard','Lihat standar',id,c.id,'target')}</div></section>`;
+    return `<section class="an-chart-card ${full?'an-wide':''}${c.trend?' an-trend-card':''}" data-chart-id="${E(c.id)}"><div class="an-chart-head"><div><span class="an-widget-index">DIAGRAM ${String(index+1).padStart(2,'0')}</span><h3>${E(c.title)}</h3>${c.info?`<p class="an-chart-info">${E(c.info)}</p>`:''}${c.sourceLabel?`<span class="an-chart-source">${E(c.sourceLabel)}</span>`:''}</div>${outlineAction('analytics-detail','Detail',id,c.id)}</div>${c.ytd?ytdPeriod(c):''}${c.trend?trendHead(c,id)+trendLegend(c,id):legend(c,id)}${visual}<div class="an-insight-slot">${A.insightSummary?A.insightSummary(c,id):`<span>${H.icon('star',14)} Insight AI · simulasi</span>${outlineAction('analytics-insight','Baca insight',id,c.id,'star')}`}</div><div class="an-chart-meta"><span>${c.direction==='neutral'?'Komposisi · tanpa penilaian baik/buruk':E(c.direction==='lower'?'Arah nilai: lebih kecil lebih baik':c.direction==='range'?'Arah nilai: rentang sehat':'Arah nilai: lebih tinggi lebih baik')}</span>${outlineAction('analytics-standard','Lihat standar',id,c.id,'target')}</div></section>`;
   }
   function outletCardsHTML(items,id){
     if(!items?.length)return '';

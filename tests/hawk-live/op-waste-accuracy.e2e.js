@@ -289,9 +289,9 @@ const MINUS = '\u2212';
   if (MAIN) {
     const snapshot = async url => { const q = await browser.newPage({ viewport: { width: 1440, height: 950 } }); await q.goto(url + 'portal.html#op-dashboard'); await q.evaluate(() => localStorage.clear()); await q.reload(); await q.waitForTimeout(500);
       const r = await q.evaluate(() => { const o = {}; for (const acc of ['mgr-eni', 'spv-CTR', 'hosp-jro-okta']) { OPX.actions['account-select']({ dataset: { id: acc } }); if (acc === 'mgr-eni') OPX.state.outletId = 'all'; for (const [f, t] of [['2026-10-01', '2026-10-31'], ['2026-01-01', '2026-10-31']]) { OPX.ui.analyticsFrom = f; OPX.ui.analyticsTo = t;
-        const A = OPX.analytics; A.definitions.forEach(d => { const m = A.model(d.id); o[acc + '/' + f + '/' + d.id] = d.id === 'waste' ? { cards: m.cards, charts: m.charts, table: m.table, sourceCount: m.sourceCount, verifiedCount: m.verifiedCount } : m; }); } } return JSON.stringify(o); });
+        const A = OPX.analytics; A.definitions.forEach(d => { const m = A.model(d.id); o[acc + '/' + f + '/' + d.id] = d.id === 'waste' ? { cards: m.cards, charts: m.charts.filter(c => !c.trend) /* NP-017: Diagram 05/06 diuji di op-waste-accuracy-trend */, table: m.table, sourceCount: m.sourceCount, verifiedCount: m.verifiedCount } : m; }); } } return JSON.stringify(o); });
       await q.goto(url + 'portal.html#op-analytics-waste'); await q.waitForTimeout(400);
-      const dom = await q.evaluate(() => ({ kpi: (document.querySelector('#opx-root .an-kpis, #opx-root .an-kpi-grid') || {}).innerText || '', charts: [...document.querySelectorAll('#opx-root .an-chart-card')].map(c => c.innerText) }));
+      const dom = await q.evaluate(() => ({ kpi: (document.querySelector('#opx-root .an-kpis, #opx-root .an-kpi-grid') || {}).innerText || '', charts: [...document.querySelectorAll('#opx-root .an-chart-card:not(.an-trend-card)')].map(c => c.innerText) }));
       await q.close(); return { models: JSON.parse(r), dom }; };
     const a = await snapshot(BASE), b = await snapshot(MAIN);
     const diff = Object.keys(b.models).filter(k => !same(a.models[k], b.models[k]));
