@@ -592,6 +592,129 @@
     return {title:'Accuracy stock opname table',columns:A.ACCURACY_COLUMNS,rows,variant:'daily',frozenCols:2,csvOwn:true,csvName:'accuracy-stock-opname',cls:'an-acc7',xlsxAct:'accuracy-xlsx',xlsxBusy:'accuracyXlsxBusy',xlsxApi:'accuracyExcel',countLabel:'baris',
       detailNote:'Basis demo per outlet & bulan: Accuracy = baris stock opname dengan jumlah fisik = jumlah sistem ÷ baris diperiksa (rumus existing), dihitung terpisah untuk BHP dan Retail. Target Accuracy resmi belum tersedia → N/A. GAP = Accuracy − Target dalam poin persen (pp).'};
   };
+  /* NP-HAWK-OP-DASHBOARD-017 v1.0 (PIC Tika) · Diagram 05 STOCK ACCURACY TREND YTD & Diagram 06 WASTE TREND YTD BY OUTLET.
+     Presentasi saja: memakai rumus existing NP-016 (A.stockAccuracy, A.wasteTrackingTable) per outlet + bulan pada filter global.
+     1 outlet + 1 bulan = 1 titik (nilai bulan itu, bukan kumulatif). Bulan tanpa data = null (garis terputus, N/A), bukan 0.
+     Overall = rumus existing pada gabungan baris BHP + Retail (bukan rata-rata BHP & Retail). Target resmi dari A.stockAccuracyTarget
+     (null = tidak ada garis, GAP N/A). Mode metrik lokal per diagram (H.ui.wasteTrendAcc / H.ui.wasteTrendWaste), filter global tidak diubah. */
+  A.TREND_ACC_MODES=[{key:'overall',label:'Overall'},{key:'bhp',label:'BHP'},{key:'retail',label:'Retail'}];
+  A.TREND_WASTE_MODES=[{key:'pct',label:'Waste Percentage (%)'},{key:'value',label:'Waste Value (Rp)'}];
+  A.TREND_EMPTY_TEXT='No verified data available for the selected period.';
+  const trendMonths=(from,to)=>{
+    const out=[];let y=Number(from.slice(0,4)),m=Number(from.slice(5,7));const ey=Number(to.slice(0,4)),em=Number(to.slice(5,7));
+    while(y<ey||(y===ey&&m<=em)){const key=y+'-'+String(m).padStart(2,'0'),d=new Date(Date.UTC(y,m-1,15));
+      out.push({key,short:d.toLocaleDateString('id-ID',{month:'short',timeZone:'UTC'}),long:d.toLocaleDateString('id-ID',{month:'long',year:'numeric',timeZone:'UTC'})});
+      m++;if(m>12){m=1;y++;}if(out.length>240)break;}
+    if(new Set(out.map(x=>x.key.slice(0,4))).size>1)out.forEach(x=>{x.short=x.short+' '+x.key.slice(2,4);});
+    return out;
+  };
+  const trendPeriod=()=>{
+    const from=/^\d{4}-\d{2}-\d{2}$/.test(H.ui.analyticsFrom||'')?H.ui.analyticsFrom:'2026-10-01',to=/^\d{4}-\d{2}-\d{2}$/.test(H.ui.analyticsTo||'')?H.ui.analyticsTo:'2026-10-31';
+    const months=trendMonths(from,to),lastDay=k=>new Date(Date.UTC(Number(k.slice(0,4)),Number(k.slice(5,7)),0)).getUTCDate();
+    const firstPartial=Number(from.slice(8,10))>1,lastPartial=Number(to.slice(8,10))<lastDay(to.slice(0,7));
+    const ytd=from.slice(5)==='01-01'&&from.slice(0,4)===to.slice(0,4);
+    const f=months[0],l=months[months.length-1],mName=x=>x.long.replace(/ \d{4}$/,'');
+    const range=months.length===1?f.long:f.key.slice(0,4)===l.key.slice(0,4)?`${mName(f)}–${l.long}`:`${f.long}–${l.long}`;
+    const fmtD=d=>new Date(d+'T12:00:00Z').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+    return {from,to,months,ytd,firstPartial,lastPartial,label:(ytd?'YTD':'Selected period')+' · '+range,partialNote:firstPartial||lastPartial?`Data dihitung hanya dari ${fmtD(from)} s.d. ${fmtD(to)} (bulan parsial mengikuti filter existing).`:''};
+  };
+  const trendRound=(v,unit)=>v===null?null:unit==='idr'?Math.round(v):Math.round(v*100)/100;
+  const trendSummary=(outlets,months,unit)=>outlets.forEach(o=>{
+    const first=o.values[0],latest=o.values[months.length-1],change=first!==null&&latest!==null?latest-first:null;
+    o.first=first;o.latest=latest;o.change=change===null?null:(Object.is(change,-0)?0:change);
+    const r=trendRound(o.change,unit);o.changeSign=r===null?null:r>0?1:r<0?-1:0;
+  });
+  const namesOf=list=>list.map(o=>o.label).join(', ');
+  const bestBy=(list,key,unit,dir)=>{const vals=list.filter(o=>o[key]!==null);if(!vals.length)return [];const target=dir>0?Math.max(...vals.map(o=>trendRound(o[key],unit))):Math.min(...vals.map(o=>trendRound(o[key],unit)));return vals.filter(o=>trendRound(o[key],unit)===target);};
+  A.accuracyTrend=(stockRows,outletIds,mode)=>{
+    const P=trendPeriod(),months=P.months,keyM=months.map(m=>m.key),allowed=new Set(outletIds),idx=new Map(H.outlets.map((o,i)=>[o.id,i]));
+    const stock=stockRows.filter(x=>allowed.has(x.outlet)&&x.values.kind==='Stock opname');
+    const cleanT=t=>t===null||t===undefined||t===''||!Number.isFinite(Number(t))?null:Number(t);
+    const outlets=H.outlets.filter(o=>allowed.has(o.id)).map(o=>{
+      const per=keyM.map(k=>stock.filter(x=>x.outlet===o.id&&x.date.slice(0,7)===k));
+      const calc=rr=>rr.length?cleanPct(A.stockAccuracy(rr)):null;
+      const overall=per.map(calc),bhp=per.map(rr=>calc(rr.filter(x=>x.values.category==='BHP'))),retail=per.map(rr=>calc(rr.filter(x=>x.values.category==='Retail')));
+      const targets=keyM.map(k=>cleanT(A.stockAccuracyTarget(o.id,k))),values={overall,bhp,retail}[mode]||overall;
+      return {id:o.id,label:o.short,color:A.YTD_OUTLET_COLORS[idx.get(o.id)%A.YTD_OUTLET_COLORS.length],shape:idx.get(o.id)%4,values,overall,bhp,retail,targets,
+        gaps:values.map((v,j)=>v===null||targets[j]===null?null:cleanPct(v-targets[j])),counts:per.map(rr=>rr.length)};
+    });
+    /* garis target bersama: satu nilai per bulan bila semua target outlet yang tersedia sama; berbeda antar outlet = konflik (tanpa garis) */
+    const target=keyM.map((k,j)=>{const ts=[...new Set(outlets.map(o=>o.targets[j]).filter(t=>t!==null))];return ts.length===1?ts[0]:null;});
+    const conflict=keyM.filter((k,j)=>new Set(outlets.map(o=>o.targets[j]).filter(t=>t!==null)).size>1);
+    trendSummary(outlets,months,'pct2');
+    outlets.forEach(o=>{const j=months.length-1;o.latestTarget=o.targets[j];o.latestGap=o.gaps[j];});
+    const hasData=outlets.some(o=>o.values.some(v=>v!==null));
+    const modeLabel=(A.TREND_ACC_MODES.find(x=>x.key===mode)||A.TREND_ACC_MODES[0]).label;
+    const t={kind:'accuracy',mode,modeLabel,modes:A.TREND_ACC_MODES,unit:'pct2',direction:'higher',period:P,months,outlets,target,conflict,hasData,
+      targetAvailable:target.some(x=>x!==null),recordCount:stock.length};
+    t.insightText=accuracyInsight(t);
+    return t;
+  };
+  function accuracyInsight(t){
+    if(!t.hasData)return t.mode==='retail'?'Belum ada stock opname Retail terverifikasi pada periode ini; Accuracy Retail N/A (bukan 0%).':'Belum ada stock opname terverifikasi pada periode ini.';
+    const f=v=>A.format(v,'pct2'),pp=v=>A.format(v,'pp'),last=t.months[t.months.length-1],first=t.months[0],o=t.outlets,out=[];
+    const top=bestBy(o,'latest','pct2',1);
+    out.push(top.length?`Accuracy ${t.modeLabel} tertinggi pada ${last.long}: ${namesOf(top)} (${f(top[0].latest)}).`:`Belum ada data Accuracy ${t.modeLabel} pada ${last.long}.`);
+    if(t.months.length===1)out.push('Periode hanya satu bulan, jadi tidak ada perbandingan antar bulan.');
+    else{const cmp=o.filter(x=>x.change!==null);
+      if(!cmp.length)out.push(`Perubahan belum bisa dihitung karena data ${first.long} atau ${last.long} belum tersedia.`);
+      else{const up=bestBy(cmp.filter(x=>x.changeSign>0),'change','pct2',1),down=cmp.filter(x=>x.changeSign<0),flat=cmp.filter(x=>x.changeSign===0);
+        out.push(up.length?`Kenaikan terbesar dibanding ${first.long}: ${namesOf(up)} (${pp(up[0].change)}).`:`Tidak ada outlet yang akurasinya naik dibanding ${first.long}.`);
+        const upMore=cmp.filter(x=>x.changeSign>0&&!up.includes(x));if(upMore.length)out.push(`Juga naik: ${upMore.map(x=>`${x.label} (${pp(x.change)})`).join(', ')}.`);
+        if(down.length)out.push(`Turun: ${down.map(x=>`${x.label} (${pp(x.change)})`).join(', ')}.`);
+        if(flat.length&&!up.length&&!down.length)out.push(`Tidak berubah: ${namesOf(flat)}.`);
+        const na=o.filter(x=>x.change===null);if(na.length)out.push(`Perubahan N/A untuk ${namesOf(na)} (data bulan pembanding tidak lengkap).`);}}
+    const withT=o.filter(x=>x.latest!==null&&x.latestGap!==null);
+    if(withT.length){const ok=withT.filter(x=>trendRound(x.latestGap,'pct2')>=0),below=withT.filter(x=>trendRound(x.latestGap,'pct2')<0);
+      out.push(`Terhadap Official Target ${last.long}: ${ok.length?'memenuhi '+namesOf(ok):'belum ada yang memenuhi'}${below.length?'; di bawah target '+namesOf(below):''}.`);}
+    else out.push(t.conflict.length?'Target resmi berbeda antar outlet; perlu klarifikasi, pencapaian target tidak dinilai.':'Official Target belum tersedia, jadi pencapaian target tidak dinilai.');
+    return out.join(' ');
+  }
+  A.wasteTrend=(wasteRows,salesRows,outletIds,mode)=>{
+    const P=trendPeriod(),months=P.months,keyM=months.map(m=>m.key),allowed=new Set(outletIds),idx=new Map(H.outlets.map((o,i)=>[o.id,i]));
+    const rows=A.wasteTrackingTable(wasteRows,salesRows,outletIds).rows,byKey=new Map(rows.map(r=>[r.outletId+'|'+r.month,r]));
+    const unit=mode==='value'?'idr':'pct2';
+    const outlets=H.outlets.filter(o=>allowed.has(o.id)).map(o=>{
+      const src=keyM.map(k=>byKey.get(o.id+'|'+k)||null);
+      const pct=src.map(r=>r?r.totalPct:null),value=src.map(r=>r?r.total:null);
+      return {id:o.id,label:o.short,color:A.YTD_OUTLET_COLORS[idx.get(o.id)%A.YTD_OUTLET_COLORS.length],shape:idx.get(o.id)%4,values:mode==='value'?value:pct,pct,value,
+        bhp:src.map(r=>r?r.bhp:null),retailWaste:src.map(r=>r?r.retailWaste:null),service:src.map(r=>r?r.service:null),retail:src.map(r=>r?r.retail:null)};
+    });
+    trendSummary(outlets,months,unit);
+    const hasData=outlets.some(o=>o.values.some(v=>v!==null));
+    const modeLabel=(A.TREND_WASTE_MODES.find(x=>x.key===mode)||A.TREND_WASTE_MODES[0]).label;
+    const t={kind:'waste',mode,modeLabel,modes:A.TREND_WASTE_MODES,unit,direction:'lower',period:P,months,outlets,target:keyM.map(()=>null),conflict:[],hasData,targetAvailable:false,
+      recordCount:wasteRows.filter(x=>allowed.has(x.outlet)&&x.values.kind==='Waste').length};
+    t.insightText=wasteInsight(t);
+    return t;
+  };
+  function wasteInsight(t){
+    if(!t.hasData)return t.mode==='pct'?'Belum ada waste terverifikasi dengan revenue valid pada periode ini; Waste % N/A (bukan 0%).':'Belum ada waste terverifikasi pada periode ini.';
+    const u=t.unit,f=v=>A.format(v,u),ch=v=>u==='idr'?(trendRound(v,u)>0?'+':trendRound(v,u)<0?'\u2212':'')+H.money(Math.abs(v)):A.format(v,'pp');
+    const last=t.months[t.months.length-1],first=t.months[0],o=t.outlets,out=[],name=t.mode==='value'?'Nilai waste':'Waste %';
+    const hi=bestBy(o,'latest',u,1),lo=bestBy(o,'latest',u,-1),valid=o.filter(x=>x.latest!==null);
+    if(!valid.length)out.push(`Belum ada data ${name} pada ${last.long}.`);
+    else if(valid.length===1)out.push(`${name} ${last.long}: ${valid[0].label} ${f(valid[0].latest)}.`);
+    else if(trendRound(hi[0].latest,u)===trendRound(lo[0].latest,u))out.push(`${name} ${last.long} sama untuk ${namesOf(hi)} (${f(hi[0].latest)}).`);
+    else out.push(`${name} tertinggi pada ${last.long}: ${namesOf(hi)} (${f(hi[0].latest)}); terendah ${namesOf(lo)} (${f(lo[0].latest)}).`);
+    if(t.months.length===1)out.push('Periode hanya satu bulan, jadi tidak ada perbandingan antar bulan.');
+    else{const cmp=o.filter(x=>x.change!==null);
+      if(!cmp.length)out.push(`Perubahan belum bisa dihitung karena data ${first.long} atau ${last.long} belum tersedia.`);
+      else{const down=bestBy(cmp.filter(x=>x.changeSign<0),'change',u,-1),up=cmp.filter(x=>x.changeSign>0),flat=cmp.filter(x=>x.changeSign===0);
+        out.push(down.length?`Penurunan terbesar dibanding ${first.long}: ${namesOf(down)} (${ch(down[0].change)}).`:`Tidak ada outlet yang waste-nya turun dibanding ${first.long}.`);
+        const downMore=cmp.filter(x=>x.changeSign<0&&!down.includes(x));if(downMore.length)out.push(`Juga turun: ${downMore.map(x=>`${x.label} (${ch(x.change)})`).join(', ')}.`);
+        if(up.length)out.push(`Naik: ${up.map(x=>`${x.label} (${ch(x.change)})`).join(', ')}.`);
+        if(flat.length&&!up.length&&!down.length)out.push(`Tidak berubah: ${namesOf(flat)}.`);
+        const na=o.filter(x=>x.change===null);if(na.length)out.push(`Perubahan N/A untuk ${namesOf(na)} (data bulan pembanding tidak lengkap).`);}}
+    if(t.mode==='value')out.push('Penurunan nilai waste belum tentu berarti lebih efisien; gunakan Waste % untuk membandingkan outlet.');
+    return out.join(' ');
+  }
+  A.trendChart=(id,title,t)=>({id,title,type:'trend',unit:t.unit,width:'half',keepCategories:true,direction:t.direction,trend:t,
+    categories:t.months.map(m=>m.short),series:t.outlets.map(o=>({name:o.label,color:o.color,values:o.values})),
+    valueBasis:`${t.modeLabel} per outlet per bulan`,
+    insight:{focus:t.insightText,
+      cause:t.kind==='accuracy'?'Perubahan akurasi dapat terkait jumlah item yang dihitung, disiplin pencatatan pemakaian, atau selisih penerimaan barang. Periksa baris stock opname yang tidak cocok pada bulan terkait.':'Perubahan waste dapat terkait kerusakan kemasan, penyimpanan, kedaluwarsa, atau perubahan volume layanan. Bandingkan Waste % dengan nilai waste dan revenue bulan yang sama.',
+      action:t.kind==='accuracy'?'Telusuri bulan dengan akurasi turun lewat Detail atau tabel Accuracy Stock Opname, lalu buat tindak lanjut di outlet terkait.':'Telusuri bulan dengan kenaikan waste lewat Detail atau Tracking Waste Table, lalu buat tindak lanjut di outlet terkait.'}});
   A.model=id=>{
     const d=A.definitions.find(x=>x.id===id);if(!d)return {cards:[],charts:[],table:table([],[]),sourceCount:0,verifiedCount:0};
     if(!A.canViewDashboard(id))return {id,title:d.title,cards:[],charts:[],table:table([],[]),sourceCount:0,verifiedCount:0,accessDenied:true};
@@ -640,6 +763,9 @@
       /* NP-016: dua tabel pendukung per outlet + bulan (lihat A.wasteTrackingTable / A.accuracyTable). Scorecard & diagram di atas tidak diubah. */
       const outletsInScope=outletSeries(r,()=>0).map(o=>o.id);
       m.tables=[A.wasteTrackingTable(r,sales,outletsInScope),A.accuracyTable(r,outletsInScope)];
+      /* NP-017: Diagram 05 & 06 setelah Diagram 04; Diagram 01–04 tidak diubah. */
+      const accMode=A.TREND_ACC_MODES.some(x=>x.key===H.ui.wasteTrendAcc)?H.ui.wasteTrendAcc:'overall',wasteMode=A.TREND_WASTE_MODES.some(x=>x.key===H.ui.wasteTrendWaste)?H.ui.wasteTrendWaste:'pct';
+      m.charts.push(A.trendChart('accuracy-trend','STOCK ACCURACY TREND YTD',A.accuracyTrend(r,outletsInScope,accMode)),A.trendChart('waste-outlet-trend','WASTE TREND YTD BY OUTLET',A.wasteTrend(r,sales,outletsInScope,wasteMode)));
     }else if(id==='reviews'||id==='satisfaction'){
       const online=r.filter(x=>x.values.channel==='Online'),offline=r.filter(x=>x.values.channel==='Offline'),happy=r.filter(x=>x.values.satisfaction==='Puas'),unhappy=r.filter(x=>x.values.satisfaction==='Tidak puas');
       if(id==='reviews'){

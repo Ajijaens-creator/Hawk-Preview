@@ -1488,3 +1488,24 @@ a.st-chip:hover { background: #f5e4b5; }
 .opx .an-daily .an-daily-table td.an-gap-pos{color:#1f6a35;font-weight:700}
 .opx .an-daily .an-daily-table td.an-gap-na{color:#8a8f85;font-weight:600}
 .opx .an-daily-f2.an-acc7 .an-daily-table{min-width:860px}
+/* NP-HAWK-OP-DASHBOARD-017: Diagram 05/06 trend per outlet (hanya .an-trend-*) */
+.opx .an-trend-modes{display:inline-flex;flex-wrap:wrap;gap:4px;margin:0 0 8px;padding:3px;border:1px solid #e7e2d9;border-radius:8px;background:#faf8f3}
+.opx .an-trend-modes button{border:0;background:transparent;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:600;color:#5e6b5b;cursor:pointer;min-height:28px}
+.opx .an-trend-modes button.active{background:#075322;color:#fff}
+.opx .an-trend-modes button:focus-visible{outline:2px solid #e4a250;outline-offset:1px}
+.opx .an-trend-legend{align-items:center}
+.opx .an-trend-legend .an-legend-item svg{flex:none}
+.opx .an-trend-target-key i{width:16px!important;height:0!important;border-top:2px dashed #6f6f66;border-radius:0!important;background:transparent!important}
+.opx .an-trend-target{stroke:#6f6f66;stroke-width:1.6;stroke-dasharray:6 4}
+.opx .an-trend-target-label{font-size:10.5px;font-weight:650;fill:#55554d;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.opx .an-trend-label{font-size:11px;font-weight:650;font-variant-numeric:tabular-nums}
+.opx .an-trend-summary{margin-top:10px;border-top:1px solid #ece9df;padding-top:10px}
+.opx .an-trend-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.opx .an-trend-item{border:1px solid #ece9df;border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.opx .an-trend-name{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:#3c4a39}
+.opx .an-trend-item strong{font-size:15px;color:#1f2b1d;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.opx .an-trend-item small{font-size:10.5px;color:#7a8577}
+.opx .an-trend-change{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.opx .an-trend-change.good{color:#1f6a35}.opx .an-trend-change.bad{color:#b53f3e}.opx .an-trend-change.neutral{color:#5e6b5b}.opx .an-trend-change.na{color:#8a8f85;font-weight:600}
+.opx .an-trend-gap{color:#55554d!important}
+.opx .an-trend-empty strong{max-width:320px}
