@@ -1483,3 +1483,8 @@ a.st-chip:hover { background: #f5e4b5; }
 .opx .an-daily-f2 .an-daily-table .an-dfrz-1{box-sizing:border-box;left:125px;width:140px;min-width:140px;max-width:140px}
 .opx .an-daily-f2 .an-daily-table th{white-space:normal}
 @media(max-width:720px){.opx .an-daily-f2 .an-daily-table .an-dfrz-0{width:98px;min-width:98px;max-width:98px;white-space:normal}.opx .an-daily-f2 .an-daily-table .an-dfrz-1{left:98px;width:100px;min-width:100px;max-width:100px;white-space:normal}}
+/* NP-HAWK-OP-DASHBOARD-016 · Waste & Accuracy: warna GAP hanya pada sel GAP (tanda +/− tetap tertulis, tidak hanya warna) */
+.opx .an-daily .an-daily-table td.an-gap-neg{color:#b53f3e;font-weight:700}
+.opx .an-daily .an-daily-table td.an-gap-pos{color:#1f6a35;font-weight:700}
+.opx .an-daily .an-daily-table td.an-gap-na{color:#8a8f85;font-weight:600}
+.opx .an-daily-f2.an-acc7 .an-daily-table{min-width:860px}
