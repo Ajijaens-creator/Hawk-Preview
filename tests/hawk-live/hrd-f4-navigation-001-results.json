@@ -1,0 +1,167 @@
+[
+ {
+  "name": "AC05/TS01 Sidebar Rekrutmen = 5 submenu sesuai urutan target",
+  "ok": true,
+  "info": "Profil · Karier | Manajemen Rekrutmen | Manajemen Kandidat | Onboarding | Penempatan & Akun"
+ },
+ {
+  "name": "AC01 Kandidat → Manajemen Kandidat",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC02 Manajemen Interview tidak tampil",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC03 Keputusan & Penawaran tidak tampil",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC04 Kontrak & Dokumen tidak tampil",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "Submenu yang di-hide sebelumnya tetap tersembunyi (Lowongan Pekerjaan, Jadwal Interview)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC06/TS02 Manajemen Kandidat aktif, kode F4-NV05, judul tetap",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC07 Isi Manajemen Kandidat tetap (5 summary, 2 tombol, tabel)",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TS16 Refresh: struktur navigasi konsisten",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "Route #hrd-rec-interview tetap aktif",
+  "ok": true,
+  "info": "Manajemen Interview"
+ },
+ {
+  "name": "Route #hrd-rec-offer tetap aktif",
+  "ok": true,
+  "info": "Keputusan & Penawaran"
+ },
+ {
+  "name": "Route #hrd-rec-contract tetap aktif",
+  "ok": true,
+  "info": "Kontrak & Verifikasi Dokumen"
+ },
+ {
+  "name": "Route #hrd-rec-onboard tetap aktif",
+  "ok": true,
+  "info": "Onboarding HRD & Human Growth"
+ },
+ {
+  "name": "Route #hrd-rec-place tetap aktif",
+  "ok": true,
+  "info": "Penempatan, Akun & Role"
+ },
+ {
+  "name": "AC08–AC10 Detail Kandidat: tab Interview, Keputusan, Kontrak, Onboarding, Penempatan tetap",
+  "ok": true,
+  "info": "#hrd-rec-candidates,#hrd-rec-schedule,#hrd-rec-interview,#hrd-rec-offer,#hrd-rec-contract,#hrd-rec-onboard,#hrd-rec-place"
+ },
+ {
+  "name": "AC08/TS05/TS06 Reschedule, Diinterview, Tidak Hadir tersedia di ⋯",
+  "ok": true,
+  "info": "detail,edit,cv,resched,attend,noshow,hist"
+ },
+ {
+  "name": "AC08/TS07 Penilaian Interview & Uji Praktik dari ⋯",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC09/TS08 Keputusan (Diterima/Ditolak) dari ⋯",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TS08 Form keputusan existing: Diterima & Ditolak",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC09/TS09 Penawaran Kerja dari ⋯",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC10/TS10 Kontrak & Dokumen dari ⋯",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC10 Halaman kontrak: verifikasi dokumen & tanda tangan tetap",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC13/TS13 Onboarding tetap berfungsi",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TS11 Konfirmasi Bergabung dari ⋯",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC13/TS14 Penempatan & Akun tetap berfungsi → Bergabung",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TS12 Pemenuhan tenaga kerja tetap tersinkron",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "AC11 Riwayat kandidat tetap lengkap",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TS15 Staf HRD: sidebar sama, Keputusan tetap khusus Manager HRD",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TS15 Supervisor Outlet: sidebar 5 submenu, akses route tetap",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "TS15 Role di luar Rekrutmen tetap ditolak",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "Label EN: Candidate Management",
+  "ok": true,
+  "info": ""
+ },
+ {
+  "name": "Mobile 390 px tanpa overflow",
+  "ok": true,
+  "info": "390"
+ },
+ {
+  "name": "Tanpa error console",
+  "ok": true,
+  "info": ""
+ }
+]

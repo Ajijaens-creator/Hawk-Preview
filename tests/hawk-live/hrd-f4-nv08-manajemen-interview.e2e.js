@@ -33,7 +33,7 @@ const R = 'hrd-rec-interview';
   const t0 = await text();
   /* T01 */
   ok('AC01 Judul Manajemen Interview + deskripsi baru', /Manajemen Interview/.test(await p.locator('#view h1').innerText()) && /Kelola jadwal dan kehadiran interview kandidat\./.test(await p.locator('#view').innerText() + await p.locator('body').innerText()));
-  ok('AC01 Route & kode F4-NV08 tetap', (await p.locator('#nav a.cur[href="#hrd-rec-interview"]').count()) === 1 && /F4-NV08/.test(await p.locator('body').innerText()));
+  ok('AC01 Route & kode F4-NV08 tetap (submenu hidden sejak Navigation-001)', (await p.locator('#nav a[href="#hrd-rec-interview"]').count()) === 0 && /F4-NV08/.test(await p.locator('body').innerText()));
   /* T02 */
   const keys = await p.locator('[data-nv08-sum]').evaluateAll(es => es.map(e => e.dataset.nv08Sum));
   ok('AC02 Tiga summary: Menunggu Interview, Diinterview, Tidak Hadir', keys.join() === 'menunggu,diinterview,tidakHadir' && !/Diterima|Ditolak|Bergabung/.test(await p.locator('.nv08-summary').innerText()), keys.join());

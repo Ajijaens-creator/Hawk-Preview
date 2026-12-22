@@ -7,7 +7,8 @@ const BASE = process.env.BASE || 'http://localhost:8811/hawk-live/';
 const SHOT = process.env.SHOT || '';
 const out = []; let fail = 0;
 const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: !!cond, info }); console.log(`${cond ? '✓' : '✗'} ${name}${info ? ' · ' + info : ''}`); };
-const AFTER = ['Profil · Karier', 'Manajemen Rekrutmen', 'Kandidat', 'Manajemen Interview', 'Keputusan & Penawaran', 'Kontrak & Dokumen', 'Onboarding', 'Penempatan & Akun'];
+/* NP-HAWK-HRD-F4-Navigation-001: sidebar Rekrutmen = 5 submenu */
+const AFTER = ['Profil · Karier', 'Manajemen Rekrutmen', 'Manajemen Kandidat', 'Onboarding', 'Penempatan & Akun'];
 (async () => {
   const browser = await chromium.launch();
   const p = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: SHOT ? 2 : 1 });
