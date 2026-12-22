@@ -761,6 +761,12 @@ items.splice(ix + 1, 0, ['hrd-rec-schedule', 'Jadwal Interview', 'F4-NV07', 'rea
    Route #hrd-rec-schedule tetap aktif lewat Kandidat ⋯ Undang/Lihat Jadwal Interview dan tab Jadwal di detail kandidat.
    Interview & Praktik (F4-NV08) berganti label sidebar menjadi Manajemen Interview; route, kode dan isi halaman tetap. */
 items.find(i => i[0] === 'hrd-rec-schedule')[3] = 'hidden';
+/* NP-HAWK-HRD-F4-Navigation-001 v1.0 (22 Des 2026, PIC Harja): sidebar Rekrutmen = 5 submenu. Kandidat berganti label menjadi
+   Manajemen Kandidat (kode F4-NV05, route & judul tetap). Manajemen Interview (F4-NV08), Keputusan & Penawaran (F4-NV09) dan
+   Kontrak & Dokumen (F4-NV10) disembunyikan dari sidebar (hide, bukan delete): route, halaman, data & histori tetap; fungsinya diakses
+   per kandidat lewat Manajemen Kandidat ⋯ (NV05-004) dan tab Interview/Keputusan/Kontrak di Detail Kandidat. */
+items.find(i => i[0] === 'hrd-rec-candidates')[1] = 'Manajemen Kandidat';
+['hrd-rec-interview', 'hrd-rec-offer', 'hrd-rec-contract'].forEach(r => { items.find(i => i[0] === r)[3] = 'hidden'; });
 Object.assign(H.PURPOSE, {
   'hrd-rec-profile': 'HRD: kelola profil & lowongan (Aktif/Tidak Aktif, tambah, edit). Role lain: pratinjau landing karier publik (karier.html).',
   'hrd-career-job': 'Tanggung jawab, kualifikasi, outlet, shift, tombol Lamar, tautan & kode kanal.',

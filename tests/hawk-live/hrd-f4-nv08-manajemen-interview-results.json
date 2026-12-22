@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-17T08:13:06.741Z",
+  "at": "2026-12-22T05:55:01.524Z",
   "fail": 0,
   "out": [
     {
@@ -8,7 +8,7 @@
       "info": ""
     },
     {
-      "name": "AC01 Route & kode F4-NV08 tetap",
+      "name": "AC01 Route & kode F4-NV08 tetap (submenu hidden sejak Navigation-001)",
       "ok": true,
       "info": ""
     },

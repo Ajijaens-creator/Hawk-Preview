@@ -1,14 +1,14 @@
 {
-  "at": "2026-12-17T01:38:56.510Z",
+  "at": "2026-12-22T05:54:44.479Z",
   "fail": 0,
   "out": [
     {
       "name": "AC01 Jadwal Interview tidak tampil di sidebar",
       "ok": true,
-      "info": "Profil · Karier | Manajemen Rekrutmen | Kandidat | Manajemen Interview | Keputusan & Penawaran | Kontrak & Dokumen | Onboarding | Penempatan & Akun"
+      "info": "Profil · Karier | Manajemen Rekrutmen | Manajemen Kandidat | Onboarding | Penempatan & Akun"
     },
     {
-      "name": "AC02 Interview & Praktik berganti nama Manajemen Interview",
+      "name": "AC02 (Navigation-001) Manajemen Interview & Interview & Praktik tidak tampil di sidebar",
       "ok": true,
       "info": ""
     },
@@ -18,7 +18,7 @@
       "info": ""
     },
     {
-      "name": "AC04 Route #hrd-rec-interview tetap, posisi setelah Kandidat",
+      "name": "AC04 Route #hrd-rec-interview tetap aktif (hide, bukan delete)",
       "ok": true,
       "info": ""
     },
@@ -53,7 +53,7 @@
       "info": ""
     },
     {
-      "name": "AC07 Role Supervisor Outlet: akses tetap, label baru, tanpa Jadwal Interview",
+      "name": "AC07 Role Supervisor Outlet: akses route tetap, tanpa Jadwal Interview di sidebar",
       "ok": true,
       "info": ""
     },
@@ -63,7 +63,7 @@
       "info": "finance-manager"
     },
     {
-      "name": "Label EN: Interview Management",
+      "name": "Label EN: Candidate Management (sidebar)",
       "ok": true,
       "info": ""
     },
