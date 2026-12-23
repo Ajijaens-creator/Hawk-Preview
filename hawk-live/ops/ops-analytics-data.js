@@ -57,7 +57,7 @@
     waste:{label:'Waste & pemeriksaan stok',owner:'Attendant / Reception → Supervisor → Inventory',mode:'manual',roles:[...teamRoles,'attendant','reception'],departments:['attendant','reception'],fields:[select('kind','Jenis catatan',['Waste','Stock opname']),select('category','Kelompok',['BHP','Retail']),text('item','Nama item'),number('quantity','Jumlah waste',{required:false,default:0}),number('unitCost','Nilai satuan referensi',{unit:'currency',required:false,default:0}),number('systemQty','Jumlah menurut stok',{required:false,default:0}),number('countedQty','Jumlah fisik',{required:false,default:0}),text('unit','Satuan',{default:'pcs'}),text('reason','Alasan / catatan pemeriksaan')]},
     feedback:{label:'Review & feedback tamu',owner:'Reception / Hospitality',mode:'manual',roles:[...teamRoles,'hospitality','reception'],departments:['reception'],fields:[text('visitRef','Referensi kunjungan (demo)'),select('channel','Channel',['Online','Offline']),select('platform','Sumber',['Google','Tripadvisor','Form outlet']),number('rating','Rating 1–5',{min:1,max:5,step:1}),select('satisfaction','Pernyataan tamu',['Puas','Tidak puas']),text('comment','Catatan feedback',{type:'textarea',required:false})]},
     customer:{label:'Riwayat kunjungan tamu',owner:'POS / Sales CRM',mode:'integrated',roles:[],departments:[],fields:[text('customerRef','Customer ID'),text('visitRef','Visit ID'),select('segment','Segmen',['New','Repeat']),text('firstVisitDate','Tanggal kunjungan pertama')]},
-    complaints:{label:'Kasus komplain & service recovery',owner:'Reception / Hospitality → Supervisor',mode:'manual',roles:[...teamRoles,'hospitality','reception'],departments:['reception'],fields:[text('caseRef','Referensi kasus'),select('platform','Sumber',['Offline','Google','Tripadvisor','WhatsApp']),select('category','Kategori',['Service','Waiting time','Cleanliness','Billing','Other']),when('openedAt','Waktu diterima'),when('respondedAt','Waktu respons pertama',{required:false}),select('state','Status kasus',['Open','In progress','Resolved']),when('resolvedAt','Waktu selesai',{required:false}),text('resolution','Tindakan / hasil',{type:'textarea'})]},
+    complaints:{label:'Kasus komplain & service recovery',owner:'Reception / Hospitality → Supervisor',mode:'manual',roles:[...teamRoles,'hospitality','reception'],departments:['reception'],fields:[text('caseRef','Referensi kasus'),select('platform','Sumber',['Offline','Google','Tripadvisor','WhatsApp']),select('category','Kategori',['Service','Waiting time','Cleanliness','Billing','Other']),/* NP-COMPLAIN-002 */select('complaintLevel','Complaint Level',['Minor','Moderate','Major','Complex']),when('openedAt','Waktu diterima'),when('respondedAt','Waktu respons pertama',{required:false}),select('state','Status kasus',['Open','In progress','Resolved']),when('resolvedAt','Waktu selesai',{required:false}),text('resolution','Tindakan / hasil',{type:'textarea'})]},
     tripadvisor:{label:'Snapshot Tripadvisor',owner:'Hospitality / Commercial',mode:'manual',roles:[...teamRoles,'hospitality','reception'],departments:['reception'],fields:[number('rank','Peringkat',{min:1,step:1}),number('rating','Rating 1–5',{min:1,max:5,step:0.1}),number('reviewCount','Jumlah review saat snapshot',{step:1}),text('sourceRef','URL / referensi halaman outlet')]},
     maintenance:{label:'Insiden & pekerjaan maintenance',owner:'Attendant / Maintenance → Supervisor',mode:'manual',roles:[...teamRoles,'attendant','security'],departments:['attendant','security'],fields:[text('ticketRef','Ticket / asset reference'),select('category','Kategori',['Cleanliness / Hygiene','Electrical','Equipment / Tools','Furniture','HVAC','Building']),when('openedAt','Waktu dilaporkan'),when('respondedAt','Respons pertama',{required:false}),select('state','Status',['Open','In progress','Reschedule','Done']),when('resolvedAt','Waktu selesai',{required:false}),text('description','Temuan / tindakan',{type:'textarea'})]},
     grading:{label:'Tahapan program grading FO',owner:'Hospitality / HRD',mode:'manual',roles:[...teamRoles,'hospitality','reception'],departments:['reception'],fields:[text('programRef','Program ID'),text('milestone','Tahapan kerja'),select('grade','Grade fokus',['Grade A','Grade B','Grade C']),select('phase','Tahap',['Penyusunan materi','Pelatihan','Evaluasi','Validasi']),number('weight','Bobot relatif',{min:0.01,max:100}),number('progress','Progress',{unit:'percent',max:100}),text('pic','PIC (nama demo)')]},
@@ -205,7 +205,7 @@
     return r&&inScope([r]).length?r:null;
   };
   A.canReview=r=>{
-    if(!r||r.status!=='submitted'||r.authorId===H.user().id||!inScope([r]).length||A.schemas[r.group]?.mode==='integrated')return false;
+    if(!r||r.status!=='submitted'||r.authorId===H.user().id||(r.group==='complaints'&&r.handledBy===H.user().id)||!inScope([r]).length||A.schemas[r.group]?.mode==='integrated')return false;
     const u=H.user();
     if(['manager','assistant','supervisor'].includes(u.role))return true;
     if(u.role==='hospitality')return qualityGroups.includes(r.group)&&r.headReviewedBy!==u.id;
@@ -244,9 +244,12 @@
     if(strict&&['complaints','maintenance'].includes(group)){
       if(['Resolved','Done'].includes(out.state)&&!out.resolvedAt)throw Error('Waktu selesai diperlukan untuk status selesai.');
       ['respondedAt','resolvedAt'].forEach(k=>{if(out[k]&&mins(out.openedAt,out[k])===null)throw Error('Urutan waktu diterima, respons dan selesai harus valid.');});
+      if(group==='complaints')A.complaintTarget.checkTimes(out);
     }
     return out;
   }
+  /* NP-COMPLAIN-002: validasi penanganan; kasus lama tanpa level tetap boleh diselesaikan tanpa diberi level/target. */
+  A.normalizeComplaint=(values,legacy)=>{const out=normalize('complaints',legacy?{...values,complaintLevel:values.complaintLevel||'Minor'}:values,true);if(legacy&&!values.complaintLevel)delete out.complaintLevel;return out;};
   function validateInput(input,strict){
     if(!A.canEnter(input.group))throw Error('Sumber ini mengikuti kewenangan portal pemiliknya; tidak dapat diedit oleh akun ini.');
     const division=A.schemas[input.group]?.division&&!input.outlet?A.schemas[input.group].division:null;
@@ -270,28 +273,34 @@
     return fields&&fields.every(k=>values[k]!==undefined&&values[k]!=='')?fields.map(k=>String(values[k])).join('|'):null;
   };
   function rejectDuplicate(input,values,exceptId){
+    if(input.group==='complaints')return A.complaintTarget.rejectDuplicate(input.outlet,values,exceptId);
     const key=sourceKey(input.group,values);
     if(key&&A.ensure().records.some(r=>r.id!==exceptId&&r.group===input.group&&r.outlet===input.outlet&&r.date===input.date&&sourceKey(r.group,r.values)===key&&r.status!=='rejected'))throw Error('Referensi sumber pada tanggal ini sudah tercatat. Buka catatan existing untuk menghindari input ganda.');
   }
   A.addRecord=input=>{
+    if(input.group==='complaints')A.complaintTarget.sync();
     const status=input.status==='draft'?'draft':'submitted';
     const cleaned=validateInput(input,status==='submitted');
     if(status==='submitted')rejectDuplicate(input,cleaned.values);
     const r={id:'ENTRY-DEMO-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),group:input.group,outlet:input.outlet,date:input.date,status,authorId:H.user().id,values:cleaned.values,evidence:cleaned.evidence,verifiedBy:null,createdAt:new Date().toISOString(),version:1};
+    if(r.group==='complaints')A.complaintTarget.onSave(r,input.target);
     A.ensure().records.push(r);H.log('ANALYTICS_ENTRY_'+status.toUpperCase(),r.id,'Pencatatan sumber '+r.group+'; belum menjadi actual terverifikasi.',r.outlet);H.save();return r;
   };
   A.updateRecord=(id,input)=>{
     const r=visibleRecord(id);if(!r||r.authorId!==H.user().id||!['draft','rejected'].includes(r.status))throw Error('Hanya pembuat dapat memperbaiki draft atau catatan yang dikembalikan.');
     const status=input.status==='submitted'?'submitted':'draft';
+    if(r.group==='complaints')input={...input,values:A.complaintTarget.keepStored(r,input.values)};
     const cleaned=validateInput({...input,group:r.group,outlet:r.outlet},status==='submitted');
+    if(r.group==='complaints')A.complaintTarget.guardLocked(r,cleaned.values,input.date);
     if(status==='submitted')rejectDuplicate({...input,group:r.group,outlet:r.outlet},cleaned.values,r.id);
+    const ctSave=r.group==='complaints'?A.complaintTarget.prepare(r,{...r,status,values:cleaned.values},input.target):null;
     r.revisions=r.revisions||[];r.revisions.push({version:r.version||1,date:r.date,values:{...r.values},evidence:r.evidence,status:r.status});
-    Object.assign(r,{date:input.date,values:cleaned.values,evidence:cleaned.evidence,status,version:(r.version||1)+1,headReviewedBy:null,reviewedBy:null,updatedAt:new Date().toISOString()});
+    Object.assign(r,{date:input.date,values:cleaned.values,evidence:cleaned.evidence,status,version:(r.version||1)+1,headReviewedBy:null,reviewedBy:null,updatedAt:new Date().toISOString()});if(ctSave)ctSave();
     H.log('ANALYTICS_ENTRY_UPDATED',r.id,'Revisi catatan sumber; versi '+r.version+'.',r.outlet);H.save();return r;
   };
   A.submitRecord=id=>{
     const r=visibleRecord(id);if(!r||r.authorId!==H.user().id||r.status!=='draft')throw Error('Hanya pembuat dapat mengirim draft miliknya.');
-    const clean=validateInput(r,true);rejectDuplicate(r,clean.values,r.id);r.values=clean.values;r.evidence=clean.evidence;r.status='submitted';r.submittedAt=new Date().toISOString();H.log('ANALYTICS_ENTRY_SUBMITTED',r.id,'Dikirim untuk verifikasi.',r.outlet);H.save();return r;
+    const clean=validateInput(r,true);rejectDuplicate(r,clean.values,r.id);const ctSave=r.group==='complaints'?A.complaintTarget.prepare(r,{...r,status:'submitted',values:clean.values},r.draftTarget):null;if(ctSave)ctSave();r.values=clean.values;r.evidence=clean.evidence;r.status='submitted';r.submittedAt=new Date().toISOString();H.log('ANALYTICS_ENTRY_SUBMITTED',r.id,'Dikirim untuk verifikasi.',r.outlet);H.save();return r;
   };
   A.reviewRecord=(id,decision)=>{
     const r=visibleRecord(id);if(!A.canReview(r))throw Error('Tidak berwenang memverifikasi catatan ini atau catatan dibuat oleh akun sendiri.');
@@ -301,6 +310,7 @@
     else if(criticalGroups.includes(r.group)&&!['manager','assistant','supervisor'].includes(u.role)){
       r.headReviewedBy=u.id;r.headReviewedAt=new Date().toISOString();final=false;message='Review awal tersimpan. Verifikasi akhir menunggu Supervisor / Manager.';
     }else{r.status='verified';r.verifiedBy=u.id;r.verifiedAt=new Date().toISOString();}
+    A.complaintTarget.touch(r);
     H.log(final?'ANALYTICS_'+decision.toUpperCase():'ANALYTICS_PRELIMINARY_REVIEW',r.id,message,r.outlet);H.save();return {record:r,final,message};
   };
   /* NP-HAWK-OP-CUSTOMER-REVIEW-001: perhitungan scorecard Customer Review (hanya dipakai dashboard reviews). */
@@ -800,7 +810,7 @@
       m.table=table([col('outlet','Outlet'),col('month','Periode'),col('guests','Guest count','number'),col('new','New guest','number'),col('repeat','Repeater','number'),col('rate','Repeat rate','percent')],outletSeries(r,rr=>rr).map(o=>{const ids=new Set(o.value.map(x=>x.values.customerRef)),repeat=new Set(o.value.filter(x=>x.values.segment==='Repeat').map(x=>x.values.customerRef));return {outlet:o.label,month:(H.ui.analyticsFrom||'2026-10-01').slice(0,7),guests:ids.size,new:ids.size-repeat.size,repeat:repeat.size,rate:pct(repeat.size,ids.size)};}));
     }else if(id==='complaints'){
       const resolved=r.filter(x=>x.values.state==='Resolved'&&mins(x.values.openedAt,x.values.resolvedAt)!==null),fast=resolved.filter(x=>mins(x.values.openedAt,x.values.resolvedAt)<=1440),late=resolved.filter(x=>mins(x.values.openedAt,x.values.resolvedAt)>1440);
-      m.cards=[card('total','Total complaints',r.length?r.length:null,'number','lower'),card('within','Resolved ≤24 hours',r.length?fast.length:null,'number','higher','Batas demo menggunakan ≤24; sumber menulis <24. Kontrak batas perlu konfirmasi.'),card('over','Resolved >24 hours',r.length?late.length:null,'number','lower'),card('time','Avg resolved time',avg(resolved,x=>mins(x.values.openedAt,x.values.resolvedAt)/60),'hours','lower','Kasus terbuka dikecualikan dari rerata resolusi dan tetap terlihat di tabel.')];
+      m.cards=[card('total','Total complaints',r.length?r.length:null,'number','lower'),card('within','Resolved ≤24 hours',r.length?fast.length:null,'number','higher','Batas demo menggunakan ≤24; sumber menulis <24. Kontrak batas perlu konfirmasi.'),card('over','Resolved >24 hours',r.length?late.length:null,'number','lower'),/* NP-COMPLAIN-002 (D2): menggantikan kartu Avg resolved time */A.complaintTarget.card(r)];
       const os=outletSeries(r,rr=>rr),src=A.complaintSourceSplit(r);
       m.charts=[chart('handling-outlet','Complaint handling by outlet','stacked','number',os.map(x=>x.label),[{name:'Resolved ≤24 h',values:os.map(o=>o.value.filter(x=>fast.includes(x)).length)},{name:'Resolved >24 h',values:os.map(o=>o.value.filter(x=>late.includes(x)).length)},{name:'Open / in progress',values:os.map(o=>o.value.filter(x=>!resolved.includes(x)).length)}],{orientation:'horizontal'}),makeOutletChart('complaint-contribution','Complaint contribution','donut','number',r,rr=>rr.length),chart('complaint-source','Complaint by source','donut','number',src.categories,[{name:'Cases',values:src.values}],{colors:src.categories.map(c=>({Online:'#075322',Offline:'#e4a250'})[c]||'#9b9a92'),pctDigits:1,breakdown:src.breakdown,sourceWarning:src.unclassified?src.unclassified+' kasus dengan sumber kosong/tidak dikenal ditampilkan sebagai "'+A.COMPLAINT_UNCLASSIFIED+'" dan tidak dipetakan otomatis. Laporkan ke PIC.':'',insight:{focus:'Distribusi kasus komplain berdasarkan sumber Online dan Offline. Besarnya kontribusi tidak otomatis menentukan baik atau buruknya performa.'}})];
       m.table=table([col('case','Case ID'),col('outlet','Outlet'),col('platform','Sumber'),col('state','Status'),col('hours','Waktu resolusi','hours'),col('result','SLA demo')],r.map(x=>{const h=mins(x.values.openedAt,x.values.resolvedAt);return {case:x.values.caseRef,outlet:short(x.outlet),platform:x.values.platform,state:x.values.state,hours:h===null?null:h/60,result:x.values.state!=='Resolved'?'Belum selesai':h<=1440?'≤24 jam':'>24 jam'};}));
