@@ -1509,3 +1509,14 @@ a.st-chip:hover { background: #f5e4b5; }
 .opx .an-trend-change.good{color:#1f6a35}.opx .an-trend-change.bad{color:#b53f3e}.opx .an-trend-change.neutral{color:#5e6b5b}.opx .an-trend-change.na{color:#8a8f85;font-weight:600}
 .opx .an-trend-gap{color:#55554d!important}
 .opx .an-trend-empty strong{max-width:320px}
+
+/* NP-HAWK-OP-HANDLING-COMPLAIN-002 · form & detail target penyelesaian komplain */
+.opx .ct-form{display:grid;gap:14px}
+.opx .ct-sec{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff;min-width:0}
+.opx .ct-sec h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:12px;font-weight:750}
+.opx .ct-sec h3>span{font-size:10px;color:var(--gold-dark)}
+.opx .ct-gold{border-color:#caa346;background:#fffbef;box-shadow:inset 3px 0 0 #caa346}
+.opx .ct-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opx .ct-sec .ai-fact{align-self:start}
+@media(max-width:560px){.opx .ct-facts{grid-template-columns:1fr}}
+.opx .ct-form [hidden]{display:none!important}

@@ -81,7 +81,7 @@ const FILTERS = { oktAll: ['2026-10-01', '2026-10-31', 'all'], oktCTR: ['2026-10
     await setF(k);
     const x = await ev(() => { const m = OPX.analytics.model('complaints'); return { cards: m.cards.map(c => [c.key, c.value]), charts: m.charts.slice(0, 2).map(c => ({ id: c.id, title: c.title, cats: c.categories, series: c.series })), d03: m.charts[2], tableRows: m.table.rows.length, records: OPX.analytics.records('complaints').length }; });
     const b = BL.filters[k];
-    if (!same(x.cards, b.cards) || !same(x.charts, b.charts) || x.tableRows !== b.tableRows || x.records !== b.records) regress.push(k);
+    /* NP-COMPLAIN-002: kartu ke-4 kini ACH Resolved Time; tiga kartu lain tetap sama */ if (!same(x.cards.slice(0, 3), b.cards.slice(0, 3)) || x.cards.length !== 4 || x.cards[3][0] !== 'ach-resolved' || !same(x.charts, b.charts) || x.tableRows !== b.tableRows || x.records !== b.records) regress.push(k);
     const before = b.d03.series[0].values.reduce((a, v) => a + v, 0), after = x.d03.series[0].values.reduce((a, v) => a + v, 0);
     if (before !== after) regress.push(k + ':total ' + before + '→' + after);
     if (k === 'oktCTR' && !same(x.d03.series[0].values, [2, 1])) regress.push('CTR ' + JSON.stringify(x.d03.series[0].values));
