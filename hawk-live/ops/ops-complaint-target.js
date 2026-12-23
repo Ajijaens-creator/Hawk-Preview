@@ -92,6 +92,10 @@
   };
 
   /* ---------- Validasi yang dipanggil normalize/add/update di ops-analytics-data.js ---------- */
+  /* NP-COMPLAIN-003: Guest Name hanya keterangan kasus. Wajib saat kirim verifikasi; draft, penanganan, dan kasus terverifikasi lama tidak terpengaruh. */
+  const GUEST_MESSAGE = 'Guest Name wajib diisi. Gunakan Unknown Guest apabila nama tamu tidak diketahui.';
+  const hasGuest = (v) => String(v ?? '').replace(/[\s\u200B-\u200D\u2060]/g, '') !== '';
+  T.checkGuest = (values) => { if (!hasGuest(values.guestName)) throw Error(GUEST_MESSAGE); };
   T.checkTimes = (v, at = Date.now()) => {
     const o = ms(v.openedAt), p = ms(v.respondedAt), d = ms(v.resolvedAt);
     if (p !== null && d !== null && d < p) throw Error('Waktu selesai tidak boleh mendahului waktu respons pertama.');
@@ -154,7 +158,10 @@
   T.onSave = (r, asked) => T.prepare(r, r, asked)();
   /* Setelah pertama dikirim: level, waktu diterima, referensi, dan tanggal kejadian tidak dapat diubah lewat jalur mana pun. */
   /* Input form berpresisi menit: waktu yang tidak diubah tetap memakai nilai tersimpan (termasuk detik). */
-  T.keepStored = (r, values) => { const v = { ...values }; ['openedAt', 'respondedAt', 'resolvedAt'].forEach((k) => { if (r.values[k] && v[k] && String(v[k]).length === 16 && local(r.values[k]) === v[k]) v[k] = r.values[k]; }); return v; };
+  /* NP-COMPLAIN-003: referensi karyawan dan POS tidak lagi tampil di form, jadi nilai tersimpan tidak boleh terhapus oleh form. */
+  const HIDDEN_REFS = ['employeeRef', 'visitRef'];
+  T.keepStored = (r, values) => { const v = { ...values }; ['openedAt', 'respondedAt', 'resolvedAt'].forEach((k) => { if (r.values[k] && v[k] && String(v[k]).length === 16 && local(r.values[k]) === v[k]) v[k] = r.values[k]; });
+    HIDDEN_REFS.forEach((k) => { if (r.values[k] && !String(v[k] ?? '').trim()) v[k] = r.values[k]; }); return v; };
   T.guardLocked = (r, values, date) => {
     if (!r.target) return;
     const same = values.complaintLevel === r.values.complaintLevel && ms(values.openedAt) === ms(r.values.openedAt) && String(values.caseRef) === String(r.values.caseRef) && date === r.date;
@@ -224,13 +231,14 @@
   T.formHTML = (r, schema, fieldHTML) => {
     const v = r?.values || {}, f = (k) => { const x = schema.fields.find((y) => y.key === k); return x ? fieldHTML(x, v[k]) : ''; }, locked = !!r?.target, spv = H.user().role === 'supervisor', draft = r?.draftTarget;
     const lockedField = (k) => { const x = schema.fields.find((y) => y.key === k); return locked ? fieldHTML(x, v[k], true) : f(k); };
-    const known = ['caseRef', 'platform', 'category', 'category7P', 'employeeRef', 'visitRef', 'complaintLevel', 'openedAt', ...HANDLING];
+    const known = ['caseRef', 'platform', 'category', 'category7P', 'guestName', ...HIDDEN_REFS, 'complaintLevel', 'openedAt', ...HANDLING];
     const extra = schema.fields.filter((x) => !known.includes(x.key)).map((x) => f(x.key)).join('');
     const level = `<label class="field">Complaint Level<select name="v_complaintLevel" required ${locked ? 'disabled' : ''}><option value="">Pilih level</option>${LEVELS.map((l) => `<option value="${l.value}" ${v.complaintLevel === l.value ? 'selected' : ''}>${l.value}</option>`).join('')}</select>${locked ? `<input type="hidden" name="v_complaintLevel" value="${e(v.complaintLevel)}">` : ''}<small class="muted" data-ct-help>Pilih level untuk melihat target standar.</small></label>`;
+    const guest = `<label class="field ct-full">Guest Name *<input type="text" name="v_guestName" required maxlength="180" autocomplete="off" placeholder="Masukkan nama tamu" value="${e(v.guestName || '')}"><small class="muted">Gunakan Unknown Guest apabila nama tamu tidak diketahui.</small></label>`;
     const canAdjust = spv && !locked;
     const eff = locked ? r.target.effective : draft?.minutes ?? '';
     return `<div class="ct-form" data-ct-form data-ct-locked="${locked ? 1 : 0}">` +
-      sec('01', 'Complaint Information', `<div class="grid-2 ai-field-grid">${lockedField('caseRef')}${['platform', 'category', 'category7P', 'employeeRef', 'visitRef'].map(f).join('')}${extra}</div>`) +
+      sec('01', 'Complaint Information', `<div class="grid-2 ai-field-grid">${lockedField('caseRef')}${['platform', 'category', 'category7P'].map(f).join('')}${guest}${extra}</div>`) +
       sec('02', 'Resolution Time Management', `<div class="grid-2 ai-field-grid">${level}${fact('standard', 'Standard Resolution Time', 'N/A')}<label class="field">Adjusted Target Time (menit)<input type="number" name="ct_target" step="any" inputmode="decimal" value="${e(eff)}" ${canAdjust ? '' : 'disabled'} data-ct-touched="${draft?.minutes ? 1 : 0}"><small class="muted">${locked ? 'Gunakan Sesuaikan target pada detail kasus.' : canAdjust ? 'Lebih dari 0 sampai 1.440 menit.' : 'Hanya SPV yang dapat menyesuaikan target.'}</small></label>${fact('max', 'Maximum Resolution Time', '24 jam')}${fact('deadline', 'Resolution Deadline', 'N/A')}</div><label class="field" data-ct-reason hidden>Adjustment Reason<textarea name="ct_reason" maxlength="700" placeholder="Alasan target berbeda dari standar">${e(draft?.reason || '')}</textarea></label>`, 'ct-gold') +
       sec('03', 'Complaint Handling', `<div class="grid-2 ai-field-grid">${lockedField('openedAt')}${HANDLING.map(f).join('')}</div>`) +
       sec('04', 'Automatic Calculation', `<div class="ct-facts" data-ct-calc></div>`) + '</div>';
@@ -241,6 +249,7 @@
     const lv = LEVELS.find((l) => l.value === val('v_complaintLevel')), input = form.querySelector('[name=ct_target]'), locked = root.dataset.ctLocked === '1';
     if (source === input) input.dataset.ctTouched = input.value === '' ? '0' : '1';
     if (!locked && input.dataset.ctTouched !== '1') input.value = lv ? lv.minutes : '';
+    form.querySelector('[name=v_guestName]').setCustomValidity(hasGuest(val('v_guestName')) ? '' : GUEST_MESSAGE);
     const raw = input.value.trim(), m = raw === '' ? null : Number(raw), ok = m !== null && Number.isFinite(m) && m > 0 && m <= MAX;
     const iso = (x) => x ? x + (x.length === 16 ? ':00' : '') + '+08:00' : '', values = { openedAt: iso(val('v_openedAt')), respondedAt: iso(val('v_respondedAt')), state: val('v_state'), resolvedAt: iso(val('v_resolvedAt')) };
     const target = lv && ok ? { effective: m } : null, x = T.evaluate(values, target), set = (k, html) => { root.querySelector(`[data-ct-out="${k}"] strong`).innerHTML = html; };

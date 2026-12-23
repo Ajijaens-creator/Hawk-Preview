@@ -105,7 +105,7 @@
       rows: [
         ['Case Hospitality', 'Case tunggal tertaut feedback/appointment', 'event', 'build', 'Belum ada di backend. Demo punya dua penghitung (form komplain dan Issue Center) yang harus disatukan.', 'X,D', '/spa-reason (master alasan saja)'],
         ['Kategori 7P', 'Field pada case', 'event', 'build', 'People, Product, Process, Place, Facility, Promotion, Price. Field sudah ada di form demo.', 'D', '—'],
-        ['Karyawan terkait & kunjungan', 'employeeRef (master HRD) + appointment', 'event', 'build', 'Field sudah ada di form demo; belum tertaut ke record asli.', 'D', '/api/employee · /spa-appointment']
+        ['Karyawan terkait & kunjungan', 'employeeRef (master HRD) + appointment', 'event', 'build', 'Tidak lagi diisi manual di form demo (NP-003); nilai lama tetap tersimpan. Belum tertaut ke record asli.', 'D', '/api/employee · /spa-appointment']
       ],
       gap: 'Keputusan Owner: pemicu case dan SLA (offline dan online).'
     },

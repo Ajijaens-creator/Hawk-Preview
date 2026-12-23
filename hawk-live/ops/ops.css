@@ -1520,3 +1520,4 @@ a.st-chip:hover { background: #f5e4b5; }
 .opx .ct-sec .ai-fact{align-self:start}
 @media(max-width:560px){.opx .ct-facts{grid-template-columns:1fr}}
 .opx .ct-form [hidden]{display:none!important}
+.opx .ct-form .ct-full{grid-column:1/-1}
