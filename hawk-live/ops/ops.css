@@ -1521,3 +1521,22 @@ a.st-chip:hover { background: #f5e4b5; }
 @media(max-width:560px){.opx .ct-facts{grid-template-columns:1fr}}
 .opx .ct-form [hidden]{display:none!important}
 .opx .ct-form .ct-full{grid-column:1/-1}
+/* NP-HAWK-OP-DASHBOARD-018 · SHIFT CHECKLIST EXECUTION SUMMARY (hanya .an-shift5, D13 Operational Control) */
+.opx .an-daily-f2.an-shift5 .an-daily-table{min-width:780px}
+.opx .an-shift5 .an-daily-table th.an-center,.opx .an-shift5 .an-daily-table td.an-center{text-align:center}
+.opx .an-shift5 .an-sx{display:inline-flex;align-items:center;gap:6px;font-weight:650;font-size:12.5px;line-height:1.2}
+.opx .an-shift5 .an-sx svg{flex:none}
+.opx .an-shift5 .an-sx-executed{color:#1f6a35}
+.opx .an-shift5 .an-sx-progress{color:#b26a00}
+.opx .an-shift5 .an-sx-not{color:#b53f3e}
+.opx .an-shift5 .an-sx-pending{color:#6b7064}
+.opx .an-shift5 .an-sx-na,.opx .an-shift5 .an-exec-na{color:#8a8f85;font-weight:600}
+.opx .an-shift5 .an-exec{display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.opx .an-shift5 .an-exec b{min-width:38px;text-align:right;font-weight:750}
+.opx .an-shift5 .an-exec-bar{display:inline-block;width:72px;height:7px;border-radius:5px;background:#e7e9e3;overflow:hidden}
+.opx .an-shift5 .an-exec-bar i{display:block;height:100%;border-radius:5px}
+.opx .an-shift5 .an-exec-full b{color:#1f6a35}.opx .an-shift5 .an-exec-full .an-exec-bar i{background:#2e8b4a}
+.opx .an-shift5 .an-exec-half b{color:#b26a00}.opx .an-shift5 .an-exec-half .an-exec-bar i{background:#e09a1f}
+.opx .an-shift5 .an-exec-zero b{color:#b53f3e}
+.opx .an-shift5 .an-exec-tmp{font-style:normal;font-size:10.5px;font-weight:650;color:#8a5a00;background:#fff3dc;border:1px solid #f1d9a8;border-radius:10px;padding:1px 7px}
+.opx .an-table-exports .an-exp-sep{color:#c3c8bd}

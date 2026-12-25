@@ -1,0 +1,206 @@
+{
+ "when": "2026-12-25T09:57:41.756Z",
+ "excel": "Microsoft Excel tidak tersedia; validasi openpyxl + LibreOffice",
+ "out": [
+  {
+   "name": "TC-17 Tombol \"Download Excel\" di kanan atas, tepat di kanan CSV (urutan CSV → Download Excel), paling kanan",
+   "ok": true,
+   "info": "[{\"act\":\"analytics-export\",\"txt\":\"CSV demo\",\"r\":1243,\"l\":1178},{\"act\":\"pnl-xlsx\",\"txt\":\"Download Excel\",\"r\":1375,\"l\":1253}]"
+  },
+  {
+   "name": "TC-17b Gaya tombol: latar hijau tua, teks putih, tinggi sejajar kontrol; judul tidak terpotong",
+   "ok": true,
+   "info": "rgb(11, 85, 39) rgb(255, 255, 255) h=30 title=PNL summary table"
+  },
+  {
+   "name": "TC-01 Tidak ada tabel/tombol ganda (1 tabel PNL, 1 tombol Excel); CSV tetap ada",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-34 Dashboard lain (Revenue, Capacity, Bisnis Proses) tidak mendapat tombol Excel PNL",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-27 Saat proses: \"Preparing Excel…\" + ikon berputar, tombol nonaktif; klik berulang tidak membuat file ganda; tombol pulih",
+   "ok": true,
+   "info": "{\"during\":{\"txt\":\"Preparing Excel…\",\"dis\":true,\"busy\":\"true\",\"spin\":true},\"after\":{\"txt\":\"Download Excel\",\"dis\":false},\"n\":1,\"toast\":[\"File Excel disiapkan untuk diunduh: PNL_Summary_All_Outlet_October_2026.xlsx\"]}"
+  },
+  {
+   "name": "TC-27b Pesan sesudah file dibuat tidak mengklaim tersimpan di perangkat",
+   "ok": true,
+   "info": "File Excel disiapkan untuk diunduh: PNL_Summary_All_Outlet_October_2026.xlsx"
+  },
+  {
+   "name": "TC-18 File .xlsx valid (ZIP utuh, MIME spreadsheet), satu sheet \"PNL Summary\"",
+   "ok": true,
+   "info": "PNL_Summary_All_Outlet_October_2026.xlsx"
+  },
+  {
+   "name": "TC-26 Nama file: PNL_Summary_All_Outlet_October_2026.xlsx",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-19 Metadata: JAENS SPA (tebal hijau tua), PROFIT & LOSS SUMMARY REPORT, periode, outlet + IDR + DATA DEMO, baris 5 kosong",
+   "ok": true,
+   "info": "[\"JAENS SPA\",\"PROFIT & LOSS SUMMARY REPORT\",\"Reporting Period: October 2026 (01/10/2026 – 31/10/2026)\",\"Outlet: All Outlet (Ubud Center, Shanti, Triloka, Bisma) · Currency: IDR · DATA DEMO / SIMULASI – bukan data resmi Finance\",null]"
+  },
+  {
+   "name": "TC-20 / TC-02 Header baris 6 = 21 kolom A–U urutan NP (T Total Expenses, U Net Profit); tanpa People usage / Detail",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-21 Semua nilai uang = sel angka (bukan teks) dengan format Rupiah",
+   "ok": true,
+   "info": "\"Rp\"#,##0;[Red]-\"Rp\"#,##0"
+  },
+  {
+   "name": "TC-21b / TC-24 Presisi penuh = dataset tabel (4 outlet + GRAND TOTAL di baris 11), tidak dibulatkan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-29 / 06.7 CSV dan Excel konsisten (header, outlet, angka, Grand Total identik)",
+   "ok": true,
+   "info": "5 baris CSV"
+  },
+  {
+   "name": "TC-22 Format: header hijau tua, teks putih tebal, wrap; outlet rata kiri, angka rata kanan; baris selang-seling",
+   "ok": true,
+   "info": "{\"fill\":\"FF075322\",\"font\":\"FFFFFFFF\",\"bold\":true,\"wrap\":true}"
+  },
+  {
+   "name": "TC-22b Kolom Finance T/U berlatar hijau netral & tebal; GRAND TOTAL tebal berlatar hijau lembut",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-22c Lebar kolom terbaca (A 18, B 17, kategori 14, T/U 17)",
+   "ok": true,
+   "info": "{\"A\":18,\"B\":17,\"C\":14,\"T\":17,\"U\":17}"
+  },
+  {
+   "name": "TC-23 Freeze Panes C7 (kolom A–B & header baris 6 beku)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "05.16 Catatan Finance (teks NP persis) di bawah GRAND TOTAL + baris DATA DEMO; catatan di-merge A:U",
+   "ok": true,
+   "info": "[\"A12:U12\",\"A13:U13\",\"A14:U14\"]"
+  },
+  {
+   "name": "TC-31 / 06.6 Tanpa rumus, tautan eksternal, makro, sheet/kolom/baris tersembunyi",
+   "ok": true,
+   "info": "[Content_Types].xml,_rels/.rels,xl/_rels/workbook.xml.rels,xl/styles.xml,xl/workbook.xml,xl/worksheets/sheet1.xml"
+  },
+  {
+   "name": "TC-18b Workbook terbuka di LibreOffice (headless, konversi PDF berhasil) · Microsoft Excel tidak tersedia di lingkungan uji",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-25 Pencarian lokal (\"shanti\") & posisi scroll tidak mengurangi ekspor: tetap 4 outlet + GRAND TOTAL, 21 kolom",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "05.5 Filter dashboard tidak berubah karena ekspor",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-04 Total Expenses Excel = angka 65000000 (bukan Σ kategori 40000000); CSV 65000000",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-05 Net Profit Excel = angka 33000000 (bukan 35000000); CSV 33000000",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-06 / TC-07 Finance hilang → teks N/A (bukan 0 / subtotal / Revenue − Expenses) di Excel & CSV",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-15 Grand Total tidak lengkap: T/U = N/A + kalimat penjelas di catatan; kolom lain tetap angka",
+   "ok": true,
+   "info": "[\"Rincian pengeluaran menampilkan kategori biaya dalam lingkup kontrol operasional. Total Expenses dan Net Profit bersumber dari data resmi Finance.\",\"Data belum lengkap pada sebagian outlet untuk kolom Total Expenses, Net Profit; Grand Total kolom tersebut ditulis N/A (tidak dihitung ulang).\",\"DATA DEMO / SIMULASI – bukan data resmi Finance. Dibuat 25 Des 2026, 17.57 WITA · HAWK Operational · Dashboard Kinerja / Profit & Loss.\"]"
+  },
+  {
+   "name": "TC-08 Nol terverifikasi = angka 0; data hilang = N/A (bukan 0)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-09 Net Profit negatif tetap -5000000 (angka, format merah untuk negatif)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-11 Satu outlet: nama file PNL_Summary_Ubud_Center_October_2026.xlsx, metadata Ubud Center, 1 baris + GRAND TOTAL = nilai outlet",
+   "ok": true,
+   "info": "PNL_Summary_Ubud_Center_October_2026.xlsx"
+  },
+  {
+   "name": "TC-12 Periode September: nama file September_2026, metadata & nilai September (bukan Oktober)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-13 Rentang kustom Jan–Okt: nama file 2026-01-01_to_2026-10-31, metadata 01/01/2026 – 31/10/2026, nilai = Σ 10 bulan",
+   "ok": true,
+   "info": "PNL_Summary_All_Outlet_2026-01-01_to_2026-10-31.xlsx"
+  },
+  {
+   "name": "TC-26b Setahun penuh: nama file PNL_Summary_All_Outlet_2026.xlsx",
+   "ok": true,
+   "info": "PNL_Summary_All_Outlet_2026.xlsx"
+  },
+  {
+   "name": "TC-28 Tanpa data terverifikasi (Nov): file tidak dibuat, pesan \"Belum ada data…\", tombol pulih",
+   "ok": true,
+   "info": "Belum ada data terverifikasi untuk outlet dan periode ini. File Excel tidak dibuat."
+  },
+  {
+   "name": "TC-28b Gagal membuat workbook: pesan error jelas, tanpa file & tanpa pesan sukses palsu, tombol & dashboard tetap berfungsi",
+   "ok": true,
+   "info": "{\"n\":0,\"toast\":[\"File Excel gagal dibuat. Silakan coba lagi.\"],\"txt\":\"Download Excel\",\"dash\":true}"
+  },
+  {
+   "name": "TC-30 Supervisor Shanti: file PNL_Summary_Shanti_October_2026.xlsx hanya berisi Shanti; metadata tanpa outlet lain",
+   "ok": true,
+   "info": "PNL_Summary_Shanti_October_2026.xlsx"
+  },
+  {
+   "name": "TC-30b Head/staff tanpa akses P&L: tombol tidak tampil, aksi langsung ditolak, tidak ada file (RBAC existing)",
+   "ok": true,
+   "info": "[[\"Ekspor di luar lingkup akun ini.\"],[\"Ekspor di luar lingkup akun ini.\"]]"
+  },
+  {
+   "name": "TC-33 tablet 1024px: CSV & Download Excel terlihat di dalam kartu, tanpa overflow halaman",
+   "ok": true,
+   "info": "{\"doc\":1024,\"win\":1024,\"inBox\":true,\"w\":122}"
+  },
+  {
+   "name": "TC-33 mobile 390px: CSV & Download Excel terlihat di dalam kartu, tanpa overflow halaman",
+   "ok": true,
+   "info": "{\"doc\":390,\"win\":390,\"inBox\":true,\"w\":122}"
+  },
+  {
+   "name": "TC-01b Fungsi v1.0 tetap (22 header termasuk Detail, GRAND TOTAL, catatan, kolom beku); tidak ada Download PDF",
+   "ok": true,
+   "info": "{\"head\":22,\"total\":true,\"note\":true,\"pdf\":false,\"frozen\":6}"
+  },
+  {
+   "name": "Tanpa error konsol/halaman",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}

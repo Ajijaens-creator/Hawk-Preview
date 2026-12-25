@@ -90,7 +90,7 @@ const legacy = () => { const A = OPX.analytics, rc = A.records('capacity', true)
   await shot('AFTER-04-table-EN', '.an-detail-table');
   await p.click('.lang-tog [data-lang=id]'); await p.waitForTimeout(300);
 
-  const others = await ev(() => OPX.analytics.definitions.filter(d => d.id !== 'capacity').map(d => d.id)); const hdr = [];
+  const others = await ev(() => OPX.analytics.definitions.filter(d => d.id !== 'capacity' && d.id !== 'grooming' /* NP-018: header DATE…EXECUTION (%) sesuai NP, diuji di op-shift-checklist-summary */).map(d => d.id)); const hdr = [];
   for (const id of others) { const t = await ev(i => { const m = OPX.analytics.model(i); return (m.tables?.length ? m.tables : [m.table]).filter(Boolean).flatMap(t => t.columns).filter(c => c.header !== undefined).length; }, id); if (t) hdr.push(id); }
   ok('T17 Tidak ada tabel dashboard lain yang memakai header tampilan khusus', hdr.length === 0, hdr.join(','));
 

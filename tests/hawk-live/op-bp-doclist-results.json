@@ -1,0 +1,372 @@
+[
+  {
+    "name": "T01 Dashboard Bisnis Proses terbuka, tabel pendukung tampil",
+    "ok": true,
+    "info": "DATA PENDUKUNG"
+  },
+  {
+    "name": "T02 Judul LIST OF BUSINESS PROCESS & GOVERNANCE, label DATA PENDUKUNG tetap",
+    "ok": true,
+    "info": "LIST OF BUSINESS PROCESS & GOVERNANCE"
+  },
+  {
+    "name": "T03 Tepat 6 kolom data + 1 kolom aksi",
+    "ok": true,
+    "info": "Nama Dokumen | Tanggal Pengajuan | Tanggal Pengesahan | Divisi | Kategori | Status | Detail"
+  },
+  {
+    "name": "T04 Tanggal Pengajuan sebelum Tanggal Pengesahan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T05 Aksi Detail tetap di kanan tiap baris",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T06 Kolom lama tidak tampil di header (Document ID, Outlet, Tahun, Versi, Pemilik)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T37a Header hijau tua, teks putih (gaya existing)",
+    "ok": true,
+    "info": "rgb(11, 85, 39) / rgb(255, 255, 255)"
+  },
+  {
+    "name": "T26 Tombol [CSV demo] [Download Excel], Download Excel paling kanan",
+    "ok": true,
+    "info": "CSV demo | Download Excel · jarak kanan 0"
+  },
+  {
+    "name": "T24 Lihat sumber & riwayat + pagination tetap",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T22a Penghitung = dokumen unik (24 Document ID demo)",
+    "ok": true,
+    "info": "24 dokumen unik · data demo"
+  },
+  {
+    "name": "T11a Dokumen demo per outlet memiliki Document ID resmi berbeda → tetap terpisah (tidak didedupe berdasarkan nama)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T07a Tanggal Pengesahan Approved = tanggal catatan Approved (DD MMM YYYY)",
+    "ok": true,
+    "info": "03 Oct 2026"
+  },
+  {
+    "name": "T08a Processed → Tanggal Pengesahan \"—\"; Processed tetap tampil (T25)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T09a Tanpa catatan pengajuan → Tanggal Pengajuan \"—\" (tidak memakai tanggal lain)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T14a Divisi data lama = nilai lama + \"(data lama)\"; Kategori dataset = Bisnis Proses",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T55–T59/T63 Scorecard (Total BP, Approved rate, Processed), Diagram 01–02 & seluruh dashboard lain identik dengan main (4 akun, 2 lingkup)",
+    "ok": true,
+    "info": "70 model"
+  },
+  {
+    "name": "T15a Dokumen, status & versi yang ditampilkan sama dengan tabel main (hanya tampilan kolom berubah)",
+    "ok": false,
+    "info": ""
+  },
+  {
+    "name": "T55b Nilai scorecard tetap (Total BP 22 · Approved rate 91,67 · Processed 2)",
+    "ok": true,
+    "info": "[[\"Total Bisnis Proses\",22],[\"Approved rate\",91.67],[\"Processed\",2]]"
+  },
+  {
+    "name": "T45 CSV existing tetap berfungsi (BOM UTF-8, nama file lama)",
+    "ok": true,
+    "info": "HAWK-process-demo-all.csv"
+  },
+  {
+    "name": "T46 Header CSV = 6 kolom NP berurutan, tanpa Detail",
+    "ok": true,
+    "info": "Nama Dokumen | Tanggal Pengajuan | Tanggal Pengesahan | Divisi | Kategori | Status"
+  },
+  {
+    "name": "T27 Download Excel menghasilkan file .xlsx asli (ZIP OOXML, MIME xlsx)",
+    "ok": true,
+    "info": "Business_Process_Governance_October_2026.xlsx"
+  },
+  {
+    "name": "T29 Nama sheet \"List of Documents\" (1 sheet)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T30 Baris 1 JAENS SPA (tebal, hijau tua) & baris 2 BUSINESS PROCESS & GOVERNANCE REPORT",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T31 Baris 3 Periode Pelaporan = periode aktif",
+    "ok": true,
+    "info": "Periode Pelaporan: October 2026 (01 Oct 2026 – 31 Oct 2026)"
+  },
+  {
+    "name": "T32 Baris 4 Total Dokumen = jumlah dokumen unik diekspor; baris 5 kosong",
+    "ok": true,
+    "info": "Total Dokumen: 24 · Outlet: All Outlet · DATA DEMO / SIMULASI – bukan data operasional resmi"
+  },
+  {
+    "name": "T33 Header baris 6 = 6 kolom A–F, tanpa Detail",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T36 Freeze Panes A7",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T37 Header hijau tua, teks putih tebal, terbungkus; lebar kolom 42/22/22/18/22/16",
+    "ok": true,
+    "info": "{\"A\":42,\"B\":22,\"C\":22,\"D\":18,\"E\":22,\"F\":16}"
+  },
+  {
+    "name": "T37b Baris belang putih/abu muda, border tipis, tanggal & status rata tengah",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T37c Approved hijau, Processed amber",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T34 Tanggal tersedia disimpan sebagai tanggal Excel (dd mmm yyyy)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T35 Tanggal tidak tersedia = \"—\" (bukan tanggal default)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T52 Tanpa rumus, makro, tautan eksternal, kolom/baris/sheet tersembunyi",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T47a CSV = Excel: dokumen & urutan sama",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T42-file Nama file Business_Process_Governance_October_2026.xlsx",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T28 Workbook dibuka LibreOffice Calc tanpa error (MS Excel tidak tersedia)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T07 Approved dengan riwayat: Pengajuan 02 Oct 2026, Pengesahan 15 Oct 2026",
+    "ok": true,
+    "info": "02 Oct 2026 / 15 Oct 2026"
+  },
+  {
+    "name": "T08 Processed tanpa pengesahan: Pengajuan 20 Oct 2026, Pengesahan —",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T09/T10 Approved tanpa catatan pengajuan → Pengajuan —, status tetap Approved",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T11 Dokumen berlaku untuk semua outlet (divisi) = 1 baris",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T12 Dua dokumen berbeda dengan nama sama tetap 2 baris",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T13 Kategori resmi Tata Kelola tampil; BP & Tata Kelola tetap identitas terpisah",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T14 Divisi dari master Pemilik Proses (di luar contoh NP)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T15 Versi: baris = versi terakhir (2.0), tanggal mengikuti versi itu (12 Oct / 25 Oct)",
+    "ok": true,
+    "info": "12 Oct 2026 / 25 Oct 2026"
+  },
+  {
+    "name": "T16 Beberapa Pemilik Proses = 1 baris, digabung dalam 1 sel",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T18 Pengajuan beda periode (20 Sep) tetap terbaca; aturan periode existing tidak berubah",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T22 Penghitung = jumlah dokumen unik",
+    "ok": true,
+    "info": "46"
+  },
+  {
+    "name": "T21 Pagination: seluruh halaman tanpa duplikat",
+    "ok": true,
+    "info": "46 baris"
+  },
+  {
+    "name": "T19 Cari nama dokumen & Document ID tersembunyi",
+    "ok": true,
+    "info": "2 dokumen unik · data demo"
+  },
+  {
+    "name": "T20 Pencarian tanpa hasil → empty state",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T38/F7 Ekspor tidak dipotong pencarian/halaman (perilaku CSV existing)",
+    "ok": true,
+    "info": "46 baris"
+  },
+  {
+    "name": "T23 Detail membuka dokumen yang benar (Document ID, Outlet, Versi, Tahun, Pemilik tetap terlihat)",
+    "ok": true,
+    "info": "BP-T-001"
+  },
+  {
+    "name": "T24b Detail tetap punya Lihat sumber",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T39/T40 Excel memuat Approved & Processed, dokumen divisi sekali",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T34b Tanggal sebagai nilai tanggal Excel tanpa pergeseran zona waktu",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T35b Processed: Pengesahan \"—\"",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T53 Teks mirip rumus diekspor sebagai teks (bukan rumus) di Excel",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T53b CSV: teks mirip rumus diawali apostrof",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T47/T48 CSV dan Excel memuat dokumen yang sama, tanpa duplikasi outlet",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T49 Nama dokumen di CSV terbaca (UTF-8 BOM, \"—\" utuh)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T17 Filter outlet CTR: dokumen SHT tidak ikut, dokumen divisi tetap 1 baris",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T17b Excel ikut filter outlet (Outlet di baris 4)",
+    "ok": true,
+    "info": "Total Dokumen: 27 · Outlet: Jaens Spa Ubud Center · DATA DEMO / SIMULASI – bukan data operasional resmi"
+  },
+  {
+    "name": "T41a Satu tahun → Business_Process_Governance_2026.xlsx",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T41 Rentang kustom → nama file memuat tanggal awal & akhir; periode di baris 3",
+    "ok": true,
+    "info": "Business_Process_Governance_2026-10-05_to_2026-10-20.xlsx"
+  },
+  {
+    "name": "T42 Data kosong → file tidak dibuat, pesan \"Tidak ada dokumen untuk diunduh.\"",
+    "ok": true,
+    "info": "Tidak ada dokumen untuk diunduh."
+  },
+  {
+    "name": "T43 Gagal → \"Gagal menyiapkan file Excel.\", tombol kembali normal",
+    "ok": true,
+    "info": "Gagal menyiapkan file Excel."
+  },
+  {
+    "name": "T44 Status Preparing Excel... (tombol nonaktif) & klik ganda = 1 unduhan",
+    "ok": true,
+    "info": "Preparing Excel... · 1"
+  },
+  {
+    "name": "T51 Izin Download Excel = izin lihat dashboard (sama dengan CSV), tanpa role baru",
+    "ok": true,
+    "info": "19 akun boleh ekspor"
+  },
+  {
+    "name": "T50 Lingkup akun: jumlah dokumen Excel = baris tabel akun itu",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T50b Head hanya dokumen bagiannya (lebih sedikit dari Manager)",
+    "ok": true,
+    "info": "2 vs 46"
+  },
+  {
+    "name": "T54 Akun tanpa akses: aksi ditolak, tidak ada file",
+    "ok": true,
+    "info": "reception-CTR"
+  },
+  {
+    "name": "T64 tablet 820px: tanpa overflow halaman, tabel scroll di dalam kontainer, tombol terjangkau, 7 kolom",
+    "ok": true,
+    "info": "{\"over\":false,\"scroll\":true,\"btnIn\":true,\"cols\":7}"
+  },
+  {
+    "name": "T64 mobile 390px: tanpa overflow halaman, tabel scroll di dalam kontainer, tombol terjangkau, 7 kolom",
+    "ok": true,
+    "info": "{\"over\":false,\"scroll\":true,\"btnIn\":true,\"cols\":7}"
+  },
+  {
+    "name": "Tanpa error konsol/halaman",
+    "ok": true,
+    "info": ""
+  }
+]

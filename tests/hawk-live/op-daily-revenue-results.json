@@ -1,0 +1,417 @@
+[
+  {
+    "name": "CAL-01 Tabel memakai variant daily + judul DAILY REVENUE PERFORMANCE",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CAL-02 Tepat 10 kolom data berurutan sesuai NP",
+    "ok": true,
+    "info": "Date|Service|Service Discount|Retail|Retail Discount|Total Revenue|Revenue Target|Achievement|Total Bill|Avg/Bill"
+  },
+  {
+    "name": "CAL-03 Satu tanggal = satu baris (31 baris Okt, tanggal unik, urut naik)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CAL-04 1 Okt All Outlet: Service 14.400.000, Retail 1.050.000, Total 15.450.000",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CAL-05 Total = (Service − Disc) + (Retail − Disc) di setiap baris",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CAL-06 Diskon tanpa sumber = null (\"—\"), bukan 0 karangan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CAL-07 Σ Total Revenue harian = scorecard Total revenue (465.200.000)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CAL-08 Σ Service = scorecard Service; Σ Retail = scorecard Retail",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CAL-09 Achievement = Total ÷ Target × 100 (1 Okt 102,2%)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CAL-10 Total Bill 1 Okt = 8 (4 outlet × invoice Service + Retail)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CAL-11 Avg/Bill = Total ÷ Total Bill (1.931.250)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CAL-12 Tampilan baris: tanggal DD MMM YYYY, Rupiah penuh, \"—\" diskon, 1 desimal",
+    "ok": true,
+    "info": "01 Oct 2026|Rp 14.400.000|—|Rp 1.050.000|—|Rp 15.450.000|Rp 15.114.861|102,2%|8|Rp 1.931.250|"
+  },
+  {
+    "name": "CAL-13 Achievement 100,0 tampil 1 desimal (format pct1)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "TGT-01 Target harian Okt = Σ revenueTarget Okt ÷ 31",
+    "ok": true,
+    "info": "15114861.290322581"
+  },
+  {
+    "name": "TGT-02 Target sama untuk semua hari dalam bulan yang sama",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "TGT-03 Jumlah hari kalender & kabisat: Feb 2026 = 28, Feb 2028 = 29, Feb 2100 = 28, Okt = 31",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "TGT-04 Filter sebagian bulan (5–20 Okt): target tetap per hari bulan Okt (tidak dibagi panjang filter)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "TGT-05 Lintas bulan: Feb ÷ 28 dan Mar ÷ 31 sesuai bulan baris",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "TGT-06 Outlet tunggal CTR: target = target CTR saja",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "TGT-07 Contoh NP (Center + Shanti): Total 25.200.000, Target 27.000.000, Achievement 93,3%",
+    "ok": true,
+    "info": "[25200000,27000000,93.33333333333333]"
+  },
+  {
+    "name": "TGT-08 G4: All Outlet dengan outlet tanpa target bulan itu → Target \"—\" dan Achievement N/A",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CAL-14 Gross & diskon opsional terbaca: Service 23.500.000 − 1.500.000; Retail 3.400.000 − 200.000",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "INV-01 Contoh NP: Total Bill 30, Avg/Bill 840.000",
+    "ok": true,
+    "info": "30 · 840000"
+  },
+  {
+    "name": "INV-02 ID invoice sama di outlet berbeda dihitung terpisah (identitas outlet + invoice)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "INV-03 Baris ganda dalam invoice yang sama tidak menambah bill",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "INV-04 Record belum terverifikasi tidak masuk revenue maupun bill",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "INV-05 Tanpa invoice valid → Total Bill 0 dan Avg/Bill N/A",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "INV-06 Outlet CTR saja: bill 15, Avg/Bill 800.000, Achievement 88,9%",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "INV-07 Tampilan G4: Target \"—\", Achievement \"N/A\" abu-abu",
+    "ok": true,
+    "info": "01 Dec 2026|Rp 23.500.000|Rp 1.500.000|Rp 3.400.000|Rp 200.000|Rp 25.200.000|—|N/A|30|Rp 840.000|"
+  },
+  {
+    "name": "XLS-18 Excel G4: Target \"—\" dan Achievement \"N/A\" sebagai teks",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-01 Jan–Okt 2026: 304 baris harian",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-02 Jan–Okt: Σ Total = scorecard Total revenue",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-03 Nov 2026 (tanpa data): 0 baris + pesan kosong",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-04 Excel periode kosong: tidak mengunduh + toast",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-05 Outlet CTR: Σ Total = total outlet baseline, bill 2/hari",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-06 Outlet SHT: Σ Total = total outlet baseline, bill 2/hari",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-07 Outlet TRL: Σ Total = total outlet baseline, bill 2/hari",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-08 Outlet BSM: Σ Total = total outlet baseline, bill 2/hari",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-09 Akun supervisor Shanti: hanya data dalam lingkupnya (atau akses ditolak sesuai RBAC lama)",
+    "ok": true,
+    "info": "canView=true"
+  },
+  {
+    "name": "FLT-10 Tidak ada filter baru di Revenue Overview",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "UI-01 Judul DAILY REVENUE PERFORMANCE",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "UI-02 Header 10 kolom + kolom Detail terpisah",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "UI-03 Tombol [CSV] [Download Excel], Excel paling kanan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "UI-04 Kolom Date beku (sticky) dengan latar tidak transparan",
+    "ok": true,
+    "info": "rgb(255, 255, 255)"
+  },
+  {
+    "name": "UI-05 Achievement berwarna: < 100 merah, ≥ 100 hijau",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "UI-06 Total Revenue tebal",
+    "ok": true,
+    "info": "750"
+  },
+  {
+    "name": "UI-07 Penghitung \"31 hari · data demo\"",
+    "ok": true,
+    "info": "31 hari · data demo"
+  },
+  {
+    "name": "UI-08 Paginasi 8 baris/halaman: 31 hari = 4 halaman",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "UI-09 Halaman terakhir berisi 25–31 Okt",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "UI-10 Cari \"05 Oct\" → 1 baris",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "UI-11 / XLS-19 Excel dan CSV mengabaikan pencarian & halaman (31 baris)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "UI-12 Cari tanggal ISO juga menemukan baris",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "UI-13 Detail per tanggal: 10 field + catatan basis demo",
+    "ok": true,
+    "info": "Detail baris · Revenue Overview | Data sintetis | 2026-10-01 — 2026-10-31 | Date | 01 Oct 2026 | Service | Rp 14.400.000 | Service Dis"
+  },
+  {
+    "name": "UI-14 Mobile 390px: scroll horizontal di dalam tabel, kolom Date tetap terlihat",
+    "ok": true,
+    "info": "{\"inner\":true,\"page\":true,\"stay\":true}"
+  },
+  {
+    "name": "XLS-01 Nama file Daily_Revenue_Performance_All_Outlet_October_2026.xlsx + MIME xlsx",
+    "ok": true,
+    "info": "Daily_Revenue_Performance_All_Outlet_October_2026.xlsx"
+  },
+  {
+    "name": "XLS-02 ZIP valid, dibuka openpyxl, 1 sheet \"Daily Revenue\"",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "XLS-03 Baris 1 JAENS SPA (tebal), baris 2 judul laporan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "XLS-04 Baris 3 outlet, baris 4 periode, baris 5 kosong",
+    "ok": true,
+    "info": "Period: October 2026 (01 Oct 2026 – 31 Oct 2026)"
+  },
+  {
+    "name": "XLS-05 Baris 6 header 10 kolom (A–J), hijau tebal",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "XLS-06 Freeze panes B7",
+    "ok": true,
+    "info": "B7"
+  },
+  {
+    "name": "XLS-07 Lebar kolom 18/20/22/20/22/22/22/18/14/20",
+    "ok": true,
+    "info": "18,20,22,20,22,22,22,18,14,20"
+  },
+  {
+    "name": "XLS-08 Data mulai baris 7, 31 baris (1 tanggal = 1 baris)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "XLS-09 Date = tanggal Excel asli, format DD MMM YYYY",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "XLS-10 Mata uang = angka (bukan teks) dengan format Rupiah",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "XLS-11 Nilai sama dengan tabel (1 Okt: 14.400.000 · 1.050.000 · 15.450.000 · 8 · 1.931.250)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "XLS-12 Achievement numerik rasio (1,0222) format 0.0%",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "XLS-13 Achievement berwarna (≥100% hijau, <100% merah)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "XLS-14 Total Bill integer; Total Revenue tebal",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "XLS-15 Diskon tanpa sumber = teks \"—\" (bukan 0)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "XLS-16 Tanpa Grand Total/subtotal setelah baris terakhir",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "XLS-17 Tanpa rumus, tautan eksternal, makro",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "XLS-20 Nama file outlet + rentang: Daily_Revenue_Performance_Shanti_20261005-20261020.xlsx, 16 baris, B7",
+    "ok": true,
+    "info": "Daily_Revenue_Performance_Shanti_20261005-20261020.xlsx"
+  },
+  {
+    "name": "XLS-LO LibreOffice membuka & merender workbook (bukan uji MS Excel)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CSV-01 Header 10 kolom sesuai NP + BOM",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CSV-02 31 baris data, nilai mentah (1 Okt 15450000, 102.2, 8)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CSV-03 Diskon tanpa sumber \"—\"",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CSV-04 Target \"—\" dan Achievement \"N/A\" saat tidak tersedia",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "REG-01 Scorecard Revenue tidak berubah",
+    "ok": true,
+    "info": "465200000,432650000,32550000,13956451.61"
+  },
+  {
+    "name": "REG-02 outletCards tetap ringkasan per outlet lama",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "REG-03 Diagram tetap 3 (service-trend, revenue-composition, revenue-outlet)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "REG-04 Tabel dashboard lain (PNL, Bisnis Proses) tidak memakai variant daily; Capacity (NP-015) dan Waste (NP-016) memakai variant ini",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "REG-05 vs main: scorecard/diagram/outletCards Revenue + seluruh dashboard lain identik",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Tanpa error konsol/halaman",
+    "ok": true,
+    "info": ""
+  }
+]

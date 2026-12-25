@@ -1,0 +1,422 @@
+[
+  {
+    "name": "T01 Dashboard Capacity & Productivity terbuka",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T02 Judul tetap CAPACITY & PRODUCTIVITY SUMMARY",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T03 Tepat 8 kolom data",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T04 Urutan kolom sesuai NP",
+    "ok": true,
+    "info": "Date|Outlet|Revenue Massage Room|Revenue Foot Massage|Revenue Salon|Revenue Beauty Room|Total Revenue|Occupancy Room"
+  },
+  {
+    "name": "T05 Jam Layanan & Absensi tidak ada di tabel (Detail kolom aksi terpisah)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T06 Tanpa Grand Total / subtotal",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T08 All Outlet: 124 baris = 31 hari × 4 outlet, tiap outlet terpisah",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T11/T12 Tidak ada duplikat tanggal+outlet",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Urut tanggal naik lalu urutan master outlet",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T07 Outlet tunggal Shanti: 31 baris, hanya Shanti",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T09 Satu tanggal: 4 baris pada 07 Oct 2026",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T10 Rentang 7 hari × 4 outlet = 28 baris",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T13 Filter Jan–Okt: 304 hari × 4 = 1.216 baris",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T14 Tidak ada filter baru",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T15 Tanpa data: 0 baris + \"Tidak ada data yang ditemukan\"",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T65 Excel tanpa data: tidak mengunduh, pesan \"Tidak ada data untuk diunduh\"",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T18 Couple/Single Room → Massage Room (1 Okt Ubud Center: Rp 3.170.000)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T19–T21 Mapping area: Foot Massage Room→foot, Salon Room→salon, Beauty Room→beauty; lainnya tidak terklasifikasi",
+    "ok": true,
+    "info": "massage,massage,foot,salon,beauty,,,"
+  },
+  {
+    "name": "T28 Total = 4 area di setiap baris",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T30 Retail tidak masuk: Σ Total = scorecard Room revenue (Service saja)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Rekonsiliasi Okt per area = Σ per jenis ruang (Massage = Couple + Single)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T26 Nol terkonfirmasi tampil \"Rp 0\"",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T16 Gross 1.000.000 − diskon 100.000 = 900.000 (Massage Room 900.000 + 7.600.000 = 8.500.000)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T17 Nilai net tidak dipotong diskon kedua",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Contoh NP Ubud Center: 8,5 jt · 2,2 jt · 1,8 jt · 1,0 jt · Total 13,5 jt · Occupancy 65,0%",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T25/T31 Record belum terverifikasi tidak dihitung (tidak ada refund/void/gift card di sumber)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T24/T29 Room type tidak terklasifikasi → Total \"—\" (tidak lengkap), area lain tetap",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T27 Tanpa transaksi Service (Triloka) → 4 area & Total \"—\", bukan 0",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T22/T23 Tidak ada paket di sumber: tiap transaksi masuk satu area saja (tanpa alokasi ganda)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Tampilan: 01 Dec 2026 · Rp penuh · 65,0%",
+    "ok": true,
+    "info": "01 Dec 2026|Ubud Center|Rp 8.500.000|Rp 2.200.000|Rp 1.800.000|Rp 1.000.000|Rp 13.500.000|65,0%|"
+  },
+  {
+    "name": "T34/T36 Occupancy tanpa data / pembagi 0 → \"N/A\" (tanpa NaN/Infinity)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Missing revenue \"—\", Total tidak lengkap \"—\"",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Revenue nol terkonfirmasi tetap Rp 0 walau occupancy N/A (Bisma)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T69 Excel: data hilang tetap teks \"—\"/\"N/A\", bukan 0",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "CSV: \"—\" / \"N/A\" terjaga, nol tetap 0",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T32 Occupancy harian = roomMinutes ÷ availableRoomMinutes × 100 (CTR 1 Okt 23,2%)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T33 Rumus existing tidak berubah: agregat periode per outlet sama dengan tabel lama di main",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T35 Tidak ada estimasi harian dari data bulanan: setiap baris memakai record kapasitas tanggal itu",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T49 Tombol [CSV] [Download Excel] di kanan atas, hijau tua",
+    "ok": true,
+    "info": "rgb(11, 85, 39)"
+  },
+  {
+    "name": "T41 Date & Outlet sticky, latar tidak transparan, tidak tumpang tindih",
+    "ok": true,
+    "info": "[\"rgb(255, 255, 255)\",\"rgb(255, 255, 255)\"] gap 0"
+  },
+  {
+    "name": "Rata: Date/Outlet kiri, revenue & occupancy kanan; Total tebal",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Occupancy tanpa warna kinerja baru",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T42 Penghitung \"124 baris · data demo\"",
+    "ok": true,
+    "info": "124 baris · data demo"
+  },
+  {
+    "name": "T39/T40 Scroll horizontal: Date & Outlet tetap, Occupancy & Detail tetap bisa dijangkau",
+    "ok": true,
+    "info": "{\"stay\":true,\"lastVisible\":true}"
+  },
+  {
+    "name": "T43 Tablet 1024: scroll di dalam tabel, tanpa overflow halaman, tombol terjangkau",
+    "ok": true,
+    "info": "{\"inner\":true,\"page\":true,\"btn\":true}"
+  },
+  {
+    "name": "T44 Mobile 390: scroll di dalam tabel, tanpa overflow halaman, tombol terjangkau",
+    "ok": true,
+    "info": "{\"inner\":true,\"page\":true,\"btn\":true}"
+  },
+  {
+    "name": "T45 Cari \"Shanti\" → 31 baris",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T45 Cari \"07 Oct\" → 4 baris",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T61 Excel & CSV mengabaikan pencarian/halaman (124 baris)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T46 Paginasi 8 baris/halaman (124 baris = 16 halaman)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T46 Halaman 2 = 03–04 Okt",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T47 Detail baris: tanggal + outlet yang benar, 8 field, catatan basis",
+    "ok": true,
+    "info": "Detail baris · Capacity & Productivity | Data sintetis | 2026-10-01 — 2026-10-31 | Date | 01 Oct 2026 | Outlet"
+  },
+  {
+    "name": "T48 Lihat sumber & riwayat tetap berfungsi",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T50/T64 Nama file Capacity_Productivity_All_Outlet_October_2026.xlsx + MIME xlsx",
+    "ok": true,
+    "info": "Capacity_Productivity_All_Outlet_October_2026.xlsx"
+  },
+  {
+    "name": "T51 ZIP valid & dibuka openpyxl; tanpa rumus/tautan eksternal/makro",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T52/T53 Satu sheet \"Capacity & Productivity\"",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T54 Baris 1 JAENS SPA (tebal), baris 2 CAPACITY & PRODUCTIVITY REPORT",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T55 Baris 3 outlet, baris 4 periode, baris 5 kosong",
+    "ok": true,
+    "info": "Period: October 2026 (01 Oct 2026 – 31 Oct 2026)"
+  },
+  {
+    "name": "T56 Header baris 6: 8 kolom A–H, hijau tebal",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Lebar kolom 18/20/26/26/22/26/22/20",
+    "ok": true,
+    "info": "18,20,26,26,22,26,22,20"
+  },
+  {
+    "name": "T57 Date = tanggal Excel asli (dd mmm yyyy)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T58 Revenue numerik + format Rupiah",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T59 Occupancy numerik rasio (0,2316) format 0.0%, presisi penuh",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T60 Freeze panes C7",
+    "ok": true,
+    "info": "C7"
+  },
+  {
+    "name": "T61/T62 124 baris, nilai sama dengan tabel",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T63 Tanpa Grand Total/subtotal di bawah data",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Gaya: Date/Outlet kiri, angka kanan, Total tebal, baris selang-seling, border tipis",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T64 Nama file outlet + rentang: Capacity_Productivity_Shanti_20261201-20261215.xlsx; outlet di baris 3",
+    "ok": true,
+    "info": "Capacity_Productivity_Shanti_20261201-20261215.xlsx"
+  },
+  {
+    "name": "Nama file outlet tunggal Ubud Center: Capacity_Productivity_Ubud_Center_October_2026.xlsx",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T67 Klik ganda saat proses: 1 unduhan, \"Preparing Excel...\", tombol nonaktif lalu kembali normal",
+    "ok": true,
+    "info": "{\"calls\":1,\"during\":true,\"txt\":\"Preparing Excel...\",\"dis\":true,\"after\":true}"
+  },
+  {
+    "name": "T66 Gagal membuat workbook → \"Gagal menyiapkan file Excel\", tanpa pesan sukses",
+    "ok": true,
+    "info": "Gagal menyiapkan file Excel"
+  },
+  {
+    "name": "T70 Teks mirip rumus diekspor aman sebagai teks (quotePrefix, tanpa <f>)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T68/T76 Supervisor Ubud Center: tabel & Excel hanya outlet sendiri (atau akses ditolak sesuai RBAC lama)",
+    "ok": true,
+    "info": "canView=true"
+  },
+  {
+    "name": "LibreOffice membuka & merender workbook (bukan uji MS Excel)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T71/T72 CSV tetap tersedia, BOM, nama file lama",
+    "ok": true,
+    "info": "HAWK-capacity-demo-all.csv"
+  },
+  {
+    "name": "T73 Header 8 kolom sesuai NP",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T74 CSV = Excel = tabel (124 baris, 1 Okt Ubud Center 3170000, occupancy presisi penuh)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T75 Tanpa Grand Total/subtotal",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T77 CSV dashboard lain tetap format lama (Waste)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T78–T81 Kartu (5) & diagram (4) Capacity tetap, judul diagram tidak berubah",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T82 Revenue Overview tetap tabel NP-014 (DAILY REVENUE PERFORMANCE, 1 kolom beku)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T83 Profit & Loss tetap tabel PNL (tanpa variant daily)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T78–T83 vs main: kartu & diagram Capacity + seluruh model dashboard lain identik (3 akun)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "T87 Tanpa error konsol/halaman",
+    "ok": true,
+    "info": ""
+  }
+]

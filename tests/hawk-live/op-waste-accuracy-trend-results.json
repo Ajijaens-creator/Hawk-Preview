@@ -1,0 +1,432 @@
+[
+  {
+    "name": "LAY-01 Enam diagram: Diagram 05 & 06 ditambahkan setelah Diagram 04",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "LAY-02 Nomor & judul diagram",
+    "ok": true,
+    "info": "[[\"DIAGRAM 05\",\"STOCK ACCURACY TREND YTD\"],[\"DIAGRAM 06\",\"WASTE TREND YTD BY OUTLET\"]]"
+  },
+  {
+    "name": "LAY-03 Desktop: Diagram 05 kiri & 06 kanan berdampingan pada baris ketiga",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "LAY-04 Tabel pendukung tetap di bawah keenam diagram",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "ACC-01 Default Diagram 05 = Overall",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "WST-01 Default Diagram 06 = Waste Percentage (%)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Pemilih metrik: Overall/BHP/Retail dan Waste Percentage (%)/Waste Value (Rp)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "ACC-05/WST-04 All Outlet: 4 garis outlet, tanpa garis All Outlet",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Warna outlet = pemetaan existing (Ubud Center hijau tua, Shanti emas, Triloka merah, Bisma hijau muda)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-02 Jan–Okt: 10 posisi bulan, label YTD",
+    "ok": true,
+    "info": "YTD · Januari–Oktober 2026"
+  },
+  {
+    "name": "Marker bulan per outlet = 10 (1 outlet + 1 bulan = 1 titik)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Rekonsiliasi: Waste % & nilai per outlet-bulan = Tracking Waste Table (% Total, Total Waste)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Rekonsiliasi: Accuracy BHP/Retail = Accuracy Stock Opname Table",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Overall Jan–Okt = BHP (demo tidak punya baris Retail; rumus gabungan)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-13 Nilai bulanan, bukan kumulatif (Okt ≠ Σ Jan–Okt)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "ACC-02 BHP: Accuracy BHP ditampilkan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "ACC-03 Retail: data Retail tidak ada → empty state, bukan 0%",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "ACC-16 Ganti mode akurasi: Diagram 06, Diagram 01–04 & filter global tidak berubah",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "ACC-04 Kembali ke Overall",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Fokus tetap pada tombol mode setelah ganti",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "WST-02 Waste Value: nilai gabungan BHP + Retail (Rp)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "WST-02 Sumbu Y Rupiah ringkas",
+    "ok": true,
+    "info": "0|200 rb|400 rb|600 rb|800 rb"
+  },
+  {
+    "name": "WST-16 Tooltip nominal: Rupiah penuh",
+    "ok": true,
+    "info": "\"Outlet: Ubud Center\\nPeriod: Januari 2026\\nActual Total Waste Value: Rp 529.200\""
+  },
+  {
+    "name": "WST-15 Ganti mode waste: Diagram 05 tidak berubah",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "WST-18 Tidak ada penurunan nilai: insight tidak mengklaim reduksi",
+    "ok": true,
+    "info": "Nilai waste tertinggi pada Oktober 2026: Ubud Center, Shanti, Bisma (Rp 600.000); terendah Triloka (Rp 450.000). Tidak ada outlet yang waste-nya turun dibanding Januari 2026. Naik: Ubud Center (+Rp 70.800), Shanti (+Rp 70.800), Triloka (+Rp 53.100), Bisma (+Rp 70.800). Penurunan nilai waste belum tentu berarti lebih efisien; gunakan Waste % untuk membandingkan outlet."
+  },
+  {
+    "name": "Insight nominal mengingatkan Waste % sebagai indikator efisiensi",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "WST-03 Kembali ke Waste Percentage",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Tooltip persentase: Outlet, bulan & tahun, Waste % 2 desimal",
+    "ok": true,
+    "info": "\"Outlet: Ubud Center\\nPeriod: Januari 2026\\nActual Waste Percentage: 0,72%\""
+  },
+  {
+    "name": "Tooltip akurasi: outlet, bulan, mode, actual, GAP N/A (target tidak ada)",
+    "ok": true,
+    "info": "\"Outlet: Ubud Center\\nPeriod: Januari 2026\\nMetric: Overall Accuracy\\nActual Accuracy: 50,00%\\nGAP: N/A\""
+  },
+  {
+    "name": "ACC-09 Target tidak ada: tanpa garis target, nilai aktual tetap tampil",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "ACC-17 Nilai sama (Okt 75% semua outlet): insight menyebut semua outlet",
+    "ok": true,
+    "info": "Accuracy Overall tertinggi pada Oktober 2026: Ubud Center, Shanti, Triloka, Bisma (75,00%). Kenaikan terbesar dibanding Januari 2026: Ubud Center, Bisma (+25,00 pp). Turun: Shanti (−25,00 pp), Triloka (−25,00 pp). Official Target belum tersedia, jadi pencapaian target tidak dinilai."
+  },
+  {
+    "name": "Latest Month Summary akurasi: 4 outlet, nilai Okt, perubahan pp vs Januari 2026",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Indikator perubahan akurasi: naik hijau ▲, turun merah ▼",
+    "ok": true,
+    "info": "[{\"o\":\"Ubud Center\",\"v\":\"75,00%\",\"c\":\"▲ +25,00 pp\",\"cls\":\"good\",\"gap\":\"\"},{\"o\":\"Shanti\",\"v\":\"75,00%\",\"c\":\"▼ −25,00 pp\",\"cls\":\"bad\",\"gap\":\"\"},{\"o\":\"Triloka\",\"v\":\"75,00%\",\"c\":\"▼ −25,00 pp\",\"cls\":\"bad\",\"gap\":\"\"},{\"o\":\"Bisma\",\"v\":\"75,00%\",\"c\":\"▲ +25,00 pp\",\"cls\":\"good\",\"gap\":\"\"}]"
+  },
+  {
+    "name": "Indikator waste %: turun = hijau ▼ (lebih rendah lebih baik)",
+    "ok": true,
+    "info": "[{\"o\":\"Ubud Center\",\"v\":\"0,60%\",\"c\":\"▼ −0,12 pp\",\"cls\":\"good\",\"gap\":\"\"},{\"o\":\"Shanti\",\"v\":\"0,54%\",\"c\":\"▼ −0,11 pp\",\"cls\":\"good\",\"gap\":\"\"},{\"o\":\"Triloka\",\"v\":\"0,37%\",\"c\":\"▼ −0,08 pp\",\"cls\":\"good\",\"gap\":\"\"},{\"o\":\"Bisma\",\"v\":\"0,45%\",\"c\":\"▼ −0,09 pp\",\"cls\":\"good\",\"gap\":\"\"}]"
+  },
+  {
+    "name": "Label data titik terakhir per outlet (4)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Detail Diagram 06: tabel bulan × outlet + ringkasan",
+    "ok": true,
+    "info": "{\"rows\":10,\"head\":[\"Month\",\"Ubud Center\",\"Shanti\",\"Triloka\",\"Bisma\"],\"sum\":true}"
+  },
+  {
+    "name": "Detail Diagram 05: kolom Official Target & GAP",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Baca insight: modal memakai insight data diagram",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-01 Jan–Jun: 6 posisi bulan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-03 Jan–Des: 12 posisi bulan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-10 Nov–Des tanpa data: titik null, latest & perubahan N/A (bukan 0)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "ACC-13/WST-14 Bulan kosong tidak digambar (10 titik/outlet)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Insight: perubahan tidak dihitung bila bulan terakhir kosong",
+    "ok": true,
+    "info": "Belum ada data Waste % pada Desember 2026. Perubahan belum bisa dihitung karena data Januari 2026 atau Desember 2026 belum tersedia."
+  },
+  {
+    "name": "FLT-04 Mar–Agu: periode terpilih saja, label \"Selected period\" (bukan YTD)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Mar–Agu: perbandingan terhadap Maret (bulan pertama terpilih)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-07 Satu bulan: 1 titik/outlet, perubahan 0, tanpa error",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Satu bulan: indikator netral",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-08 Bulan parsial: hanya catatan dalam rentang (sama dengan tabel NP-016), ditandai Parsial",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-14 Lintas tahun: urutan Des 2025 → Jan 2026 → Feb 2026",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-09 Bulan pertama kosong: perubahan N/A",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-11 Tanpa data terverifikasi: empty state kedua diagram",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "ACC-06/WST-05 Outlet tunggal: hanya garis Shanti",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "FLT-12 Supervisor Ubud Center: hanya outlet yang diizinkan",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Prasyarat: data demo Nov–Des kosong",
+    "ok": true,
+    "info": "0"
+  },
+  {
+    "name": "Fixture: periode Nov–Des, label Selected period",
+    "ok": true,
+    "info": "Selected period · November–Desember 2026"
+  },
+  {
+    "name": "WST-06 Total Waste Rp1,5 jt + Rp0,2 jt = Rp1,7 jt",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "WST-07 Waste % = 1,7 jt ÷ 110 jt ≈ 1,55% (presisi penuh)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "WST-10 Waste naik: perubahan positif, indikator merah ▲",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "WST-08 Perubahan −0,90 pp (Shanti 1,20% → 0,30%)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "WST-11 Penyebut nol: Waste % N/A, tanpa Infinity/NaN",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "WST-13 Waste nol terverifikasi tampil 0,00% (berbeda dari N/A)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Ringkasan waste %: Ubud Center ▲ merah, Shanti ▼ hijau −0,90 pp, Triloka N/A, Bisma N/A",
+    "ok": true,
+    "info": "[{\"o\":\"Ubud Center\",\"v\":\"1,55%\",\"c\":\"▲ +0,75 pp\",\"cls\":\"bad\",\"gap\":\"\"},{\"o\":\"Shanti\",\"v\":\"0,30%\",\"c\":\"▼ −0,90 pp\",\"cls\":\"good\",\"gap\":\"\"},{\"o\":\"Triloka\",\"v\":\"N/A\",\"c\":\"N/A\",\"cls\":\"na\",\"gap\":\"\"},{\"o\":\"Bisma\",\"v\":\"N/A\",\"c\":\"N/A\",\"cls\":\"na\",\"gap\":\"\"}]"
+  },
+  {
+    "name": "WST-09 Perubahan nominal dalam Rupiah (Shanti −Rp990.000)",
+    "ok": true,
+    "info": "{\"o\":\"Shanti\",\"v\":\"Rp 330.000\",\"c\":\"▼ −Rp 990.000\",\"cls\":\"good\",\"gap\":\"\"}"
+  },
+  {
+    "name": "Nominal: penyebut nol tetap menampilkan nilai waste Triloka",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "WST-17 Insight nominal: penurunan terbesar Shanti; naik Ubud Center",
+    "ok": true,
+    "info": "Nilai waste tertinggi pada Desember 2026: Ubud Center (Rp 1.700.000); terendah Triloka (Rp 50.000). Penurunan terbesar dibanding November 2026: Shanti (−Rp 990.000). Naik: Ubud Center (+Rp 820.000). Perubahan N/A untuk Triloka, Bisma (data bulan pembanding tidak lengkap). Penurunan nilai waste belum tentu berarti lebih efisien; gunakan Waste % untuk membandingkan outlet."
+  },
+  {
+    "name": "Insight waste %: tertinggi Ubud Center, terendah Shanti (Des)",
+    "ok": true,
+    "info": "Waste % tertinggi pada Desember 2026: Ubud Center (1,55%); terendah Shanti (0,30%). Penurunan terbesar dibanding November 2026: Shanti (−0,90 pp). Naik: Ubud Center (+0,75 pp). Perubahan N/A untuk Triloka, Bisma (data bulan pembanding tidak lengkap)."
+  },
+  {
+    "name": "ACC-15 Overall = rumus pada gabungan BHP + Retail (144/150 = 96%), bukan rata-rata",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "ACC-11 Perubahan akurasi BHP Ubud Center 94% → 99% = +5 pp",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "ACC-12 Akurasi turun (Shanti 98 → 95): −3 pp, indikator turun",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "ACC-14 Bulan pembanding kosong (Triloka Nov): perubahan N/A",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Akurasi tidak berubah (Bisma 96 → 96): netral",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Retail: hanya Ubud Center Des punya data",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "ACC-07/08 Target resmi per bulan (Nov 97, Des 98), garis putus-putus",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "ACC-10 Aktual 99%, target 98% → GAP +1 pp",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "GAP ≠ perubahan akurasi (CTR: GAP +1 pp, perubahan +5 pp)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Tooltip dengan target: Official Target & GAP",
+    "ok": true,
+    "info": "\"Outlet: Ubud Center\\nPeriod: Desember 2026\\nMetric: BHP Accuracy\\nActual Accuracy: 99,00%\\nOfficial Target: 98,00%\\nGAP: +1,00 pp\""
+  },
+  {
+    "name": "Insight target: memenuhi Ubud Center; di bawah Shanti, Triloka, Bisma",
+    "ok": true,
+    "info": "Accuracy BHP tertinggi pada Desember 2026: Ubud Center (99,00%). Kenaikan terbesar dibanding November 2026: Ubud Center (+5,00 pp). Turun: Shanti (−3,00 pp). Perubahan N/A untuk Triloka (data bulan pembanding tidak lengkap). Terhadap Official Target Desember 2026: memenuhi Ubud Center; di bawah target Shanti, Triloka, Bisma."
+  },
+  {
+    "name": "Target berbeda antar outlet: tanpa garis bersama bulan itu, ditandai, GAP per outlet tetap",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Target dikembalikan: N/A",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "ACC-18 Tidak ada kenaikan: insight tidak mengklaim perbaikan",
+    "ok": true,
+    "info": "Accuracy BHP tertinggi pada Desember 2026: Shanti (95,00%). Tidak ada outlet yang akurasinya naik dibanding November 2026. Turun: Shanti (−3,00 pp). Official Target belum tersedia, jadi pencapaian target tidak dinilai."
+  },
+  {
+    "name": "FLT-05/06/15 Perubahan filter cepat: tampilan sesuai state terakhir (Jan–Apr, 4 outlet)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Responsif 1024px: tanpa overflow horizontal halaman",
+    "ok": true,
+    "info": "{\"stacked\":false,\"over\":false}"
+  },
+  {
+    "name": "Responsif 390px: tanpa overflow horizontal halaman, diagram ditumpuk",
+    "ok": true,
+    "info": "{\"stacked\":true,\"over\":false}"
+  },
+  {
+    "name": "Regresi vs main: scorecard, Diagram 01–04, tabel NP-016 & seluruh dashboard lain identik (3 akun, 2 periode)",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Regresi vs main: tampilan scorecard, Diagram 01–04, kedua tabel & footer identik",
+    "ok": true,
+    "info": ""
+  },
+  {
+    "name": "Tanpa error konsol/halaman",
+    "ok": true,
+    "info": ""
+  }
+]
