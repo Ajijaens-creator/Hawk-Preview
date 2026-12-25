@@ -22,7 +22,7 @@ const helpers = () => {
 };
 /* Bagian 02-04 dan aksi form dibandingkan sebagai HTML; waktu bawaan dibuang karena bergantung jam. */
 const sections = () => ['02', '03', '04'].map(n => document.querySelector(`.modal [data-ct-sec="${n}"]`).outerHTML.replace(/value="\d{4}-[^"]*"/g, '')).concat([...document.querySelectorAll('.modal [data-act], .modal [name=evidence]')].map(x => x.outerHTML));
-const models = () => { const A = OPX.analytics; OPX.ui.analyticsFrom = '2026-10-01'; OPX.ui.analyticsTo = '2026-10-31'; return JSON.stringify(A.definitions.map(d => A.model(d.id))); };
+const models = () => { const A = OPX.analytics; OPX.ui.analyticsFrom = '2026-10-01'; OPX.ui.analyticsTo = '2026-10-31'; return JSON.stringify(A.definitions.map(d => { const m = A.model(d.id); if (d.id === 'grooming') m.table = null; /* NP-018 */ return m; })); };
 (async () => {
   const browser = await chromium.launch(), errors = [];
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });

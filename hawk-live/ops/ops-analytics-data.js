@@ -726,6 +726,57 @@
     insight:{focus:t.insightText,
       cause:t.kind==='accuracy'?'Perubahan akurasi dapat terkait jumlah item yang dihitung, disiplin pencatatan pemakaian, atau selisih penerimaan barang. Periksa baris stock opname yang tidak cocok pada bulan terkait.':'Perubahan waste dapat terkait kerusakan kemasan, penyimpanan, kedaluwarsa, atau perubahan volume layanan. Bandingkan Waste % dengan nilai waste dan revenue bulan yang sama.',
       action:t.kind==='accuracy'?'Telusuri bulan dengan akurasi turun lewat Detail atau tabel Accuracy Stock Opname, lalu buat tindak lanjut di outlet terkait.':'Telusuri bulan dengan kenaikan waste lewat Detail atau Tracking Waste Table, lalu buat tindak lanjut di outlet terkait.'}});
+  /* NP-HAWK-OP-DASHBOARD-018 v1.0 · SHIFT CHECKLIST EXECUTION SUMMARY (D13 Operational Control, PIC Tika).
+     Pengganti tabel "Grooming compliance register". Execution ≠ compliance: tabel ini TIDAK membaca record grooming.
+     Sumber: A.shiftChecklistSource(range) = hook sumber checklist operasional per shift. Audit 25 Des 2026: sumber resmi BELUM ADA
+     (NOT READY) → hook mengembalikan null dan tabel menampilkan status "sumber belum tersedia". Tidak ada data checklist yang dibuat-buat.
+     Kontrak record sumber (untuk integrasi): {date:'YYYY-MM-DD', outlet:<id outlet master>, shift:'morning'|'afternoon',
+     status:'Executed'|'In Progress'|'Not Executed'|'Pending', submissionId?}. Status ditentukan sumber (jadwal/deadline tidak diasumsikan).
+     Baris = 1 tanggal + 1 outlet (outlet dari master H.outlets dalam lingkup akun). Submission ganda pada shift yang sama tidak menambah
+     baris/bobot; bila statusnya berbeda, status shift = tidak diketahui (N/A) karena submission terakhir tidak dianggap otoritatif.
+     Execution (%) = (shift Executed ÷ 2) × 100, maks. 100. Status tidak diketahui pada salah satu shift → Execution N/A (tanpa bar). */
+  A.SHIFT_STATUSES=['Executed','In Progress','Not Executed','Pending'];
+  A.SHIFT_SOURCE_UNAVAILABLE='Sumber data checklist operasional belum tersedia atau belum terintegrasi.';
+  A.SHIFT_NO_DATA='Tidak ada data checklist yang sesuai dengan filter yang dipilih.';
+  A.SHIFT_CHECKLIST_COLUMNS=[
+    {key:'date',label:'Date',header:'DATE'},
+    {key:'outlet',label:'Outlet',header:'OUTLET'},
+    {key:'morning',label:'Morning Shift',header:'MORNING SHIFT',shift:true,align:'center',na:'N/A'},
+    {key:'afternoon',label:'Afternoon Shift',header:'AFTERNOON SHIFT',shift:true,align:'center',na:'N/A'},
+    {key:'execution',label:'Execution (%)',header:'EXECUTION (%)',exec:true,align:'center',csvKey:'executionText'}
+  ];
+  /* Hook sumber: null = belum tersedia/terintegrasi. Integrasi resmi mengganti fungsi ini (bukan dari grooming). */
+  A.shiftChecklistSource=()=>null;
+  A.shiftStatus=v=>{const t=String(v??'').trim().toLowerCase();return A.SHIFT_STATUSES.find(s=>s.toLowerCase()===t)||null;};
+  A.shiftExecution=(morning,afternoon)=>{
+    if(!morning||!afternoon)return null;
+    return Math.min(100,([morning,afternoon].filter(s=>s==='Executed').length/2)*100);
+  };
+  A.shiftChecklistTable=(outletIds,range)=>{
+    const base={title:'SHIFT CHECKLIST EXECUTION SUMMARY',columns:A.SHIFT_CHECKLIST_COLUMNS,variant:'daily',frozenCols:2,cls:'an-shift5',xlsxFirst:true,sourceIndependent:true,
+      xlsxAct:'shift-xlsx',xlsxBusy:'shiftXlsxBusy',xlsxApi:'shiftExcel',countLabel:'baris',searchKeys:['dateIso'],csvName:'shift-checklist-execution',searchEmptyText:A.SHIFT_NO_DATA,
+      detailColumns:[{key:'date',label:'Date'},{key:'outlet',label:'Outlet'},{key:'morningText',label:'Morning Shift'},{key:'afternoonText',label:'Afternoon Shift'},{key:'executionText',label:'Execution (%)'}],
+      detailNote:'Execution (%) = (jumlah shift Executed ÷ 2) × 100. Executed = seluruh item wajib checklist shift selesai (50% per shift). In Progress, Not Executed dan Pending = 0%. Pending/In Progress → hasil sementara. Execution mengukur pelaksanaan checklist, bukan hasil kepatuhan grooming.'};
+    let src=null;try{src=A.shiftChecklistSource(range);}catch(e){src=null;}
+    if(!Array.isArray(src))return {...base,rows:[],sourceState:'unavailable',countNote:' · sumber belum terintegrasi',emptyText:A.SHIFT_SOURCE_UNAVAILABLE,csvEmptyMsg:A.SHIFT_SOURCE_UNAVAILABLE};
+    const allowed=new Set(outletIds),from=range?.from||'0000-01-01',to=range?.to||'9999-12-31',groups=new Map();
+    src.forEach(x=>{
+      const date=String(x?.date||'').slice(0,10),outlet=x?.outlet,shift=String(x?.shift||'').toLowerCase();
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<from||date>to||!allowed.has(outlet)||!['morning','afternoon'].includes(shift))return;
+      const k=date+'|'+outlet;if(!groups.has(k))groups.set(k,{date,outlet,morning:new Set(),afternoon:new Set(),n:{morning:0,afternoon:0}});
+      const g=groups.get(k);g[shift].add(A.shiftStatus(x.status)||'?');g.n[shift]++;
+    });
+    const order=new Map(H.outlets.map((o,i)=>[o.id,i]));
+    const resolve=set=>set.size===1&&!set.has('?')?[...set][0]:null;/* kosong, tak dikenal atau bertentangan → N/A */
+    const rows=[...groups.values()].sort((a,b)=>a.date.localeCompare(b.date)||(order.get(a.outlet)??99)-(order.get(b.outlet)??99)).map(g=>{
+      const morning=resolve(g.morning),afternoon=resolve(g.afternoon),execution=A.shiftExecution(morning,afternoon);
+      const provisional=execution!==null&&[morning,afternoon].some(s=>s==='Pending'||s==='In Progress');
+      return {date:A.docDate(g.date),dateIso:g.date,outlet:short(g.outlet),outletId:g.outlet,morning,afternoon,execution,provisional,
+        morningText:morning||'N/A',afternoonText:afternoon||'N/A',executionText:execution===null?'N/A':execution+'%'+(provisional?' (Sementara)':''),
+        conflict:['morning','afternoon'].filter(s=>g[s].size>1)};
+    });
+    return {...base,rows,sourceState:'ok',emptyText:A.SHIFT_NO_DATA,csvEmptyMsg:A.SHIFT_NO_DATA};
+  };
   A.model=id=>{
     const d=A.definitions.find(x=>x.id===id);if(!d)return {cards:[],charts:[],table:table([],[]),sourceCount:0,verifiedCount:0};
     if(!A.canViewDashboard(id))return {id,title:d.title,cards:[],charts:[],table:table([],[]),sourceCount:0,verifiedCount:0,accessDenied:true};
@@ -840,7 +891,8 @@
       m.cards=[card('checked','Grooming check',r.length?checked.length:null),card('not-executed','Not executed',r.length?r.length-checked.length:null,'number','lower'),card('compliance','Grooming compliance',pct(passed.length,checked.length),'percent','higher','Lulus / pemeriksaan terlaksana. Pemeriksaan belum dilakukan ditampilkan terpisah.'),card('coverage','Check coverage',pct(checked.length,r.length),'percent','higher')];
       const dates=[...new Set(r.map(x=>x.date))].sort(),os=outletSeries(r,rr=>rr);
       m.charts=[chart('grooming-trend','Daily grooming compliance trend','line','number',dates,[{name:'Terlaksana',values:dates.map(date=>checked.filter(x=>x.date===date).length)},{name:'Belum diperiksa',values:dates.map(date=>r.filter(x=>x.date===date&&x.values.checkStatus==='Belum diperiksa').length)}],{width:'full'}),chart('grooming-outlet','Grooming compliance by outlet','bar','number',os.map(x=>x.label),['Sesuai','Perlu perbaikan','Belum diperiksa'].map(state=>({name:state,values:os.map(o=>o.value.filter(x=>x.values.checkStatus===state).length)}))),makeOutletChart('grooming-contribution','Compliant checks contribution by outlet','donut','number',passed,rr=>rr.length,{note:'Donut menunjukkan kontribusi jumlah pemeriksaan lulus, bukan perbandingan tingkat kepatuhan.'})];
-      m.table=table([col('date','Tanggal'),col('outlet','Outlet'),col('employee','Employee ID demo'),col('dept','Departemen'),col('status','Hasil'),col('reference','Source ID')],r.map(x=>({date:x.date,outlet:short(x.outlet),employee:x.values.employeeRef,dept:x.values.department,status:x.values.checkStatus,reference:x.id})));
+      /* NP-HAWK-OP-DASHBOARD-018: Grooming compliance register diganti SHIFT CHECKLIST EXECUTION SUMMARY (sumber checklist terpisah, bukan grooming). */
+      m.table=A.shiftChecklistTable(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'});
     }else if(id==='process'){
       const latest=[...new Map(r.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.values.documentRef,x])).values()],approved=latest.filter(x=>x.values.state==='Approved');
       /* NP-HAWK-OP-DASHBOARD-006: Total document tetap dihitung (latest) untuk Approved rate, Processed, diagram & tabel;
@@ -859,7 +911,7 @@
       /* NP-HAWK-OP-BISNIS-PROSES-003: dokumen yang sama (latest, terverifikasi, filter & lingkup terapan) untuk Export; non-enumerable agar model/baseline tidak berubah. */
       Object.defineProperty(m,'exportDocs',{value:latest,enumerable:false});
     }
-    if(!r.length){m.cards=m.cards.map(c=>({...c,value:null}));m.charts=m.charts.map(c=>c.ytd||c.keepCategories?c:({...c,categories:[],series:c.series.map(s=>({...s,values:[]}))}));/* NP-009: Diagram 03 YTD memakai periode lokalnya sendiri */m.table.rows=[];if(m.tables)m.tables.forEach(t=>t.rows=[]);if(m.outletCards)m.outletCards=[];}
+    if(!r.length){m.cards=m.cards.map(c=>({...c,value:null}));m.charts=m.charts.map(c=>c.ytd||c.keepCategories?c:({...c,categories:[],series:c.series.map(s=>({...s,values:[]}))}));/* NP-009: Diagram 03 YTD memakai periode lokalnya sendiri */if(!m.table.sourceIndependent)m.table.rows=[];/* NP-018: tabel checklist shift bersumber terpisah dari record grooming */if(m.tables)m.tables.forEach(t=>t.rows=[]);if(m.outletCards)m.outletCards=[];}
     return m;
   };
   A.ensure();
