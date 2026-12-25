@@ -45,7 +45,9 @@ const OTHERS = { revenue: ['Revenue Overview', 'Revenue Overview'], pnl: ['Profi
   /* T08 nilai D13 sama dengan baseline main */
   const base = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'op-d13-baseline.json'), 'utf8'));
   const now = await ev(() => { const m = OPX.analytics.model('grooming'); return { cards: m.cards.map(c => [c.key, c.value]), charts: m.charts.map(c => [c.id, c.title, JSON.stringify(c.series.map(s => s.values))]), verified: m.verifiedCount }; });
-  ok('T08 Kartu, diagram dan nilai D13 identik dengan baseline (filter & data sama)', JSON.stringify(now) === JSON.stringify(base), `${now.cards.length} kartu, ${now.charts.length} diagram, ${now.verified} data`);
+  /* NP-HAWK-OP-DASHBOARD-019 (25 Des 2026): Diagram 03 sengaja diganti SHIFT CHECKLIST EXECUTION RATE (diuji di op-shift-execution-rate); kartu & Diagram 01/02 tetap dibandingkan dengan baseline. */
+  const keep = x => ({ ...x, charts: x.charts.slice(0, 2) });
+  ok('T08 Kartu, Diagram 01/02 dan nilai D13 identik dengan baseline (filter & data sama); Diagram 03 = Shift Checklist Execution Rate', JSON.stringify(keep(now)) === JSON.stringify(keep(base)) && now.charts[2][0] === 'shift-execution-rate', `${now.cards.length} kartu, ${now.charts.length} diagram, ${now.verified} data`);
 
   /* T09 interaksi tetap */
   await p.click('#opx-root [data-act="analytics-detail"] >> nth=0'); await p.waitForTimeout(200);

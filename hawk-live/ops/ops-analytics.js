@@ -302,7 +302,16 @@
     sec.outerHTML=chartHTML(model.charts[idx],id,idx);
     const btn=document.querySelector(`.an-chart-card[data-chart-id="${chartId}"] [data-act="waste-trend-mode"][data-mode="${mode}"]`);if(btn)btn.focus();
   };
+  /* NP-HAWK-OP-DASHBOARD-019: Diagram 03 D13 = dua donut setara (Opening / Closing Shift). Hanya persentase di tengah + nama shift.
+     Tanpa target, GAP, jumlah shift, legenda, ringkasan, insight atau info tambahan. Abu-abu = sisa yang belum terlaksana / N/A. */
+  function dualDonutVisual(c,id){
+    const R=54,ring=2*Math.PI*R,pf=v=>Number(v).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
+    const one=s=>{const ok=s.rate!==null&&Number.isFinite(Number(s.rate)),v=ok?Number(s.rate):null,l=ok?Math.max(0,Math.min(v,100))/100*ring:0;
+      return `<figure class="an-dd-item" data-shift="${E(s.key)}" data-state="${ok?(v>=100?'full':v>0?'partial':'zero'):'na'}"><svg class="an-dd-svg" viewBox="0 0 140 140" role="img" aria-label="${E(s.label)}: ${E(ok?pf(v):'N/A')}"><circle cx="70" cy="70" r="${R}" fill="none" stroke="#e6e7e2" stroke-width="18"/>${ok&&l>0?`<circle class="an-dd-arc" cx="70" cy="70" r="${R}" fill="none" stroke="${E(s.color)}" stroke-width="18" stroke-dasharray="${l.toFixed(3)} ${(ring-l).toFixed(3)}" transform="rotate(-90 70 70)"${v>=100?'':' stroke-linecap="butt"'}/>`:''}<text x="70" y="77" text-anchor="middle" class="an-dd-value${ok?'':' an-dd-na'}">${E(ok?pf(v):'N/A')}</text></svg><figcaption>${E(s.label)}</figcaption></figure>`;};
+    return `<button type="button" class="an-visual-button an-dd" data-act="analytics-detail" ${attr(id,c.id)} aria-label="Buka detail ${E(c.title)}">${c.dualDonut.shifts.map(one).join('')}</button>`;
+  }
   function chartHTML(c,id,index){
+    if(c.dualDonut)return `<section class="an-chart-card an-dd-card" data-chart-id="${E(c.id)}"><div class="an-chart-head"><div><span class="an-widget-index">DIAGRAM ${String(index+1).padStart(2,'0')}</span><h3>${E(c.title)}</h3></div>${outlineAction('analytics-detail','Detail',id,c.id)}</div>${dualDonutVisual(c,id)}</section>`;
     const has=chartHasValues(c);
     const visual=c.trend?trendVisual(c,id):!has?emptyChart():c.type==='line'&&c.ytd?ytdLine(c,id)+ytdSections(c,id):c.type==='donut'?donut(c,id):c.type==='line'?line(c,id):c.orientation==='horizontal'?horizontalBars(c,id):verticalBars(c,id);
     const full=c.width==='full'||c.type==='line';
