@@ -901,6 +901,13 @@
     });
     return {state:'ok',shifts};
   };
+  /* NP-HAWK-OP-DASHBOARD-022 v1.0 · Scorecard D13 (PIC Tika): dua kartu OPENING / CLOSING SHIFT EXECUTION menggantikan 4 kartu grooming
+     (record grooming tetap). Nilai = A.shiftExecutionRate (sumber & kelayakan sama dengan Diagram 03, agregasi berbobot hitungan asli,
+     presisi penuh). Perbandingan periode lalu memakai mekanisme yang sudah ada (H.prevPeriod + pembungkus A.model di ops-shell.js →
+     card.change dalam pp dari nilai tak dibulatkan). Target 100% tampil di kartu; tanpa GAP/rasio. N/A bila tidak ada shift eligible. */
+  A.shiftCards=(outletIds,range)=>{const r=A.shiftExecutionRate(outletIds,range);
+    return r.shifts.map((s,i)=>({key:s.key+'-execution',label:(s.key==='opening'?'OPENING':'CLOSING')+' SHIFT EXECUTION',value:s.rate,unit:'percent',direction:'higher',target:100,standardStatus:'pending',note:'',
+      shiftExec:{shift:s.key,label:s.label,accent:i===0?'#105630':'#b58a32',state:r.state==='ok'?s.state:'unavailable',executed:s.rate===null?null:s.executed,eligible:s.rate===null?null:s.eligible,target:100}}));};
   A.shiftRateChart=(outletIds,range)=>{const r=A.shiftExecutionRate(outletIds,range);return {id:'shift-execution-rate',title:'SHIFT CHECKLIST EXECUTION RATE',type:'donut',unit:'percent',dualDonut:r,categories:r.shifts.map(s=>s.label),series:[{name:'Execution rate',values:r.shifts.map(s=>s.rate)}],keepCategories:true,direction:'higher',width:'half'};};
   A.model=id=>{
     const d=A.definitions.find(x=>x.id===id);if(!d)return {cards:[],charts:[],table:table([],[]),sourceCount:0,verifiedCount:0};
@@ -1013,7 +1020,7 @@
       m.table=table([col('employee','Employee ID demo'),col('outlet','Outlet'),col('dept','Departemen'),col('instrument','Instrumen'),col('score','Score','percent')],latest.map(x=>({employee:x.values.employeeRef,outlet:short(x.outlet),dept:x.values.department,instrument:x.values.instrument,score:pct(v(x,'achieved'),v(x,'possible'))})));
     }else if(id==='grooming'){
       const checked=r.filter(x=>x.values.checkStatus!=='Belum diperiksa'),passed=r.filter(x=>x.values.checkStatus==='Sesuai');
-      m.cards=[card('checked','Grooming check',r.length?checked.length:null),card('not-executed','Not executed',r.length?r.length-checked.length:null,'number','lower'),card('compliance','Grooming compliance',pct(passed.length,checked.length),'percent','higher','Lulus / pemeriksaan terlaksana. Pemeriksaan belum dilakukan ditampilkan terpisah.'),card('coverage','Check coverage',pct(checked.length,r.length),'percent','higher')];
+      m.cards=A.shiftCards(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'});/* NP-022: 4 kartu grooming lama (Grooming check, Not executed, Grooming compliance, Check coverage) disembunyikan; record grooming tidak dihapus */
       const dates=[...new Set(r.map(x=>x.date))].sort(),os=outletSeries(r,rr=>rr);
       m.charts=[A.shiftTrendChart(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'}),/* NP-021: Diagram 01 lama (Daily grooming compliance trend) diganti; record grooming tidak dihapus */A.shiftOutletChart(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'}),/* NP-020: Diagram 02 lama (Grooming compliance by outlet) diganti; record grooming tidak dihapus */A.shiftRateChart(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'})];/* NP-019: Diagram 03 lama (Compliant checks contribution by outlet) diganti; record grooming tidak dihapus */
       /* NP-HAWK-OP-DASHBOARD-018: Grooming compliance register diganti SHIFT CHECKLIST EXECUTION SUMMARY (sumber checklist terpisah, bukan grooming). */
@@ -1036,7 +1043,7 @@
       /* NP-HAWK-OP-BISNIS-PROSES-003: dokumen yang sama (latest, terverifikasi, filter & lingkup terapan) untuk Export; non-enumerable agar model/baseline tidak berubah. */
       Object.defineProperty(m,'exportDocs',{value:latest,enumerable:false});
     }
-    if(!r.length){m.cards=m.cards.map(c=>({...c,value:null}));m.charts=m.charts.map(c=>c.ytd||c.keepCategories?c:({...c,categories:[],series:c.series.map(s=>({...s,values:[]}))}));/* NP-009: Diagram 03 YTD memakai periode lokalnya sendiri */if(!m.table.sourceIndependent)m.table.rows=[];/* NP-018: tabel checklist shift bersumber terpisah dari record grooming */if(m.tables)m.tables.forEach(t=>t.rows=[]);if(m.outletCards)m.outletCards=[];}
+    if(!r.length){m.cards=m.cards.map(c=>c.shiftExec?c:({...c,value:null}));/* NP-022: scorecard shift bersumber checklist, bukan record grooming */m.charts=m.charts.map(c=>c.ytd||c.keepCategories?c:({...c,categories:[],series:c.series.map(s=>({...s,values:[]}))}));/* NP-009: Diagram 03 YTD memakai periode lokalnya sendiri */if(!m.table.sourceIndependent)m.table.rows=[];/* NP-018: tabel checklist shift bersumber terpisah dari record grooming */if(m.tables)m.tables.forEach(t=>t.rows=[]);if(m.outletCards)m.outletCards=[];}
     return m;
   };
   A.ensure();
