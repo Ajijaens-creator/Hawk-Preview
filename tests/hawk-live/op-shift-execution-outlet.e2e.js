@@ -134,15 +134,15 @@ const STD = { opening: O.map((o, i) => ({ outlet: o, n: 30, exec: [29, 29, 27, 2
   ok('T23 Diagram 03 tetap (dual donut Opening/Closing, tanpa insight)', d3.title === 'SHIFT CHECKLIST EXECUTION RATE' && same(d3.items, ['Opening Shift', 'Closing Shift']) && !d3.insight);
   await fix(null);
   const cur = await ev(() => { const m = OPX.analytics.model('grooming'); return { cards: m.cards.map(c => c.key), charts: m.charts.map(c => c.id), d1Insight: !!document.querySelector('#opx-root .an-chart-card[data-chart-id="grooming-trend"] .an-insight-slot') }; });
-  ok('T24 Scorecard & Diagram 01 tetap (Insight Diagram 01 tetap ada); hanya Diagram 02 diganti', same(cur.cards, ['checked', 'not-executed', 'compliance', 'coverage']) && same(cur.charts, ['grooming-trend', 'shift-execution-outlet', 'shift-execution-rate']) && cur.d1Insight);
+  ok('T24 Scorecard & Diagram 01 tetap (Insight Diagram 01 tetap ada); hanya Diagram 02 diganti', same(cur.cards, ['checked', 'not-executed', 'compliance', 'coverage']) && same(cur.charts, ['shift-execution-trend', 'shift-execution-outlet', 'shift-execution-rate']) /* NP-021: Diagram 01 diganti, diuji di op-shift-execution-trend */);
   const noDel = await ev(() => OPX.analytics.ensure().records.filter(r => r.group === 'grooming').length);
   ok('T24 Record grooming tidak dihapus', noDel > 0, noDel + ' record');
   if (MAIN) {
     const snapshot = async url => { const q = await browser.newPage(); await q.goto(url + 'portal.html#op-dashboard');
       const r = await q.evaluate(() => { const o = {}; for (const acc of ['mgr-eni', 'spv-CTR']) { OPX.actions['account-select']({ dataset: { id: acc } }); if (acc === 'mgr-eni') OPX.state.outletId = 'all'; for (const [f, t] of [['2026-10-01', '2026-10-31'], ['2026-01-01', '2026-10-31']]) { OPX.ui.analyticsFrom = f; OPX.ui.analyticsTo = t;
-        const A = OPX.analytics; A.definitions.forEach(d => { const m = A.model(d.id); o[acc + '/' + f + '/' + d.id] = d.id === 'grooming' ? { cards: m.cards, charts: [m.charts[0], m.charts[2]], table: m.table, sourceCount: m.sourceCount, verifiedCount: m.verifiedCount } : { cards: m.cards, charts: m.charts, table: m.table, tables: m.tables, sourceCount: m.sourceCount }; }); } } return JSON.stringify(o); });
+        const A = OPX.analytics; A.definitions.forEach(d => { const m = A.model(d.id); o[acc + '/' + f + '/' + d.id] = d.id === 'grooming' ? { cards: m.cards, charts: [m.charts[2]] /* NP-021 */, table: m.table, sourceCount: m.sourceCount, verifiedCount: m.verifiedCount } : { cards: m.cards, charts: m.charts, table: m.table, tables: m.tables, sourceCount: m.sourceCount }; }); } } return JSON.stringify(o); });
       await q.goto(url + 'portal.html#op-analytics-grooming'); await q.waitForTimeout(400);
-      const dm = await q.evaluate(() => ({ kpi: (document.querySelector('#opx-root .an-kpis, #opx-root .an-kpi-grid') || {}).innerText || '', d13: [...document.querySelectorAll('#opx-root .an-chart-card')].filter((c, i) => i !== 1).map(c => c.outerHTML), table: document.querySelector('#opx-root .an-shift5').innerText }));
+      const dm = await q.evaluate(() => ({ kpi: (document.querySelector('#opx-root .an-kpis, #opx-root .an-kpi-grid') || {}).innerText || '', d13: [...document.querySelectorAll('#opx-root .an-chart-card')].filter((c, i) => i === 2).map(c => c.outerHTML) /* NP-021 */, table: document.querySelector('#opx-root .an-shift5').innerText }));
       await q.close(); return { m: JSON.parse(r), dm }; };
     const a = await snapshot(BASE), b = await snapshot(MAIN);
     const diff = Object.keys(b.m).filter(k => !same(a.m[k], b.m[k]));

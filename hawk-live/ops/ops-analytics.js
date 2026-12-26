@@ -325,7 +325,24 @@ ${E(ser[i].name)}: ${E(String(v))}</title></rect><text x="${(x+bw/2).toFixed(2)}
       bars+=`<text x="${cx}" y="${h-bottom+22}" text-anchor="middle" class="an-category-label">${E(o.label)}</text>`;});
     return `<button class="an-visual-button" data-act="analytics-detail" ${attr(id,c.id)} aria-label="Buka detail ${E(c.title)}"><svg class="an-plot an-oe-plot" viewBox="0 0 ${w} ${h}" role="img" aria-label="${E(c.title)}" data-ymax="${max}" data-ystep="${step}">${grid}<line x1="${left}" y1="${y(0)}" x2="${w-right}" y2="${y(0)}" class="an-baseline"/>${bars}</svg></button>`;
   }
+  /* NP-HAWK-OP-DASHBOARD-021: Diagram 01 D13 = multi-series line per outlet, sumbu Y tetap 0–100%, marker per titik, garis putus di
+     titik N/A (tidak diinterpolasi, tidak jadi 0), tanpa label permanen/target/insight. Tooltip: interval + semua outlet dalam lingkup. */
+  function shiftTrendVisual(c,id){
+    const t=c.shiftTrend,iv=t.intervals,n=iv.length,w=920,h=260,left=58,right=28,top=16,bottom=42,pw=w-left-right,ph=h-top-bottom;
+    const x=j=>left+(n<=1?pw/2:pw*j/(n-1)),y=v=>top+(100-v)/100*ph,pv=v=>v===null?'N/A':A.shiftPct(v);
+    let grid='';for(let v=0;v<=100;v+=25)grid+=`<line x1="${left}" y1="${y(v).toFixed(2)}" x2="${w-right}" y2="${y(v).toFixed(2)}" class="an-grid-line"/><text x="${left-8}" y="${(y(v)+4).toFixed(2)}" text-anchor="end" class="an-axis-label">${v}%</text>`;
+    const tip=j=>[iv[j].long,...t.outlets.map(o=>`${o.label}: ${pv(o.values[j])}`)].join('\n');
+    const lines=t.outlets.map(o=>{const sg=[];let cur=[];o.values.forEach((v,j)=>{if(v!==null)cur.push(`${x(j).toFixed(2)},${y(v).toFixed(2)}`);else if(cur.length){sg.push(cur);cur=[];}});if(cur.length)sg.push(cur);
+      const sh=TREND_SHAPES[o.shape],tag=sh==='circle'?'circle':sh==='square'?'rect':'polygon';
+      return `<g class="an-st-series" data-outlet="${E(o.id)}">`+sg.map(q=>q.length>1?`<polyline class="an-st-line" points="${q.join(' ')}" fill="none" stroke="${o.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`:'').join('')+
+        o.values.map((v,j)=>v===null?'':trendMarker(sh,x(j),y(v),3.8,o.color,`class="an-st-point" data-outlet="${E(o.id)}" data-interval="${E(iv[j].key)}" data-value="${E(String(v))}"><title>${E(tip(j))}</title></${tag}>`)).join('')+'</g>';}).join('');
+    const stride=Math.max(1,Math.ceil(n/(w<700?8:12))),ticks=iv.map((m,j)=>j%stride===0||j===n-1?`<text x="${x(j).toFixed(2)}" y="${h-18}" text-anchor="middle" class="an-axis-label an-st-tick" data-interval="${E(m.key)}">${E(m.short)}</text>`:'').join('');
+    const empty=!t.hasData?`<text x="${(left+pw/2).toFixed(2)}" y="${(top+ph/2).toFixed(2)}" text-anchor="middle" class="an-st-na">N/A</text>`:'';
+    return `<button class="an-visual-button" data-act="analytics-detail" ${attr(id,c.id)} aria-label="Buka detail ${E(c.title)}"><svg class="an-plot an-st-plot" viewBox="0 0 ${w} ${h}" role="img" aria-label="${E(c.title)}" data-mode="${E(t.mode||'')}">${grid}${empty}${lines}${ticks}</svg></button>`;
+  }
+  function shiftTrendLegend(c){return `<div class="an-chart-legend an-st-legend">${c.shiftTrend.outlets.map(o=>`<span class="an-legend-item" data-outlet="${E(o.id)}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${trendMarker(TREND_SHAPES[o.shape],6,6,4,o.color,'/>')}</svg>${E(o.label)}</span>`).join('')}</div>`;}
   function chartHTML(c,id,index){
+    if(c.shiftTrend)return `<section class="an-chart-card an-wide an-st-card" data-chart-id="${E(c.id)}"><div class="an-chart-head"><div><span class="an-widget-index">DIAGRAM ${String(index+1).padStart(2,'0')}</span><h3>${E(c.title)}</h3></div>${outlineAction('analytics-detail','Detail',id,c.id)}</div>${shiftTrendLegend(c)}${shiftTrendVisual(c,id)}</section>`;
     if(c.outletExec)return `<section class="an-chart-card an-oe-card" data-chart-id="${E(c.id)}"><div class="an-chart-head"><div><span class="an-widget-index">DIAGRAM ${String(index+1).padStart(2,'0')}</span><h3>${E(c.title)}</h3></div>${outlineAction('analytics-detail','Detail',id,c.id)}</div>${legend(c,id)}${outletExecVisual(c,id)}</section>`;
     if(c.dualDonut)return `<section class="an-chart-card an-dd-card" data-chart-id="${E(c.id)}"><div class="an-chart-head"><div><span class="an-widget-index">DIAGRAM ${String(index+1).padStart(2,'0')}</span><h3>${E(c.title)}</h3></div>${outlineAction('analytics-detail','Detail',id,c.id)}</div>${dualDonutVisual(c,id)}</section>`;
     const has=chartHasValues(c);

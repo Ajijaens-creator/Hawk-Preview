@@ -1554,3 +1554,7 @@ a.st-chip:hover { background: #f5e4b5; }
 .opx .an-oe-card .an-oe-label{font-size:13px;font-weight:750;fill:#1f2a1c;font-variant-numeric:tabular-nums}
 .opx .an-oe-card .an-oe-na-label{font-size:13px;font-weight:650;fill:#8a8f85}
 .opx .an-oe-card .an-oe-plot{width:100%;height:auto;display:block}
+/* NP-HAWK-OP-DASHBOARD-021 · Diagram 01 D13 SHIFT CHECKLIST EXECUTION TREND BY OUTLET (hanya .an-st-card) */
+.opx .an-st-card .an-st-plot{width:100%;height:auto;display:block;overflow:visible}
+.opx .an-st-card .an-st-na{font-size:14px;font-weight:650;fill:#8a8f85}
+.opx .an-st-card .an-st-legend .an-legend-item{cursor:default}
