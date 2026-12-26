@@ -791,6 +791,45 @@
   A.SHIFT_RATE_SHIFTS=[['morning','opening','Opening Shift','#0b5527'],['afternoon','closing','Closing Shift','#d08a12']];
   A.shiftNow=()=>Date.now();
   A.shiftDeadline=v=>{const t=String(v??'').trim();if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(t))return null;const ms=Date.parse(t);return Number.isFinite(ms)?ms:null;};
+  /* Klasifikasi satu kewajiban shift unik (semua submission Tanggal+Outlet+Shift yang sama) — dipakai Diagram 03 (NP-019) & Diagram 02 (NP-020).
+     executed | not (eligible, belum terlaksana) | notDue (dikecualikan) | unverified (dikecualikan, tidak diasumsikan). */
+  A.shiftClassify=(list,now)=>{
+    const st=new Set(list.map(x=>A.shiftStatus(x.status)||'?'));
+    if(st.size!==1||st.has('?'))return 'unverified';
+    const status=[...st][0],dl=list.map(x=>A.shiftDeadline(x.deadline)).filter(v=>v!==null),deadline=dl.length?Math.min(...dl):null;
+    if(status==='Executed')return list.some(x=>x.mandatoryComplete===false)?'unverified':'executed';
+    if(status==='Not Executed')return 'not';
+    if(deadline===null)return 'unverified';
+    if(now<deadline)return 'notDue';
+    if(status==='In Progress')return 'not';
+    return list.some(x=>x.obligationVerified===true)?'not':'unverified';/* Pending lewat deadline */
+  };
+  /* NP-HAWK-OP-DASHBOARD-020 v1.0 · Diagram 02 SHIFT CHECKLIST EXECUTION BY OUTLET (D13, PIC Tika). Grouped bar Executed / Not Executed
+     per outlet, Opening (morning) + Closing (afternoon) digabung. Sumber & aturan kelayakan SAMA dengan Diagram 03 (A.shiftClassify).
+     Executed = shift executed; Not Executed = shift eligible yang belum terlaksana (In Progress/Pending lewat deadline, Not Executed).
+     Status asli NP-018 tidak diubah. Outlet N/A bila: sumber tidak tersedia, salah satu shift (Opening/Closing) tidak punya data
+     pada periode (cakupan tidak lengkap), atau tidak ada shift eligible. Outlet dari master H.outlets dalam lingkup akun. */
+  A.shiftExecutionByOutlet=(outletIds,range,now=A.shiftNow())=>{
+    let src=null;try{src=A.shiftChecklistSource(range);}catch(e){src=null;}
+    const scope=H.outlets.filter(o=>outletIds.includes(o.id));
+    const row=(o,state,reason)=>({id:o.id,label:o.short||o.id,state,reason,executed:null,notExecuted:null,eligible:null});
+    if(!Array.isArray(src))return {state:'unavailable',outlets:scope.map(o=>row(o,'na','source'))};
+    const from=range?.from||'0000-01-01',to=range?.to||'9999-12-31',groups=new Map();
+    src.forEach(x=>{
+      const date=String(x?.date||'').slice(0,10),outlet=x?.outlet,shift=String(x?.shift||'').toLowerCase();
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<from||date>to||!outletIds.includes(outlet)||!['morning','afternoon'].includes(shift))return;
+      const k=date+'|'+outlet+'|'+shift;if(!groups.has(k))groups.set(k,{outlet,shift,list:[]});groups.get(k).list.push(x);
+    });
+    const outlets=scope.map(o=>{
+      const gs=[...groups.values()].filter(g=>g.outlet===o.id),has=sh=>gs.some(g=>g.shift===sh);
+      if(!has('morning')||!has('afternoon'))return row(o,'na','coverage');
+      let ex=0,ne=0;gs.forEach(g=>{const c=A.shiftClassify(g.list,now);if(c==='executed')ex++;else if(c==='not')ne++;});
+      if(ex+ne===0)return row(o,'na','none');
+      return {id:o.id,label:o.short||o.id,state:'ok',reason:'',executed:ex,notExecuted:ne,eligible:ex+ne};
+    });
+    return {state:'ok',outlets};
+  };
+  A.shiftOutletChart=(outletIds,range)=>{const r=A.shiftExecutionByOutlet(outletIds,range);return {id:'shift-execution-outlet',title:'SHIFT CHECKLIST EXECUTION BY OUTLET',type:'bar',unit:'int',outletExec:r,categories:r.outlets.map(o=>o.label),series:[{name:'Executed',color:'#105630',values:r.outlets.map(o=>o.executed)},{name:'Not Executed',color:'#B33E3E',values:r.outlets.map(o=>o.notExecuted)}],keepCategories:true,direction:'neutral',width:'half'};};
   A.shiftExecutionRate=(outletIds,range,now=A.shiftNow())=>{
     let src=null;try{src=A.shiftChecklistSource(range);}catch(e){src=null;}
     const blank=(k,label,color,state)=>({key:k,label,color,state,executed:0,eligible:0,notDue:0,unverified:0,duplicates:0,rate:null,target:100,gap:null});
@@ -804,15 +843,8 @@
     const shifts=A.SHIFT_RATE_SHIFTS.map(([src0,k,l,c])=>{
       const s=blank(k,l,c,'ok');let seen=0;
       groups.forEach(g=>{if(g.shift!==src0)return;seen++;if(g.list.length>1)s.duplicates+=g.list.length-1;
-        const st=new Set(g.list.map(x=>A.shiftStatus(x.status)||'?'));
-        if(st.size!==1||st.has('?')){s.unverified++;return;}
-        const status=[...st][0],dl=g.list.map(x=>A.shiftDeadline(x.deadline)).filter(v=>v!==null),deadline=dl.length?Math.min(...dl):null;
-        if(status==='Executed'){if(g.list.some(x=>x.mandatoryComplete===false)){s.unverified++;return;}s.executed++;s.eligible++;return;}
-        if(status==='Not Executed'){s.eligible++;return;}
-        if(deadline===null){s.unverified++;return;}
-        if(now<deadline){s.notDue++;return;}
-        if(status==='In Progress'){s.eligible++;return;}
-        if(g.list.some(x=>x.obligationVerified===true))s.eligible++;else s.unverified++;/* Pending lewat deadline */
+        const cls=A.shiftClassify(g.list,now);
+        if(cls==='executed'){s.executed++;s.eligible++;}else if(cls==='not')s.eligible++;else if(cls==='notDue')s.notDue++;else s.unverified++;
       });
       if(!seen)s.state='nodata';
       s.rate=s.eligible>0?s.executed/s.eligible*100:null;s.gap=s.rate===null?null:s.rate-100;
@@ -934,7 +966,7 @@
       const checked=r.filter(x=>x.values.checkStatus!=='Belum diperiksa'),passed=r.filter(x=>x.values.checkStatus==='Sesuai');
       m.cards=[card('checked','Grooming check',r.length?checked.length:null),card('not-executed','Not executed',r.length?r.length-checked.length:null,'number','lower'),card('compliance','Grooming compliance',pct(passed.length,checked.length),'percent','higher','Lulus / pemeriksaan terlaksana. Pemeriksaan belum dilakukan ditampilkan terpisah.'),card('coverage','Check coverage',pct(checked.length,r.length),'percent','higher')];
       const dates=[...new Set(r.map(x=>x.date))].sort(),os=outletSeries(r,rr=>rr);
-      m.charts=[chart('grooming-trend','Daily grooming compliance trend','line','number',dates,[{name:'Terlaksana',values:dates.map(date=>checked.filter(x=>x.date===date).length)},{name:'Belum diperiksa',values:dates.map(date=>r.filter(x=>x.date===date&&x.values.checkStatus==='Belum diperiksa').length)}],{width:'full'}),chart('grooming-outlet','Grooming compliance by outlet','bar','number',os.map(x=>x.label),['Sesuai','Perlu perbaikan','Belum diperiksa'].map(state=>({name:state,values:os.map(o=>o.value.filter(x=>x.values.checkStatus===state).length)}))),A.shiftRateChart(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'})];/* NP-019: Diagram 03 lama (Compliant checks contribution by outlet) diganti; record grooming tidak dihapus */
+      m.charts=[chart('grooming-trend','Daily grooming compliance trend','line','number',dates,[{name:'Terlaksana',values:dates.map(date=>checked.filter(x=>x.date===date).length)},{name:'Belum diperiksa',values:dates.map(date=>r.filter(x=>x.date===date&&x.values.checkStatus==='Belum diperiksa').length)}],{width:'full'}),A.shiftOutletChart(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'}),/* NP-020: Diagram 02 lama (Grooming compliance by outlet) diganti; record grooming tidak dihapus */A.shiftRateChart(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'})];/* NP-019: Diagram 03 lama (Compliant checks contribution by outlet) diganti; record grooming tidak dihapus */
       /* NP-HAWK-OP-DASHBOARD-018: Grooming compliance register diganti SHIFT CHECKLIST EXECUTION SUMMARY (sumber checklist terpisah, bukan grooming). */
       m.table=A.shiftChecklistTable(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'});
     }else if(id==='process'){
