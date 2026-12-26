@@ -90,6 +90,10 @@
   const MONTHS = { Januari: 'January', Februari: 'February', Maret: 'March', April: 'April', Mei: 'May', Juni: 'June', Juli: 'July', Agustus: 'August', September: 'September', Oktober: 'October', November: 'November', Desember: 'December' };
   const tr = (s) => DICT[s] !== undefined ? DICT[s] : null;
   const PATTERNS = [
+    /* NP-HAWK-OP-DASHBOARD-022: scorecard shift D13 */
+    [/^([▲▼■]) ([+−]?)([\d.,]+) pp vs periode lalu$/, (m, a, b, c) => `${a} ${b}${c} pp vs previous period`],
+    [/^N\/A vs periode lalu$/, () => 'N/A vs previous period'],
+    [/^([\d.]+) dari ([\d.]+) shift tereksekusi$/, (m, a, b) => `${a} of ${b} shifts executed`],
     [/^Buka\/tutup (.+)$/, (m, a) => `Expand/collapse ${tr(a) || a}`],
     [/^Test Lab · (\d+) role · (\d+) skenario$/, (m, a, b) => `Test Lab · ${a} roles · ${b} scenarios`],
     [/^(\d+) skenario · (\d+) role tim$/, (m, a, b) => `${a} scenarios · ${b} team roles`],
