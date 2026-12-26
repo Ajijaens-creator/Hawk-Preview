@@ -830,6 +830,55 @@
     return {state:'ok',outlets};
   };
   A.shiftOutletChart=(outletIds,range)=>{const r=A.shiftExecutionByOutlet(outletIds,range);return {id:'shift-execution-outlet',title:'SHIFT CHECKLIST EXECUTION BY OUTLET',type:'bar',unit:'int',outletExec:r,categories:r.outlets.map(o=>o.label),series:[{name:'Executed',color:'#105630',values:r.outlets.map(o=>o.executed)},{name:'Not Executed',color:'#B33E3E',values:r.outlets.map(o=>o.notExecuted)}],keepCategories:true,direction:'neutral',width:'half'};};
+  /* NP-HAWK-OP-DASHBOARD-021 v1.0 · Diagram 01 SHIFT CHECKLIST EXECUTION TREND BY OUTLET (D13, PIC Tika). Multi-series line, satu garis
+     per outlet berwenang, Opening (morning) + Closing (afternoon) digabung. Rate interval = Σ executed ÷ Σ eligible × 100 (hitungan
+     asli, bukan rata-rata persentase, tidak kumulatif). Aturan kelayakan = A.shiftClassify (NP-019/020). Interval otomatis dari rentang
+     tanggal global (inklusif): 1–7 hari harian, 8–31 mingguan, >31 bulanan. Minggu kalender: hook A.shiftWeekStart (0 = Minggu) karena
+     belum ada kalender pelaporan mingguan HAWK yang terverifikasi; nilai bawaan cocok dengan contoh NP/NV (15–21 Nov 2026).
+     Interval terpotong mengikuti rentang. Titik N/A bila sumber tidak ada, cakupan Opening/Closing interval tidak lengkap, atau tidak
+     ada shift eligible; garis diputus di titik N/A. Warna outlet tetap per ID (A.SHIFT_OUTLET_COLORS, referensi NV-021). */
+  A.SHIFT_OUTLET_COLORS={CTR:'#105630',SHT:'#DFA34B',TRL:'#437CB5',BSM:'#9165B5'};
+  A.SHIFT_OUTLET_FALLBACK=['#5d8e99','#ab6407','#a78ab8','#80a862'];
+  A.shiftWeekStart=0;
+  A.shiftPct=v=>v===null||v===undefined||!Number.isFinite(Number(v))?'N/A':Number(v).toLocaleString('id-ID',{maximumFractionDigits:2})+'%';/* hingga 2 desimal, tanpa nol berlebih (92,86% · 100%) */
+  const SHM=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'],LHM=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const dUTC=k=>{const [y,m,d]=k.split('-').map(Number);return Date.UTC(y,m-1,d);},kUTC=t=>new Date(t).toISOString().slice(0,10);
+  A.shiftIntervals=range=>{
+    const from=range?.from,to=range?.to;if(!/^\d{4}-\d{2}-\d{2}$/.test(from||'')||!/^\d{4}-\d{2}-\d{2}$/.test(to||'')||from>to)return {mode:null,days:0,intervals:[]};
+    const days=Math.round((dUTC(to)-dUTC(from))/864e5)+1,mode=days<=7?'daily':days<=31?'weekly':'monthly',out=[];
+    const pd=k=>{const [y,m,d]=k.split('-').map(Number);return {y,m,d};};
+    const lab=(a,b)=>{const A1=pd(a),B1=pd(b);if(a===b)return {short:`${A1.d} ${SHM[A1.m-1]}`,long:`${A1.d} ${LHM[A1.m-1]} ${A1.y}`};
+      if(A1.y===B1.y&&A1.m===B1.m)return {short:`${A1.d}–${B1.d} ${SHM[A1.m-1]}`,long:`${A1.d}–${B1.d} ${LHM[A1.m-1]} ${A1.y}`};
+      if(A1.y===B1.y)return {short:`${A1.d} ${SHM[A1.m-1]}–${B1.d} ${SHM[B1.m-1]}`,long:`${A1.d} ${LHM[A1.m-1]} – ${B1.d} ${LHM[B1.m-1]} ${A1.y}`};
+      return {short:`${A1.d} ${SHM[A1.m-1]} ${String(A1.y).slice(2)}–${B1.d} ${SHM[B1.m-1]} ${String(B1.y).slice(2)}`,long:`${A1.d} ${LHM[A1.m-1]} ${A1.y} – ${B1.d} ${LHM[B1.m-1]} ${B1.y}`};};
+    if(mode==='daily')for(let t=dUTC(from);t<=dUTC(to);t+=864e5){const k=kUTC(t);out.push({key:k,from:k,to:k,...lab(k,k)});}
+    else if(mode==='weekly'){let t=dUTC(from);while(t<=dUTC(to)){const dow=new Date(t).getUTCDay(),end=Math.min(dUTC(to),t+((A.shiftWeekStart+6-dow+7)%7)*864e5),a=kUTC(t),b=kUTC(end);out.push({key:a,from:a,to:b,...lab(a,b)});t=end+864e5;}}
+    else{let {y,m}=pd(from);while(true){const ms=`${y}-${String(m).padStart(2,'0')}-01`,me=kUTC(Date.UTC(y,m,0)),a=ms<from?from:ms,b=me>to?to:me;if(a>to)break;
+      const multiYear=pd(from).y!==pd(to).y;out.push({key:ms.slice(0,7),from:a,to:b,short:multiYear?`${SHM[m-1]} ${String(y).slice(2)}`:SHM[m-1],long:`${LHM[m-1]} ${y}`+(a!==ms||b!==me?` (${pd(a).d}–${pd(b).d})`:''),partial:a!==ms||b!==me});m++;if(m>12){m=1;y++;}}}
+    return {mode,days,intervals:out};
+  };
+  A.shiftExecutionTrend=(outletIds,range,now=A.shiftNow())=>{
+    let src=null;try{src=A.shiftChecklistSource(range);}catch(e){src=null;}
+    const P=A.shiftIntervals(range),scope=H.outlets.filter(o=>outletIds.includes(o.id)),allIdx=new Map(H.outlets.map((o,i)=>[o.id,i]));
+    const color=o=>A.SHIFT_OUTLET_COLORS[o.id]||A.SHIFT_OUTLET_FALLBACK[allIdx.get(o.id)%A.SHIFT_OUTLET_FALLBACK.length];
+    const na=reason=>({state:'na',reason,executed:null,eligible:null,rate:null});
+    const available=Array.isArray(src),groups=new Map();
+    if(available)src.forEach(x=>{
+      const date=String(x?.date||'').slice(0,10),outlet=x?.outlet,shift=String(x?.shift||'').toLowerCase();
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<range.from||date>range.to||!outletIds.includes(outlet)||!['morning','afternoon'].includes(shift))return;
+      const k=date+'|'+outlet+'|'+shift;if(!groups.has(k))groups.set(k,{date,outlet,shift,list:[]});groups.get(k).list.push(x);
+    });
+    const gl=[...groups.values()];
+    const outlets=scope.map(o=>{const mine=gl.filter(g=>g.outlet===o.id);
+      const points=P.intervals.map(iv=>{if(!available)return na('source');
+        const gs=mine.filter(g=>g.date>=iv.from&&g.date<=iv.to),has=sh=>gs.some(g=>g.shift===sh);
+        if(!gs.length)return na('none');if(!has('morning')||!has('afternoon'))return na('coverage');
+        let ex=0,el=0;gs.forEach(g=>{const c=A.shiftClassify(g.list,now);if(c==='executed'){ex++;el++;}else if(c==='not')el++;});
+        return el?{state:'ok',reason:'',executed:ex,eligible:el,rate:ex/el*100}:na('none');});
+      return {id:o.id,label:o.short||o.id,color:color(o),shape:allIdx.get(o.id)%4,points,values:points.map(p=>p.rate)};});
+    return {state:available?'ok':'unavailable',mode:P.mode,days:P.days,intervals:P.intervals,outlets,hasData:outlets.some(o=>o.points.some(p=>p.state==='ok'))};
+  };
+  A.shiftTrendChart=(outletIds,range)=>{const r=A.shiftExecutionTrend(outletIds,range);return {id:'shift-execution-trend',title:'SHIFT CHECKLIST EXECUTION TREND BY OUTLET',type:'line',unit:'percent',shiftTrend:r,categories:r.intervals.map(i=>i.short),series:r.outlets.map(o=>({name:o.label,color:o.color,values:o.values})),keepCategories:true,direction:'higher',width:'full'};};
   A.shiftExecutionRate=(outletIds,range,now=A.shiftNow())=>{
     let src=null;try{src=A.shiftChecklistSource(range);}catch(e){src=null;}
     const blank=(k,label,color,state)=>({key:k,label,color,state,executed:0,eligible:0,notDue:0,unverified:0,duplicates:0,rate:null,target:100,gap:null});
@@ -966,7 +1015,7 @@
       const checked=r.filter(x=>x.values.checkStatus!=='Belum diperiksa'),passed=r.filter(x=>x.values.checkStatus==='Sesuai');
       m.cards=[card('checked','Grooming check',r.length?checked.length:null),card('not-executed','Not executed',r.length?r.length-checked.length:null,'number','lower'),card('compliance','Grooming compliance',pct(passed.length,checked.length),'percent','higher','Lulus / pemeriksaan terlaksana. Pemeriksaan belum dilakukan ditampilkan terpisah.'),card('coverage','Check coverage',pct(checked.length,r.length),'percent','higher')];
       const dates=[...new Set(r.map(x=>x.date))].sort(),os=outletSeries(r,rr=>rr);
-      m.charts=[chart('grooming-trend','Daily grooming compliance trend','line','number',dates,[{name:'Terlaksana',values:dates.map(date=>checked.filter(x=>x.date===date).length)},{name:'Belum diperiksa',values:dates.map(date=>r.filter(x=>x.date===date&&x.values.checkStatus==='Belum diperiksa').length)}],{width:'full'}),A.shiftOutletChart(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'}),/* NP-020: Diagram 02 lama (Grooming compliance by outlet) diganti; record grooming tidak dihapus */A.shiftRateChart(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'})];/* NP-019: Diagram 03 lama (Compliant checks contribution by outlet) diganti; record grooming tidak dihapus */
+      m.charts=[A.shiftTrendChart(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'}),/* NP-021: Diagram 01 lama (Daily grooming compliance trend) diganti; record grooming tidak dihapus */A.shiftOutletChart(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'}),/* NP-020: Diagram 02 lama (Grooming compliance by outlet) diganti; record grooming tidak dihapus */A.shiftRateChart(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'})];/* NP-019: Diagram 03 lama (Compliant checks contribution by outlet) diganti; record grooming tidak dihapus */
       /* NP-HAWK-OP-DASHBOARD-018: Grooming compliance register diganti SHIFT CHECKLIST EXECUTION SUMMARY (sumber checklist terpisah, bukan grooming). */
       m.table=A.shiftChecklistTable(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'});
     }else if(id==='process'){
