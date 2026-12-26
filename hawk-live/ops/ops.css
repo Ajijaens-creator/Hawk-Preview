@@ -1550,3 +1550,7 @@ a.st-chip:hover { background: #f5e4b5; }
 .opx .an-dd-card .an-dd-item figcaption{font-size:13px;font-weight:650;color:#3d4438;text-align:center}
 .opx .an-dd-card{display:flex;flex-direction:column}
 .opx .an-dd-card .an-dd{flex:1;align-content:center}
+/* NP-HAWK-OP-DASHBOARD-020 · Diagram 02 D13 SHIFT CHECKLIST EXECUTION BY OUTLET (hanya .an-oe-card) */
+.opx .an-oe-card .an-oe-label{font-size:13px;font-weight:750;fill:#1f2a1c;font-variant-numeric:tabular-nums}
+.opx .an-oe-card .an-oe-na-label{font-size:13px;font-weight:650;fill:#8a8f85}
+.opx .an-oe-card .an-oe-plot{width:100%;height:auto;display:block}

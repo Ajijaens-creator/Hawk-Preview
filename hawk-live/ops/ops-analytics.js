@@ -310,7 +310,23 @@
       return `<figure class="an-dd-item" data-shift="${E(s.key)}" data-state="${ok?(v>=100?'full':v>0?'partial':'zero'):'na'}"><svg class="an-dd-svg" viewBox="0 0 140 140" role="img" aria-label="${E(s.label)}: ${E(ok?pf(v):'N/A')}"><circle cx="70" cy="70" r="${R}" fill="none" stroke="#e6e7e2" stroke-width="18"/>${ok&&l>0?`<circle class="an-dd-arc" cx="70" cy="70" r="${R}" fill="none" stroke="${E(s.color)}" stroke-width="18" stroke-dasharray="${l.toFixed(3)} ${(ring-l).toFixed(3)}" transform="rotate(-90 70 70)"${v>=100?'':' stroke-linecap="butt"'}/>`:''}<text x="70" y="77" text-anchor="middle" class="an-dd-value${ok?'':' an-dd-na'}">${E(ok?pf(v):'N/A')}</text></svg><figcaption>${E(s.label)}</figcaption></figure>`;};
     return `<button type="button" class="an-visual-button an-dd" data-act="analytics-detail" ${attr(id,c.id)} aria-label="Buka detail ${E(c.title)}">${c.dualDonut.shifts.map(one).join('')}</button>`;
   }
+  /* NP-HAWK-OP-DASHBOARD-020: Diagram 02 D13 = grouped bar Executed (hijau) / Not Executed (merah) per outlet, label bilangan bulat di atas
+     tiap batang, sumbu Y mulai 0 dengan interval bulat dinamis + ruang label. Outlet tanpa data terverifikasi → "N/A" (bukan 0/0). */
+  function outletExecVisual(c,id){
+    const outs=c.outletExec.outlets,ser=c.series,vals=outs.flatMap(o=>o.state==='ok'?[o.executed,o.notExecuted]:[]),top0=Math.max(0,...vals);
+    const steps=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000],step=steps.find(s=>top0*1.12/s<=5)||Math.ceil(top0*1.12/5/1000)*1000,max=Math.max(step,Math.ceil(top0*1.12/step)*step);
+    const w=640,h=300,left=46,right=14,top=26,bottom=48,pw=w-left-right,ph=h-top-bottom,y=v=>top+ph-(v/max)*ph;
+    let grid='';for(let v=0;v<=max;v+=step)grid+=`<line x1="${left}" y1="${y(v).toFixed(2)}" x2="${w-right}" y2="${y(v).toFixed(2)}" class="an-grid-line"/><text x="${left-8}" y="${(y(v)+4).toFixed(2)}" text-anchor="end" class="an-axis-label">${v.toLocaleString('id-ID')}</text>`;
+    const n=Math.max(1,outs.length),slot=pw/n,bw=Math.min(44,slot*0.3),gap=Math.min(8,slot*0.05);let bars='';
+    outs.forEach((o,j)=>{const cx=left+slot*j+slot/2;
+      if(o.state!=='ok')bars+=`<g class="an-oe-na" data-outlet="${E(o.id)}"><text x="${cx}" y="${(y(0)-10).toFixed(2)}" text-anchor="middle" class="an-oe-na-label">N/A<title>${E(o.label)}: N/A</title></text></g>`;
+      else [o.executed,o.notExecuted].forEach((v,i)=>{const x=cx+(i===0?-(bw+gap/2):gap/2),yy=y(v),hh=y(0)-yy;bars+=`<g class="an-oe-bar" data-outlet="${E(o.id)}" data-series="${E(ser[i].name)}"><rect x="${x.toFixed(2)}" y="${yy.toFixed(2)}" width="${bw.toFixed(2)}" height="${Math.max(0,hh).toFixed(2)}" rx="2" fill="${E(ser[i].color)}"><title>${E(o.label)}
+${E(ser[i].name)}: ${E(String(v))}</title></rect><text x="${(x+bw/2).toFixed(2)}" y="${(yy-6).toFixed(2)}" text-anchor="middle" class="an-oe-label">${E(String(v))}</text></g>`;});
+      bars+=`<text x="${cx}" y="${h-bottom+22}" text-anchor="middle" class="an-category-label">${E(o.label)}</text>`;});
+    return `<button class="an-visual-button" data-act="analytics-detail" ${attr(id,c.id)} aria-label="Buka detail ${E(c.title)}"><svg class="an-plot an-oe-plot" viewBox="0 0 ${w} ${h}" role="img" aria-label="${E(c.title)}" data-ymax="${max}" data-ystep="${step}">${grid}<line x1="${left}" y1="${y(0)}" x2="${w-right}" y2="${y(0)}" class="an-baseline"/>${bars}</svg></button>`;
+  }
   function chartHTML(c,id,index){
+    if(c.outletExec)return `<section class="an-chart-card an-oe-card" data-chart-id="${E(c.id)}"><div class="an-chart-head"><div><span class="an-widget-index">DIAGRAM ${String(index+1).padStart(2,'0')}</span><h3>${E(c.title)}</h3></div>${outlineAction('analytics-detail','Detail',id,c.id)}</div>${legend(c,id)}${outletExecVisual(c,id)}</section>`;
     if(c.dualDonut)return `<section class="an-chart-card an-dd-card" data-chart-id="${E(c.id)}"><div class="an-chart-head"><div><span class="an-widget-index">DIAGRAM ${String(index+1).padStart(2,'0')}</span><h3>${E(c.title)}</h3></div>${outlineAction('analytics-detail','Detail',id,c.id)}</div>${dualDonutVisual(c,id)}</section>`;
     const has=chartHasValues(c);
     const visual=c.trend?trendVisual(c,id):!has?emptyChart():c.type==='line'&&c.ytd?ytdLine(c,id)+ytdSections(c,id):c.type==='donut'?donut(c,id):c.type==='line'?line(c,id):c.orientation==='horizontal'?horizontalBars(c,id):verticalBars(c,id);
