@@ -1540,3 +1540,13 @@ a.st-chip:hover { background: #f5e4b5; }
 .opx .an-shift5 .an-exec-zero b{color:#b53f3e}
 .opx .an-shift5 .an-exec-tmp{font-style:normal;font-size:10.5px;font-weight:650;color:#8a5a00;background:#fff3dc;border:1px solid #f1d9a8;border-radius:10px;padding:1px 7px}
 .opx .an-table-exports .an-exp-sep{color:#c3c8bd}
+/* NP-HAWK-OP-DASHBOARD-019 · Diagram 03 D13 SHIFT CHECKLIST EXECUTION RATE: dua donut setara (hanya .an-dd-card) */
+.opx .an-dd-card .an-dd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,4vw,40px);align-items:start;justify-items:center;width:100%;padding:18px 8px 10px;background:none;border:0;cursor:pointer;color:inherit;font:inherit}
+.opx .an-dd-card .an-dd:focus-visible{outline:2px solid #c99a2e;outline-offset:4px;border-radius:12px}
+.opx .an-dd-card .an-dd-item{margin:0;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:200px}
+.opx .an-dd-card .an-dd-svg{width:100%;max-width:180px;aspect-ratio:1/1;height:auto;display:block}
+.opx .an-dd-card .an-dd-value{font-size:24px;font-weight:750;fill:#1f2a1c;font-variant-numeric:tabular-nums}
+.opx .an-dd-card .an-dd-value.an-dd-na{fill:#8a8f85;font-weight:650}
+.opx .an-dd-card .an-dd-item figcaption{font-size:13px;font-weight:650;color:#3d4438;text-align:center}
+.opx .an-dd-card{display:flex;flex-direction:column}
+.opx .an-dd-card .an-dd{flex:1;align-content:center}

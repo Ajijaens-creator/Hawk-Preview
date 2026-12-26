@@ -777,6 +777,50 @@
     });
     return {...base,rows,sourceState:'ok',emptyText:A.SHIFT_NO_DATA,csvEmptyMsg:A.SHIFT_NO_DATA};
   };
+  /* NP-HAWK-OP-DASHBOARD-019 v1.1 · Diagram 03 SHIFT CHECKLIST EXECUTION RATE (D13, PIC Tika). Dual donut Opening / Closing Shift.
+     Sumber SAMA dengan NP-018 (A.shiftChecklistSource). Mapping tampilan saja: morning → Opening Shift, afternoon → Closing Shift.
+     Kelayakan (khusus Diagram 03; tabel NP-018 tidak berubah), per kombinasi unik Tanggal + Outlet + Shift (duplikat dihitung sekali):
+       Executed → pembilang & penyebut (bila mandatoryComplete === false → tidak terverifikasi, dikecualikan).
+       Not Executed (dikonfirmasi sumber setelah deadline) → penyebut.
+       In Progress → sebelum deadline dikecualikan; setelah deadline masuk penyebut.
+       Pending → sebelum deadline dikecualikan; setelah deadline masuk penyebut hanya bila obligationVerified === true.
+       Deadline wajib dari sumber (ISO dengan zona waktu, mis. 2026-10-01T11:00:00+08:00); tidak ada/tanpa zona → tidak terverifikasi.
+       Status tak dikenal / duplikat bertentangan → tidak terverifikasi (tidak diasumsikan, dikecualikan).
+     Rate = Executed ÷ Eligible × 100 (presisi penuh). Eligible 0 atau sumber tidak tersedia → N/A. All Outlet = Σ executed ÷ Σ eligible.
+     Target 100% & GAP = Rate − 100 dihitung (tidak ditampilkan di diagram). */
+  A.SHIFT_RATE_SHIFTS=[['morning','opening','Opening Shift','#0b5527'],['afternoon','closing','Closing Shift','#d08a12']];
+  A.shiftNow=()=>Date.now();
+  A.shiftDeadline=v=>{const t=String(v??'').trim();if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(t))return null;const ms=Date.parse(t);return Number.isFinite(ms)?ms:null;};
+  A.shiftExecutionRate=(outletIds,range,now=A.shiftNow())=>{
+    let src=null;try{src=A.shiftChecklistSource(range);}catch(e){src=null;}
+    const blank=(k,label,color,state)=>({key:k,label,color,state,executed:0,eligible:0,notDue:0,unverified:0,duplicates:0,rate:null,target:100,gap:null});
+    if(!Array.isArray(src))return {state:'unavailable',shifts:A.SHIFT_RATE_SHIFTS.map(([,k,l,c])=>blank(k,l,c,'unavailable'))};
+    const allowed=new Set(outletIds),from=range?.from||'0000-01-01',to=range?.to||'9999-12-31',groups=new Map();
+    src.forEach(x=>{
+      const date=String(x?.date||'').slice(0,10),outlet=x?.outlet,shift=String(x?.shift||'').toLowerCase();
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<from||date>to||!allowed.has(outlet)||!['morning','afternoon'].includes(shift))return;
+      const k=date+'|'+outlet+'|'+shift;if(!groups.has(k))groups.set(k,{shift,list:[]});groups.get(k).list.push(x);
+    });
+    const shifts=A.SHIFT_RATE_SHIFTS.map(([src0,k,l,c])=>{
+      const s=blank(k,l,c,'ok');let seen=0;
+      groups.forEach(g=>{if(g.shift!==src0)return;seen++;if(g.list.length>1)s.duplicates+=g.list.length-1;
+        const st=new Set(g.list.map(x=>A.shiftStatus(x.status)||'?'));
+        if(st.size!==1||st.has('?')){s.unverified++;return;}
+        const status=[...st][0],dl=g.list.map(x=>A.shiftDeadline(x.deadline)).filter(v=>v!==null),deadline=dl.length?Math.min(...dl):null;
+        if(status==='Executed'){if(g.list.some(x=>x.mandatoryComplete===false)){s.unverified++;return;}s.executed++;s.eligible++;return;}
+        if(status==='Not Executed'){s.eligible++;return;}
+        if(deadline===null){s.unverified++;return;}
+        if(now<deadline){s.notDue++;return;}
+        if(status==='In Progress'){s.eligible++;return;}
+        if(g.list.some(x=>x.obligationVerified===true))s.eligible++;else s.unverified++;/* Pending lewat deadline */
+      });
+      if(!seen)s.state='nodata';
+      s.rate=s.eligible>0?s.executed/s.eligible*100:null;s.gap=s.rate===null?null:s.rate-100;
+      return s;
+    });
+    return {state:'ok',shifts};
+  };
+  A.shiftRateChart=(outletIds,range)=>{const r=A.shiftExecutionRate(outletIds,range);return {id:'shift-execution-rate',title:'SHIFT CHECKLIST EXECUTION RATE',type:'donut',unit:'percent',dualDonut:r,categories:r.shifts.map(s=>s.label),series:[{name:'Execution rate',values:r.shifts.map(s=>s.rate)}],keepCategories:true,direction:'higher',width:'half'};};
   A.model=id=>{
     const d=A.definitions.find(x=>x.id===id);if(!d)return {cards:[],charts:[],table:table([],[]),sourceCount:0,verifiedCount:0};
     if(!A.canViewDashboard(id))return {id,title:d.title,cards:[],charts:[],table:table([],[]),sourceCount:0,verifiedCount:0,accessDenied:true};
@@ -890,7 +934,7 @@
       const checked=r.filter(x=>x.values.checkStatus!=='Belum diperiksa'),passed=r.filter(x=>x.values.checkStatus==='Sesuai');
       m.cards=[card('checked','Grooming check',r.length?checked.length:null),card('not-executed','Not executed',r.length?r.length-checked.length:null,'number','lower'),card('compliance','Grooming compliance',pct(passed.length,checked.length),'percent','higher','Lulus / pemeriksaan terlaksana. Pemeriksaan belum dilakukan ditampilkan terpisah.'),card('coverage','Check coverage',pct(checked.length,r.length),'percent','higher')];
       const dates=[...new Set(r.map(x=>x.date))].sort(),os=outletSeries(r,rr=>rr);
-      m.charts=[chart('grooming-trend','Daily grooming compliance trend','line','number',dates,[{name:'Terlaksana',values:dates.map(date=>checked.filter(x=>x.date===date).length)},{name:'Belum diperiksa',values:dates.map(date=>r.filter(x=>x.date===date&&x.values.checkStatus==='Belum diperiksa').length)}],{width:'full'}),chart('grooming-outlet','Grooming compliance by outlet','bar','number',os.map(x=>x.label),['Sesuai','Perlu perbaikan','Belum diperiksa'].map(state=>({name:state,values:os.map(o=>o.value.filter(x=>x.values.checkStatus===state).length)}))),makeOutletChart('grooming-contribution','Compliant checks contribution by outlet','donut','number',passed,rr=>rr.length,{note:'Donut menunjukkan kontribusi jumlah pemeriksaan lulus, bukan perbandingan tingkat kepatuhan.'})];
+      m.charts=[chart('grooming-trend','Daily grooming compliance trend','line','number',dates,[{name:'Terlaksana',values:dates.map(date=>checked.filter(x=>x.date===date).length)},{name:'Belum diperiksa',values:dates.map(date=>r.filter(x=>x.date===date&&x.values.checkStatus==='Belum diperiksa').length)}],{width:'full'}),chart('grooming-outlet','Grooming compliance by outlet','bar','number',os.map(x=>x.label),['Sesuai','Perlu perbaikan','Belum diperiksa'].map(state=>({name:state,values:os.map(o=>o.value.filter(x=>x.values.checkStatus===state).length)}))),A.shiftRateChart(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'})];/* NP-019: Diagram 03 lama (Compliant checks contribution by outlet) diganti; record grooming tidak dihapus */
       /* NP-HAWK-OP-DASHBOARD-018: Grooming compliance register diganti SHIFT CHECKLIST EXECUTION SUMMARY (sumber checklist terpisah, bukan grooming). */
       m.table=A.shiftChecklistTable(H.outlets.filter(o=>H.scope([{outlet:o.id}]).length).map(o=>o.id),{from:H.ui.analyticsFrom||'2026-10-01',to:H.ui.analyticsTo||'2026-10-31'});
     }else if(id==='process'){
