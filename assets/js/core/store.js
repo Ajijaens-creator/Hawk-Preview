@@ -729,9 +729,7 @@
       need(typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100, 'VALIDATION', `${label} harus 0–100%`);
       return v;
     };
-    const split = P7.budgetBasis(s, b).retail !== null;
-    const cfg = { minNet: pct(p.minNet, 'Minimum net profit'), tax: pct(p.tax, 'Pajak'), alloc: {}, depts: {} };
-    need(!split || cfg.minNet >= P7.SERVICE_MIN, 'VALIDATION', `Minimum net profit Service tidak boleh di bawah ${P7.SERVICE_MIN}%`);
+    const cfg = { minNet: pct(p.minNet, 'Minimum net profit'), tax: p.tax === null || p.tax === undefined ? null : pct(p.tax, 'Pajak'), alloc: {}, depts: {}, units: {} }; // pajak null = belum ditetapkan
     const own = P7.cfgDepts(s, b).map((d) => d.id);
     keys.forEach((k) => {
       const a = (p.alloc || {})[k];
@@ -746,10 +744,37 @@
       need(U.sum(ds, (d) => d.pct) <= 100 + 1e-6, 'VALIDATION', `Total alokasi departemen ${P7.keyLabel(k)} melebihi pagu (maks. 100%)`);
       cfg.depts[k] = ds.map((d) => ({ dept: d.dept, pct: d.pct }));
     });
-    need(U.sum(keys.filter((k) => k !== 'PRODUCT_RETAIL'), (k) => cfg.alloc[k].pct) + cfg.tax <= 100, 'VALIDATION', 'Total biaya 7P dan pajak melebihi 100% revenue');
-    b.cfg = { ...cfg, by: ctx.user.id, ts: ctx.now };
-    log(s, ctx, 'budget.saveConfig', b.id, keys.map((k) => `${k} ${cfg.alloc[k].pct}%±${cfg.alloc[k].tol}%`).join(', '));
+    need(U.sum(keys.filter((k) => k !== 'PRODUCT_RETAIL'), (k) => cfg.alloc[k].pct) + (cfg.tax || 0) <= 100, 'VALIDATION', 'Total biaya 7P dan pajak melebihi 100% revenue');
+    /* Pengaturan khusus outlet; kategori yang tidak diisi mengikuti BU. Tanpa units di payload, pengaturan lama dipertahankan. */
+    const outlets = P7.cfgOutlets(s, b);
+    Object.entries(p.units || (b.cfg.units || {})).forEach(([unit, m]) => {
+      need(outlets.includes(unit), 'VALIDATION', 'Outlet tidak terdaftar pada BU budget ini');
+      const own = {};
+      Object.entries(m || {}).forEach(([k, a]) => {
+        need(keys.includes(k) && a, 'VALIDATION', 'Kategori 7P outlet tidak dikenal');
+        const nm = `${P7.keyLabel(k)} ${S.orgName(s, unit)}`;
+        own[k] = { pct: pct(a.pct, 'Alokasi ' + nm), tol: pct(a.tol, 'Toleransi ' + nm) };
+      });
+      if (!Object.keys(own).length) return;
+      cfg.units[unit] = own;
+      need(U.sum(keys.filter((k) => k !== 'PRODUCT_RETAIL'), (k) => P7.unitAlloc(cfg, unit, k).pct) + (cfg.tax || 0) <= 100, 'VALIDATION', `Total biaya 7P ${S.orgName(s, unit)} melebihi 100% revenue`);
+    });
+    b.cfg = { v: P7.PLAN_VERSION, ...cfg, by: ctx.user.id, ts: ctx.now };
+    const txt = (m) => Object.entries(m).map(([k, a]) => `${k} ${a.pct}%±${a.tol}%`).join(', ');
+    log(s, ctx, 'budget.saveConfig', b.id, [`min. net ${cfg.minNet}%, pajak ${cfg.tax === null ? 'belum ditetapkan' : cfg.tax + '%'}`, txt(cfg.alloc), ...Object.entries(cfg.units).map(([u, m]) => `${u}: ${txt(m)}`)].join(' | '));
     return b.cfg;
+  };
+  /* BUDGET7P-001: Finance memetakan akun yang belum punya kategori 7P. Tidak membuat atau mengubah COA dan jurnal. */
+  H['coa.save7PMapping'] = (s, p, ctx) => {
+    const row = HAWK.P7.coaMap(s).find((x) => x.acc === p.acc);
+    need(row, 'NOT_FOUND', 'Akun tidak ditemukan');
+    need(!row.system, 'STATE', 'Akun ini sudah dipetakan oleh sistem');
+    need(!p.p || HAWK.P7.coaTargets().includes(p.p), 'VALIDATION', 'Kategori 7P tidak dikenal');
+    s.coa7p = s.coa7p || {};
+    if (p.p) s.coa7p[p.acc] = { p: p.p, by: ctx.user.id, ts: ctx.now };
+    else delete s.coa7p[p.acc];
+    log(s, ctx, 'coa.save7PMapping', p.acc, `${row.p || 'belum dipetakan'} → ${p.p || 'belum dipetakan'}`);
+    return HAWK.P7.coaMap(s).find((x) => x.acc === p.acc);
   };
   H['budget.submit'] = (s, p, ctx) => {
     const b = get(s.budgets, p.id, 'Budget');

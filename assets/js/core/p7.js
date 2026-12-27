@@ -554,7 +554,7 @@
   const EPS = 1e-9;
   const r6 = (v) => Math.round(v * 1e6) / 1e6;
   const RETAIL = 'PRODUCT_RETAIL';
-  P7.SERVICE_MIN = 30; // % minimum net profit Service (NP 04.5)
+  P7.SERVICE_MIN = 30; // % minimum net profit Service yang disarankan (NP 04.5); nilainya diatur Finance per budget
   P7.DEFAULT_TOL = 5; // % toleransi awal (NP 04.7)
   P7.COST_STATUS = {
     ON: { label: 'On Target', cls: 'ok' },
@@ -627,6 +627,9 @@
     const t = s.targets.find((x) => x.fy === b.fy && x.bu === b.bu);
     b.snapshot = { ts, version: b.version, target: t ? { id: t.id, revenue: t.revenue, retail: isN(t.retail) ? t.retail : null, profit: t.profit, status: t.status, version: t.version } : null, cfg: b.cfg ? JSON.parse(JSON.stringify(b.cfg)) : null };
   };
+  /* Pengaturan per outlet: nilai outlet dipakai bila ada, selain itu mengikuti BU. Pagu BU tetap dari persentase BU. */
+  P7.cfgOutlets = (s, b) => Object.keys(s.branchRevenue || {}).filter((k) => S.buOf(s, k) === b.bu);
+  P7.unitAlloc = (cfg, unit, k) => ((((cfg && cfg.units) || {})[unit] || {})[k]) || (cfg && cfg.alloc[k]) || {};
   const pnlPlan = (b, unit) => (b.plan || []).filter((l) => l.p !== 'PROFIT' && ['OPEX', 'INVENTORY'].includes(l.kind) && (!unit || l.unit === unit));
   /* Porsi outlet pada target revenue BU (porsi pendapatan outlet, sama dengan P7.revenue) */
   const unitShare = (s, b, unit) => {
@@ -646,7 +649,7 @@
     const retail = split ? by(basis.retail) : null;
     const plan = pnlPlan(b, unit);
     const rows = P7.cfgKeys(s, b).map((k) => {
-      const a = (cfg && cfg.alloc[k]) || {};
+      const a = P7.unitAlloc(cfg, unit, k);
       const isR = k === RETAIL;
       const base = isR ? retail : service;
       const budget = isN(base) && isN(a.pct) ? Math.round((base * a.pct) / 100) : null;
@@ -656,52 +659,140 @@
       return { key: k, retail: isR, base, pct: isN(a.pct) ? a.pct : null, tol: isN(a.tol) ? a.tol : null, max: P7.maxRatio(a.pct, a.tol), budget, detail, over: isN(budget) && isN(detail) && detail > budget, deptPct, deptAmount: isN(budget) ? Math.round((budget * deptPct) / 100) : null, deptOver: deptPct > 100 + 1e-6 };
     });
     const sv = rows.filter((r) => !r.retail);
-    const pctOk = sv.every((r) => r.pct !== null) && !!cfg && isN(cfg.tax);
+    const pctOk = !!cfg && sv.every((r) => r.pct !== null);
+    const taxKnown = !!cfg && isN(cfg.tax); // pajak belum ditetapkan → tidak dihitung dan ditandai, bukan dianggap nol
     const pct7p = pctOk ? r6(U.sum(sv, (r) => r.pct)) : null;
-    const costPct = pctOk ? r6(pct7p + cfg.tax) : null;
-    const tax = isN(service) && cfg && isN(cfg.tax) ? Math.round((service * cfg.tax) / 100) : null;
-    const cost = pctOk && isN(service) ? U.sum(sv, (r) => r.budget) + tax : null;
+    const costPct = pctOk ? r6(pct7p + (taxKnown ? cfg.tax : 0)) : null;
+    const tax = isN(service) && taxKnown ? Math.round((service * cfg.tax) / 100) : null;
+    const cost = pctOk && isN(service) ? U.sum(sv, (r) => r.budget) + (tax || 0) : null;
     const min = cfg && isN(cfg.minNet) ? cfg.minNet : null;
     const S1 = P7.profitCalc({ rev: service, cost, min });
     if (costPct !== null && min !== null && S1.margin !== null) S1.status = r6(100 - costPct) >= min ? 'ACHIEVED' : 'NOT_ACHIEVED'; // dari %, bebas pembulatan rupiah
     const rr = rows.find((r) => r.retail);
     const R1 = rr ? { rev: retail, cost: rr.budget, net: isN(retail) && isN(rr.budget) ? retail - rr.budget : null } : null;
     if (R1) R1.margin = div(R1.net, R1.rev);
-    return { basis, split, unit, share, rows, pct7p, costPct, marginPct: costPct === null ? null : r6(100 - costPct), tax, minAmount: isN(service) && min !== null ? Math.round((service * min) / 100) : null, service: S1, retail: R1, combined: R1 ? P7.spaCombine(S1, R1) : null, nonPnl: U.sum((b.plan || []).filter((l) => l.p !== 'PROFIT' && !['OPEX', 'INVENTORY'].includes(l.kind) && (!unit || l.unit === unit)), (l) => l.revised) };
+    return { basis, split, unit, share, rows, taxKnown, pct7p, costPct, marginPct: costPct === null ? null : r6(100 - costPct), tax, minAmount: isN(service) && min !== null ? Math.round((service * min) / 100) : null, service: S1, retail: R1, combined: R1 ? P7.spaCombine(S1, R1) : null, nonPnl: U.sum((b.plan || []).filter((l) => l.p !== 'PROFIT' && !['OPEX', 'INVENTORY'].includes(l.kind) && (!unit || l.unit === unit)), (l) => l.revised) };
   };
 
-  /* Parameter awal DEMO (menunggu konfirmasi PIC Finance, B1–B6): % diturunkan dari draft FY2027 yang ada. */
-  P7.DEMO_PARAM = { retail: { 'BU-SPA': { share: 0.1, hpp: 55, actualHpp: 0.56 } }, tax: 5, fincost: 1 };
+  /* Ringkasan % per outlet: rata-rata tertimbang porsi revenue outlet dibanding % BU. */
+  P7.outletCalc = (s, b, cfg = P7.cfgOf(b)) => {
+    const outlets = P7.cfgOutlets(s, b).map((id) => ({ id, share: unitShare(s, b, id), own: Object.keys(((cfg && cfg.units) || {})[id] || {}) }));
+    const rows = P7.cfgKeys(s, b).map((k) => {
+      const pct = cfg && cfg.alloc[k] ? cfg.alloc[k].pct : null;
+      const cells = outlets.map((o) => ({ id: o.id, share: o.share, own: o.own.includes(k), ...P7.unitAlloc(cfg, o.id, k) }));
+      const avg = outlets.length && cells.every((c) => isN(c.pct)) ? r6(U.sum(cells, (c) => c.pct * c.share)) : null;
+      return { key: k, pct, cells, avg, over: isN(avg) && isN(pct) && avg > pct + 1e-6 };
+    });
+    return { outlets, rows };
+  };
+
+  /* Rencana awal dari Finance Manager (27 Des 2026). Hanya nilai awal: semuanya dapat diubah Finance di NV-15 selama Draft.
+     Pajak null = belum ditetapkan. ref2026 = persentase acuan 2026 yang ditampilkan sebagai pembanding. */
+  P7.PLAN_VERSION = 2;
+  P7.PLAN = {
+    2027: {
+      'BU-SPA': { minNet: 30, tax: null, retailShare: 0.2, alloc: { PLACE: 5, FACILITY: 5, PEOPLE: 22, PRODUCT: 15, PROMOTION: 3.5, PROCESS: 19, FINCOST: 0.5, [RETAIL]: 62 } },
+      'BU-ESS': { minNet: 30, tax: null, alloc: { PLACE: 1, FACILITY: 3, PEOPLE: 12, PRODUCT: 38, PROMOTION: 2.5, PROCESS: 13, FINCOST: 0.5 } },
+    },
+  };
+  P7.REF_2026 = { PLACE: 5, FACILITY: 5, PEOPLE: 26, PRODUCT: 7, PROMOTION: 6, PROCESS: 15, FINCOST: 1 };
+  /* Data DEMO FY2026 (bukan realisasi Finance): porsi Retail dan HPP untuk histori simulasi */
+  P7.DEMO_PARAM = { retail: { 'BU-SPA': { share: 0.1, hpp: 55, actualHpp: 0.56 } } };
+  const planOf = (fy, bu) => (P7.PLAN[fy] || {})[bu] || null;
+  /* BU / tahun tanpa rencana Finance: % diturunkan dari baris draft yang ada. */
+  const startCfg = (s, b) => {
+    const basis = P7.budgetBasis(s, b);
+    if (!isN(basis.service) || basis.service <= 0) return null;
+    const pl = planOf(b.fy, b.bu);
+    const plan = pnlPlan(b);
+    const lines = planLines(s, b.fy).filter((l) => l.budget === b.id && l.cls === 'OPEX');
+    const cfg = { v: P7.PLAN_VERSION, minNet: pl ? pl.minNet : basis.retail !== null ? P7.SERVICE_MIN : Math.round((basis.profit / basis.revenue) * 100), tax: null, alloc: {}, depts: {}, units: {} };
+    if (pl && isN(pl.tax)) cfg.tax = pl.tax;
+    P7.cfgKeys(s, b).forEach((k) => {
+      const det = U.sum(plan.filter((l) => l.p === k), (l) => l.revised);
+      const pct = pl && isN(pl.alloc[k]) ? pl.alloc[k] : Math.ceil((det / basis.service) * 1000) / 10;
+      cfg.alloc[k] = { pct, tol: P7.DEFAULT_TOL };
+      const m = {};
+      if (k !== RETAIL) lines.filter((l) => l.p === k && l.dept).forEach((l) => (m[l.dept] = (m[l.dept] || 0) + l.revised));
+      const base = Math.max((basis.service * pct) / 100, U.sum(Object.values(m), (v) => v)); // rincian di atas pagu → pembagian departemen tetap ≤ 100%
+      cfg.depts[k] = base ? Object.entries(m).map(([dept, v]) => ({ dept, pct: Math.floor((v / base) * 10000) / 100 })) : [];
+    });
+    return cfg;
+  };
   P7.migrate = (s) => {
     const D = P7.DEMO_PARAM;
+    const planB = (s.budgets || []).filter((b) => b.fy >= HAWK.P_FINCOST.from && b.plan);
+    const untouched = (b) => b.status !== 'LOCKED' && !b.snapshot && !(b.cfg && b.cfg.by);
     (s.targets || []).forEach((t) => {
-      if (t.retail === undefined && D.retail[t.bu]) t.retail = Math.round(t.revenue * D.retail[t.bu].share);
+      const pl = planOf(t.fy, t.bu);
+      const share = pl ? pl.retailShare : D.retail[t.bu] && D.retail[t.bu].share;
+      if (!share) return;
+      const old = pl && s.p7plan !== P7.PLAN_VERSION && t.retail === Math.round(t.revenue * ((D.retail[t.bu] || {}).share || 0)) && planB.filter((b) => b.fy === t.fy && b.bu === t.bu).every(untouched);
+      if (t.retail === undefined || old) t.retail = Math.round(t.revenue * share);
     });
     if (!s.retailActuals)
       s.retailActuals = Object.entries(D.retail).filter(([bu]) => isN((s.actualRevenue || {})[bu])).map(([bu, d]) => {
         const revenue = Math.round(s.actualRevenue[bu] * d.share);
         return { fy: 2026, bu, period: 'Jan–Okt', revenue, hpp: Math.round(revenue * d.actualHpp), hppTarget: d.hpp, source: 'DEMO' };
       });
-    (s.budgets || []).filter((b) => b.fy >= HAWK.P_FINCOST.from && b.plan && !b.cfg).forEach((b) => {
-      const basis = P7.budgetBasis(s, b);
-      if (!isN(basis.service) || basis.service <= 0) return;
-      const plan = pnlPlan(b);
-      const lines = planLines(s, b.fy).filter((l) => l.budget === b.id && l.cls === 'OPEX');
-      const cfg = { minNet: basis.retail !== null ? P7.SERVICE_MIN : Math.round((basis.profit / basis.revenue) * 100), tax: D.tax, alloc: {}, depts: {} };
-      P7.cfgKeys(s, b).forEach((k) => {
-        const det = U.sum(plan.filter((l) => l.p === k), (l) => l.revised);
-        const pct = k === RETAIL ? D.retail[b.bu] ? D.retail[b.bu].hpp : 0 : k === 'FINCOST' && !det ? D.fincost : Math.ceil((det / basis.service) * 1000) / 10;
-        cfg.alloc[k] = { pct, tol: P7.DEFAULT_TOL };
-        const cap = (basis.service * pct) / 100;
-        const m = {};
-        if (k !== RETAIL) lines.filter((l) => l.p === k && l.dept).forEach((l) => (m[l.dept] = (m[l.dept] || 0) + l.revised));
-        cfg.depts[k] = Object.entries(m).map(([dept, v]) => ({ dept, pct: Math.floor((v / cap) * 10000) / 100 }));
-      });
-      b.cfg = cfg;
+    /* Nilai awal lama diganti hanya bila belum pernah disimpan pengguna dan budget belum dikunci. */
+    planB.filter((b) => !b.cfg || (b.cfg.v !== P7.PLAN_VERSION && untouched(b))).forEach((b) => {
+      const cfg = startCfg(s, b);
+      if (cfg) b.cfg = cfg;
     });
+    s.p7plan = P7.PLAN_VERSION;
+    if (!s.coa7p) s.coa7p = {};
+  };
+
+  /* ---- Mapping akun biaya → 7P. Tidak membuat COA baru: daftar akun dibaca dari akun yang dipakai jurnal HAWK. ---- */
+  P7.NON7P = 'NON7P';
+  const coaSystem = () => {
+    const m = { '6110 Beban BHP — Facility': 'FACILITY' };
+    Object.entries((HAWK.SPEND && HAWK.SPEND.EXP_ACC) || {}).forEach(([p, a]) => (m[a] = p));
+    return m;
+  };
+  const COA_OPEN = ['5190 Selisih Harga Pembelian', '7110 Selisih Persediaan']; // akun laba rugi HAWK yang belum punya kategori 7P
+  P7.coaTargets = () => P7.costKeys(HAWK.P_FINCOST.from).concat([RETAIL, P7.NON7P]);
+  P7.coaMap = (s) => {
+    const sys = coaSystem();
+    const inJournals = (s.journals || []).flatMap((j) => j.lines.map((l) => l.acc)).filter((a) => /^[5-9]/.test(a));
+    return U.uniq(Object.keys(sys).concat(COA_OPEN, inJournals)).sort().map((acc) => {
+      const own = (s.coa7p || {})[acc];
+      const amount = U.sum((s.journals || []).flatMap((j) => j.lines.filter((l) => l.acc === acc)), (l) => (l.dr || 0) - (l.cr || 0));
+      return { acc, system: !!sys[acc], p: sys[acc] || (own && own.p) || null, by: own ? own.by : null, ts: own ? own.ts : null, amount };
+    });
+  };
+  /* Biaya jurnal pada akun yang dipetakan Finance (akun sistem sudah tercatat lewat kubus 7P, tidak dihitung lagi). */
+  const mappedFacts = (s) => {
+    const sys = coaSystem();
+    const map = s.coa7p || {};
+    return (s.journals || []).flatMap((j) => j.lines.filter((l) => !sys[l.acc] && map[l.acc] && map[l.acc].p !== P7.NON7P).map((l) => {
+      const cc = (s.costCenters || []).find((c) => c.id === l.cc);
+      return { p: map[l.acc].p, ts: j.ts, bu: cc ? S.buOf(s, cc.org) || cc.org : null, amount: (l.dr || 0) - (l.cr || 0) };
+    }));
   };
 
   /* ---- NV-16 performance ---- */
+  /* Pembagian biaya HQ memakai alokasi NV-07 yang diatur Finance. Memo saja: tidak ditambahkan ke biaya 7P BU. */
+  const hqAlloc = (s, lines, tw, av) => {
+    const pools = {};
+    const bus = {};
+    lines.forEach((l) => {
+      const id = P7.ccOf(s, l);
+      const pool = (s.sharedAllocations || []).find((a) => a.pool === id);
+      const budget = l.revised * tw;
+      const actual = U.sum(av, (m) => l.mActual[m - 1]);
+      const row = (pools[id || '-'] = pools[id || '-'] || { pool: pool ? id : null, basis: pool ? pool.basis : null, splits: pool ? pool.splits : {}, locked: !!(pool && pool.locked), budget: 0, actual: 0 });
+      row.budget += budget;
+      row.actual += actual;
+      Object.entries(row.splits).forEach(([bu, r]) => {
+        const x = (bus[bu] = bus[bu] || { budget: 0, actual: 0 });
+        x.budget += budget * r;
+        x.actual += actual * r;
+      });
+    });
+    return { pools: Object.values(pools), bus, hasActual: av.length > 0 };
+  };
   P7.scopeBus = (s, fy) => s.org.filter((o) => o.type === 'BU' && o.status === 'ACTIVE' && o.scope === 'IN' && s.targets.some((t) => t.fy === fy && t.bu === o.id)).map((o) => o.id);
   const PART = ['loc', 'div', 'dept', 'sub', 'line', 'p', 'cls', 'stream'];
   P7.performance = (s, u, f = {}) => {
@@ -718,6 +809,8 @@
     const part = PART.some((k) => f[k]) || (Q.mode && Q.mode.key === 'steward');
     const visBus = U.uniq(Q.visible.map((l) => l.bu));
     const scope = P7.scopeBus(s, fy);
+    const outletOnly = !!f.loc && !PART.some((k) => k !== 'loc' && f[k]) && !(Q.mode && Q.mode.key === 'steward');
+    const mapped = fy === 2026 && !part ? mappedFacts(s).filter((x) => av.includes(+String(x.ts).slice(5, 7))) : [];
     const facts = fy === 2026 ? liveFacts(s).filter((x) => x.kind === 'ACTUAL') : [];
 
     const unit = (bu) => {
@@ -745,13 +838,14 @@
       const orphan = part ? [] : facts.filter((x) => x.bu === bu && !Q.all.some((l) => l.bu === bu && l.p === x.p && l.cls === 'OPEX') && av.includes(+String(x.ts).slice(5, 7)));
       const rows = P7.costKeys(fy).filter((k) => !f.p || f.p === k).map((k) => {
         const ls = pnl.filter((l) => l.p === k);
-        const extra = U.sum(orphan.filter((x) => x.p === k), (x) => x.amount);
+        const extra = U.sum(orphan.concat(mapped.filter((x) => x.bu === bu)).filter((x) => x.p === k), (x) => x.amount);
         let budget = U.sum(ls, amt) * tw;
-        const a = cfg && cfg.alloc[k];
+        const a = cfg && P7.unitAlloc(cfg, f.loc, k);
         if (a && !part && isN(basis.service)) budget = (Math.round((basis.service * a.pct) / 100) + (f.ver === 'ORI' ? 0 : U.sum(ls, (l) => l.revised - l.original))) * tw;
+        else if (a && outletOnly && isN(a.pct) && isN(revTs)) budget = (revTs * a.pct) / 100 + (f.ver === 'ORI' ? 0 : U.sum(ls, (l) => l.revised - l.original) * tw); // pagu outlet
         const actual = av.length && anyLine ? U.sum(ls, (l) => U.sum(av, (m) => l.mActual[m - 1])) + extra : null;
         return P7.costRow({ key: k, budget: b && (anyLine || a) ? budget : null, actual, revT: revTs, revA: revAs, tol: a ? a.tol : P7.DEFAULT_TOL, divs: U.uniq(ls.map((l) => l.div)), n: ls.length });
-      }).filter((r) => !part || r.n);
+      }).filter((r) => !part || r.n || (outletOnly && cfg));
       const cT = sumN(rows.map((r) => r.budget));
       const cA = sumN(rows.map((r) => r.actual));
       const taxT = cfg && isN(cfg.tax) && isN(revTs) ? revTs * (cfg.tax / 100) : null;
@@ -767,8 +861,9 @@
       let retail = null;
       let total = null;
       if (split) {
-        const hppPct = cfg ? cfg.alloc[RETAIL].pct : ra ? ra.hppTarget : null;
-        const row = P7.costRow({ key: RETAIL, budget: isN(revTr) && isN(hppPct) ? (revTr * hppPct) / 100 : null, actual: isN(revAr) && ra && locShare !== null ? ra.hpp * aw * locShare : null, revT: revTr, revA: revAr, tol: cfg ? cfg.alloc[RETAIL].tol : P7.DEFAULT_TOL, divs: [] });
+        const ar = cfg && P7.unitAlloc(cfg, f.loc, RETAIL);
+        const hppPct = ar ? ar.pct : ra ? ra.hppTarget : null;
+        const row = P7.costRow({ key: RETAIL, budget: isN(revTr) && isN(hppPct) ? (revTr * hppPct) / 100 : null, actual: isN(revAr) && ra && locShare !== null ? ra.hpp * aw * locShare + U.sum(mapped.filter((x) => x.bu === bu && x.p === RETAIL), (x) => x.amount) : null, revT: revTr, revA: revAr, tol: ar ? ar.tol : P7.DEFAULT_TOL, divs: [] });
         const rp = (rev, cost) => P7.profitCalc({ rev, cost });
         retail = { row, revT: revTr, revA: revAr, target: rp(revTr, row.budget), actual: rp(revAr, row.actual), inBudget: !!cfg };
         total = { revT, revA, costT: isN(cT) && isN(row.budget) ? cT + row.budget : null, costA: isN(cA) && isN(row.actual) ? cA + row.actual : null, target: part ? null : { net: isN(basis.profit) ? basis.profit * tw : null, margin: div(basis.profit, basis.revenue) }, projected: part ? null : P7.spaCombine(service.projected, { rev: revTr, cost: row.budget, net: isN(revTr) && isN(row.budget) ? revTr - row.budget : null }), actual: P7.spaCombine(service.actual, retail.actual) };
@@ -780,15 +875,16 @@
       if (rv.na) ex.push(rv.reason);
       if (split && !ra && fy === 2026) ex.push('Realisasi Revenue Retail belum tersedia');
       if (orphan.length) ex.push(`Biaya aktual tanpa budget line: ${U.rp(U.sum(orphan, (x) => x.amount))} (${U.uniq(orphan.map((x) => P7.keyLabel(x.p))).join(', ')})`);
-      if (unmapped !== null && !recon) ex.push(`Biaya belum terpetakan ke 7P: ${U.rp(unmapped, { short: true })} (termasuk pajak, penyusutan dan alokasi HQ bila ada). Net profit aktual menunggu rinciannya`);
+      if (unmapped !== null && !recon) ex.push(`Biaya belum terpetakan ke 7P: ${U.rp(unmapped, { short: true })}. Ini selisih antara laba dan biaya pada data DEMO, tidak ada daftar akunnya. Net profit aktual menunggu rekonsiliasi dengan data Finance`);
       else if (!part && isN(revA) && stored === null) ex.push('Laba tercatat belum tersedia, net profit aktual belum dapat direkonsiliasi');
-      if (split && isN(basis.profit) && basis.profit < basis.service * (P7.SERVICE_MIN / 100)) ex.push(`Target laba NV-10 (${U.pct(basis.profit / basis.revenue, 1)} dari total revenue) lebih rendah dari minimum Service ${P7.SERVICE_MIN}%`);
+      if ((split || cfg) && isN(basis.profit) && isN(min) && basis.profit < basis.service * (min / 100) - 1) ex.push(`Target laba NV-10 (${U.pct(basis.profit / basis.revenue, 1)} dari total revenue) lebih rendah dari minimum ${split ? 'Service ' : ''}${U.num(min, 1)}%`);
+      if (cfg && !isN(cfg.tax)) ex.push('Pajak belum ditetapkan, sehingga proyeksi laba masih sebelum pajak');
       return { bu, b, cfg, basis, split, service, retail, total, unmapped, recon, stored: stored === null ? null : stored * aw, na: rv.na ? rv.reason : null, nonPnl: U.sum(lines.filter((l) => l.cls !== 'OPEX'), (l) => l.revised), ex };
     };
     const want = f.bu ? [f.bu] : f.loc ? [S.buOf(s, f.loc) || f.loc] : scope.filter((x) => visBus.includes(x) || Q.acc.modes.some((m) => m.key === 'own' && (u.role === 'OWNER' || u.role === 'FINANCE')));
     const units = Q.acc.ok ? want.filter((x) => x !== 'BU-OFC' && (scope.includes(x) || f.bu)).map(unit) : [];
     const hq = Q.visible.filter((l) => l.bu === 'BU-OFC' && l.cls === 'OPEX');
-    const res = { fy, Q, mm, av, partial: av.length > 0 && av.length < mm.length, part, units, single: units.length === 1 ? units[0] : null, hq: hq.length ? { budget: U.sum(hq, (l) => l.revised) * tw, actual: av.length ? U.sum(hq, (l) => U.sum(av, (m) => l.mActual[m - 1])) : null } : null };
+    const res = { fy, Q, mm, av, partial: av.length > 0 && av.length < mm.length, part, units, single: units.length === 1 ? units[0] : null, hq: hq.length ? { budget: U.sum(hq, (l) => l.revised) * tw, actual: av.length ? U.sum(hq, (l) => U.sum(av, (m) => l.mActual[m - 1])) : null, alloc: hqAlloc(s, hq, tw, av) } : null };
     if (units.length > 1) {
       const agg = (vs, min) => {
         const a = vs.filter((x) => isN(x.revA));

@@ -547,7 +547,49 @@
       ],
       rows,
       { rowAttr: (x) => `data-bu="${x.bu}"` }
-    )}${R.hq ? `<p class="tiny muted" style="margin:8px 0 0">Memo biaya Management / HQ: target ${money(R.hq.budget)}, aktual ${money(R.hq.actual, PEND)}. Tidak dialokasikan ke BU dan tidak masuk rasio di atas.</p>` : ''}</div>`;
+    )}</div>`;
+  }
+  /* Biaya HQ: pembagian ke BU memakai alokasi NV-07, ditampilkan sebagai memo supaya tidak tercatat dua kali. */
+  function hqCard(ctx, R) {
+    if (!R.hq) return '';
+    const { s } = ctx;
+    const a = R.hq.alloc;
+    const bus = Object.keys(a.bus).sort((x, y) => a.bus[y].budget - a.bus[x].budget);
+    const act = (v) => money(a.hasActual ? v : null, PEND);
+    return `<div class="card" id="perf-hq"><div class="card-head"><h3>Alokasi Biaya HQ ke Business Unit</h3><span class="r"><span class="badge warn">Kebijakan belum ditetapkan</span> <button class="btn sm ghost" data-nav="7">Atur di NV-07</button></span></div>
+      <p class="tiny muted" style="margin-top:-4px">Memo, belum ditambahkan ke biaya 7P atau net profit BU di atas. Dasar dan persentase berikut adalah data DEMO.</p>
+      ${ui.table(
+        [
+          { h: 'Biaya HQ', f: (x) => (x.pool ? `<b>${esc((s.costCenters.find((c) => c.id === x.pool) || {}).name || x.pool)}</b>` : '<b>Belum ada aturan alokasi</b>') },
+          { h: 'Dasar alokasi', f: (x) => `${esc(x.basis || '—')}${x.locked ? ' <span class="badge dark">Terkunci</span>' : ''}` },
+          ...bus.map((bu) => ({ h: '% ' + esc(S.orgName(s, bu)), num: true, f: (x) => (x.splits[bu] === undefined ? '—' : p2(x.splits[bu])) })),
+          { h: 'Target', num: true, f: (x) => money(x.budget) },
+          { h: 'Aktual', num: true, f: (x) => act(x.actual) },
+        ],
+        a.pools
+      )}
+      <div class="rb-grid" style="margin-top:10px">${bus.map((bu) => `<div class="rb-res"><div class="nm">Porsi ${esc(S.orgName(s, bu))}</div><div class="v">${money(a.bus[bu].budget)}</div><div class="tiny muted">target · aktual ${act(a.bus[bu].actual)}</div></div>`).join('')}
+        <div class="rb-res"><div class="nm">Management fee</div><div class="v">Belum ada data</div><div class="tiny muted">Dicatat terpisah dari biaya HQ agar tidak dobel</div></div></div></div>`;
+  }
+  /* Mapping akun → 7P (Finance & Owner) */
+  function coaCard(ctx) {
+    if (!['OWNER', 'FINANCE'].includes(ctx.role)) return '';
+    const rows = P7.coaMap(ctx.s).sort((a, b) => !!a.p - !!b.p || (a.acc < b.acc ? -1 : 1));
+    const open = rows.filter((r) => !r.p).length;
+    const lbl = (k) => (k === P7.NON7P ? 'Di luar 7P' : P7.keyLabel(k));
+    const edit = ctx.can('coa.save7PMapping');
+    return `<div class="card" id="perf-coa"><div class="card-head"><h3>Mapping Akun Biaya ke 7P</h3><span class="r"><span class="badge ${open ? 'warn' : 'ok'}">${open ? open + ' akun belum dipetakan' : 'Semua akun terpetakan'}</span></span></div>
+      <p class="tiny muted" style="margin-top:-4px">Daftar ini berisi akun simulasi HAWK, bukan COA Finance. Sistem tidak pernah memilih kategori sendiri untuk akun yang belum dipetakan.</p>
+      ${ui.table(
+        [
+          { h: 'Akun', f: (r) => `<b>${esc(r.acc)}</b>` },
+          { h: 'Nilai di jurnal', num: true, f: (r) => money(r.amount) },
+          { h: 'Status', f: (r) => (r.p ? `<span class="badge ok">Terpetakan</span> <span class="tiny muted">${r.system ? 'oleh sistem' : 'oleh ' + esc((ctx.s.users.find((u) => u.id === r.by) || {}).name || r.by)}</span>` : '<span class="badge warn">Perlu ditinjau</span>') },
+          { h: 'Kategori 7P', f: (r) => (r.system || !edit ? esc(r.p ? lbl(r.p) : '—') : `<select class="inp" style="max-width:240px" data-ch="pfCoa" data-acc="${esc(r.acc)}" aria-label="Kategori 7P ${esc(r.acc)}"><option value="">Belum dipetakan</option>${P7.coaTargets().map((k) => `<option value="${k}" ${k === r.p ? 'selected' : ''}>${esc(lbl(k))}</option>`).join('')}</select>`) },
+        ],
+        rows,
+        { rowAttr: (r) => `data-acc-row="${esc(r.acc.slice(0, 4))}"` }
+      )}</div>`;
   }
   function perf(ctx) {
     const { s } = ctx;
@@ -600,9 +642,15 @@
         <p class="tiny muted" style="margin:8px 0 0">Toleransi hanya indikator, tidak menambah budget. ${nonPnl ? `CAPEX dan dana non-P&L ${short(nonPnl)} setahun tidak dihitung sebagai biaya. ` : ''}${R.fy < HAWK.P_FINCOST.from ? 'P7 Profit (Finance Cost) berlaku mulai FY2027, histori FY2026 tidak direklasifikasi.' : ''}</p></div>` : ''}
       ${profit}
       ${ex.length ? `<div class="card" id="perf-ex"><h3>Exception & data yang belum lengkap</h3><ul class="small" style="margin:6px 0 0;padding-left:18px">${ex.join('')}</ul></div>` : ''}
-      ${buOverview(ctx, R)}</div>`;
+      ${buOverview(ctx, R)}
+      ${hqCard(ctx, R)}
+      ${coaCard(ctx)}</div>`;
   }
   const PERF_ACT = {
+    pfCoa(el, ctx) {
+      ctx.act('coa.save7PMapping', { acc: el.dataset.acc, p: el.value || null }, 'Mapping akun disimpan');
+      ctx.rerender();
+    },
     pfPer(el, ctx) {
       ST().pper = el.value;
       ctx.rerender();

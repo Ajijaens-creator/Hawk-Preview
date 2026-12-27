@@ -1,5 +1,5 @@
 {
- "pass": 899,
+ "pass": 919,
  "fail": 0,
  "results": [
   {
@@ -4293,7 +4293,32 @@
    "info": ""
   },
   {
-   "name": "Rincian draft FY2027 muat di dalam pagu hasil parameter awal",
+   "name": "Rencana Finance 27 Des 2026 terpasang: Spa 22/15/3,5/19/5/5/0,5 + HPP Retail 62, Essence 12/38/2,5/13/1/3/0,5",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Total 7P 70% → margin 30% untuk Spa Service dan Essence",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Pajak belum ditetapkan: null, ditandai, bukan 0% atau 5%",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Baris draft di atas pagu baru ditandai, bukan diubah diam-diam",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Pembagian departemen awal tetap ≤ 100% dari pagu",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Exception: target laba NV-10 di bawah minimum & pajak belum ditetapkan",
    "ok": true,
    "info": ""
   },
@@ -4368,7 +4393,7 @@
    "info": ""
   },
   {
-   "name": "Validasi: % negatif / kosong / > 100, min. Service < 30% ditolak",
+   "name": "Validasi: % negatif / kosong / > 100 dan total > 100% ditolak",
    "ok": true,
    "info": ""
   },
@@ -4384,6 +4409,66 @@
   },
   {
    "name": "RBAC: hanya Finance & Owner yang mengubah parameter",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Minimum net profit dapat diatur Finance, pajak boleh dikosongkan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Outlet: simpan % dan toleransi khusus Center",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Outlet memakai % sendiri, outlet lain mengikuti BU, pagu BU tetap",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Rata-rata outlet tertimbang porsi revenue, di atas BU ditandai",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "NV-16 filter outlet memakai % dan toleransi outlet",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Payload lama tanpa units tidak menghapus pengaturan outlet",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Validasi outlet: bukan outlet BU, % kosong, total > 100% ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Pengaturan outlet dapat dikembalikan ke BU",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Akun tanpa kategori 7P tampil apa adanya, tidak dipilihkan sistem",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Finance memetakan akun, tercatat pelakunya",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Jurnal pada akun terpetakan masuk biaya 7P sekali; belum terpetakan tidak masuk",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Mapping: akun sistem, akun/kategori asing, dan peran lain ditolak; dapat dikosongkan lagi",
    "ok": true,
    "info": ""
   },
@@ -4453,6 +4538,11 @@
    "info": ""
   },
   {
+   "name": "Biaya HQ dibagi per BU dari alokasi NV-07, hanya memo",
+   "ok": true,
+   "info": ""
+  },
+  {
    "name": "S11 filter CAPEX tidak menghasilkan biaya P&L",
    "ok": true,
    "info": ""
@@ -4489,6 +4579,16 @@
   },
   {
    "name": "S10 BU tanpa data aktual → Pending + exception, tidak dianggap nol",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Nilai DEMO lama yang belum diubah pengguna diganti rencana Finance",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Nilai yang pernah disimpan pengguna atau terkunci tidak ditimpa",
    "ok": true,
    "info": ""
   },
