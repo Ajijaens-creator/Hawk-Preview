@@ -449,11 +449,11 @@
     actions: { selB, unit: setUnit },
   };
 
-  /* ---------- NV-17 Routine Item / BHP Budget ---------- */
-  V[17] = {
-    render(ctx) {
+  /* ---------- NV-17: dua tampilan existing (item budget bulan berjalan yang memvalidasi MRF, rencana per SKU).
+     Dipakai di tab BHP Usage Plan pada d-bhp.js (NV17-001 T3); isi dan perhitungannya tidak berubah. ---------- */
+  HAWK.nv17Existing = {
+    render(ctx, cur) {
       const { s, L } = ctx;
-      const cur = L.t || 'live';
       const branches = S.branches(s).filter((b) => ctx.inScope(b.id));
       const br = L.br || (ctx.scope.branch && ctx.scope.branch !== 'ALL' ? ctx.scope.branch : branches[0] && branches[0].id);
       let body;
@@ -491,7 +491,7 @@
           { empty: 'Tidak ada baris rutin untuk filter ini.' }
         )}<div class="alert info" style="margin-top:10px">${ui.icon('alert', 16)}<span>Saat FY${b.fy} terkunci, baris rutin ber-SKU menjadi item budget bulanan (qty × bobot bulan) yang memvalidasi MRF — seperti tab November 2026. Contoh: 1 botol = 1.000 ml memerlukan master konversi satuan saat dihubungkan ke inventory HAWK ${ui.intBadge('TO VERIFY')}.</span></div></div>`;
       }
-      return `<div class="stack">${ui.tabs('t', [['live', 'Bulan berjalan (Nov 2026)'], ['plan', 'Rencana FY2027 (per SKU)']], cur)}${body}</div>`;
+      return body;
     },
     actions: {
       ...lineActions,

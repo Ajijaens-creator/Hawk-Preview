@@ -3,7 +3,7 @@
    and checks quantities, statuses, financial classifications and references.  Usage: node tests/workflow.test.js */
 'use strict';
 const path = require('path');
-['util', 'seed', 'contracts', 'store', 'spend', 'flow', 'p7', 'adapter', 'ai', 'registry', 'dx'].forEach((f) => require(path.join(__dirname, '../assets/js/core', f + '.js')));
+['util', 'seed', 'contracts', 'store', 'spend', 'flow', 'p7', 'bhp', 'adapter', 'ai', 'registry', 'dx'].forEach((f) => require(path.join(__dirname, '../assets/js/core', f + '.js')));
 const H = globalThis.HAWK;
 const S = H.selectors;
 
@@ -2001,6 +2001,149 @@ const U_sum = (a) => a.reduce((x, y) => x + y, 0);
   check('Nilai DEMO lama yang belum diubah pengguna diganti rencana Finance', (() => { const o = clone(S2()); const [b, t] = oldCfg(o); P7.migrate(o); return b.cfg.alloc.PEOPLE.pct === 22 && b.cfg.tax === null && t.retail === 4100000000; })());
   check('Nilai yang pernah disimpan pengguna atau terkunci tidak ditimpa', [(b) => (b.cfg.by = 'U-FIN'), (b) => { b.status = 'LOCKED'; P7.takeSnapshot({ targets: [] }, b, 'x'); }].every((f) => { const o = clone(S2()); const [b, t] = oldCfg(o); f(b); P7.migrate(o); return b.cfg.alloc.PEOPLE.pct === 32.3 && b.cfg.tax === 5 && t.retail === 2050000000; }));
   check('State demo lama tanpa field baru dimigrasikan sekali & idempoten', (() => { const o = clone(S2()); o.targets.forEach((t) => delete t.retail); delete o.retailActuals; o.budgets.forEach((b) => delete b.cfg); P7.migrate(o); const a = JSON.stringify(o); P7.migrate(o); return a === JSON.stringify(o) && o.budgets.find((b) => b.id === 'BGT-2027-SPA').cfg && !o.budgets.find((b) => b.fy === 2026).cfg; })());
+})();
+
+/* ============ T25. NP-HAWK-FINANCE-NV17-001 — Routine BHP Budget & Analysis ============ */
+(function bhpBudget() {
+  console.log('T25 NV-17 Routine BHP Budget & Analysis');
+  const B = H.BHP;
+  const near = (a, b, t = 0.01) => Math.abs(a - b) <= t;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const M = 1e6;
+  /* TC-1 */
+  const tc1 = (tol) => B.evaluate({ targetRev: 6000 * M, actualRev: 5500 * M, ratio: 0.15, standard: 850 * M, actual: 880 * M, tol });
+  let e = tc1(5);
+  check('TC-1 Original 900 jt, Flexible 825 jt, ratio 16%', near(e.original, 900 * M) && near(e.flexible, 825 * M) && near(e.ratioActual, 0.16, 1e-9));
+  check('TC-1 selisih −20 jt, +55 jt, +30 jt, ratio +1 pp', near(e.obv.value, -20 * M) && near(e.fbv.value, 55 * M) && near(e.shv.value, 30 * M) && near(e.ratioVar.pp, 1, 1e-6));
+  check('BL-08 percentage point dibedakan dari persen relatif (+1 pp vs +6,67%)', near(e.ratioVar.relative, 1 / 15, 1e-9));
+  check('BL-09 di bawah Original tidak disebut Favorable bila Flexible terlampaui', e.obv.status === 'WITHIN' && /Flexible/.test(e.obv.note));
+  /* TC-2 */
+  check('TC-2 500 + 50 − 150 − 50 = 350', B.purchaseQty({ usage: 500, target: 50, soh: 150, outstanding: 50 }) === 350);
+  check('BL-05 tidak pernah negatif; data kurang → null', B.purchaseQty({ usage: 10, target: 5, soh: 100, outstanding: 0 }) === 0 && B.purchaseQty({ usage: 10, target: null, soh: 1, outstanding: 0 }) === null);
+  /* TC-3 */
+  const sv = B.stockVariance(80, 68, 150000);
+  check('TC-3 80 vs 68 → −12 dan −1.800.000', sv.qty === -12 && sv.value === -1800000);
+  /* TC-4 */
+  check('TC-4 6,67% di atas toleransi 5% → Over; toleransi 10% → Within, angka tetap', e.fbv.status === 'OVER' && tc1(10).fbv.status === 'WITHIN' && tc1(10).fbv.value === e.fbv.value);
+  /* TC-6 rumus */
+  e = B.evaluate({ targetRev: 0, actualRev: 0, ratio: null, actual: 5 * M, standard: 0 });
+  check('TC-6 pembagi nol → N/A, bukan nol atau tak hingga', [e.obv, e.fbv, e.shv, e.ratioVar].every((v) => v.status === 'NA') && e.ratioActual === null);
+
+  const f = fresh();
+  const st = f.s;
+  const u = (id) => st().users.find((x) => x.id === id);
+  const C = (o = {}, id = 'U-FIN', s = st()) => B.compute(s, u(id), o);
+  const plan = (o, s = st()) => { const n = B.normalize(s, u('U-FIN'), o); return B.usagePlan(s, n, B.period(s, n).plan); };
+  const buy = (o, s = st()) => { const n = B.normalize(s, u('U-FIN'), o); return B.purchasePlan(s, n, B.period(s, n).plan); };
+
+  let r = C({ per: 'YTD' });
+  const pf = H.P7.performance(st(), u('U-FIN'), { fy: 2026, bu: 'BU-SPA', per: 'YTD', ver: 'ORI' }).units[0];
+  const prod = pf.service.rows.find((x) => x.key === 'PRODUCT');
+  check('Satu sumber: Original, Actual, dan revenue sama dengan NV-16', near(r.sum.original, prod.budget, 1) && near(r.sum.actual, prod.actual, 5) && near(r.sum.actualRev, pf.service.revA, 1));
+  check('Σ outlet = total Spa (Original, Flexible per outlet, Actual, Standard)', ['oriCmp', 'actualCmp', 'standard'].every((k) => near(U_sum(r.cells.map((c) => c[k])), r.sum[k], 5)));
+  check('F2 rasio 2026 diturunkan dari budget terkunci dan diberi tanda', r.sum.ratioDerived && near(r.sum.ratio, 0.1, 1e-9));
+  check('Hanya outlet Spa dan Essence', C({ bu: 'ALL' }).cells.map((c) => c.loc || c.bu).join() === 'BR-UBD,BR-SHN,BR-TRK,BR-BSM,BU-ESS');
+  /* TC-5 */
+  const rt = clone(st());
+  rt.retailActuals[0].hpp *= 3;
+  check('TC-5 HPP Retail tidak mengubah Flexible Budget dan Actual HPP Service', C({ per: 'YTD' }, 'U-FIN', rt).sum.flexible === r.sum.flexible && C({ per: 'YTD' }, 'U-FIN', rt).sum.actual === r.sum.actual);
+  const rs = clone(st());
+  rs.actualRevenue['BU-SPA'] += 1000 * M; // seluruh tambahan adalah Retail
+  Object.keys(rs.branchRevenue).forEach((k) => (rs.branchRevenue[k] *= rs.actualRevenue['BU-SPA'] / st().actualRevenue['BU-SPA']));
+  rs.retailActuals[0].revenue += 1000 * M;
+  check('TC-5 tambahan revenue Retail tidak menaikkan Flexible Budget', near(C({ per: 'YTD' }, 'U-FIN', rs).sum.flexible, r.sum.flexible, 5));
+  /* TC-6 data */
+  const z = clone(st());
+  z.actualRevenue['BU-SPA'] = 0; Object.keys(z.branchRevenue).forEach((k) => (z.branchRevenue[k] = 0));
+  check('TC-6 revenue nol: rasio N/A', (() => { const x = C({ per: 'YTD' }, 'U-FIN', z); return x.ev.ratioActual === null && x.sum.flexible === null && x.ev.fbv.status === 'NA'; })());
+  const ig = clone(st());
+  ig.bhp.treatments[0].ingredients[0].qty = null;
+  check('TC-6 ingredient tidak lengkap: Standard HPP dan item terkait N/A dengan alasan', (() => { const x = C({ per: 'YTD' }, 'U-FIN', ig); const w = plan({}, ig); return x.sum.standard === null && x.sum.issues.some((t) => /Standard qty/.test(t)) && w.filter((y) => y.item === 'BHP-001').every((y) => y.usage === null && y.issue) && w.filter((y) => y.item === 'BHP-008').every((y) => y.usage > 0); })());
+  const nh = clone(st());
+  nh.bhp.history = nh.bhp.history.filter((h) => h.branch !== 'BR-BSM');
+  check('TC-6 outlet tanpa histori treatment: estimasi dan Standard N/A', (() => { const w = plan({ loc: 'BR-BSM', bu: 'BU-SPA' }, nh); return w.length > 0 && w.every((y) => y.usage === null && /Histori/.test(y.issue)) && C({ bu: 'BU-SPA', loc: 'BR-BSM', per: 'YTD' }, 'U-FIN', nh).sum.standard === null && C({ bu: 'BU-SPA', loc: 'BR-UBD', per: 'YTD' }, 'U-FIN', nh).sum.standard > 0; })());
+  check('TC-6 tanpa opname: daftar kosong, bukan selisih nol', C({}).sum.stock.length === 0);
+  const um = clone(st());
+  um.bhp.treatments.forEach((t) => t.ingredients.filter((x) => x.item === 'BHP-002').forEach((x) => (x.unit = 'ml')));
+  check('TC-6 satuan ingredient tidak cocok: tidak dihitung', plan({}, um).filter((y) => y.item === 'BHP-002').every((y) => y.usage === null && /tidak cocok/.test(y.issue)));
+  const po = clone(st());
+  const mkPo = (status, x = {}) => ({ id: 'PO-' + status + (x.unit || ''), status, deliverTo: 'WH-UBD', lines: [{ item: 'BHP-001', qty: 10, received: 4, price: 1, ...x }], history: [] });
+  ['DRAFT', 'PENDING_APPROVAL', 'CANCELLED', 'RECEIVED', 'APPROVED', 'SENT', 'PARTIAL'].forEach((k) => po.pos.push(mkPo(k)));
+  check('F5 Outstanding hanya APPROVED, SENT, PARTIAL dan sisa belum diterima (3 × 6)', B.outstanding(po, 'WH-UBD', 'BHP-001').qty === 18);
+  po.pos.push(mkPo('SENT', { unit: 'karton' }));
+  check('TC-6 satuan PO berbeda: pembelian N/A', buy({ bu: 'BU-SPA', loc: 'BR-UBD' }, po).find((y) => y.item === 'BHP-001').qty === null);
+  check('F6 PO Gudang Pusat tidak dibagi ke outlet', buy({ cat: 'OPEX' }).every((y) => !y.pos.length) && B.central(st(), ['BHP-003'])[0].qty === 120);
+  check('F3 estimasi = rata-rata 3 bulan lengkap × faktor musim', (() => { const x = B.estimateTreatments(st(), 'BR-UBD', [11]); const q = (m, t) => st().bhp.history.find((h) => h.branch === 'BR-UBD' && h.period === '2026-' + m && h.treatment === t).qty; const a = (q('08', 'TRT-01') + q('09', 'TRT-01') + q('10', 'TRT-01')) / 3; return x.basis.join() === '2026-08,2026-09,2026-10' && near(x.rows[0].est, (a * 0.08) / ((0.1 + 0.085 + 0.08) / 3), 1e-6); })());
+  check('BL-04 pemakaian = Σ estimasi treatment × standard qty, dikonversi ke satuan stok', plan({ bu: 'BU-SPA', loc: 'BR-UBD' }).every((y) => near(y.usage, U_sum(y.detail.map((d) => (d.est * d.std) / st().bhp.units[y.item].per)), 0.01)));
+  check('BL-11 BHP operasional tidak memakai treatment, ratio, atau Standard HPP', (() => { const x = C({ cat: 'OPEX' }); return x.sum.flexible === null && x.sum.standard === null && x.ev.ratio === null && x.sum.original > 0 && plan({ cat: 'OPEX' }).every((y) => y.source === 'ITEM_BUDGET'); })());
+  check('BL-12 Essence: Standard HPP dan estimasi TO VERIFY, tidak memakai formula Spa', C({ bu: 'BU-ESS' }).sum.standard === null && plan({ bu: 'BU-ESS' }).every((y) => y.usage === null && /TO VERIFY/.test(y.issue)));
+  check('FY2027 belum disetujui: diberi tanda, realisasi N/A', (() => { const x = C({ fy: 2027 }); return near(x.sum.original, 16400 * M * 0.15, 2) && x.sum.actual === null && x.remaining === null && x.sum.issues.some((t) => /belum disetujui/.test(t)); })());
+  check('Desember 2026: Actual N/A, bukan nol', C({ per: 'M12' }).sum.actual === null && C({ per: 'M12' }).ev.obv.status === 'NA');
+
+  /* BL-01 / BL-02: revisi */
+  const g = fresh();
+  const spa = () => g.s().budgets.find((b) => b.id === 'BGT-2026-SPA');
+  const G = (o = {}) => B.compute(g.s(), g.s().users.find((x) => x.id === 'U-FIN'), o);
+  const o0 = G({});
+  const rv = g.call('budget.requestRevision', { id: 'BGT-2026-SPA', quarter: 'Q4', reason: 'Realokasi BHP', changes: [{ p: 'PRODUCT', delta: 50 * M }, { p: 'PROMOTION', delta: -50 * M }] }, 'FINANCE', 'U-FIN');
+  g.call('budget.decideRevision', { id: rv.data.id, decision: 'APPROVE' }, 'OWNER');
+  check('TC-6 revisi: Revised +50 jt, Original, ratio, dan Flexible tetap', (() => { const x = G({ ver: 'REV' }); return near(x.sum.revised - o0.sum.revised, 50 * M, 2) && x.sum.original === o0.sum.original && x.sum.flexible === o0.sum.flexible && near(x.budget, x.sum.revised, 0); })());
+
+  /* BL-06: hanya jurnal posted; pembelian dan penerimaan bukan HPP */
+  const a0 = G({ per: 'M11' });
+  check('Bulan berjalan tanpa jurnal baru: Actual N/A', a0.sum.actual === null);
+  let x = g.call('stock.issueDirect', { wh: 'WH-SHN', item: 'BHP-001', qty: 2, cc: 'CC-SHN-OPS', reason: 'Pemakaian rutin' }, 'WAREHOUSE');
+  check('Pemakaian dicatat lewat operasi existing', x.ok, x.error && x.error.message);
+  let y = G({ per: 'M11' });
+  check('BL-06 jurnal belum diposting tidak masuk Actual HPP', y.sum.actual === null && y.sum.pending === 170000, JSON.stringify([y.sum.actual, y.sum.pending]));
+  g.call('gl.post', { id: g.s().journals[0].id }, 'FINANCE', 'U-FIN');
+  y = G({ per: 'M11' });
+  check('BL-06 setelah posting masuk Actual HPP outlet yang benar', y.sum.actual === 170000 && y.sum.pending === 0 && G({ per: 'M11', bu: 'BU-SPA', loc: 'BR-SHN' }).sum.actual === 170000 && G({ per: 'M11', bu: 'BU-SPA', loc: 'BR-UBD' }).sum.actual === null);
+
+  /* BL-07 / F8: opname dan adjustment existing */
+  const ok = (op, d, id) => { const q = g.api.call(op, d, g.s().users.find((k) => k.id === id)); if (!q.ok) console.log('    ' + op + ': ' + q.error.message); return q.data; };
+  const op = ok('iac.create', { wh: 'WH-UBD', type: 'SPECIAL', items: ['BHP-005'], date: '2026-11-08' }, 'U-AST');
+  ok('iac.start', { id: op.id }, 'U-AST');
+  ok('iac.submit', { id: op.id, counts: [9] }, 'U-AST');
+  ok('iac.review', { id: op.id }, 'U-AST');
+  y = G({ per: 'M11' });
+  check('TC-3 selisih belum diposting: Pending Investigation, Actual HPP tidak berubah', y.sum.stock.length === 1 && y.sum.stock[0].qty === -3 && y.sum.stock[0].value === -144000 && y.sum.stock[0].status === 'PENDING' && y.sum.actual === 170000);
+  const oo = g.s().opnames.find((k) => k.id === op.id);
+  oo.lines[0].disc.status = 'ADJUSTMENT_REQUIRED';
+  const ad = ok('adj.create', { opname: op.id, li: 0, reason: 'USAGE', notes: 'Pemakaian tidak tercatat' }, 'U-AST');
+  ok('adj.submit', { id: ad.id }, 'U-AST');
+  ok('adj.decide', { id: ad.id, decision: 'APPROVE' }, 'U-FIN');
+  ok('adj.post', { id: ad.id }, 'U-AST');
+  const adj = g.s().adjustments.find((k) => k.id === ad.id);
+  ok('gl.post', { id: adj.journalRef }, 'U-FIN');
+  y = G({ per: 'M11' });
+  check('F8 adjustment posted tetap terpisah selama akun 7110 belum dipetakan', y.sum.stock[0].adjStatus === 'POSTED' && y.sum.actual === 170000 && y.sum.adj.waiting === 144000 && y.sum.stock[0].category === 'Usage Discrepancy');
+  ok('coa.save7PMapping', { acc: '7110 Selisih Persediaan', p: 'PRODUCT' }, 'U-FIN');
+  y = G({ per: 'M11' });
+  check('F8 setelah dipetakan Finance: masuk Actual HPP', y.sum.actual === 314000 && y.sum.adj.included === 144000);
+
+  /* toleransi (T2) */
+  const locked = JSON.stringify([g.s().budgets, g.s().stock, g.s().journals, g.s().pos, g.s().mrfs]);
+  const tol = (d, role, id) => g.call('bhp.saveTolerance', { fy: 2026, bu: 'BU-SPA', cat: 'DIRECT', per: 'ALL', pct: 10, ...d }, role, id);
+  check('Toleransi: hanya Finance Manager dan Owner', tol({}, 'FINANCE', 'U-GAS').error.code === 'FORBIDDEN' && tol({}, 'BU_MANAGER').error.code === 'FORBIDDEN' && tol({}, 'SUPERVISOR').error.code === 'FORBIDDEN' && tol({}, 'FINANCE', 'U-FIN').ok && tol({ per: 'M10', pct: 2 }, 'OWNER').ok);
+  check('Toleransi: input tidak valid ditolak', [{ pct: -1 }, { pct: 101 }, { pct: '5' }, { bu: 'BU-OFC' }, { cat: 'X' }, { per: 'Q1' }, { fy: 2020 }].every((d) => tol(d, 'OWNER').error.code === 'VALIDATION'));
+  check('Toleransi: per BU, kategori, dan periode', B.tolerance(g.s(), { fy: 2026, bu: 'BU-SPA', cat: 'DIRECT', per: 'YTD' }).pct === 10 && B.tolerance(g.s(), { fy: 2026, bu: 'BU-SPA', cat: 'DIRECT', per: 'M10' }).pct === 2 && B.tolerance(g.s(), { fy: 2026, bu: 'BU-SPA', cat: 'OPEX', per: 'YTD' }).pct === 5 && B.tolerance(g.s(), { fy: 2026, bu: 'BU-ESS', cat: 'DIRECT', per: 'YTD' }).pct === 5);
+  check('TC-4 perubahan toleransi mengubah status saja, budget LOCKED dan transaksi tetap', JSON.stringify([g.s().budgets, g.s().stock, g.s().journals, g.s().pos, g.s().mrfs]) === locked && spa().status === 'LOCKED');
+  check('Audit trail: nilai lama → baru, pelaku, waktu', (() => { const h = g.s().bhpTol[0].history[0]; return h.before === 5 && h.after === 10 && h.by === 'U-FIN' && !!h.ts && g.s().audit.some((k) => k.op === 'bhp.saveTolerance' && /5% → 10%/.test(k.detail)); })());
+  check('Kosong = kembali ke nilai awal, riwayat tetap ada', tol({ pct: null }, 'OWNER').ok && B.tolerance(g.s(), { fy: 2026, bu: 'BU-SPA', cat: 'DIRECT', per: 'YTD' }).pct === 5 && g.s().bhpTol[0].history.length === 2);
+
+  /* akses dan read-only */
+  const before = JSON.stringify(st());
+  check('RBAC: Supervisor hanya outlet sendiri walau filter dipaksa', (() => { const k = C({ bu: 'ALL', loc: 'BR-SHN' }, 'U-SPV'); return k.f.bu === 'BU-SPA' && k.f.loc === 'BR-UBD' && !k.cells.length; })());
+  check('RBAC: BU Manager Spa tidak melihat Essence dan sebaliknya', C({ bu: 'BU-ESS' }, 'U-BUM').f.bu === 'BU-SPA' && C({ bu: 'BU-SPA' }, 'U-BUE').f.bu === 'BU-ESS');
+  check('RBAC: divisi tanpa outlet dan role lain tidak mendapat data', ['U-HOD', 'U-HRD', 'U-PUR', 'U-STF'].every((id) => !C({}, id).ok));
+  check('RBAC: Asisten Manager Operasional tidak melihat revenue', C({}, 'U-AOM').sum.targetRev === null && C({ bu: 'BU-SPA', loc: 'BR-UBD' }, 'U-AOM').sum.actualRev === null);
+  ['OPEX', 'DIRECT'].forEach((cat) => [2026, 2027].forEach((fy) => ['FY', 'YTD', 'M11', 'C'].forEach((per) => { C({ bu: 'ALL', cat, fy, per }); buy({ bu: 'ALL', cat, fy, per }); })));
+  check('TC-2 semua perhitungan read-only: tidak ada PR, PO, komitmen, atau perubahan state', JSON.stringify(st()) === before);
+  const old = clone(st());
+  delete old.bhp; delete old.bhpTol;
+  B.migrate(old);
+  check('State demo lama dimigrasikan tanpa mengubah data lain, hasilnya tetap sama', JSON.stringify(old.bhp) === JSON.stringify(st().bhp) && (() => { const k = JSON.stringify(old); B.migrate(old); return JSON.stringify(old) === k; })());
 })();
 
 console.log(`\n${pass} lulus, ${failN} gagal`);

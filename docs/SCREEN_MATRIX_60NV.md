@@ -49,7 +49,7 @@ Semua layar yang memiliki view juga lulus `browser-all.js` (12 pengguna × 62 NV
 |---|---|---|---|---|---|---|
 | NV-15 | D | Annual Budget Creation | Owner / Eksekutif, BU Manager, Head of Division, Finance / Accounting | `budget.updateLine`, `budget.saveConfig`, `budget.submit` | NEW INTEGRATION REQUIRED | Engine |
 | NV-16 | D | 7P Budget Allocation Overview | Owner / Eksekutif, BU Manager, Head of Division, Finance / Accounting, Supervisor Outlet | `report.export7P` | NEW INTEGRATION REQUIRED | Sebagian — belum dites: `report.export7P` |
-| NV-17 | D | Routine Item / BHP Budget Planning | Owner / Eksekutif, BU Manager, Head of Division, Finance / Accounting, Supervisor Outlet | — (baca) | NEW INTEGRATION REQUIRED | Render |
+| NV-17 | D | Routine Item / BHP Budget Planning | Owner / Eksekutif, BU Manager, Head of Division, Finance / Accounting, Supervisor Outlet | `bhp.saveTolerance` | NEW INTEGRATION REQUIRED | Engine |
 | NV-18 | D | Non-Routine & Exceptional Budget | Owner / Eksekutif, BU Manager, Head of Division, Finance / Accounting | — (baca) | — | Render |
 | NV-19 | D | OPEX, CAPEX & Other Spending Classification | Owner / Eksekutif, BU Manager, Finance / Accounting | — (baca) | — | Render |
 | NV-20 | D | Quarterly & Monthly Budget Distribution | Owner / Eksekutif, BU Manager, Head of Division, Finance / Accounting | — (baca) | — | Render |

@@ -19,7 +19,7 @@ const CRED = 'aji:Preview-Demo-2026!,devhawk:Another-Strong-Pass';
   const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
   ok('dist/index.html tanpa inline script (CSP script-src self)', !/<script>(?!<\/script>)/.test(html) && html.includes('assets/js/boot.js?v='));
   const refs = [...html.matchAll(/(?:src|href)="(assets\/[^"?]+)\?v=/g)].map((m) => m[1]);
-  ok('Semua 31 aset (CSS + 30 JS) direferensikan & ada di dist', refs.length === 31 && refs.every((r) => fs.existsSync(path.join(dist, r))), refs.length);
+  ok('Semua 33 aset (CSS + 32 JS) direferensikan & ada di dist', refs.length === 33 && refs.every((r) => fs.existsSync(path.join(dist, r))), refs.length);
   ok('noindex meta + robots.txt', html.includes('noindex') && fs.readFileSync(path.join(dist, 'robots.txt'), 'utf8').includes('Disallow: /'));
   ok('Tidak ada URL eksternal di build', !/https?:\/\//.test(html + fs.readFileSync(path.join(dist, 'assets/css/hawk.css'), 'utf8')));
   ok('Tidak ada kredensial di source/build', !/PREVIEW_CREDENTIALS\s*=\s*"[^"<]/.test(fs.readFileSync(path.join(root, 'wrangler.toml'), 'utf8')) && !fs.readFileSync(path.join(root, 'vercel.json'), 'utf8').includes('PREVIEW_CREDENTIALS'));

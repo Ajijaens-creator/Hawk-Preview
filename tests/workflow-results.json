@@ -1,5 +1,5 @@
 {
- "pass": 919,
+ "pass": 968,
  "fail": 0,
  "results": [
   {
@@ -4594,6 +4594,251 @@
   },
   {
    "name": "State demo lama tanpa field baru dimigrasikan sekali & idempoten",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-1 Original 900 jt, Flexible 825 jt, ratio 16%",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-1 selisih −20 jt, +55 jt, +30 jt, ratio +1 pp",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "BL-08 percentage point dibedakan dari persen relatif (+1 pp vs +6,67%)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "BL-09 di bawah Original tidak disebut Favorable bila Flexible terlampaui",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-2 500 + 50 − 150 − 50 = 350",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "BL-05 tidak pernah negatif; data kurang → null",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-3 80 vs 68 → −12 dan −1.800.000",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-4 6,67% di atas toleransi 5% → Over; toleransi 10% → Within, angka tetap",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-6 pembagi nol → N/A, bukan nol atau tak hingga",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Satu sumber: Original, Actual, dan revenue sama dengan NV-16",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Σ outlet = total Spa (Original, Flexible per outlet, Actual, Standard)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F2 rasio 2026 diturunkan dari budget terkunci dan diberi tanda",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Hanya outlet Spa dan Essence",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-5 HPP Retail tidak mengubah Flexible Budget dan Actual HPP Service",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-5 tambahan revenue Retail tidak menaikkan Flexible Budget",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-6 revenue nol: rasio N/A",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-6 ingredient tidak lengkap: Standard HPP dan item terkait N/A dengan alasan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-6 outlet tanpa histori treatment: estimasi dan Standard N/A",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-6 tanpa opname: daftar kosong, bukan selisih nol",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-6 satuan ingredient tidak cocok: tidak dihitung",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F5 Outstanding hanya APPROVED, SENT, PARTIAL dan sisa belum diterima (3 × 6)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-6 satuan PO berbeda: pembelian N/A",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F6 PO Gudang Pusat tidak dibagi ke outlet",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F3 estimasi = rata-rata 3 bulan lengkap × faktor musim",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "BL-04 pemakaian = Σ estimasi treatment × standard qty, dikonversi ke satuan stok",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "BL-11 BHP operasional tidak memakai treatment, ratio, atau Standard HPP",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "BL-12 Essence: Standard HPP dan estimasi TO VERIFY, tidak memakai formula Spa",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "FY2027 belum disetujui: diberi tanda, realisasi N/A",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Desember 2026: Actual N/A, bukan nol",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-6 revisi: Revised +50 jt, Original, ratio, dan Flexible tetap",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Bulan berjalan tanpa jurnal baru: Actual N/A",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Pemakaian dicatat lewat operasi existing",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "BL-06 jurnal belum diposting tidak masuk Actual HPP",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "BL-06 setelah posting masuk Actual HPP outlet yang benar",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-3 selisih belum diposting: Pending Investigation, Actual HPP tidak berubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F8 adjustment posted tetap terpisah selama akun 7110 belum dipetakan",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "F8 setelah dipetakan Finance: masuk Actual HPP",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Toleransi: hanya Finance Manager dan Owner",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Toleransi: input tidak valid ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Toleransi: per BU, kategori, dan periode",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-4 perubahan toleransi mengubah status saja, budget LOCKED dan transaksi tetap",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Audit trail: nilai lama → baru, pelaku, waktu",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Kosong = kembali ke nilai awal, riwayat tetap ada",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "RBAC: Supervisor hanya outlet sendiri walau filter dipaksa",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "RBAC: BU Manager Spa tidak melihat Essence dan sebaliknya",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "RBAC: divisi tanpa outlet dan role lain tidak mendapat data",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "RBAC: Asisten Manager Operasional tidak melihat revenue",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "TC-2 semua perhitungan read-only: tidak ada PR, PO, komitmen, atau perubahan state",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "State demo lama dimigrasikan tanpa mengubah data lain, hasilnya tetap sama",
    "ok": true,
    "info": ""
   }
