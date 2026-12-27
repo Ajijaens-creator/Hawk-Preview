@@ -216,14 +216,14 @@ function installFixture(kind) {
   if (MAIN) {
     const snapshot = async url => { const q = await browser.newPage(); await q.goto(url + 'portal.html#op-dashboard');
       const r = await q.evaluate(() => { const o = {}; for (const acc of ['mgr-eni', 'spv-CTR']) { OPX.actions['account-select']({ dataset: { id: acc } }); if (acc === 'mgr-eni') OPX.state.outletId = 'all'; for (const [f, t] of [['2026-10-01', '2026-10-31'], ['2026-01-01', '2026-10-31']]) { OPX.ui.analyticsFrom = f; OPX.ui.analyticsTo = t;
-        const A = OPX.analytics; A.definitions.forEach(d => { const m = A.model(d.id); o[acc + '/' + f + '/' + d.id] = d.id === 'grooming' ? { cards: m.cards, charts: [] /* NP-021: Diagram 01 diuji di op-shift-execution-trend; NP-020: Diagram 02 diuji di op-shift-execution-outlet; NP-019: Diagram 03 diuji di op-shift-execution-rate */, sourceCount: m.sourceCount, verifiedCount: m.verifiedCount } : { cards: m.cards, charts: m.charts, table: m.table, tables: m.tables, sourceCount: m.sourceCount }; }); } } return JSON.stringify(o); });
+        const A = OPX.analytics; A.definitions.forEach(d => { const m = A.model(d.id); o[acc + '/' + f + '/' + d.id] = d.id === 'grooming' ? { /* NP-022: scorecard diuji di op-shift-scorecards */ charts: [] /* NP-021: Diagram 01 diuji di op-shift-execution-trend; NP-020: Diagram 02 diuji di op-shift-execution-outlet; NP-019: Diagram 03 diuji di op-shift-execution-rate */, sourceCount: m.sourceCount, verifiedCount: m.verifiedCount } : { cards: m.cards, charts: m.charts, table: m.table, tables: m.tables, sourceCount: m.sourceCount }; }); } } return JSON.stringify(o); });
       await q.close(); return JSON.parse(r); };
     const a = await snapshot(BASE), b = await snapshot(MAIN);
     const diff = Object.keys(b).filter(k => !same(a[k], b[k]));
     ok('REG-02 Kartu & diagram grooming identik dengan main; seluruh dashboard lain (kartu, diagram, tabel) identik (2 akun, 2 periode)', diff.length === 0, diff.join(','));
   } else console.log('· MAIN tidak diset: lewati perbandingan dengan main');
   const cardsLeft = await ev(() => { const m = OPX.analytics.model('grooming'); return { cards: m.cards.map(c => c.key), charts: m.charts.map(c => c.id) }; });
-  ok('REG-03 Scorecard & diagram grooming tetap (4 kartu, 3 diagram)', same(cardsLeft, { cards: ['checked', 'not-executed', 'compliance', 'coverage'], charts: ['shift-execution-trend', 'shift-execution-outlet', 'shift-execution-rate'] /* NP-020 */ }));
+  ok('REG-03 Scorecard & diagram grooming tetap (4 kartu, 3 diagram)', same(cardsLeft, { cards: ['opening-execution', 'closing-execution'] /* NP-022 */, charts: ['shift-execution-trend', 'shift-execution-outlet', 'shift-execution-rate'] /* NP-020 */ }));
   ok('REG-04 Tanpa error konsol/halaman', errors.length === 0, errors.slice(0, 3).join(' | '));
   fs.writeFileSync(path.join(__dirname, 'op-shift-checklist-summary-results.json'), JSON.stringify(out, null, 2));
   console.log(`${out.length - fail} lulus, ${fail} gagal`);

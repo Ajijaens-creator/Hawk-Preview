@@ -159,15 +159,15 @@ function install(spec, now) {
   /* T17 regresi */
   await fix(null);
   const cur = await ev(() => { const m = OPX.analytics.model('grooming'); return { cards: m.cards.map(c => c.key), charts: m.charts.map(c => c.id) }; });
-  ok('T17 Scorecard (4) & Diagram 01 grooming tetap; Diagram 03 diganti (Diagram 02 = NP-020)', same(cur, { cards: ['checked', 'not-executed', 'compliance', 'coverage'], charts: ['shift-execution-trend', 'shift-execution-outlet', 'shift-execution-rate'] /* NP-021: Diagram 01 diganti */ /* NP-020: Diagram 02 diganti, diuji di op-shift-execution-outlet */ }));
+  ok('T17 Scorecard (4) & Diagram 01 grooming tetap; Diagram 03 diganti (Diagram 02 = NP-020)', same(cur, { cards: ['opening-execution', 'closing-execution'] /* NP-022 */, charts: ['shift-execution-trend', 'shift-execution-outlet', 'shift-execution-rate'] /* NP-021: Diagram 01 diganti */ /* NP-020: Diagram 02 diganti, diuji di op-shift-execution-outlet */ }));
   const noDel = await ev(() => OPX.analytics.ensure().records.filter(r => r.group === 'grooming').length);
   ok('T17 Record grooming tidak dihapus', noDel > 0, noDel + ' record');
   if (MAIN) {
     const snapshot = async url => { const q = await browser.newPage(); await q.goto(url + 'portal.html#op-dashboard');
       const r = await q.evaluate(() => { const o = {}; for (const acc of ['mgr-eni', 'spv-CTR']) { OPX.actions['account-select']({ dataset: { id: acc } }); if (acc === 'mgr-eni') OPX.state.outletId = 'all'; for (const [f, t] of [['2026-10-01', '2026-10-31'], ['2026-01-01', '2026-10-31']]) { OPX.ui.analyticsFrom = f; OPX.ui.analyticsTo = t;
-        const A = OPX.analytics; A.definitions.forEach(d => { const m = A.model(d.id); o[acc + '/' + f + '/' + d.id] = d.id === 'grooming' ? { cards: m.cards, charts: [m.charts[2]] /* NP-021: Diagram 01 diuji di op-shift-execution-trend; NP-020: Diagram 02 diuji di op-shift-execution-outlet */, table: m.table, sourceCount: m.sourceCount, verifiedCount: m.verifiedCount } : { cards: m.cards, charts: m.charts, table: m.table, tables: m.tables, sourceCount: m.sourceCount }; }); } } return JSON.stringify(o); });
+        const A = OPX.analytics; A.definitions.forEach(d => { const m = A.model(d.id); o[acc + '/' + f + '/' + d.id] = d.id === 'grooming' ? { /* NP-022: scorecard diuji di op-shift-scorecards */ charts: [m.charts[2]] /* NP-021: Diagram 01 diuji di op-shift-execution-trend; NP-020: Diagram 02 diuji di op-shift-execution-outlet */, table: m.table, sourceCount: m.sourceCount, verifiedCount: m.verifiedCount } : { cards: m.cards, charts: m.charts, table: m.table, tables: m.tables, sourceCount: m.sourceCount }; }); } } return JSON.stringify(o); });
       await q.goto(url + 'portal.html#op-analytics-grooming'); await q.waitForTimeout(400);
-      const dm = await q.evaluate(() => ({ kpi: (document.querySelector('#opx-root .an-kpis, #opx-root .an-kpi-grid') || {}).innerText || '', d12: [...document.querySelectorAll('#opx-root .an-chart-card')].filter((c, i) => i === 2) /* NP-020/021 */.map(c => c.innerText), table: document.querySelector('#opx-root .an-shift5').innerText }));
+      const dm = await q.evaluate(() => ({ /* NP-022: kartu D13 diuji di op-shift-scorecards */ d12: [...document.querySelectorAll('#opx-root .an-chart-card')].filter((c, i) => i === 2) /* NP-020/021 */.map(c => c.innerText), table: document.querySelector('#opx-root .an-shift5').innerText }));
       await q.close(); return { m: JSON.parse(r), dm }; };
     const a = await snapshot(BASE), b = await snapshot(MAIN);
     const diff = Object.keys(b.m).filter(k => !same(a.m[k], b.m[k]));
