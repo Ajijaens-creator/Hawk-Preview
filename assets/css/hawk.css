@@ -880,6 +880,17 @@ select.ss-inp { appearance: auto; }
 /* auto-filled account assignment (Order Sederhana / outlet receiving) */
 .so-me{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border:1px solid var(--line-2);border-left:4px solid var(--gold,#C99A2E);border-radius:12px;background:var(--card,#fff);font-size:14px}
 
+/* ---------- NV-17 Routine BHP Budget & Analysis ---------- */
+.nv17-bars { display: grid; gap: 12px; margin-top: 6px; }
+.nv17-bar { display: grid; grid-template-columns: 118px minmax(0, 1fr) 96px; gap: 10px; align-items: center; font-size: 12.5px; }
+.nv17-bar > div { height: 22px; border-radius: 6px; background: #f3f1ea; overflow: hidden; }
+.nv17-bar i { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+.nv17-bar b { text-align: right; font-variant-numeric: tabular-nums; }
+#nv17-usage .tbl th, #nv17-purchase .tbl th, #nv17-stock .tbl th { white-space: normal; vertical-align: bottom; }
+#nv17-purchase .tbl th, #nv17-purchase .tbl td { padding-left: 7px; padding-right: 7px; }
+#nv17-usage .btn, #nv17 .tbl .mono { white-space: nowrap; }
+.nv17-why { white-space: normal; max-width: 150px; margin-left: auto; }
+
 /* ---------- 7P Master Financial Control (MP-HAWK-11) ---------- */
 .p7-hero h2 { margin: 6px 0 4px; }
 .p7-filters .p7-fgrid { display: grid; gap: 10px; grid-template-columns: repeat(6, minmax(0, 1fr)); }

@@ -776,6 +776,28 @@
     log(s, ctx, 'coa.save7PMapping', p.acc, `${row.p || 'belum dipetakan'} → ${p.p || 'belum dipetakan'}`);
     return HAWK.P7.coaMap(s).find((x) => x.acc === p.acc);
   };
+  /* NV17-001 (T2): toleransi selisih BHP per tahun × BU × kategori × periode. Hanya indikator; budget (termasuk LOCKED) dan transaksi tidak disentuh. */
+  H['bhp.saveTolerance'] = (s, p, ctx) => {
+    const B = HAWK.BHP;
+    need(B.canSetTolerance(s, ctx.user), 'FORBIDDEN', 'Toleransi hanya dapat diatur Finance Manager atau Owner');
+    need([2026, 2027].includes(+p.fy), 'VALIDATION', 'Tahun fiskal tidak dikenal');
+    need(B.BUS.includes(p.bu), 'VALIDATION', 'Business Unit di luar lingkup BHP rutin');
+    need(S.userCovers(s, ctx.user, p.bu), 'FORBIDDEN', 'Business Unit di luar scope akun Anda');
+    need(B.CATS[p.cat], 'VALIDATION', 'Kategori biaya tidak dikenal');
+    need(/^(ALL|M(0[1-9]|1[0-2]))$/.test(p.per || ''), 'VALIDATION', 'Periode tidak dikenal');
+    const reset = p.pct === null;
+    need(reset || (typeof p.pct === 'number' && p.pct >= 0 && p.pct <= 100), 'VALIDATION', 'Toleransi harus angka 0 sampai 100');
+    const key = { fy: +p.fy, bu: p.bu, cat: p.cat, per: p.per };
+    s.bhpTol = s.bhpTol || [];
+    let r = s.bhpTol.find((x) => Object.keys(key).every((k) => x[k] === key[k]));
+    const before = B.tolerance(s, key).pct;
+    if (!r) s.bhpTol.push((r = { id: `TOL-${key.fy}-${key.bu.slice(3)}-${key.cat}-${key.per}`, ...key, pct: null, history: [] }));
+    r.pct = reset ? null : Math.round(p.pct * 100) / 100;
+    const after = B.tolerance(s, key).pct;
+    r.history.unshift({ ts: ctx.now, by: ctx.user.id, before, after, reset, note: String(p.note || '').trim() });
+    log(s, ctx, 'bhp.saveTolerance', r.id, `${before}% → ${after}%${reset ? ' (kembali ke bawaan)' : ''}`);
+    return r;
+  };
   H['budget.submit'] = (s, p, ctx) => {
     const b = get(s.budgets, p.id, 'Budget');
     need(b.status === 'DRAFT', 'STATE', 'Hanya draft yang dapat diajukan');
@@ -2474,6 +2496,7 @@
   /* D21: normalisasi data lama (tanpa seed baru) — MT/WO sebelum NV55-001 + migrasi jadwal (D13) */
   S.mntMigrate = (s) => {
     if (HAWK.P7 && HAWK.P7.migrate) HAWK.P7.migrate(s); // BUDGET7P-001: state demo lama tanpa parameter revenue-based
+    if (HAWK.BHP && HAWK.BHP.migrate) HAWK.BHP.migrate(s); // NV17-001: data contoh treatment & toleransi
     if (S.invMigrate) S.invMigrate(s); // NV-40 Addendum 001
     if (!s.mschedules) s.mschedules = S.msMigrate(s);
     (s.maintenance || []).forEach((m) => {

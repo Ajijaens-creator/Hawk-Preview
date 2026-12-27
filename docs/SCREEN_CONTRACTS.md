@@ -422,28 +422,29 @@ Alokasi 7P per BU & cabang; Profit sebagai hasil, bukan belanja. MP-HAWK-11: 7P 
 
 ### NV-17 Routine Item / BHP Budget Planning
 
-Budget BHP rutin per cabang per item per bulan (qty & nilai) — dasar validasi MRF.
+Analisis budget, HPP standar, dan realisasi BHP rutin JAENS Spa & Essence; item budget bulanan tetap menjadi dasar validasi MRF.
 
 | Aspek | Spesifikasi |
 |---|---|
 | Role akses | Owner / Eksekutif, BU Manager, Head of Division, Finance / Accounting, Supervisor Outlet |
-| Komponen | Pilih cabang, tabel item budget, bar utilisasi |
-| Field | Qty budget, nilai, aktual, komitmen, sisa |
-| Aksi | Lihat MRF terkait → `nav:27` |
-| Filter | Cabang, periode |
-| Drawer/modal | Detail item |
-| Input | — |
-| Validasi | — |
-| Transisi status | Read (edit via revisi) |
+| Komponen | 4 tab: Budget Overview, BHP Usage Plan (termasuk item budget bulan berjalan & rencana SKU FY2027), Purchase Plan, Actual & Variance |
+| Field | Original/Revised/Flexible Budget, Standard & Actual HPP, rasio, estimasi pemakaian & pembelian, selisih stok |
+| Aksi | View Variance Detail → `ui:tab`; View Detail → `ui:modal`; Atur toleransi → `op:bhp.saveTolerance`; Lihat MRF terkait → `nav:27`; Buka Stock Opname → `nav:46` |
+| Filter | Business Unit, Outlet, Fiscal Year, Period, BHP Classification, Budget Version |
+| Drawer/modal | Sumber estimasi, toleransi |
+| Input | Toleransi % |
+| Validasi | Toleransi 0–100; hanya Finance Manager / Owner |
+| Transisi status | Read (budget diubah lewat NV-15 / NV-22) |
 | Approval | — |
-| Pengecualian | ≥90% kuning, >100% merah |
+| Pengecualian | Data tidak tersedia = N/A, bukan nol; data treatment & ingredient DEMO |
 | Responsif | Desktop/tablet data-rich; tabel scroll horizontal di mobile; drawer layar penuh di mobile |
-| Layar terkait | NV-26, NV-30 |
+| Layar terkait | NV-15, NV-16, NV-26, NV-30, NV-40, NV-46 |
 | Format ID | — |
 
 **Operasi adapter:**
 
 - `budget.checkItem` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Owner / Eksekutif, BU Manager, Head of Division, Supervisor Outlet, Staff / Therapist / Housekeeping, Purchasing, Gudang / Receiving, Finance / Accounting, Asset / Facility PIC, System Administrator · input `{ branch, item, period, qty }` → { budgetQty, budgetValue, actualQty, commitQty, projectedQty, ratio, status OK\|WARN\|OVER } · transisi: Read-only · audit: — (read)
+- `bhp.saveTolerance` — **NEW INTEGRATION REQUIRED** · HAWK: — (toleransi BHP rutin NV-17, NP-HAWK-FINANCE-NV17-001) · izin: Finance / Accounting, Owner / Eksekutif · input `{ fy, bu BU-SPA\|BU-ESS, cat DIRECT\|OPEX, per ALL\|M01..M12, pct 0–100 \| null (kembali ke bawaan), note? }` → BhpTolerance { pct, history[] } · transisi: — (budget dan transaksi tidak berubah) · audit: BHP_TOLERANCE (before/after, actor, waktu, catatan)
 
 ### NV-18 Non-Routine & Exceptional Budget
 
