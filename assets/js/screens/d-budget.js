@@ -12,8 +12,11 @@
   const esc = U.esc;
   const V = HAWK.views;
   const q = (o) => esc(JSON.stringify(o));
-  const P6 = () => HAWK.SEVEN_P.filter((p) => !p.outcome);
-  const pName = (k) => (HAWK.SEVEN_P.find((p) => p.key === k) || {}).name || k;
+  const P7 = HAWK.P7;
+  const P6 = (b) => HAWK.sevenPOf(b ? b.fy : 0).filter((p) => !p.outcome); // kategori biaya: P1–P6, dan P7 Finance Cost mulai FY2027
+  const hasFin = (b) => b.fy >= HAWK.P_FINCOST.from;
+  const pRange = (b) => (hasFin(b) ? 'P1–P7' : 'P1–P6');
+  const pName = (k) => (HAWK.pDef(k) || {}).name || k;
   const KIND = { OPEX: ['OPEX', ''], INVENTORY: ['Inventory', 'info'], CAPEX: ['CAPEX', 'gold'], WORKING_CAPITAL: ['Working capital', 'violet'], DEPOSIT: ['Deposit', 'violet'], FIN_INVESTMENT: ['Investasi keuangan', 'violet'], PERFORMANCE: ['PERFORMANCE', 'ok'] };
   const kindB = (k) => `<span class="badge ${(KIND[k] || ['', ''])[1]}">${(KIND[k] || [k])[0]}</span>`;
   const streamB = (x) => (x === 'INNOVATION' ? '<span class="badge violet">Innovation</span>' : '<span class="badge info">Operational</span>');
@@ -58,7 +61,7 @@
     const ro = !canEdit(ctx, b);
     const body = `${ro ? `<div class="alert warn">${ui.icon('alert', 16)}<span>Budget ${esc(S.budgetStage(s, b))} — hanya-baca. Perubahan budget terkunci lewat <b>Revisi (NV-22)</b>.</span></div>` : ''}
       <div class="grid g2"><div class="field"><label>Unit pemilik budget *</label><select class="inp" id="bl-unit" ${line || ro ? 'disabled' : ''}>${orgs.map((o) => `<option value="${o.id}" ${o.id === l.unit ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></div>
-      <div class="field"><label>Kategori 7P *</label><select class="inp" id="bl-p" ${line || ro ? 'disabled' : ''}>${HAWK.SEVEN_P.map((p) => `<option value="${p.key}" ${p.key === l.p ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></div>
+      <div class="field"><label>Kategori 7P *</label><select class="inp" id="bl-p" ${line || ro ? 'disabled' : ''}>${HAWK.sevenPOf(b.fy).map((p) => `<option value="${p.key}" ${p.key === l.p ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></div>
       <div class="field span2"><label>Nama budget item *</label><input class="inp" id="bl-name" maxlength="100" value="${esc(l.name)}" ${ro ? 'readonly' : ''}></div>
       <div class="field"><label>Item SKU (opsional, untuk BHP rutin)</label><select class="inp" id="bl-item" ${ro ? 'disabled' : ''}><option value="">—</option>${s.items.map((i) => `<option value="${i.id}" ${i.id === l.item ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</select></div>
       <div class="field"><label>Qty / tahun *</label><input class="inp" type="number" id="bl-qty" min="0.01" step="0.01" value="${l.qty}" ${ro ? 'readonly' : ''}></div>
@@ -108,6 +111,227 @@
     saveLine,
   };
 
+  /* ---------- Revenue-based budget (NP-HAWK-FIN-BUDGET7P-001) — parameter pada draft yang sama ----------
+     Semua angka dihitung P7.budgetCalc. Input hanya mengubah salinan kerja di layar sampai "Simpan parameter" (budget.saveConfig).
+     Sel hasil memakai data-o supaya diperbarui saat mengetik tanpa merender ulang input. */
+  const pp = (v, d = 2) => (v === null || v === undefined ? 'N/A' : U.num(v, d).replace(/,0+$/, '').replace(/(,\d*[1-9])0+$/, '$1') + '%');
+  const rpN = (v) => (v === null || v === undefined ? 'N/A' : U.rp(v));
+  const stB = (map, k) => `<span class="badge ${map[k].cls}">${map[k].label}</span>`;
+  const splitKey = (k, split) => (split && k === 'PRODUCT' ? 'PRODUCT_SERVICE' : k);
+  const canCfg = (ctx, b) => !!b.cfg && b.status === 'DRAFT' && ctx.can('budget.saveConfig');
+  const workCfg = (ctx, b) => {
+    const base = P7.cfgOf(b);
+    if (!base || !canCfg(ctx, b)) return base;
+    const L = ctx.L;
+    const src = JSON.stringify(base);
+    if (!L.cfg || L.cfgId !== b.id || L.cfgSrc !== src) Object.assign(L, { cfg: JSON.parse(src), cfgId: b.id, cfgSrc: src }); // ganti BU / tersimpan → parameter BU itu sendiri
+    return L.cfg;
+  };
+  const cfgDirty = (ctx, b) => {
+    const strip = (c) => JSON.stringify({ m: c.minNet, t: c.tax, a: c.alloc, d: Object.fromEntries(Object.entries(c.depts).map(([k, v]) => [k, v.filter((x) => x.pct !== 0).sort((x, y) => (x.dept < y.dept ? -1 : 1))])) });
+    return canCfg(ctx, b) && ctx.L.cfgId === b.id && strip(ctx.L.cfg) !== strip(b.cfg);
+  };
+  const num = (v) => (String(v).trim() === '' || !Number.isFinite(+v) ? null : +v);
+  const profitCheck = (label, c, extra = '') => `<div class="rb-res"><div class="nm">${label}</div><div class="v">${rpN(c && c.net)}</div><div class="tiny muted">Margin ${c && c.margin !== null ? U.pct(c.margin, 2) : 'N/A'}${extra}</div></div>`;
+  /* seluruh sel hasil perhitungan → { kunci: html } */
+  function rbOut(ctx, b, cfg) {
+    const c = P7.budgetCalc(ctx.s, b, cfg, ctx.L.unit || '');
+    const o = {};
+    c.rows.forEach((r) => {
+      o['bud-' + r.key] = `<b>${rpN(r.budget)}</b>`;
+      o['max-' + r.key] = r.max === null ? 'N/A' : pp(r.max);
+      o['det-' + r.key] = r.detail === null ? '<span class="tiny muted">Belum dirinci per baris</span>' : `${short(r.detail)}${r.over ? ` <span class="badge bad">Melebihi pagu ${short(r.detail - r.budget)}</span>` : ''}`;
+      o['dep-' + r.key] = `${pp(r.deptPct)}${r.deptOver ? ' <span class="badge bad">Melebihi pagu</span>' : ''}`;
+      const ds = Object.fromEntries((((cfg || {}).depts || {})[r.key] || []).map((d) => [d.dept, d.pct]));
+      if (r.key === (ctx.L.dk || 'PEOPLE')) {
+        P7.cfgDepts(ctx.s, b).forEach((d) => (o['da-' + d.id] = ds[d.id] ? rpN(Math.round(((r.budget || 0) * ds[d.id]) / 100)) : '—'));
+        o.dtot = `<b>${pp(r.deptPct)}</b> dari pagu · <b>${rpN(r.deptAmount)}</b> dari ${rpN(r.budget)}${r.deptOver ? ' <span class="badge bad">Total melebihi pagu kategori ini</span>' : ` · sisa ${rpN(r.budget === null ? null : r.budget - r.deptAmount)}`}`;
+      }
+    });
+    const svcName = c.split ? 'Service' : 'BU';
+    const limit = cfg && cfg.minNet !== null ? Math.round((100 - cfg.minNet) * 1e6) / 1e6 : null;
+    o.min = rpN(c.minAmount);
+    o.tax = rpN(c.tax);
+    o.tot = `<b>${pp(c.costPct)}</b> <span class="tiny muted" style="display:block">(7P ${pp(c.pct7p)} + pajak ${pp(cfg && cfg.tax)})</span>`;
+    o.totrp = `<b>${rpN(c.service.cost)}</b>`;
+    o.svc = profitCheck(`Projected Net Profit ${svcName}`, c.service, ` · minimum ${pp(cfg && cfg.minNet)}`);
+    o.valid = c.costPct === null
+      ? `<div class="alert warn" role="status">${ui.icon('alert', 16)}<span>Lengkapi semua persentase (0–100) agar proyeksi dapat dihitung.</span></div>`
+      : c.service.status === 'ACHIEVED'
+        ? `<div class="alert ok" role="status">${ui.icon('check', 16)}<span><b>Target ${svcName} terpenuhi.</b> Total biaya ${pp(c.costPct)} (maks. ${pp(limit)}), proyeksi margin ${pp(c.marginPct)}.</span></div>`
+        : `<div class="alert bad" role="status">${ui.icon('alert', 16)}<span><b>Target ${svcName} belum terpenuhi — perlu koreksi atau review.</b> Total biaya ${pp(c.costPct)} melebihi ${pp(limit)}, proyeksi margin ${pp(c.marginPct)} di bawah minimum ${pp(cfg.minNet)}.</span></div>`;
+    if (c.retail) {
+      o.ret = profitCheck('Retail Contribution Profit', c.retail, ` · HPP ${pp(cfg && cfg.alloc.PRODUCT_RETAIL && cfg.alloc.PRODUCT_RETAIL.pct)} dari Revenue Retail`);
+      o.com = profitCheck('Combined Spa Net Profit', c.combined, ` · status Service tetap ${P7.PROFIT_STATUS[c.service.status].label}`);
+    }
+    const bad = c.rows.filter((r) => r.over);
+    o.over = bad.length ? `<div class="alert warn" style="margin-top:8px">${ui.icon('alert', 16)}<span>Baris budget melebihi pagu pada ${bad.map((r) => esc(P7.keyLabel(splitKey(r.key, c.split)))).join(', ')}. Kurangi rincian atau sesuaikan persentase.</span></div>` : '';
+    o.dirty = cfgDirty(ctx, b) ? '<span class="badge warn">Perubahan belum disimpan</span>' : '<span class="tiny muted">Parameter tersimpan pada draft ini</span>';
+    return { c, o };
+  }
+  const O = (o, k, tag = 'span') => `<${tag} data-o="${k}">${o[k]}</${tag}>`;
+  function rbFilter(ctx, b) {
+    const { s, L } = ctx;
+    const list = budgetsFor(ctx);
+    const fys = U.uniq(list.map((x) => x.fy)).sort();
+    const inFy = list.filter((x) => x.fy === b.fy);
+    const none = ['OWNER', 'FINANCE', 'ADMIN'].includes(ctx.role) ? s.org.filter((o) => o.type === 'BU' && o.scope === 'IN' && o.status === 'ACTIVE' && !inFy.some((x) => x.bu === o.id)) : [];
+    const split = P7.budgetBasis(s, b).retail !== null;
+    const sel = (label, ch, body, k = '') => `<div class="field"><label>${label}</label><select class="inp" data-ch="${ch}" ${k} aria-label="${label}">${body}</select></div>`;
+    return `<div class="card" id="rb-filter"><div class="rb-fgrid">
+      ${sel('Fiscal Year', 'rbFy', fys.map((y) => `<option value="${y}" ${y === b.fy ? 'selected' : ''}>FY${y}</option>`).join(''))}
+      ${sel('Business Unit', 'selB', inFy.map((x) => `<option value="${x.id}" ${x.id === b.id ? 'selected' : ''}>${esc(S.orgName(s, x.bu))}</option>`).join('') + none.map((o) => `<option disabled>${esc(o.name)} (belum ada budget)</option>`).join(''))}
+      ${b.plan ? sel('Outlet / Location', 'unit', `<option value="">Semua unit (konsolidasi)</option>${units(s, b).map((u) => `<option value="${u}" ${u === (L.unit || '') ? 'selected' : ''}>${esc(S.orgName(s, u))}</option>`).join('')}`) : ''}
+      ${split && P7.cfgOf(b) ? sel('Revenue Type', 'rbRt', [['', 'Service + Retail'], ['S', 'Service'], ['R', 'Retail']].map(([v, l]) => `<option value="${v}" ${v === (L.rt || '') ? 'selected' : ''}>${l}</option>`).join('')) : ''}
+      </div><div class="row" style="margin-top:10px">${stageB(s, b)}<span class="small muted">Budget ${b.id} · v${b.version} · ${b.plan ? b.plan.length + ' baris perencanaan' : 'agregat 7P (terhubung transaksi)'}</span><span style="margin-left:auto">${ui.demo()}</span></div></div>`;
+  }
+  function rbTarget(ctx, b, c, o, cfg) {
+    const { basis } = c;
+    const rt = ctx.L.rt || '';
+    const edit = canCfg(ctx, b);
+    const row = (n, v, sub = '') => `<div class="rb-res"><div class="nm">${n}</div><div class="v">${v}</div><div class="tiny muted">${sub}</div></div>`;
+    const unitTxt = c.unit ? (c.share === null ? 'Unit ini tidak punya revenue langsung, basis N/A' : `Porsi ${esc(S.orgName(ctx.s, c.unit))}: ${U.pct(c.share, 1)} dari target BU (indikatif)`) : '';
+    return `<div class="card" id="rb-target"><div class="card-head"><h3>Master Revenue & Net Profit Target</h3><span class="r"><span class="badge info">Read-only dari NV-10</span> <button class="link" data-nav="10">Buka NV-10</button></span></div>
+      ${basis.source === null ? ui.empty('Target revenue belum ada di NV-10 untuk BU dan tahun ini. Status: Pending Confirmation.') : `<div class="rb-grid">
+      ${c.split && rt !== 'R' ? row('Target Revenue Service', rpN(c.service.rev), 'Basis P1–P7 Service') : ''}${c.split && rt !== 'S' ? row('Target Revenue Retail', rpN(c.retail.rev), 'Basis Product Retail saja') : ''}${!c.split || !rt ? row(c.split ? 'Total Revenue' : 'Target Revenue', rpN(c.share === null ? null : basis.revenue * c.share), `Total revenue ${esc(S.orgName(ctx.s, b.bu))}`) : ''}
+      ${rt !== 'R' && cfg ? `<div class="rb-res"><div class="nm">Minimum Net Profit ${c.split ? 'Service' : ''} (%)</div>${edit ? `<input class="inp" type="number" min="0" max="100" step="0.1" value="${cfg.minNet === null ? '' : cfg.minNet}" data-in="rbSet" data-f="minNet" aria-label="Minimum net profit persen">` : `<div class="v">${pp(cfg.minNet)}</div>`}<div class="tiny muted">${O(o, 'min')}</div></div>` : ''}</div>
+      <p class="tiny muted" style="margin:8px 0 0">${basis.id} v${basis.version || 1} ${ui.status(basis.status)} · ${basis.source === 'SNAPSHOT' ? 'nilai saat budget dikunci' : 'target saat ini'} · Target laba NV-10 ${short(basis.profit)} (${U.pct(basis.profit / basis.revenue, 1)} dari total revenue)${unitTxt ? ' · ' + unitTxt : ''}</p>
+      ${basis.changed ? `<div class="alert info" style="margin-top:8px">${ui.icon('alert', 16)}<span>Target NV-10 berubah setelah budget dikunci. Budget ini tidak ikut berubah, perubahan lewat revisi (NV-22).</span></div>` : ''}
+      ${c.split && cfg && basis.profit < (basis.service * cfg.minNet) / 100 ? `<div class="alert warn" style="margin-top:8px">${ui.icon('alert', 16)}<span>Target laba NV-10 lebih rendah dari minimum Service ${pp(cfg.minNet)}. Perlu diselaraskan oleh pemilik target.</span></div>` : ''}`}</div>`;
+  }
+  function rbAlloc(ctx, b, c, o, cfg) {
+    const { s, L } = ctx;
+    const edit = canCfg(ctx, b);
+    const rt = L.rt || '';
+    const inp = (r, f, label) => (edit ? `<input class="inp rb-n" type="number" min="0" max="100" step="0.1" value="${r[f] === null ? '' : r[f]}" data-in="rbSet" data-f="${f}" data-k="${r.key}" aria-label="${label} ${esc(P7.keyLabel(splitKey(r.key, c.split)))}">` : pp(r[f]));
+    const dv = (k) => {
+      const ids = U.uniq(((cfg.depts[k] || []).filter((d) => d.pct)).map((d) => (P7.dept(s, d.dept) || {}).div)).filter(Boolean);
+      return ids.map((x) => esc(S.orgName(s, x))).join(', ') || '<span class="muted">Belum ditetapkan</span>';
+    };
+    const tbl = (rows, foot) => ui.table(
+      [
+        { h: 'Kategori 7P', f: (r) => `<i class="p-dot" style="background:${ui.pColor(r.retail ? 'PRODUCT' : r.key)}"></i> <b>${esc(P7.keyLabel(splitKey(r.key, c.split)))}</b>` },
+        { h: 'Revenue Basis', f: (r) => (r.retail ? 'Revenue Retail' : c.split ? 'Revenue Service' : 'Total Revenue') },
+        { h: 'Alokasi %', num: true, f: (r) => inp(r, 'pct', 'Alokasi') },
+        { h: 'Budget Amount', num: true, f: (r) => O(o, 'bud-' + r.key) },
+        { h: 'Toleransi %', num: true, f: (r) => inp(r, 'tol', 'Toleransi') },
+        { h: 'Maks. Cost Ratio', num: true, f: (r) => O(o, 'max-' + r.key) },
+        { h: 'Rincian baris budget', num: true, f: (r) => O(o, 'det-' + r.key) },
+        { h: 'Divisi', f: (r) => `<span class="small">${dv(r.key)}</span>` },
+        { h: 'Alokasi dept.', num: true, f: (r) => `<button class="link" data-a="rbDept" data-k="${r.key}" title="Atur alokasi departemen">${O(o, 'dep-' + r.key)}</button>` },
+      ],
+      rows,
+      { foot, rowAttr: (r) => `data-rb="${r.key}"` }
+    );
+    const sv = c.rows.filter((r) => !r.retail);
+    const taxRow = `<td><b>Pajak</b> <span class="tiny muted">di luar 7P</span></td><td>${c.split ? 'Revenue Service' : 'Total Revenue'}</td><td class="num">${edit ? `<input class="inp rb-n" type="number" min="0" max="100" step="0.1" value="${cfg.tax === null ? '' : cfg.tax}" data-in="rbSet" data-f="tax" aria-label="Pajak persen">` : pp(cfg.tax)}</td><td class="num">${O(o, 'tax')}</td><td colspan="5"></td></tr><tr><td><b>Total biaya ${c.split ? 'Service' : ''}</b></td><td></td><td class="num" colspan="1">${O(o, 'tot')}</td><td class="num">${O(o, 'totrp')}</td><td colspan="5"></td>`;
+    return `<div class="card" id="rb-alloc"><div class="card-head"><h3>7P Allocation Setting & Variance Tolerance</h3><span class="r">${O(o, 'dirty')}</span></div>
+      <p class="tiny muted" style="margin-top:-4px">Budget = revenue sesuai basis × alokasi %. Toleransi hanya untuk monitoring rasio, tidak menambah budget dan tidak mengubah approval.${c.unit ? ' Persentase berlaku untuk seluruh BU, nominal mengikuti porsi outlet.' : ''}</p>
+      ${rt !== 'R' ? `<h4 class="rb-h">${c.split ? 'Service Budget' : 'Budget 7P'}</h4>${tbl(sv, taxRow)}` : ''}
+      ${c.split && rt !== 'S' ? `<h4 class="rb-h">Retail Budget</h4>${tbl(c.rows.filter((r) => r.retail))}` : ''}
+      ${O(o, 'over', 'div')}
+      ${c.nonPnl ? `<p class="tiny muted">CAPEX, deposit dan investasi ${short(c.nonPnl)} tidak masuk pagu 7P karena bukan beban P&L saat dibeli.</p>` : ''}
+      <p class="tiny muted">Parameter awal adalah DEMO dari draft FY${b.fy}, menunggu konfirmasi PIC Finance: porsi Service/Retail, HPP Retail, pajak dan P7 Finance Cost.</p></div>`;
+  }
+  function rbDepts(ctx, b, c, o, cfg) {
+    const { s, L } = ctx;
+    const edit = canCfg(ctx, b);
+    const k = c.rows.some((r) => r.key === L.dk) ? L.dk : 'PEOPLE';
+    L.dk = k;
+    const ds = Object.fromEntries((cfg.depts[k] || []).map((d) => [d.dept, d.pct]));
+    const all = P7.cfgDepts(s, b).filter((d) => !c.unit || d.loc === c.unit || d.div === c.unit || c.unit === b.bu);
+    return `<div class="card" id="rb-dept"><div class="card-head"><h3>Department Allocation</h3><span class="r"><select class="inp" data-ch="rbDk" aria-label="Kategori alokasi departemen">${c.rows.map((r) => `<option value="${r.key}" ${r.key === k ? 'selected' : ''}>${esc(P7.keyLabel(splitKey(r.key, c.split)))}</option>`).join('')}</select></span></div>
+      <p class="tiny muted" style="margin-top:-4px">Pembagian pagu, bukan tambahan biaya. Total semua departemen maksimal 100% dari pagu kategori.</p>
+      ${ui.table(
+        [
+          { h: 'Divisi', f: (d) => esc(S.orgName(s, d.div)) },
+          { h: 'Departemen', f: (d) => `<b>${esc(d.name)}</b><div class="tiny muted">${esc(P7.locName(s, d.loc))}</div>` },
+          { h: '% dari pagu', num: true, f: (d) => (edit ? `<input class="inp rb-n" type="number" min="0" max="100" step="0.01" value="${ds[d.id] === undefined || ds[d.id] === null ? '' : ds[d.id]}" data-in="rbSet" data-f="dept" data-k="${k}" data-d="${d.id}" aria-label="Alokasi ${esc(d.name)} ${esc(P7.locName(s, d.loc))}">` : ds[d.id] ? pp(ds[d.id]) : '—') },
+          { h: 'Nominal', num: true, f: (d) => O(o, 'da-' + d.id) },
+        ],
+        all,
+        { maxH: 340, empty: 'Belum ada departemen terdaftar untuk unit ini di master organisasi.' }
+      )}<div class="small" style="margin-top:8px">${O(o, 'dtot')}</div></div>`;
+  }
+  function rbProfit(ctx, b, c, o) {
+    const rt = ctx.L.rt || '';
+    return `<div class="card" id="rb-profit"><h3>Projected Profit Validation</h3>${rt !== 'R' ? O(o, 'valid', 'div') : ''}<div class="rb-grid" style="margin-top:10px">${rt !== 'R' ? O(o, 'svc', 'div') : ''}${c.split && rt !== 'S' ? O(o, 'ret', 'div') : ''}${c.split && !rt ? O(o, 'com', 'div') : ''}</div>
+      ${c.split ? '<p class="tiny muted" style="margin:8px 0 0">Laba Retail menambah total Spa, tetapi tidak pernah mengubah status target Service. Biaya langsung Retail lain dan biaya HQ belum dialokasikan.</p>' : ''}</div>`;
+  }
+  function rbStatus(ctx, b) {
+    const edit = canCfg(ctx, b);
+    const snap = b.status === 'LOCKED' && b.snapshot;
+    return `<div class="card" id="rb-status"><h3>Budget Status</h3><div class="row" style="margin:6px 0">${stageB(ctx.s, b)}<span class="small muted">Versi v${b.version}</span></div>
+      <p class="small">${b.status === 'DRAFT' ? (edit ? 'Perubahan disimpan pada draft yang sama.' : 'Peran Anda hanya melihat parameter ini. Pengubahnya Finance dan Owner.') : b.status === 'LOCKED' ? `Budget terkunci, parameter tidak dapat diubah.${snap ? ` Target dan parameter disimpan saat dikunci ${U.datetime(snap.ts)}.` : ''}` : 'Budget sedang dalam proses approval, parameter tidak dapat diubah.'}</p>
+      <div class="row" style="gap:8px">${edit ? '<button class="btn" data-a="rbSave">Simpan parameter</button><button class="btn ghost" data-a="rbCancel">Batalkan perubahan</button>' : ''}<button class="btn ghost" data-nav="21" data-q='${q({ b: b.id })}'>Alur approval (NV-21)</button><button class="btn ghost" data-nav="16" data-q='${q({ tab: 'perf', p7: 1, fy: b.fy, bu: b.bu })}'>Lihat performa (NV-16)</button></div></div>`;
+  }
+  function rbPanel(ctx, b) {
+    const cfg = workCfg(ctx, b);
+    const { c, o } = rbOut(ctx, b, cfg);
+    const t = rbTarget(ctx, b, c, o, cfg);
+    if (!cfg) return `<div class="stack" id="rb">${t}<div class="alert info">${ui.icon('alert', 16)}<span>FY${b.fy} disusun sebelum metode revenue-based. Budget ini tidak direklasifikasi: P7 tetap berarti Net Profit (hasil). Rasio realisasinya tersedia di NV-16, tab 7P Performance Overview.</span></div></div>`;
+    return `<div class="stack" id="rb">${t}${rbAlloc(ctx, b, c, o, cfg)}<div class="grid g2">${rbDepts(ctx, b, c, o, cfg)}<div class="stack">${rbProfit(ctx, b, c, o)}${rbStatus(ctx, b)}</div></div></div>`;
+  }
+  /* T7: NV-21 hanya memberi peringatan. Rantai approval & syarat pengajuan tidak berubah. */
+  function rbWarn(ctx, b) {
+    const cfg = P7.cfgOf(b);
+    if (!cfg) return '';
+    const c = P7.budgetCalc(ctx.s, b, cfg);
+    if (c.costPct === null) return '';
+    const ok = c.service.status === 'ACHIEVED';
+    const nm = c.split ? 'Service' : 'BU';
+    return `<div class="alert ${ok ? 'ok' : 'warn'}" id="rb-warn" style="margin-top:12px">${ui.icon(ok ? 'check' : 'alert', 16)}<span>${ok ? `Proyeksi net profit ${nm} ${pp(c.marginPct)}, memenuhi minimum ${pp(cfg.minNet)}.` : `<b>Peringatan:</b> total biaya ${nm} ${pp(c.costPct)} dan proyeksi net profit ${pp(c.marginPct)}, di bawah minimum ${pp(cfg.minNet)}. Pengajuan tetap bisa dilakukan, mohon ditinjau.`} <button class="link" data-nav="15" data-q='${q({ b: b.id })}'>Buka NV-15</button></span></div>`;
+  }
+  const rbActions = {
+    rbFy(el, ctx) {
+      const list = budgetsFor(ctx).filter((x) => x.fy === +el.value);
+      const cur = pickBudget(ctx, 'BGT-2027-SPA');
+      ctx.L.b = (list.find((x) => x.bu === cur.bu) || list[0]).id;
+      ctx.L.unit = '';
+      ctx.rerender();
+    },
+    rbRt(el, ctx) {
+      ctx.L.rt = el.value;
+      ctx.rerender();
+    },
+    rbDk(el, ctx) {
+      ctx.L.dk = el.value;
+      ctx.rerender();
+    },
+    rbDept(el, ctx) {
+      ctx.L.dk = el.dataset.k;
+      ctx.rerender();
+      const d = document.getElementById('rb-dept');
+      if (d && d.scrollIntoView) d.scrollIntoView({ block: 'center' });
+    },
+    rbSet(el, ctx) {
+      const b = pickBudget(ctx, 'BGT-2027-SPA');
+      if (!canCfg(ctx, b)) return;
+      const cfg = workCfg(ctx, b);
+      const { f, k, d } = el.dataset;
+      const v = num(el.value);
+      if (f === 'minNet' || f === 'tax') cfg[f] = v;
+      else if (f === 'dept') {
+        const list = (cfg.depts[k] = (cfg.depts[k] || []).filter((x) => x.dept !== d));
+        if (v !== null) list.push({ dept: d, pct: v });
+      } else cfg.alloc[k][f] = v;
+      const { o } = rbOut(ctx, b, cfg);
+      document.querySelectorAll('#rb [data-o]').forEach((x) => {
+        const h = o[x.dataset.o];
+        if (h !== undefined && x.innerHTML !== h) x.innerHTML = h;
+      });
+    },
+    rbSave(el, ctx) {
+      const b = pickBudget(ctx, 'BGT-2027-SPA');
+      const cfg = workCfg(ctx, b);
+      ctx.act('budget.saveConfig', { id: b.id, minNet: cfg.minNet, tax: cfg.tax, alloc: cfg.alloc, depts: cfg.depts }, 'Parameter budget disimpan pada draft');
+    },
+    rbCancel(el, ctx) {
+      ctx.L.cfg = null;
+      ctx.rerender();
+    },
+  };
+
   /* ---------- NV-15 Annual Budget Creation ---------- */
   V[15] = {
     render(ctx) {
@@ -124,22 +348,23 @@
       const spend = b.plan ? U.sum(sp, (l) => l.revised) : v.totals.revised;
       const orig = b.plan ? U.sum(sp, (l) => l.original) : v.totals.original;
       const profit = b.plan ? U.sum(b.plan.filter((l) => l.p === 'PROFIT' && (!unit || l.unit === unit)), (l) => l.revised) : v.profit.revised;
-      const hero = `<div class="hero"><div class="tiny" style="color:var(--champagne);letter-spacing:.12em;font-weight:700">OWNER / BU / DIVISION ANNUAL BUDGET</div><h2>7P Strategic Budget · FY${b.fy}</h2><p>Budget dimulai dari target tahunan (NV-10), diturunkan ke 7P, unit organisasi, kuartal, dan bulan. Profit (P7) terpisah dari biaya yang bisa dibelanjakan.</p>
+      const hero = `<div class="hero"><div class="tiny" style="color:var(--champagne);letter-spacing:.12em;font-weight:700">OWNER / BU / DIVISION ANNUAL BUDGET</div><h2>7P Strategic Budget · FY${b.fy}</h2><p>Budget dimulai dari target tahunan (NV-10), diturunkan ke 7P, unit organisasi, kuartal, dan bulan. ${hasFin(b) ? 'Net Profit adalah hasil, terpisah dari biaya 7P' : 'Profit (P7) terpisah dari biaya yang bisa dibelanjakan'}.</p>
         <div class="row" style="margin-top:12px"><span class="badge dark">${esc(unit ? S.orgName(s, unit) : S.orgName(s, b.bu))}</span>${stageB(s, b)}</div></div>`;
-      const kpis = `<div class="grid g4 keep2">${ui.kpi('Total revised spending (P1–P6)', short(spend), 'OPEX + CAPEX + Inventory + lainnya', 'g-teal', 'budget')}${ui.kpi('Original annual budget', short(orig), 'Baseline disimpan', 'g-blue', 'doc')}${ui.kpi('Target P7 Profit', short(profit), 'KPI hasil — bukan pengeluaran', '', 'finance')}${ui.kpi('Baris perencanaan', b.plan ? sp.length : v.lines.length, b.plan ? 'baris belanja (non-profit)' : 'baris 7P agregat', 'g-violet', 'mrf')}</div>`;
+      const kpis = `<div class="grid g4 keep2">${ui.kpi('Total revised spending (' + pRange(b) + ')', short(spend), 'OPEX + CAPEX + Inventory + lainnya', 'g-teal', 'budget')}${ui.kpi('Original annual budget', short(orig), 'Baseline disimpan', 'g-blue', 'doc')}${ui.kpi(hasFin(b) ? 'Target Net Profit' : 'Target P7 Profit', short(profit), 'KPI hasil — bukan pengeluaran', '', 'finance')}${ui.kpi('Baris perencanaan', b.plan ? sp.length : v.lines.length, b.plan ? 'baris belanja (non-profit)' : 'baris 7P agregat', 'g-violet', 'mrf')}</div>`;
       const master = b.plan
         ? `<div class="card"><div class="card-head"><h3>Budget line master</h3><span class="r">${canEdit(ctx, b) ? `<button class="btn" data-a="newLine" data-b="${b.id}">${ui.icon('plus', 16)} Tambah budget line</button>` : ''}</span></div>
-          <div class="row" style="margin-bottom:10px"><input class="inp" style="max-width:280px" placeholder="Cari item, ID, SKU…" value="${esc(L.q || '')}" data-in="srch" aria-label="Cari">${unitSel(ctx, b, unit)}<select class="inp" style="max-width:170px" data-ch="fp" aria-label="7P"><option value="">Semua 7P</option>${HAWK.SEVEN_P.map((x) => `<option value="${x.key}" ${x.key === p ? 'selected' : ''}>${x.name}</option>`).join('')}</select></div>
+          <div class="row" style="margin-bottom:10px"><input class="inp" style="max-width:280px" placeholder="Cari item, ID, SKU…" value="${esc(L.q || '')}" data-in="srch" aria-label="Cari">${unitSel(ctx, b, unit)}<select class="inp" style="max-width:170px" data-ch="fp" aria-label="7P"><option value="">Semua 7P</option>${HAWK.sevenPOf(b.fy).map((x) => `<option value="${x.key}" ${x.key === p ? 'selected' : ''}>${x.name}</option>`).join('')}</select></div>
           <div id="plan-tbl">${planTable(ctx, b, rows, { maxH: 560 })}</div></div>`
         : `<div class="card"><h3>Baris 7P (agregat) ${ui.status(b.status)}</h3>${ui.table([{ h: '7P', f: (l) => ui.p7(l.p) }, { h: 'Kelas', f: (l) => kindB(l.cls === 'OUTCOME' ? 'PERFORMANCE' : l.cls) }, { h: 'Original', num: true, f: (l) => U.rp(l.original) }, { h: 'Revised', num: true, f: (l) => U.rp(l.revised) }], v.lines)}<p class="tiny muted">Budget FY berjalan terkunci; perubahan hanya lewat revisi (NV-22). Disusun sebelum perencanaan per baris Modul D tersedia.</p></div>`;
       const rules = `<div class="card" style="align-self:start"><div class="card-head"><h3>Annual planning rules</h3><span class="r">${stageB(s, b)}</span></div>
-        <dl class="kv"><dt>Revenue target</dt><dd>${tgt ? `${short(tgt.revenue)} ${ui.status(tgt.status)} <button class="link" data-nav="10">NV-10</button>` : '—'}</dd><dt>Profit target (P7)</dt><dd><b>${short(profit)}</b></dd><dt>Spending (P1–P6)</dt><dd><b>${short(spend)}</b>${tgt ? ` · ${U.pct(spend / tgt.revenue)} dari target revenue` : ''}</dd><dt>Periode</dt><dd>Jan–Des ${b.fy}</dd><dt>Stream</dt><dd><span class="badge info">Operational</span> <span class="badge violet">Innovation</span></dd></dl>
-        <div class="alert gold" style="margin-top:12px;background:#fbf2d9;color:#6b5112">${ui.icon('alert', 16)}<span>Nominal Profit (P7) tidak masuk total belanja. Inventory/CAPEX tidak otomatis menjadi beban P&L saat dibeli — BHP dibebankan saat dipakai, CAPEX lewat penyusutan. Verifikasi akuntansi dilakukan engine HAWK.</span></div>
+        <dl class="kv"><dt>Revenue target</dt><dd>${tgt ? `${short(tgt.revenue)} ${ui.status(tgt.status)} <button class="link" data-nav="10">NV-10</button>` : '—'}</dd><dt>${hasFin(b) ? 'Target Net Profit' : 'Profit target (P7)'}</dt><dd><b>${short(profit)}</b></dd><dt>Spending (${pRange(b)})</dt><dd><b>${short(spend)}</b>${tgt ? ` · ${U.pct(spend / tgt.revenue)} dari target revenue` : ''}</dd><dt>Periode</dt><dd>Jan–Des ${b.fy}</dd><dt>Stream</dt><dd><span class="badge info">Operational</span> <span class="badge violet">Innovation</span></dd></dl>
+        <div class="alert gold" style="margin-top:12px;background:#fbf2d9;color:#6b5112">${ui.icon('alert', 16)}<span>${hasFin(b) ? 'Mulai FY2027 P7 adalah Profit (Finance Cost), yaitu biaya. Net Profit adalah hasil dan' : 'Nominal Profit (P7)'} tidak masuk total belanja. Inventory/CAPEX tidak otomatis menjadi beban P&L saat dibeli — BHP dibebankan saat dipakai, CAPEX lewat penyusutan. Verifikasi akuntansi dilakukan engine HAWK.</span></div>
         <div class="row" style="margin-top:12px"><button class="btn" data-nav="16" data-q='${q({ b: b.id })}'>Lihat 7P allocation ${ui.icon('arrow', 14)}</button><button class="btn ghost" data-nav="21" data-q='${q({ b: b.id })}'>Alur approval</button></div></div>`;
-      return `<div class="stack">${head(ctx, b)}${hero}${kpis}<div class="grid g-2-1">${master}${rules}</div></div>`;
+      return `<div class="stack">${rbFilter(ctx, b)}${hero}${kpis}${rbPanel(ctx, b)}<div class="grid g-2-1">${master}${rules}</div></div>`;
     },
     actions: {
       ...lineActions,
+      ...rbActions,
       fp(el, ctx) {
         ctx.L.p = el.value;
         ctx.rerender();
@@ -165,7 +390,7 @@
       const unit = L.unit || '';
       const sp = b.plan ? spendPlan(b, unit) : null;
       const byP = (k) => (sp ? U.sum(sp.filter((l) => l.p === k), (l) => l.revised) : U.sum(v.lines.filter((l) => l.p === k && l.cls !== 'OUTCOME'), (l) => l.revised));
-      const tot = U.sum(P6(), (p) => byP(p.key));
+      const tot = U.sum(P6(b), (p) => byP(p.key));
       const profit = b.plan ? U.sum(b.plan.filter((l) => l.p === 'PROFIT' && (!unit || l.unit === unit)), (l) => l.revised) : v.profit.revised;
       const inno = sp ? U.sum(sp.filter((l) => l.stream === 'INNOVATION'), (l) => l.revised) : 0;
       const unitRows = b.plan
@@ -174,9 +399,9 @@
           ? Object.entries(s.branchShare).map(([u, sh]) => ({ u, v: v.totals.revised * sh }))
           : [{ u: b.bu, v: v.totals.revised }];
       return `<div class="stack">${head(ctx, b, unitSel(ctx, b, unit))}
-        <div class="grid g4 keep2">${ui.kpi('7P spending P1–P6', short(tot), 'tidak termasuk Profit', 'g-teal', 'budget')}${ui.kpi('Operational', short(tot - inno), 'run the business', 'g-blue', 'box')}${ui.kpi('Innovation', short(inno), sp ? 'build the future' : 'tidak dipisah di FY berjalan', 'g-violet', 'ai')}${ui.kpi('Profit KPI target', short(profit), 'P7 target — bukan alokasi biaya', '', 'finance')}</div>
-        <div class="grid g7p">${HAWK.SEVEN_P.map((p) => `<button class="p7" style="--pc:${p.color};text-align:left;cursor:pointer" data-nav="23" data-q='${q({ b: b.id, p: p.key })}'><div class="nm"><i class="p-dot" style="background:${p.color}"></i>${esc(p.name)}</div><div class="v">${short(p.outcome ? profit : byP(p.key))}</div><div class="tiny muted">${p.outcome ? 'Target hasil (outcome)' : U.pct(byP(p.key) / (tot || 1)) + ' dari belanja'}</div></button>`).join('')}</div>
-        <div class="grid g2"><div class="card"><h3>Alokasi 7P (belanja P1–P6)</h3>${ui.donut({ items: P6().map((p) => ({ label: p.name, color: p.color, value: byP(p.key) })), center: short(tot).replace('Rp ', ''), sub: 'P1–P6', size: 160 })}<div class="alert info" style="margin-top:10px">${ui.icon('alert', 16)}<span>Profit (P7) dilaporkan sebagai target & hasil keuangan tersendiri, bukan potongan alokasi belanja.</span></div></div>
+        <div class="grid g4 keep2">${ui.kpi('7P spending ' + pRange(b), short(tot), 'tidak termasuk Profit', 'g-teal', 'budget')}${ui.kpi('Operational', short(tot - inno), 'run the business', 'g-blue', 'box')}${ui.kpi('Innovation', short(inno), sp ? 'build the future' : 'tidak dipisah di FY berjalan', 'g-violet', 'ai')}${ui.kpi(hasFin(b) ? 'Target Net Profit' : 'Profit KPI target', short(profit), hasFin(b) ? 'hasil — bukan alokasi biaya' : 'P7 target — bukan alokasi biaya', '', 'finance')}</div>
+        <div class="grid g7p">${HAWK.sevenPOf(b.fy).map((p) => `<button class="p7" style="--pc:${p.color};text-align:left;cursor:pointer" data-nav="23" data-q='${q({ b: b.id, p: p.key })}'><div class="nm"><i class="p-dot" style="background:${p.color}"></i>${esc(p.outcome && hasFin(b) ? 'Net Profit' : p.name)}</div><div class="v">${short(p.outcome ? profit : byP(p.key))}</div><div class="tiny muted">${p.outcome ? 'Target hasil (outcome)' : U.pct(byP(p.key) / (tot || 1)) + ' dari belanja'}</div></button>`).join('')}</div>
+        <div class="grid g2"><div class="card"><h3>Alokasi 7P (belanja ${pRange(b)})</h3>${ui.donut({ items: P6(b).map((p) => ({ label: p.name, color: p.color, value: byP(p.key) })), center: short(tot).replace('Rp ', ''), sub: pRange(b), size: 160 })}<div class="alert info" style="margin-top:10px">${ui.icon('alert', 16)}<span>${hasFin(b) ? 'Net Profit' : 'Profit (P7)'} dilaporkan sebagai target & hasil keuangan tersendiri, bukan potongan alokasi belanja.</span></div></div>
         <div class="card"><h3>Alokasi per unit</h3>${unitRows.map((r) => `<div class="row" style="padding:6px 0;flex-wrap:nowrap"><span class="small" style="width:170px">${esc(S.orgName(s, r.u))}</span><div style="flex:1">${ui.bar(r.v / (Math.max(...unitRows.map((x) => x.v)) || 1), 'ok')}</div><span class="small num" style="width:90px">${short(r.v)}</span></div>`).join('')}
           <p class="tiny muted">${b.plan ? 'Dijumlah dari baris perencanaan per unit.' : 'FY berjalan: porsi cabang dari aturan alokasi (branchShare, DEMO).'} Kategori 7P ≠ kelas OPEX/CAPEX ≠ stream Operational/Innovation — disimpan terpisah di setiap baris.</p><button class="btn ghost sm" data-nav="19" data-q='${q({ b: b.id })}'>Klasifikasi dana (NV-19)</button></div></div></div>`;
     },
@@ -325,7 +550,7 @@
       const v = S.budgetView(s, b.id);
       const M = U.BULAN.map((m) => m.slice(0, 3));
       const monthlyP = (k, i) => (b.plan ? U.sum(spendPlan(b, L.unit).filter((l) => l.p === k), (l) => (l.revised * l.weights[i]) / 100) : U.sum(v.lines.filter((l) => l.p === k && l.cls !== 'OUTCOME'), (l) => l.revised) * s.season[i]);
-      const grid = P6().map((p) => ({ p, m: M.map((_, i) => monthlyP(p.key, i)) }));
+      const grid = P6(b).map((p) => ({ p, m: M.map((_, i) => monthlyP(p.key, i)) }));
       const max = Math.max(...grid.flatMap((r) => r.m)) || 1;
       const colTot = M.map((_, i) => U.sum(grid, (r) => r.m[i]));
       const heat = `<div class="tbl-wrap"><table class="tbl heat"><thead><tr><th>7P</th>${M.map((m) => `<th class="num">${m}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>${grid.map((r) => `<tr><td style="text-align:left">${ui.p7(r.p.key)}</td>${r.m.map((x) => `<td style="background:rgba(201,154,46,${(0.08 + (x / max) * 0.6).toFixed(2)})">${U.num(x / 1e6)}</td>`).join('')}<td><b>${U.num(U.sum(r.m) / 1e6)}</b></td></tr>`).join('')}</tbody><tfoot><tr><td style="text-align:left"><b>Total (Rp jt)</b></td>${colTot.map((x) => `<td><b>${U.num(x / 1e6)}</b></td>`).join('')}<td><b>${U.num(U.sum(colTot) / 1e6)}</b></td></tr></tfoot></table></div>`;
@@ -417,7 +642,8 @@
         )}</div>
         <div class="grid g2"><div class="card"><div class="card-head"><h3>${esc(b.id)} · ${esc(S.orgName(s, b.bu))}</h3><span class="r">${stageB(s, b)}</span></div>
           ${ui.stepper(STAGES, idx)}
-          <dl class="kv" style="margin-top:12px"><dt>Belanja FY${b.fy}</dt><dd><b>${U.rp(v.totals.revised)}</b></dd><dt>Target revenue</dt><dd>${tgt ? U.rp(tgt.revenue) + ' ' + ui.status(tgt.status) : '—'}</dd><dt>Profit (P7)</dt><dd>${U.rp(v.profit ? v.profit.revised : 0)}</dd><dt>Menunggu</dt><dd>${step ? `<span class="badge warn">${esc(HAWK.ROLE_LABEL[step])}${step === 'HEAD_DIV' ? ' / BU Manager' : ''}</span>` : '—'}</dd><dt>Role demo</dt><dd><span class="badge info">${esc(HAWK.ROLE_LABEL[ctx.role])}</span></dd></dl>
+          <dl class="kv" style="margin-top:12px"><dt>Belanja FY${b.fy}</dt><dd><b>${U.rp(v.totals.revised)}</b></dd><dt>Target revenue</dt><dd>${tgt ? U.rp(tgt.revenue) + ' ' + ui.status(tgt.status) : '—'}</dd><dt>${hasFin(b) ? 'Target Net Profit' : 'Profit (P7)'}</dt><dd>${U.rp(v.profit ? v.profit.revised : 0)}</dd><dt>Menunggu</dt><dd>${step ? `<span class="badge warn">${esc(HAWK.ROLE_LABEL[step])}${step === 'HEAD_DIV' ? ' / BU Manager' : ''}</span>` : '—'}</dd><dt>Role demo</dt><dd><span class="badge info">${esc(HAWK.ROLE_LABEL[ctx.role])}</span></dd></dl>
+          ${rbWarn(ctx, b)}
           <div class="field" style="margin-top:12px"><label>Catatan approval</label><input class="inp" id="ap-note" placeholder="Wajib bila dikembalikan"></div>
           <div class="row" style="margin-top:10px">${b.status === 'DRAFT' && ctx.can('budget.submit') ? `<button class="btn" data-a="submit" data-p="${b.id}">Ajukan budget →</button>` : ''}
           ${mine ? `<button class="btn bad" data-a="ret" data-p="${b.id}">Kembalikan ke Draft</button><button class="btn ok" data-a="ok" data-p="${b.id}">${ui.icon('check')} Setujui tahap ${esc(st)}</button>` : ''}
@@ -535,7 +761,7 @@
       const avail = t.revised - t.actual - t.commitment;
       const over = rows.filter((l) => l.forecast > l.revised).sort((a, c) => c.forecast - c.revised - (a.forecast - a.revised));
       const dyn = rows.filter((l) => l.dynActual || l.dynCommit);
-      return `<div class="stack"><div class="card"><div class="row">${budgetSel(ctx, b)}<select class="inp" style="max-width:180px" data-ch="fp" aria-label="7P"><option value="">Semua 7P</option>${P6().map((p) => `<option value="${p.key}" ${p.key === pf ? 'selected' : ''}>${p.name}</option>`).join('')}</select><span class="small muted">per ${U.date(s.meta.demoDate)}</span><span class="r" style="margin-left:auto">${ui.demo()}</span></div></div>
+      return `<div class="stack"><div class="card"><div class="row">${budgetSel(ctx, b)}<select class="inp" style="max-width:180px" data-ch="fp" aria-label="7P"><option value="">Semua 7P</option>${P6(b).map((p) => `<option value="${p.key}" ${p.key === pf ? 'selected' : ''}>${p.name}</option>`).join('')}</select><span class="small muted">per ${U.date(s.meta.demoDate)}</span><span class="r" style="margin-left:auto">${ui.demo()}</span></div></div>
         <div class="grid g5 keep2">${ui.kpi('Original', short(t.original), 'baseline disetujui', '', 'doc')}${ui.kpi('Revised', short(t.revised), 'setelah revisi v' + b.version, 'g-gold', 'budget')}${ui.kpi('Actual', short(t.actual), 'pemakaian & beban terverifikasi', 'g-teal', 'finance')}${ui.kpi('Commitment', short(t.commitment), 'MRF disetujui belum dipakai', 'g-violet', 'mrf')}${ui.kpi('Forecast EAC', short(t.forecast), 'estimasi akhir tahun', 'g-blue', 'ai')}</div>
         <div class="grid g-2-1"><div class="card"><h3>Budget vs Actual vs Commitment per 7P</h3>${ui.bars({ labels: rows.map((l) => pName(l.p) + (l.cls === 'CAPEX' ? ' (CAPEX)' : '')), series: [{ name: 'Revised', color: '#d6d0c2', values: rows.map((l) => Math.round(l.revised / 1e6)) }, { name: 'Actual', color: '#06b6d4', values: rows.map((l) => Math.round(l.actual / 1e6)) }, { name: 'Commitment', color: '#8b5cf6', values: rows.map((l) => Math.round(l.commitment / 1e6)) }, { name: 'Forecast', color: '#22a355', values: rows.map((l) => Math.round(l.forecast / 1e6)) }], h: 220, fmt: (x) => U.num(x) + ' jt' })}</div>
         <div class="card"><h3>${ui.icon('ai', 16)} AI variance insight <span class="badge violet">rule-based DEMO</span></h3>

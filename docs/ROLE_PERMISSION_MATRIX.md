@@ -92,6 +92,7 @@ Role: `OWNER` = Owner / Eksekutif · `BU_MANAGER` = BU Manager · `HEAD_DIV` = H
 | `project.decide` | tulis | E |  |  |  |  |  |  |  |  |  |
 | `project.milestone` | tulis | E | E |  |  |  |  |  |  |  |  |
 | `budget.updateLine` | tulis | E | E | E |  |  |  |  | E |  |  |
+| `budget.saveConfig` | tulis | E |  |  |  |  |  |  | E |  |  |
 | `budget.submit` | tulis | E | E |  |  |  |  |  | E |  |  |
 | `budget.approve` | tulis | E | E | E |  |  |  |  | E |  |  |
 | `budget.upsertPlanLine` | tulis | E | E | E |  |  |  |  | E |  |  |

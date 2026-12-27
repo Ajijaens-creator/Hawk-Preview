@@ -583,6 +583,12 @@
     need(['DRAFT', 'REVISION'].includes(t.status), 'LOCKED', 'Target yang sudah disetujui hanya dapat diubah lewat revisi');
     need(p.revenue > 0 && p.profit >= 0, 'VALIDATION', 'Revenue & profit harus valid');
     need(p.profit < p.revenue, 'VALIDATION', 'Target profit tidak boleh ≥ revenue');
+    /* BUDGET7P-001 T3: rincian Service/Retail pada target yang sama; total BU tidak berubah. Tanpa retail di payload, porsi lama dipertahankan. */
+    if (typeof t.retail === 'number') {
+      const rt = p.retail === undefined || p.retail === '' ? Math.round(+p.revenue * (t.revenue ? t.retail / t.revenue : 0)) : +p.retail;
+      need(Number.isFinite(rt) && rt >= 0 && rt < +p.revenue, 'VALIDATION', 'Revenue Retail harus ≥ 0 dan lebih kecil dari total target revenue');
+      t.retail = rt;
+    }
     Object.assign(t, { revenue: +p.revenue, profit: +p.profit });
     log(s, ctx, 'target.save', t.id, 'Simpan target');
     return t;
@@ -649,6 +655,7 @@
     need(name && +p.qty > 0 && +p.price >= 0, 'VALIDATION', 'Isi nama, kuantitas (> 0), dan harga dengan benar');
     need((p.p === 'PROFIT') === (p.kind === 'PERFORMANCE'), 'VALIDATION', 'Profit (P7) wajib memakai klasifikasi PERFORMANCE, dan PERFORMANCE hanya untuk Profit');
     need(HAWK.KIND_CLS[p.kind], 'VALIDATION', 'Jenis dana tidak dikenal');
+    need(p.p !== 'FINCOST' || b.fy >= HAWK.P_FINCOST.from, 'VALIDATION', 'Profit (Finance Cost) berlaku mulai FY' + HAWK.P_FINCOST.from);
     need(S.buOf(s, p.unit) === b.bu || p.unit === b.bu, 'VALIDATION', 'Unit harus milik BU budget ini');
     const amt = Math.round(+p.qty * +p.price);
     let l;
@@ -711,6 +718,39 @@
     log(s, ctx, 'budget.updateLine', b.id, `${l.p}/${l.cls} = ${p.amount}`);
     return b;
   };
+  /* BUDGET7P-001 T6: parameter revenue-based budget (basis revenue dibaca dari NV-10, tidak diinput di sini) */
+  H['budget.saveConfig'] = (s, p, ctx) => {
+    const b = get(s.budgets, p.id, 'Budget');
+    need(b.status === 'DRAFT', 'LOCKED', 'Parameter hanya dapat diubah saat Draft — budget terkunci direvisi lewat NV-22');
+    need(b.cfg, 'STATE', 'Budget ini belum memakai parameter revenue-based');
+    const P7 = HAWK.P7;
+    const keys = P7.cfgKeys(s, b);
+    const pct = (v, label) => {
+      need(typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100, 'VALIDATION', `${label} harus 0–100%`);
+      return v;
+    };
+    const split = P7.budgetBasis(s, b).retail !== null;
+    const cfg = { minNet: pct(p.minNet, 'Minimum net profit'), tax: pct(p.tax, 'Pajak'), alloc: {}, depts: {} };
+    need(!split || cfg.minNet >= P7.SERVICE_MIN, 'VALIDATION', `Minimum net profit Service tidak boleh di bawah ${P7.SERVICE_MIN}%`);
+    const own = P7.cfgDepts(s, b).map((d) => d.id);
+    keys.forEach((k) => {
+      const a = (p.alloc || {})[k];
+      need(a, 'VALIDATION', 'Alokasi ' + P7.keyLabel(k) + ' belum diisi');
+      cfg.alloc[k] = { pct: pct(a.pct, 'Alokasi ' + P7.keyLabel(k)), tol: pct(a.tol, 'Toleransi ' + P7.keyLabel(k)) };
+      const ds = ((p.depts || {})[k] || []).filter((d) => d.pct !== 0);
+      ds.forEach((d) => {
+        need(own.includes(d.dept), 'VALIDATION', 'Departemen tidak terdaftar pada BU budget ini');
+        pct(d.pct, 'Alokasi departemen ' + P7.keyLabel(k));
+      });
+      need(U.uniq(ds.map((d) => d.dept)).length === ds.length, 'VALIDATION', 'Departemen tercatat dua kali pada ' + P7.keyLabel(k));
+      need(U.sum(ds, (d) => d.pct) <= 100 + 1e-6, 'VALIDATION', `Total alokasi departemen ${P7.keyLabel(k)} melebihi pagu (maks. 100%)`);
+      cfg.depts[k] = ds.map((d) => ({ dept: d.dept, pct: d.pct }));
+    });
+    need(U.sum(keys.filter((k) => k !== 'PRODUCT_RETAIL'), (k) => cfg.alloc[k].pct) + cfg.tax <= 100, 'VALIDATION', 'Total biaya 7P dan pajak melebihi 100% revenue');
+    b.cfg = { ...cfg, by: ctx.user.id, ts: ctx.now };
+    log(s, ctx, 'budget.saveConfig', b.id, keys.map((k) => `${k} ${cfg.alloc[k].pct}%±${cfg.alloc[k].tol}%`).join(', '));
+    return b.cfg;
+  };
   H['budget.submit'] = (s, p, ctx) => {
     const b = get(s.budgets, p.id, 'Budget');
     need(b.status === 'DRAFT', 'STATE', 'Hanya draft yang dapat diajukan');
@@ -740,6 +780,7 @@
       if (b.approvals.length === chain.length) {
         b.status = 'LOCKED';
         b.approvedBy = ctx.user.id;
+        if (HAWK.P7 && HAWK.P7.takeSnapshot) HAWK.P7.takeSnapshot(s, b, ctx.now); // BUDGET7P-001 T5: target & parameter saat dikunci
       }
     }
     log(s, ctx, 'budget.approve', b.id, p.decision || 'APPROVE');
@@ -2407,6 +2448,7 @@
   };
   /* D21: normalisasi data lama (tanpa seed baru) — MT/WO sebelum NV55-001 + migrasi jadwal (D13) */
   S.mntMigrate = (s) => {
+    if (HAWK.P7 && HAWK.P7.migrate) HAWK.P7.migrate(s); // BUDGET7P-001: state demo lama tanpa parameter revenue-based
     if (S.invMigrate) S.invMigrate(s); // NV-40 Addendum 001
     if (!s.mschedules) s.mschedules = S.msMigrate(s);
     (s.maintenance || []).forEach((m) => {

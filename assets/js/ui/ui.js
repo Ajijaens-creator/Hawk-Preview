@@ -70,10 +70,10 @@
   ui.demo = (t = 'DEMO / SIMULASI') => `<span class="badge demo">${t}</span>`;
   ui.id = (id) => (id ? `<span class="idlink" data-id="${esc(id)}" role="button" tabindex="0">${esc(id)}</span>` : '—');
   ui.p7 = (key) => {
-    const p = HAWK.SEVEN_P.find((x) => x.key === key);
+    const p = HAWK.pDef(key);
     return p ? `<span class="row" style="gap:6px;display:inline-flex"><i class="p-dot" style="background:${p.color}"></i>${esc(p.name)}</span>` : esc(key || '—');
   };
-  ui.pColor = (key) => (HAWK.SEVEN_P.find((x) => x.key === key) || {}).color || '#999';
+  ui.pColor = (key) => (HAWK.pDef(key) || {}).color || '#999';
 
   ui.kpi = (label, val, sub = '', cls = '', icon = '') => `<div class="kpi ${cls}">${icon ? `<span class="ico">${ui.icon(icon, 40)}</span>` : ''}<div class="lbl">${label}</div><div class="val" title="${esc(String(val).replace(/<[^>]+>/g, ''))}">${val}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
   ui.bar = (ratio, cls) => {

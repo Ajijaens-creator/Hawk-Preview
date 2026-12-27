@@ -16,7 +16,7 @@
   const short = (v) => (v === null || v === undefined ? 'N/A' : U.rp(v, { short: true }));
   const pct = (v, d = 1) => (v === null || v === undefined || !isFinite(v) ? 'N/A' : U.pct(v, d));
   const pc = (k) => ui.pColor(k);
-  const pn = (k) => (HAWK.SEVEN_P.find((x) => x.key === k) || {}).name || k;
+  const pn = (k) => (HAWK.pDef(k) || {}).name || k;
   const FKEYS = ['fy', 'per', 'bu', 'loc', 'div', 'dept', 'p', 'sub', 'line', 'cls', 'stream', 'view'];
 
   /* ---------- shared state: one filter set across NV-57 / NV-16 / NV-23 (context is preserved between screens) ---------- */
@@ -53,7 +53,7 @@
   };
 
   /* ---------- building blocks ---------- */
-  function filterBar(ctx, Q) {
+  function filterBar(ctx, Q, o = {}) {
     const { s } = ctx;
     const st = ST();
     const f = st.f;
@@ -68,17 +68,17 @@
     const mode = Q.acc.modes.length > 1 ? `<div class="field"><label>Sudut pandang</label><select class="inp" data-ch="p7f" data-k="view" aria-label="Sudut pandang">${Q.acc.modes.map((m, i) => `<option value="${m.key}${m.p ? '' : ''}" ${(f.view || Q.acc.modes[0].key) === m.key ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}</select></div>` : '';
     return `<div class="card p7-filters" id="p7-filters"><div class="p7-fgrid">
       <div class="field"><label>Tahun fiskal</label><select class="inp" data-ch="p7f" data-k="fy" aria-label="Tahun"><option value="2026" ${+f.fy === 2026 ? 'selected' : ''}>FY2026 (berjalan, terkunci)</option><option value="2027" ${+f.fy === 2027 ? 'selected' : ''}>FY2027 (rencana — belum disetujui)</option></select></div>
-      <div class="field"><label>Periode</label><select class="inp" data-ch="p7f" data-k="per" aria-label="Periode">${P7.PERIODS.map(([k, l]) => `<option value="${k}" ${k === (f.per || 'FY') ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="field"><label>Periode</label><select class="inp" data-ch="${o.perCh || 'p7f'}" data-k="per" aria-label="Periode">${P7.PERIODS.map(([k, l]) => `<option value="${k}" ${k === (o.per || f.per || 'FY') ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       ${opts('bu', 'Business Unit')}${opts('loc', 'Outlet / Office')}${opts('div', 'Divisi')}${opts('dept', 'Departemen')}${opts('p', '7P')}${opts('sub', 'Subkategori')}
       <div class="field"><label>Jenis dana</label><select class="inp" data-ch="p7f" data-k="cls" aria-label="Jenis dana"><option value="">OPEX + CAPEX + Inventory</option>${['OPEX', 'INVENTORY', 'CAPEX'].map((k) => `<option value="${k}" ${f.cls === k ? 'selected' : ''}>${k === 'OPEX' ? 'OPEX (non-inventory)' : P7.CLASS_LABEL[k]}</option>`).join('')}</select></div>
       <div class="field"><label>Management stream</label><select class="inp" data-ch="p7f" data-k="stream" aria-label="Stream"><option value="">Operational + Innovation</option><option value="OPERATIONAL" ${f.stream === 'OPERATIONAL' ? 'selected' : ''}>Operational</option><option value="INNOVATION" ${f.stream === 'INNOVATION' ? 'selected' : ''}>Innovation</option></select></div>
-      ${mode}</div>
-      <div class="row" style="margin-top:10px">${chips(ctx)}<span style="margin-left:auto" class="row">${st.hist.length ? `<button class="btn sm ghost" data-a="p7undo" title="Kembali ke filter sebelumnya">${ui.icon('arrow', 14)} Kembali</button>` : ''}<button class="btn sm ghost" data-a="p7reset">Reset filter</button>${Q.acc.export ? `<button class="btn sm ghost" data-a="p7xlsx">${ui.icon('download', 14)} Excel .xlsx</button><button class="btn sm" data-a="p7pdf">${ui.icon('doc', 14)} PDF / Print</button>` : `<span class="tiny muted">Export tidak tersedia untuk peran ini</span>`}</span></div></div>`;
+      ${o.extra || ''}${mode}</div>
+      <div class="row" style="margin-top:10px">${chips(ctx, o.per)}<span style="margin-left:auto" class="row">${st.hist.length ? `<button class="btn sm ghost" data-a="p7undo" title="Kembali ke filter sebelumnya">${ui.icon('arrow', 14)} Kembali</button>` : ''}<button class="btn sm ghost" data-a="p7reset">Reset filter</button>${o.noExport ? '' : Q.acc.export ? `<button class="btn sm ghost" data-a="p7xlsx">${ui.icon('download', 14)} Excel .xlsx</button><button class="btn sm" data-a="p7pdf">${ui.icon('doc', 14)} PDF / Print</button>` : `<span class="tiny muted">Export tidak tersedia untuk peran ini</span>`}</span></div></div>`;
   }
-  function chips(ctx) {
+  function chips(ctx, perK) {
     const { s } = ctx;
     const f = ST().f;
-    const per = (P7.PERIODS.find((x) => x[0] === (f.per || 'FY')) || [])[1];
+    const per = (P7.PERIODS.find((x) => x[0] === (perK || f.per || 'FY')) || [])[1];
     const c = [`<span class="p7-chip on">FY${f.fy} · ${esc(per)}</span>`];
     ['p', 'bu', 'loc', 'div', 'dept', 'sub', 'line', 'cls', 'stream'].forEach((k) => {
       if (!f[k]) return;
@@ -435,14 +435,210 @@
       lineDrawer(ctx, el.dataset.id);
     },
   };
+  /* =====================================================================================
+     NV-16 — 7P Performance Overview (NP-HAWK-FIN-BUDGET7P-001). Semua angka dari P7.performance.
+     Periode tab ini terpisah (st.pper, awal YTD bulan lengkap) supaya target & aktual memakai periode yang sama.
+     ===================================================================================== */
+  const MNAME = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const span = (ms) => (!ms.length ? '—' : ms.length === 1 ? MNAME[ms[0] - 1] : `${MNAME[ms[0] - 1]}–${MNAME[ms[ms.length - 1] - 1]}`);
+  const nz = (v) => (v === null || v === undefined ? null : v);
+  const money = (v, pend = 'N/A') => (nz(v) === null ? `<span class="muted">${pend}</span>` : short(Math.round(v)));
+  const sgn = (v) => (nz(v) === null ? '<span class="muted">N/A</span>' : (v > 0 ? '+' : v < 0 ? '−' : '') + short(Math.abs(Math.round(v))));
+  const p2 = (v, pend = 'N/A') => (nz(v) === null ? `<span class="muted">${pend}</span>` : U.pct(v, 2));
+  const ppGap = (v) => (nz(v) === null ? '<span class="muted">N/A</span>' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${U.num(Math.abs(v * 100), 2)} pp`);
+  const stBadge = (map, k) => `<span class="badge ${map[k].cls}" data-st="${k}">${map[k].label}</span>`;
+  const PEND = 'Pending Data';
+
+  function perfTable(ctx, R, rows, view) {
+    const { s } = ctx;
+    const f = ST().f;
+    const tot = (k) => (rows.some((r) => nz(r[k]) !== null) ? U.sum(rows.filter((r) => nz(r[k]) !== null), (r) => r[k]) : null);
+    const tb = tot('budget'), ta = tot('actual');
+    const T = rows.length ? P7.costRow({ key: 'TOTAL', budget: tb, actual: ta, revT: rows[0].revT, revA: rows[0].revA, tol: 0 }) : null;
+    const splitUnit = R.single && R.single.split;
+    const nm = (r) => (r.key === 'PRODUCT_RETAIL' ? 'P2 Product Retail' : splitUnit && r.key === 'PRODUCT' ? 'P2 Product Service' : P7.label(s, 'p', r.key));
+    const basis = (r) => (r.key === 'PRODUCT_RETAIL' ? 'Revenue Retail' : !R.single ? 'Core Revenue' : splitUnit ? 'Revenue Service' : 'Total Revenue');
+    const stw = (r) => {
+      const d = (r.divs || []).map((x) => S.orgName(s, x));
+      const c = P7.cat(s, r.key === 'PRODUCT_RETAIL' ? 'PRODUCT' : r.key) || {};
+      return d.length ? esc(d.join(', ')) : c.steward ? esc(S.orgName(s, c.steward)) : '<span class="muted">Belum dipetakan</span>';
+    };
+    return ui.table(
+      [
+        { h: '7P Category', f: (r) => `<i class="p-dot" style="background:${pc(r.key === 'PRODUCT_RETAIL' ? 'PRODUCT' : r.key)}"></i> <b>${esc(nm(r))}</b>` },
+        { h: 'Responsible Division', f: (r) => `<span class="small">${stw(r)}</span>` },
+        { h: 'Revenue Basis', f: (r) => `<span class="small">${basis(r)}</span>` },
+        { h: 'Target Cost %', num: true, f: (r) => p2(r.target) },
+        { h: 'Target Budget', num: true, f: (r) => money(r.budget) },
+        { h: 'Actual Cost %', num: true, f: (r) => p2(r.act, r.status === 'PENDING' ? PEND : 'N/A') },
+        { h: 'Actual Cost', num: true, f: (r) => money(r.actual, PEND) },
+        { h: 'Budget Realization', num: true, f: (r) => p2(r.realization) },
+        { h: 'Variance Amount', num: true, f: (r) => sgn(r.variance) },
+        { h: 'Ratio Gap (pp)', num: true, f: (r) => ppGap(r.gap) },
+        { h: 'Toleransi', num: true, f: (r) => `${U.num(r.tol, r.tol % 1 ? 2 : 0)}%<div class="tiny muted">maks. ${p2(r.max)}</div>` },
+        { h: 'Status', f: (r) => stBadge(P7.COST_STATUS, r.status) },
+        { h: 'Detail', f: (r) => (r.key === 'PRODUCT_RETAIL' ? '<span class="tiny muted">Belum ada budget line</span>' : `<button class="btn sm ghost" data-nav="23" data-q='${q(navQ({ ...f, per: st16per(), p: r.key, ...(R.single ? { bu: R.single.bu } : {}) }, { tab: 'lines' }))}'>Detail</button>`) },
+      ],
+      rows,
+      { rowAttr: (r) => `data-perf="${r.key}"`, empty: 'Tidak ada biaya 7P untuk filter ini.', foot: T && rows.length > 1 ? `<td colspan="3"><b>Total ${esc(view)}</b></td><td class="num"><b>${p2(T.target)}</b></td><td class="num"><b>${money(tb)}</b></td><td class="num"><b>${p2(T.act, ta === null ? PEND : 'N/A')}</b></td><td class="num"><b>${money(ta, PEND)}</b></td><td class="num">${p2(T.realization)}</td><td class="num">${sgn(T.variance)}</td><td class="num">${ppGap(T.gap)}</td><td colspan="3"></td>` : '' }
+    );
+  }
+  const st16per = () => ST().pper || 'YTD';
+  function perfSummary(o) {
+    const k = (l, v, sub, cls = '') => ui.kpi(l, v, sub, cls);
+    const ach = P7.ratio(nz(o.revA) === null ? NaN : o.revA, o.revT);
+    const a = o.actual || {};
+    const t = o.target || {};
+    const nv = nz(a.net) !== null && nz(t.net) !== null ? a.net - t.net : null;
+    return `<div class="grid g4 keep2" id="perf-sum">
+      ${k('Target Revenue', money(o.revT), o.basis, 'g-dark')}${k('Actual Revenue', money(o.revA, PEND), o.actLabel, 'g-teal')}${k('Revenue Achievement', nz(o.revA) === null || !isFinite(ach) ? 'N/A' : p2(ach), 'aktual ÷ target')}${k('Revenue Variance', nz(o.revA) === null || nz(o.revT) === null ? 'N/A' : sgn(o.revA - o.revT), 'aktual − target')}
+      ${k(o.costLabel ? 'Target ' + o.costLabel : 'Target Budget 7P', money(o.costT), 'periode yang sama', 'g-gold')}${k(o.costLabel ? 'Actual ' + o.costLabel : 'Actual Cost 7P', money(o.costA, PEND), o.actLabel, 'g-violet')}${k('Target Net Profit', money(t.net), 'margin ' + p2(t.margin))}${k('Actual Net Profit', money(a.net, PEND), 'margin ' + p2(a.margin, PEND))}
+      ${k('Net Profit Variance', nv === null ? 'N/A' : sgn(nv), 'aktual − target')}${k('Status target laba', stBadge(P7.PROFIT_STATUS, o.status), o.statusNote || '')}</div>`;
+  }
+  const line = (n, t, a, note = '') => `<tr><td><b>${n}</b>${note ? `<div class="tiny muted">${note}</div>` : ''}</td><td class="num">${t}</td><td class="num">${a}</td></tr>`;
+  const plTable = (id, title, badge, rows, foot = '') => `<div class="card" id="${id}"><div class="card-head"><h3>${title}</h3><span class="r">${badge}</span></div><div class="tbl-wrap"><table class="tbl rb-pl"><thead><tr><th>Keterangan</th><th class="num">Target</th><th class="num">Actual</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>${foot}</div>`;
+  function serviceCard(x) {
+    const v = x.service;
+    const nm = x.split ? 'Service' : 'BU';
+    return plTable('perf-service', `${nm} Net Profit Performance`, stBadge(P7.PROFIT_STATUS, v.actual.status), [
+      line(x.split ? 'Revenue Service' : 'Total Revenue', money(v.revT), money(v.revA, PEND)),
+      line('Biaya 7P', money(v.costT), money(v.costA, PEND)),
+      line('Pajak', money(v.taxT, 'Belum ditetapkan'), `<span class="muted">${PEND}</span>`),
+      ...(x.unmapped !== null && !x.recon ? [line('Biaya belum terpetakan', '<span class="muted">—</span>', `<span class="badge warn">${money(x.unmapped)}</span>`, 'selisih terhadap laba tercatat')] : []),
+      line('Minimum Net Profit', `${money(v.target && v.target.net)} · ${p2(v.target && v.target.margin)}`, ''),
+      line('Net Profit', v.projected ? `${money(v.projected.net)} · ${p2(v.projected.margin)}` : 'N/A', `${money(v.actual.net, PEND)}${v.actual.margin !== null ? ' · ' + p2(v.actual.margin) : ''}`, 'kolom target = proyeksi dari budget'),
+      ...(v.before !== null && v.actual.net === null ? [line('Selisih revenue dan biaya 7P', '', money(v.before), 'bukan net profit, sebelum pajak dan biaya belum terpetakan')] : []),
+    ]);
+  }
+  function retailCard(x) {
+    const r = x.retail;
+    return plTable('perf-retail', 'Retail Contribution Performance', stBadge(P7.COST_STATUS, r.row.status), [
+      line('Revenue Retail', money(r.revT), money(r.revA, PEND)),
+      line('HPP Product Retail', money(r.row.budget), money(r.row.actual, PEND), r.inBudget ? '' : 'target DEMO, belum ada di budget terkunci'),
+      line('Rasio HPP', p2(r.row.target), p2(r.row.act, PEND)),
+      line('Gross Profit', money(r.target.net), money(r.actual.net, PEND)),
+      line('Biaya langsung Retail', '<span class="muted">Belum dikonfirmasi</span>', '<span class="muted">Belum dikonfirmasi</span>'),
+      line('Retail Contribution Profit', `${money(r.target.net)} · ${p2(r.target.margin)}`, `${money(r.actual.net, PEND)}${r.actual.margin !== null ? ' · ' + p2(r.actual.margin) : ''}`, 'sebelum biaya langsung Retail'),
+    ], '<p class="tiny muted" style="margin:8px 0 0">Badge menunjukkan status rasio HPP Retail.</p>');
+  }
+  function totalCard(x) {
+    const t = x.total;
+    return plTable('perf-total', 'Total Spa Net Profit Performance', stBadge(P7.PROFIT_STATUS, t.status || 'NA'), [
+      line('Total Revenue', money(t.revT), money(t.revA, PEND)),
+      line('Total Cost (7P + HPP Retail)', money(t.costT), money(t.costA, PEND)),
+      line('Service Profit', money(x.service.projected && x.service.projected.net), money(x.service.actual.net, PEND)),
+      line('Retail Contribution Profit', money(x.retail.target.net), money(x.retail.actual.net, PEND)),
+      line('Total Net Profit', `${money(t.projected && t.projected.net)} · ${p2(t.projected && t.projected.margin)}`, `${money(t.actual.net, PEND)}${t.actual.margin !== null ? ' · ' + p2(t.actual.margin) : ''}`),
+      line('Target laba NV-10', `${money(t.target && t.target.net)} · ${p2(t.target && t.target.margin)}`, ''),
+    ], `<div class="alert ${x.service.actual.status === 'ACHIEVED' ? 'ok' : x.service.actual.status === 'NOT_ACHIEVED' ? 'bad' : 'info'}" id="perf-svc-status" style="margin-top:10px">${ui.icon('alert', 16)}<span>Status target Service: ${stBadge(P7.PROFIT_STATUS, x.service.actual.status)} Laba Retail tidak mengubah status ini.</span></div>`);
+  }
+  function buOverview(ctx, R) {
+    const rows = R.units;
+    return `<div class="card" id="perf-bu"><h3>Business Unit Overview</h3>${ui.table(
+      [
+        { h: 'Business Unit', f: (x) => `<button class="link" data-a="pfBu" data-k="${x.bu}"><b>${esc(S.orgName(ctx.s, x.bu))}</b></button><div class="tiny muted">${x.split ? 'Service dan Retail' : 'Satu basis revenue'}${x.b ? ` · ${x.b.id} v${x.b.version}` : ''}</div>` },
+        { h: 'Core Revenue target', num: true, f: (x) => money(x.service.revT) },
+        { h: 'Core Revenue actual', num: true, f: (x) => money(x.service.revA, PEND) },
+        { h: 'Rasio 7P target', num: true, f: (x) => p2(P7.ratio(x.service.costT, x.service.revT)) },
+        { h: 'Rasio 7P actual', num: true, f: (x) => p2(nz(x.service.costA) === null ? null : P7.ratio(x.service.costA, x.service.revA), PEND) },
+        { h: 'Revenue Retail actual', num: true, f: (x) => (x.split ? money(x.retail.revA, PEND) : '<span class="muted">N/A</span>') },
+        { h: 'Min. net profit', num: true, f: (x) => p2(x.service.target && x.service.target.margin) },
+        { h: 'Status laba', f: (x) => stBadge(P7.PROFIT_STATUS, x.service.actual.status) },
+      ],
+      rows,
+      { rowAttr: (x) => `data-bu="${x.bu}"` }
+    )}${R.hq ? `<p class="tiny muted" style="margin:8px 0 0">Memo biaya Management / HQ: target ${money(R.hq.budget)}, aktual ${money(R.hq.actual, PEND)}. Tidak dialokasikan ke BU dan tidak masuk rasio di atas.</p>` : ''}</div>`;
+  }
+  function perf(ctx) {
+    const { s } = ctx;
+    const st = applyQ(ctx);
+    const f = { ...st.f, per: st16per(), ver: st.pver };
+    const R = P7.performance(s, ctx.user, f);
+    const { Q } = R;
+    if (!Q.acc.ok) return `<div class="card">${ui.empty('<b>Tidak ada data budget 7P dalam lingkup akses Anda.</b>')}</div>`;
+    const x = R.single;
+    const split = !!(x && x.split);
+    const view = split ? (['SERVICE', 'RETAIL', 'TOTAL'].includes(st.prt) ? st.prt : 'SERVICE') : R.units.length > 1 ? (st.pent === 'FIN' ? 'FIN' : 'CORE') : 'BU';
+    const sel = (label, ch, opts, cur) => `<div class="field"><label>${label}</label><select class="inp" data-ch="${ch}" aria-label="${label}">${opts.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+    const ver = x && x.b ? x.b.version : null;
+    const extra = `${split ? sel('Revenue Type', 'pfRt', [['SERVICE', 'Service'], ['RETAIL', 'Retail'], ['TOTAL', 'Total Spa']], view) : ''}${sel('Budget Version', 'pfVer', [['', `Revised (berlaku${ver ? ', v' + ver : ''})`], ['ORI', 'Original (baseline)']], st.pver || '')}`;
+    const bar = filterBar(ctx, Q, { per: f.per, perCh: 'pfPer', extra, noExport: true });
+    const periodNote = R.av.length ? `Target ${span(R.mm)} · realisasi ${span(R.av)} ${R.fy}` : `Target ${span(R.mm)} ${R.fy} · realisasi belum tersedia`;
+    if (!R.units.length) return `<div class="stack" id="perf">${bar}<div class="card">${ui.empty(f.bu === 'BU-OFC' ? '<b>Management / HQ adalah pusat biaya.</b><div class="tiny">Tidak ada revenue langsung, rasio 7P N/A. Lihat tab 7P Master Drill-Down.</div>' : '<b>Tidak ada BU dengan target revenue dalam lingkup akses ini.</b><div class="tiny">Status: Pending Data. Detail biaya tetap tersedia di tab 7P Master Drill-Down.</div>')}</div></div>`;
+    const seg = (items, cur, act) => `<div class="seg" role="group">${items.map(([k, l]) => `<button class="${k === cur ? 'on' : ''}" aria-pressed="${k === cur}" data-a="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
+    const sw = split ? seg([['SERVICE', 'Service Performance'], ['RETAIL', 'Retail Performance'], ['TOTAL', 'Total Spa Performance']], view, 'pfView') : R.units.length > 1 ? seg([['CORE', 'Enterprise 7P Performance'], ['FIN', 'Enterprise Financial Performance']], view, 'pfEnt') : '';
+    const title = { SERVICE: 'Service Performance', RETAIL: 'Retail Performance', TOTAL: 'Total Spa Performance', CORE: 'Enterprise 7P Performance', FIN: 'Enterprise Financial Performance' }[view] || S.orgName(s, x.bu);
+    const actLabel = R.av.length ? 'realisasi ' + span(R.av) : 'belum tersedia';
+    let sum, table, profit;
+    if (view === 'RETAIL') {
+      const r = x.retail;
+      sum = perfSummary({ revT: r.revT, revA: r.revA, costT: r.row.budget, costA: r.row.actual, costLabel: 'HPP Retail', target: r.target, actual: r.actual, status: 'NA', statusNote: 'target laba Retail belum ditetapkan', basis: 'Revenue Retail', actLabel }).replace(/Net Profit/g, 'Contribution');
+      table = perfTable(ctx, R, [r.row], 'Retail');
+      profit = retailCard(x);
+    } else if (view === 'TOTAL') {
+      const t = x.total;
+      sum = perfSummary({ revT: t.revT, revA: t.revA, costT: t.costT, costA: t.costA, costLabel: 'Cost (7P + HPP Retail)', target: t.target, actual: t.actual, status: t.status || 'NA', statusNote: 'terhadap target NV-10', basis: 'Service + Retail', actLabel });
+      table = `${perfTable(ctx, R, x.service.rows, 'Service')}<div style="height:10px"></div>${perfTable(ctx, R, [x.retail.row], 'Retail')}<p class="tiny muted">Dua tabel dipisah karena basis revenue berbeda, persentasenya tidak dijumlahkan.</p>`;
+      profit = `${totalCard(x)}<div class="grid g2">${serviceCard(x)}${retailCard(x)}</div>`;
+    } else if (view === 'CORE' || view === 'FIN') {
+      const e = view === 'CORE' ? R.core : R.fin;
+      sum = perfSummary({ ...e, costLabel: view === 'FIN' ? 'Cost (7P + HPP Retail)' : '', status: e.actual.status, statusNote: 'terhadap gabungan target BU', basis: view === 'CORE' ? 'tanpa Spa Retail' : 'termasuk Spa Retail', actLabel });
+      table = view === 'CORE' ? perfTable(ctx, R, R.core.rows, 'Core 7P') : '';
+      profit = '';
+    } else {
+      const v = x.service;
+      sum = perfSummary({ ...v, status: v.actual.status, statusNote: 'minimum ' + p2(v.target && v.target.margin), basis: split ? 'Revenue Service' : 'Total Revenue', actLabel });
+      table = perfTable(ctx, R, v.rows, split ? 'Service' : 'BU');
+      profit = serviceCard(x);
+    }
+    const ex = R.units.flatMap((y) => y.ex.map((t) => `<li><b>${esc(S.orgName(s, y.bu))}:</b> ${esc(t)}</li>`));
+    const nonPnl = U.sum(R.units, (y) => y.nonPnl);
+    const cons = view === 'FIN' ? `<div class="alert warn" id="perf-combined" style="margin-bottom:12px">${ui.icon('alert', 16)}<span><b>Combined — Before Intercompany Elimination.</b> Penjumlahan antar-BU, bukan laporan konsolidasi.${(R.ic || []).length ? ` Transaksi antar-BU tercatat (DEMO): ${short(U.sum(R.ic, (i) => i.revenueYtd))}, belum dieliminasi.` : ''}</span></div>` : '';
+    return `<div class="stack" id="perf">${bar}
+      <div class="card"><div class="card-head"><div><h3>${esc(title)}</h3><div class="tiny muted">${esc(periodNote)}${R.partial ? ' · <b>periode target dan realisasi berbeda, pakai Year-to-date untuk perbandingan setara</b>' : ''}</div></div><span class="r">${sw}</span></div>${cons}${sum}</div>
+      ${table ? `<div class="card rb-perf" id="perf-table"><div class="card-head"><h3>Target vs Actual & 7P Cost Ratio Monitoring</h3><span class="r">${['ON', 'WITHIN', 'OVER', 'PENDING'].map((k) => `<span class="badge ${P7.COST_STATUS[k].cls}">${P7.COST_STATUS[k].label}</span>`).join(' ')}</span></div>${table}
+        <p class="tiny muted" style="margin:8px 0 0">Toleransi hanya indikator, tidak menambah budget. ${nonPnl ? `CAPEX dan dana non-P&L ${short(nonPnl)} setahun tidak dihitung sebagai biaya. ` : ''}${R.fy < HAWK.P_FINCOST.from ? 'P7 Profit (Finance Cost) berlaku mulai FY2027, histori FY2026 tidak direklasifikasi.' : ''}</p></div>` : ''}
+      ${profit}
+      ${ex.length ? `<div class="card" id="perf-ex"><h3>Exception & data yang belum lengkap</h3><ul class="small" style="margin:6px 0 0;padding-left:18px">${ex.join('')}</ul></div>` : ''}
+      ${buOverview(ctx, R)}</div>`;
+  }
+  const PERF_ACT = {
+    pfPer(el, ctx) {
+      ST().pper = el.value;
+      ctx.rerender();
+    },
+    pfVer(el, ctx) {
+      ST().pver = el.value;
+      ctx.rerender();
+    },
+    pfRt(el, ctx) {
+      ST().prt = el.value;
+      ctx.rerender();
+    },
+    pfView(el, ctx) {
+      ST().prt = el.dataset.v;
+      ctx.rerender();
+    },
+    pfEnt(el, ctx) {
+      ST().pent = el.dataset.v;
+      ctx.rerender();
+    },
+    pfBu(el, ctx) {
+      setF(ctx, { bu: el.dataset.k, loc: '', div: '', dept: '', line: '' });
+    },
+  };
+
   const old16 = V[16];
   V[16] = {
     ...old16,
     render(ctx) {
+      if (ctx.q && ctx.q.p7 && ctx.L._qtab !== JSON.stringify(ctx.q)) ctx.L.tab = ctx.q.tab === 'perf' ? 'perf' : ctx.L.tab === 'perf' ? 'drill' : ctx.L.tab; // tautan drill dari layar lain tetap membuka drill-down
+      ctx.L._qtab = JSON.stringify(ctx.q || {});
       const tab = ctx.L.tab || 'drill';
-      return `<div class="stack">${ui.tabs('tab', [['drill', '7P Master Drill-Down'], ['alloc', 'Alokasi per budget (FY & unit)']], tab)}${tab === 'alloc' ? old16.render(ctx) : drill(ctx)}</div>`;
+      const body = tab === 'alloc' ? old16.render(ctx) : tab === 'perf' ? perf(ctx) : drill(ctx);
+      return `<div class="stack">${ui.tabs('tab', [['drill', '7P Master Drill-Down'], ['alloc', 'Alokasi per budget (FY & unit)'], ['perf', '7P Performance Overview']], tab)}${body}</div>`;
     },
-    actions: { ...old16.actions, ...DRILL_ACT },
+    actions: { ...old16.actions, ...DRILL_ACT, ...PERF_ACT },
   };
 
   /* =====================================================================================

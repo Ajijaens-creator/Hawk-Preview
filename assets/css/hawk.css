@@ -1595,3 +1595,23 @@ button.nv4-qa:hover,button.nv4-qa:focus-visible{border-color:#d9b75a;box-shadow:
 .modal:has(#nv44-detail){width:min(1280px,calc(100vw - 24px))}
 @media (max-width:1100px){.nv44-fgrid,.nv44-hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.nv44-fgrid,.nv44-hgrid{grid-template-columns:1fr}}
+
+/* NV-15 / NV-16 revenue-based budget (NP-HAWK-FIN-BUDGET7P-001) */
+.rb-fgrid { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rb-fgrid .inp { width: 100%; }
+.rb-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.rb-grid > [data-o] { display: contents; }
+.rb-res { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.rb-res .nm { font-size: 12px; color: var(--muted); font-weight: 600; }
+.rb-res .v { font-size: 17px; font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rb-res .inp { width: 110px; margin: 2px 0; }
+.rb-n { width: 82px; text-align: right; padding: 6px 8px; }
+.rb-h { margin: 14px 0 6px; font-size: 13.5px; }
+.rb-perf .tbl { font-size: 12px; }
+.rb-perf .tbl th { white-space: normal; padding: 8px 6px; font-size: 11px; line-height: 1.25; vertical-align: bottom; }
+.rb-perf .tbl td { padding: 8px 6px; vertical-align: middle; }
+.rb-perf .tbl td.num { white-space: nowrap; }
+.rb-perf .tbl .small { font-size: 11.5px; }
+.rb-pl td { white-space: normal; padding: 8px; }
+.tg-tbl .tg-split th { padding-left: 16px; }
+@media (max-width: 900px) { .rb-fgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

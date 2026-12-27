@@ -70,7 +70,8 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   let spa = await card('BU-SPA'), ess = await card('BU-ESS');
   ok('TC-02: semua kartu FY2026', /FY2026/.test(spa.title) && /FY2026/.test(ess.title) && /FY2026/.test(await p.innerText('#tg-summary h3')));
   ok('TC-36/38: Spa & Essence pakai kolom yang sama: Keterangan | Revenue (Rp) | Net Profit (Rp)', spa.heads.join('|') === 'Keterangan|Revenue (Rp)|Net Profit (Rp)' && ess.heads.join('|') === spa.heads.join('|'));
-  ok('TC-37: label baris identik Spa vs Essence', Object.keys(spa.rows).join('|') === Object.keys(ess.rows).join('|'), Object.keys(spa.rows).join('|'));
+  const base = (c) => Object.keys(c.rows).filter((k) => !/^— Revenue (Service|Retail)/.test(k)).join('|'); // BUDGET7P-001 T3: rincian Service/Retail hanya untuk Spa
+  ok('TC-37: label baris identik Spa vs Essence (di luar rincian Service/Retail Spa)', base(spa) === base(ess) && !!row(spa, '— Revenue Service') && !row(ess, '— Revenue Service'), base(spa));
   ok('Approval Status di atas kartu: Disetujui', /Disetujui/.test(spa.status) && /Disetujui/.test(ess.status));
   ok('Spa Annual Target Rp 18,00 M / Rp 3,60 M', row(spa, 'Annual Target').join('|') === 'Rp 18,00 M|Rp 3,60 M', row(spa, 'Annual Target').join('|'));
   ok('TC-15: Target Growth vs FY2025 = — (target FY2025 tidak ada)', row(spa, 'Target Growth vs FY2025').join('|') === '—|—');
@@ -86,7 +87,7 @@ if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   ok('TC-47: Summary hanya Target & Actual (tanpa progress/remaining/growth)', !(await p.$('#tg-summary .bar')) && !/Remaining|Growth/.test(await p.innerText('#tg-summary')));
   await p.click('.tg-card[data-bu="BU-SPA"] .kv [data-nav="15"]');
   await wait(300);
-  ok('Budget Reference Link tetap membuka NV-15 dengan b=BGT-2026-SPA (perilaku existing)', /#\/nv\/15\?b=BGT-2026-SPA/.test(await S(() => location.hash)) && /FY2026 · JAENS Spa/.test(await p.innerText('#view')), await S(() => location.hash));
+  ok('Budget Reference Link tetap membuka NV-15 dengan b=BGT-2026-SPA (perilaku existing)', /#\/nv\/15\?b=BGT-2026-SPA/.test(await S(() => location.hash)) && (await p.inputValue('#rb-filter [data-ch="rbFy"]')) === '2026' && (await p.inputValue('#rb-filter [data-ch="selB"]')) === 'BGT-2026-SPA', await S(() => location.hash));
   await go(10);
   ok('Pilihan FY dipertahankan setelah kembali ke halaman (state halaman)', (await p.inputValue('#tg-fy')) === '2026');
 
