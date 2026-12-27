@@ -390,7 +390,7 @@ Menyusun budget tahunan per BU dalam struktur 7P (draft FY2027).
 **Operasi adapter:**
 
 - `budget.updateLine` — **NEW INTEGRATION REQUIRED** · HAWK: Finance (budget?) — tidak terlihat di screenshot · izin: Owner / Eksekutif, BU Manager, Head of Division, Finance / Accounting · input `{ id, index, amount }` → Budget · transisi: DRAFT (tetap) · audit: BUDGET_LINE_EDIT
-- `budget.saveConfig` — **NEW INTEGRATION REQUIRED** · HAWK: — (parameter revenue-based budget NV-15, NP-HAWK-FIN-BUDGET7P-001) · izin: Finance / Accounting, Owner / Eksekutif · input `{ id, minNet, tax, alloc: {P: {pct, tol}}, depts: {P: [{dept, pct}]} }` → Budget.cfg · transisi: DRAFT (tetap) · audit: BUDGET_CONFIG_SAVE (before/after)
+- `budget.saveConfig` — **NEW INTEGRATION REQUIRED** · HAWK: — (parameter revenue-based budget NV-15, NP-HAWK-FIN-BUDGET7P-001) · izin: Finance / Accounting, Owner / Eksekutif · input `{ id, minNet, tax, alloc: {P: {pct, tol}}, depts: {P: [{dept, pct}]}, units?: {outlet: {P: {pct, tol}}} }` → Budget.cfg · transisi: DRAFT (tetap) · audit: BUDGET_CONFIG_SAVE (before/after)
 - `budget.submit` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: BU Manager, Finance / Accounting, Owner / Eksekutif · input `{ id }` → Budget · transisi: DRAFT → SUBMITTED · audit: BUDGET_SUBMIT
 
 ### NV-16 7P Budget Allocation Overview
@@ -402,7 +402,7 @@ Alokasi 7P per BU & cabang; Profit sebagai hasil, bukan belanja. MP-HAWK-11: 7P 
 | Role akses | Owner / Eksekutif, BU Manager, Head of Division, Finance / Accounting, Supervisor Outlet |
 | Komponen | Filter global, breadcrumb, pohon hierarki expand/collapse, toggle urutan, panel rincian seleksi + bukti rekonsiliasi, tab alokasi per budget |
 | Field | Revised, actual, committed, available, forecast, utilisasi, % lingkup |
-| Aksi | Drill / fokus level → `ui:filter`; Lihat semua 7P unit ini → `ui:filter`; Transaksi & evidence → `nav:23`; Export Excel/PDF → `report.export7P` |
+| Aksi | Petakan akun ke 7P → `coa.save7PMapping`; Drill / fokus level → `ui:filter`; Lihat semua 7P unit ini → `ui:filter`; Transaksi & evidence → `nav:23`; Export Excel/PDF → `report.export7P` |
 | Filter | FY, periode, BU, outlet/office, divisi, departemen, 7P, subkategori, jenis dana, stream, sudut pandang (stewardship) |
 | Drawer/modal | Ringkasan budget line |
 | Input | Filter |
@@ -416,6 +416,7 @@ Alokasi 7P per BU & cabang; Profit sebagai hasil, bukan belanja. MP-HAWK-11: 7P 
 
 **Operasi adapter:**
 
+- `coa.save7PMapping` — **NEW INTEGRATION REQUIRED** · HAWK: — (mapping akun biaya → 7P, NP-HAWK-FIN-BUDGET7P-001) · izin: Finance / Accounting, Owner / Eksekutif · input `{ acc, p \| null }` → AccountMapping · transisi: — · audit: COA_7P_MAPPING
 - `budget.getPerformanceCube` — **NEW INTEGRATION REQUIRED** · HAWK: Budget 7P + GL/AP + MRF/PO + Inventory (agregasi baca) — belum ada di HAWK v2.11.6 · izin: Owner / Eksekutif, BU Manager, Head of Division, Supervisor Outlet, Finance / Accounting · input `{ fy, per, bu?, loc?, div?, dept?, p?, sub?, cls?, stream?, view? }` → { asOf, totals{original,revised,actual,commitment,available,forecast}, rows[] } · transisi: Read-only · audit: — (baca)
 - `report.export7P` — **NEW INTEGRATION REQUIRED** · HAWK: — (export server dengan logging) · izin: Owner / Eksekutif, BU Manager, Head of Division, Finance / Accounting · input `{ filters, format: xlsx\|pdf }` → { rows, total, format } · transisi: File dibuat untuk lingkup & filter aktif · audit: EXPORT_7P (user, role, lingkup, periode, filter, jumlah baris)
 

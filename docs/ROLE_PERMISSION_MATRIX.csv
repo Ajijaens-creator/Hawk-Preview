@@ -77,6 +77,7 @@
 "Operasi","project.milestone","tulis","EKSEKUSI","EKSEKUSI","","","","","","","",""
 "Operasi","budget.updateLine","tulis","EKSEKUSI","EKSEKUSI","EKSEKUSI","","","","","EKSEKUSI","",""
 "Operasi","budget.saveConfig","tulis","EKSEKUSI","","","","","","","EKSEKUSI","",""
+"Operasi","coa.save7PMapping","tulis","EKSEKUSI","","","","","","","EKSEKUSI","",""
 "Operasi","budget.submit","tulis","EKSEKUSI","EKSEKUSI","","","","","","EKSEKUSI","",""
 "Operasi","budget.approve","tulis","EKSEKUSI","EKSEKUSI","EKSEKUSI","","","","","EKSEKUSI","",""
 "Operasi","budget.upsertPlanLine","tulis","EKSEKUSI","EKSEKUSI","EKSEKUSI","","","","","EKSEKUSI","",""

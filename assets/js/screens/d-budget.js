@@ -128,9 +128,11 @@
     return L.cfg;
   };
   const cfgDirty = (ctx, b) => {
-    const strip = (c) => JSON.stringify({ m: c.minNet, t: c.tax, a: c.alloc, d: Object.fromEntries(Object.entries(c.depts).map(([k, v]) => [k, v.filter((x) => x.pct !== 0).sort((x, y) => (x.dept < y.dept ? -1 : 1))])) });
+    const strip = (c) => JSON.stringify({ m: c.minNet, t: c.tax, a: c.alloc, u: c.units || {}, d: Object.fromEntries(Object.entries(c.depts).map(([k, v]) => [k, v.filter((x) => x.pct !== 0).sort((x, y) => (x.dept < y.dept ? -1 : 1))])) });
     return canCfg(ctx, b) && ctx.L.cfgId === b.id && strip(ctx.L.cfg) !== strip(b.cfg);
   };
+  const isOutlet = (ctx, b, unit) => !!unit && P7.cfgOutlets(ctx.s, b).includes(unit);
+  const taxTxt = (cfg) => (cfg && cfg.tax !== null ? pp(cfg.tax) : 'belum ditetapkan');
   const num = (v) => (String(v).trim() === '' || !Number.isFinite(+v) ? null : +v);
   const profitCheck = (label, c, extra = '') => `<div class="rb-res"><div class="nm">${label}</div><div class="v">${rpN(c && c.net)}</div><div class="tiny muted">Margin ${c && c.margin !== null ? U.pct(c.margin, 2) : 'N/A'}${extra}</div></div>`;
   /* seluruh sel hasil perhitungan → { kunci: html } */
@@ -140,7 +142,7 @@
     c.rows.forEach((r) => {
       o['bud-' + r.key] = `<b>${rpN(r.budget)}</b>`;
       o['max-' + r.key] = r.max === null ? 'N/A' : pp(r.max);
-      o['det-' + r.key] = r.detail === null ? '<span class="tiny muted">Belum dirinci per baris</span>' : `${short(r.detail)}${r.over ? ` <span class="badge bad">Melebihi pagu ${short(r.detail - r.budget)}</span>` : ''}`;
+      o['det-' + r.key] = r.detail === null ? '<span class="tiny muted">Belum dirinci per baris</span>' : `${short(r.detail)}${r.over ? `<br><span class="badge bad">Melebihi pagu ${short(r.detail - r.budget)}</span>` : ''}`;
       o['dep-' + r.key] = `${pp(r.deptPct)}${r.deptOver ? ' <span class="badge bad">Melebihi pagu</span>' : ''}`;
       const ds = Object.fromEntries((((cfg || {}).depts || {})[r.key] || []).map((d) => [d.dept, d.pct]));
       if (r.key === (ctx.L.dk || 'PEOPLE')) {
@@ -151,8 +153,8 @@
     const svcName = c.split ? 'Service' : 'BU';
     const limit = cfg && cfg.minNet !== null ? Math.round((100 - cfg.minNet) * 1e6) / 1e6 : null;
     o.min = rpN(c.minAmount);
-    o.tax = rpN(c.tax);
-    o.tot = `<b>${pp(c.costPct)}</b> <span class="tiny muted" style="display:block">(7P ${pp(c.pct7p)} + pajak ${pp(cfg && cfg.tax)})</span>`;
+    o.tax = c.taxKnown ? rpN(c.tax) : '<span class="badge warn">Belum ditetapkan</span>';
+    o.tot = `<b>${pp(c.costPct)}</b> <span class="tiny muted" style="display:block;white-space:normal">(7P ${pp(c.pct7p)} + pajak ${taxTxt(cfg)})</span>`;
     o.totrp = `<b>${rpN(c.service.cost)}</b>`;
     o.svc = profitCheck(`Projected Net Profit ${svcName}`, c.service, ` · minimum ${pp(cfg && cfg.minNet)}`);
     o.valid = c.costPct === null
@@ -164,10 +166,30 @@
       o.ret = profitCheck('Retail Contribution Profit', c.retail, ` · HPP ${pp(cfg && cfg.alloc.PRODUCT_RETAIL && cfg.alloc.PRODUCT_RETAIL.pct)} dari Revenue Retail`);
       o.com = profitCheck('Combined Spa Net Profit', c.combined, ` · status Service tetap ${P7.PROFIT_STATUS[c.service.status].label}`);
     }
+    const noTax = c.costPct !== null && !c.taxKnown;
+    if (noTax) o.valid += `<div class="alert warn" style="margin-top:8px">${ui.icon('alert', 16)}<span>Pajak belum ditetapkan, jadi angka di atas masih <b>sebelum pajak</b>. Bila net profit dihitung setelah pajak, biaya 7P harus turun sebesar persentase pajaknya.</span></div>`;
+    if (cfg && cfg.minNet !== null && c.split && cfg.minNet < P7.SERVICE_MIN) o.valid += `<div class="alert warn" style="margin-top:8px">${ui.icon('alert', 16)}<span>Minimum net profit Service ${pp(cfg.minNet)} lebih rendah dari ketentuan awal ${P7.SERVICE_MIN}%.</span></div>`;
+    c.rows.forEach((r) => (o['src-' + r.key] = isOutlet(ctx, b, c.unit) ? (((cfg.units || {})[c.unit] || {})[r.key] ? `<button class="link tiny" data-a="rbReset" data-k="${r.key}"title="Kembalikan ke persentase BU">Khusus, reset</button>` : '<span class="tiny muted">Mengikuti BU</span>') : ''));
+    o.outlets = outletTable(ctx, b, cfg, c);
     const bad = c.rows.filter((r) => r.over);
     o.over = bad.length ? `<div class="alert warn" style="margin-top:8px">${ui.icon('alert', 16)}<span>Baris budget melebihi pagu pada ${bad.map((r) => esc(P7.keyLabel(splitKey(r.key, c.split)))).join(', ')}. Kurangi rincian atau sesuaikan persentase.</span></div>` : '';
     o.dirty = cfgDirty(ctx, b) ? '<span class="badge warn">Perubahan belum disimpan</span>' : '<span class="tiny muted">Parameter tersimpan pada draft ini</span>';
     return { c, o };
+  }
+  /* Persentase tiap outlet dibanding persentase BU (rata-rata tertimbang porsi revenue outlet) */
+  function outletTable(ctx, b, cfg, c) {
+    const x = cfg && P7.outletCalc(ctx.s, b, cfg);
+    if (!x || !x.outlets.length) return '';
+    const over = x.rows.filter((r) => r.over);
+    return `${ui.table(
+      [
+        { h: 'Kategori 7P', f: (r) => `<b>${esc(P7.keyLabel(splitKey(r.key, c.split)))}</b>` },
+        ...x.outlets.map((u, i) => ({ h: `${esc(S.orgName(ctx.s, u.id))}<div class="tiny">porsi ${U.pct(u.share, 1)}</div>`, num: true, f: (r) => `${r.cells[i].own ? `<b>${pp(r.cells[i].pct)}</b> <span class="badge info">Khusus</span>` : pp(r.cells[i].pct)}<div class="tiny muted">toleransi ${pp(r.cells[i].tol)}</div>` })),
+        { h: 'Rata-rata outlet', num: true, f: (r) => `${pp(r.avg)}${r.over ? ' <span class="badge bad">Di atas BU</span>' : ''}` },
+        { h: '% BU', num: true, f: (r) => `<b>${pp(r.pct)}</b>` },
+      ],
+      x.rows
+    )}${over.length ? `<div class="alert warn" style="margin-top:8px">${ui.icon('alert', 16)}<span>Gabungan persentase outlet melebihi pagu BU pada ${over.map((r) => esc(P7.keyLabel(splitKey(r.key, c.split)))).join(', ')}. Pagu BU tidak ikut berubah.</span></div>` : ''}`;
   }
   const O = (o, k, tag = 'span') => `<${tag} data-o="${k}">${o[k]}</${tag}>`;
   function rbFilter(ctx, b) {
@@ -194,16 +216,18 @@
     return `<div class="card" id="rb-target"><div class="card-head"><h3>Master Revenue & Net Profit Target</h3><span class="r"><span class="badge info">Read-only dari NV-10</span> <button class="link" data-nav="10">Buka NV-10</button></span></div>
       ${basis.source === null ? ui.empty('Target revenue belum ada di NV-10 untuk BU dan tahun ini. Status: Pending Confirmation.') : `<div class="rb-grid">
       ${c.split && rt !== 'R' ? row('Target Revenue Service', rpN(c.service.rev), 'Basis P1–P7 Service') : ''}${c.split && rt !== 'S' ? row('Target Revenue Retail', rpN(c.retail.rev), 'Basis Product Retail saja') : ''}${!c.split || !rt ? row(c.split ? 'Total Revenue' : 'Target Revenue', rpN(c.share === null ? null : basis.revenue * c.share), `Total revenue ${esc(S.orgName(ctx.s, b.bu))}`) : ''}
-      ${rt !== 'R' && cfg ? `<div class="rb-res"><div class="nm">Minimum Net Profit ${c.split ? 'Service' : ''} (%)</div>${edit ? `<input class="inp" type="number" min="0" max="100" step="0.1" value="${cfg.minNet === null ? '' : cfg.minNet}" data-in="rbSet" data-f="minNet" aria-label="Minimum net profit persen">` : `<div class="v">${pp(cfg.minNet)}</div>`}<div class="tiny muted">${O(o, 'min')}</div></div>` : ''}</div>
+      ${rt !== 'R' && cfg ? `<div class="rb-res"><div class="nm">Minimum Net Profit ${c.split ? 'Service' : ''} (%)</div>${edit && !isOutlet(ctx, b, c.unit) ? `<input class="inp" type="number" min="0" max="100" step="0.1" value="${cfg.minNet === null ? '' : cfg.minNet}" data-in="rbSet" data-f="minNet" aria-label="Minimum net profit persen">` : `<div class="v">${pp(cfg.minNet)}</div>`}<div class="tiny muted">${O(o, 'min')}</div></div>` : ''}</div>
       <p class="tiny muted" style="margin:8px 0 0">${basis.id} v${basis.version || 1} ${ui.status(basis.status)} · ${basis.source === 'SNAPSHOT' ? 'nilai saat budget dikunci' : 'target saat ini'} · Target laba NV-10 ${short(basis.profit)} (${U.pct(basis.profit / basis.revenue, 1)} dari total revenue)${unitTxt ? ' · ' + unitTxt : ''}</p>
       ${basis.changed ? `<div class="alert info" style="margin-top:8px">${ui.icon('alert', 16)}<span>Target NV-10 berubah setelah budget dikunci. Budget ini tidak ikut berubah, perubahan lewat revisi (NV-22).</span></div>` : ''}
-      ${c.split && cfg && basis.profit < (basis.service * cfg.minNet) / 100 ? `<div class="alert warn" style="margin-top:8px">${ui.icon('alert', 16)}<span>Target laba NV-10 lebih rendah dari minimum Service ${pp(cfg.minNet)}. Perlu diselaraskan oleh pemilik target.</span></div>` : ''}`}</div>`;
+      ${cfg && cfg.minNet !== null && basis.profit < (basis.service * cfg.minNet) / 100 - 1 ? `<div class="alert warn" style="margin-top:8px">${ui.icon('alert', 16)}<span>Target laba NV-10 lebih rendah dari minimum ${c.split ? 'Service ' : ''}${pp(cfg.minNet)}. Perlu diselaraskan oleh pemilik target.</span></div>` : ''}`}</div>`;
   }
   function rbAlloc(ctx, b, c, o, cfg) {
     const { s, L } = ctx;
     const edit = canCfg(ctx, b);
     const rt = L.rt || '';
     const inp = (r, f, label) => (edit ? `<input class="inp rb-n" type="number" min="0" max="100" step="0.1" value="${r[f] === null ? '' : r[f]}" data-in="rbSet" data-f="${f}" data-k="${r.key}" aria-label="${label} ${esc(P7.keyLabel(splitKey(r.key, c.split)))}">` : pp(r[f]));
+    const outlet = isOutlet(ctx, b, c.unit);
+    const ref = b.fy === 2027 && P7.PLAN[2027][b.bu];
     const dv = (k) => {
       const ids = U.uniq(((cfg.depts[k] || []).filter((d) => d.pct)).map((d) => (P7.dept(s, d.dept) || {}).div)).filter(Boolean);
       return ids.map((x) => esc(S.orgName(s, x))).join(', ') || '<span class="muted">Belum ditetapkan</span>';
@@ -212,7 +236,8 @@
       [
         { h: 'Kategori 7P', f: (r) => `<i class="p-dot" style="background:${ui.pColor(r.retail ? 'PRODUCT' : r.key)}"></i> <b>${esc(P7.keyLabel(splitKey(r.key, c.split)))}</b>` },
         { h: 'Revenue Basis', f: (r) => (r.retail ? 'Revenue Retail' : c.split ? 'Revenue Service' : 'Total Revenue') },
-        { h: 'Alokasi %', num: true, f: (r) => inp(r, 'pct', 'Alokasi') },
+        ...(ref ? [{ h: 'Acuan 2026', num: true, f: (r) => `<span class="muted">${r.retail ? '—' : pp(P7.REF_2026[r.key])}</span>` }] : []),
+        { h: 'Alokasi %', num: true, f: (r) => `${inp(r, 'pct', 'Alokasi')}${outlet ? `<div>${O(o, 'src-' + r.key)}</div>` : ''}` },
         { h: 'Budget Amount', num: true, f: (r) => O(o, 'bud-' + r.key) },
         { h: 'Toleransi %', num: true, f: (r) => inp(r, 'tol', 'Toleransi') },
         { h: 'Maks. Cost Ratio', num: true, f: (r) => O(o, 'max-' + r.key) },
@@ -224,18 +249,19 @@
       { foot, rowAttr: (r) => `data-rb="${r.key}"` }
     );
     const sv = c.rows.filter((r) => !r.retail);
-    const taxRow = `<td><b>Pajak</b> <span class="tiny muted">di luar 7P</span></td><td>${c.split ? 'Revenue Service' : 'Total Revenue'}</td><td class="num">${edit ? `<input class="inp rb-n" type="number" min="0" max="100" step="0.1" value="${cfg.tax === null ? '' : cfg.tax}" data-in="rbSet" data-f="tax" aria-label="Pajak persen">` : pp(cfg.tax)}</td><td class="num">${O(o, 'tax')}</td><td colspan="5"></td></tr><tr><td><b>Total biaya ${c.split ? 'Service' : ''}</b></td><td></td><td class="num" colspan="1">${O(o, 'tot')}</td><td class="num">${O(o, 'totrp')}</td><td colspan="5"></td>`;
-    return `<div class="card" id="rb-alloc"><div class="card-head"><h3>7P Allocation Setting & Variance Tolerance</h3><span class="r">${O(o, 'dirty')}</span></div>
-      <p class="tiny muted" style="margin-top:-4px">Budget = revenue sesuai basis × alokasi %. Toleransi hanya untuk monitoring rasio, tidak menambah budget dan tidak mengubah approval.${c.unit ? ' Persentase berlaku untuk seluruh BU, nominal mengikuti porsi outlet.' : ''}</p>
+    const taxRow = `<td><b>Pajak</b> <span class="tiny muted">di luar 7P</span></td><td>${c.split ? 'Revenue Service' : 'Total Revenue'}</td>${ref ? '<td></td>' : ''}<td class="num">${edit && !outlet ? `<input class="inp rb-n" type="number" min="0" max="100" step="0.1" value="${cfg.tax === null ? '' : cfg.tax}" placeholder="—" data-in="rbSet" data-f="tax" aria-label="Pajak persen">` : cfg.tax === null ? '—' : pp(cfg.tax)}</td><td class="num">${O(o, 'tax')}</td><td colspan="5"></td></tr><tr><td><b>Total biaya ${c.split ? 'Service' : ''}</b></td><td></td>${ref ? `<td class="num muted">${pp(U.sum(Object.values(P7.REF_2026), (v) => v))}</td>` : ''}<td class="num">${O(o, 'tot')}</td><td class="num">${O(o, 'totrp')}</td><td colspan="5"></td>`;
+    return `<div class="card rb-perf" id="rb-alloc"><div class="card-head"><h3>7P Allocation Setting & Variance Tolerance</h3><span class="r">${O(o, 'dirty')}</span></div>
+      <p class="tiny muted" style="margin-top:-4px">Budget = revenue sesuai basis × alokasi %. Toleransi hanya untuk monitoring rasio, tidak menambah budget dan tidak mengubah approval.${c.unit ? outlet ? ` Anda sedang mengatur <b>${esc(S.orgName(s, c.unit))}</b>. Kategori yang tidak diubah mengikuti BU.` : ' Persentase berlaku untuk seluruh BU.' : ''}</p>
       ${rt !== 'R' ? `<h4 class="rb-h">${c.split ? 'Service Budget' : 'Budget 7P'}</h4>${tbl(sv, taxRow)}` : ''}
       ${c.split && rt !== 'S' ? `<h4 class="rb-h">Retail Budget</h4>${tbl(c.rows.filter((r) => r.retail))}` : ''}
       ${O(o, 'over', 'div')}
       ${c.nonPnl ? `<p class="tiny muted">CAPEX, deposit dan investasi ${short(c.nonPnl)} tidak masuk pagu 7P karena bukan beban P&L saat dibeli.</p>` : ''}
-      <p class="tiny muted">Parameter awal adalah DEMO dari draft FY${b.fy}, menunggu konfirmasi PIC Finance: porsi Service/Retail, HPP Retail, pajak dan P7 Finance Cost.</p></div>`;
+      <p class="tiny muted">${ref ? 'Nilai awal mengikuti rencana Finance Manager (27 Des 2026) dan dapat diubah selama Draft. Persentase pajak belum ditetapkan.' : 'Nilai awal diturunkan dari baris draft, belum ada rencana Finance untuk BU dan tahun ini.'} Nominal revenue adalah data DEMO.</p></div>
+      ${P7.cfgOutlets(s, b).length ? `<div class="card" id="rb-outlet"><div class="card-head"><h3>Persentase & Toleransi per Outlet</h3></div><p class="tiny muted" style="margin-top:-4px">Pilih outlet pada filter di atas untuk mengubah persentase atau toleransinya. Porsi outlet mengikuti porsi revenue DEMO.</p>${O(o, 'outlets', 'div')}</div>` : ''}`;
   }
   function rbDepts(ctx, b, c, o, cfg) {
     const { s, L } = ctx;
-    const edit = canCfg(ctx, b);
+    const edit = canCfg(ctx, b) && !isOutlet(ctx, b, c.unit); // pembagian departemen diatur di tingkat BU
     const k = c.rows.some((r) => r.key === L.dk) ? L.dk : 'PEOPLE';
     L.dk = k;
     const ds = Object.fromEntries((cfg.depts[k] || []).map((d) => [d.dept, d.pct]));
@@ -256,7 +282,8 @@
   function rbProfit(ctx, b, c, o) {
     const rt = ctx.L.rt || '';
     return `<div class="card" id="rb-profit"><h3>Projected Profit Validation</h3>${rt !== 'R' ? O(o, 'valid', 'div') : ''}<div class="rb-grid" style="margin-top:10px">${rt !== 'R' ? O(o, 'svc', 'div') : ''}${c.split && rt !== 'S' ? O(o, 'ret', 'div') : ''}${c.split && !rt ? O(o, 'com', 'div') : ''}</div>
-      ${c.split ? '<p class="tiny muted" style="margin:8px 0 0">Laba Retail menambah total Spa, tetapi tidak pernah mengubah status target Service. Biaya langsung Retail lain dan biaya HQ belum dialokasikan.</p>' : ''}</div>`;
+      ${c.split ? '<p class="tiny muted" style="margin:8px 0 0">Laba Retail menambah total Spa, tetapi tidak pernah mengubah status target Service. Biaya langsung Retail lain dicatat di segmen Retail, belum ada datanya.</p>' : ''}
+      <p class="tiny muted" style="margin:6px 0 0">Biaya HQ dan management fee belum masuk proyeksi ini. Pembagian biaya HQ ke BU diatur di <button class="link" data-nav="7">NV-07</button>.</p></div>`;
   }
   function rbStatus(ctx, b) {
     const edit = canCfg(ctx, b);
@@ -280,7 +307,7 @@
     if (c.costPct === null) return '';
     const ok = c.service.status === 'ACHIEVED';
     const nm = c.split ? 'Service' : 'BU';
-    return `<div class="alert ${ok ? 'ok' : 'warn'}" id="rb-warn" style="margin-top:12px">${ui.icon(ok ? 'check' : 'alert', 16)}<span>${ok ? `Proyeksi net profit ${nm} ${pp(c.marginPct)}, memenuhi minimum ${pp(cfg.minNet)}.` : `<b>Peringatan:</b> total biaya ${nm} ${pp(c.costPct)} dan proyeksi net profit ${pp(c.marginPct)}, di bawah minimum ${pp(cfg.minNet)}. Pengajuan tetap bisa dilakukan, mohon ditinjau.`} <button class="link" data-nav="15" data-q='${q({ b: b.id })}'>Buka NV-15</button></span></div>`;
+    return `<div class="alert ${ok ? 'ok' : 'warn'}" id="rb-warn" style="margin-top:12px">${ui.icon(ok ? 'check' : 'alert', 16)}<span>${ok ? `Proyeksi net profit ${nm} ${pp(c.marginPct)}, memenuhi minimum ${pp(cfg.minNet)}.` : `<b>Peringatan:</b> total biaya ${nm} ${pp(c.costPct)} dan proyeksi net profit ${pp(c.marginPct)}, di bawah minimum ${pp(cfg.minNet)}. Pengajuan tetap bisa dilakukan, mohon ditinjau.`}${c.taxKnown ? '' : ' Pajak belum ditetapkan, angka ini sebelum pajak.'} <button class="link" data-nav="15" data-q='${q({ b: b.id })}'>Buka NV-15</button></span></div>`;
   }
   const rbActions = {
     rbFy(el, ctx) {
@@ -314,6 +341,12 @@
       else if (f === 'dept') {
         const list = (cfg.depts[k] = (cfg.depts[k] || []).filter((x) => x.dept !== d));
         if (v !== null) list.push({ dept: d, pct: v });
+      } else if (isOutlet(ctx, b, ctx.L.unit)) {
+        const all = (cfg.units = cfg.units || {});
+        const own = (all[ctx.L.unit] = all[ctx.L.unit] || {});
+        own[k] = { ...P7.unitAlloc(cfg, ctx.L.unit, k), [f]: v };
+        if (own[k].pct === cfg.alloc[k].pct && own[k].tol === cfg.alloc[k].tol) delete own[k]; // sama dengan BU → ikut BU
+        if (!Object.keys(own).length) delete all[ctx.L.unit];
       } else cfg.alloc[k][f] = v;
       const { o } = rbOut(ctx, b, cfg);
       document.querySelectorAll('#rb [data-o]').forEach((x) => {
@@ -324,7 +357,15 @@
     rbSave(el, ctx) {
       const b = pickBudget(ctx, 'BGT-2027-SPA');
       const cfg = workCfg(ctx, b);
-      ctx.act('budget.saveConfig', { id: b.id, minNet: cfg.minNet, tax: cfg.tax, alloc: cfg.alloc, depts: cfg.depts }, 'Parameter budget disimpan pada draft');
+      ctx.act('budget.saveConfig', { id: b.id, minNet: cfg.minNet, tax: cfg.tax, alloc: cfg.alloc, depts: cfg.depts, units: cfg.units || {} }, 'Parameter budget disimpan pada draft');
+    },
+    rbReset(el, ctx) {
+      const cfg = workCfg(ctx, pickBudget(ctx, 'BGT-2027-SPA'));
+      const own = (cfg.units || {})[ctx.L.unit];
+      if (!own) return;
+      delete own[el.dataset.k];
+      if (!Object.keys(own).length) delete cfg.units[ctx.L.unit];
+      ctx.rerender();
     },
     rbCancel(el, ctx) {
       ctx.L.cfg = null;

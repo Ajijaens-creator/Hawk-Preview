@@ -32,6 +32,7 @@ Semua aksi tulis melewati satu fungsi: `HAWK.api.call(op, payload, user)` di `as
 | `project.milestone` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
 | `budget.updateLine` | tulis | Finance (budget?) — tidak terlihat di screenshot | — | NEW INTEGRATION REQUIRED | ya |
 | `budget.saveConfig` | tulis | — (parameter revenue-based budget NV-15, NP-HAWK-FIN-BUDGET7P-001) | — | NEW INTEGRATION REQUIRED | ya |
+| `coa.save7PMapping` | tulis | — (mapping akun biaya → 7P, NP-HAWK-FIN-BUDGET7P-001) | — | NEW INTEGRATION REQUIRED | ya |
 | `budget.submit` | tulis | — | — | NEW INTEGRATION REQUIRED | ya |
 | `budget.approve` | tulis | — (ref. Modul D handoff: approval.review; budget.lock — TO VERIFY) | — | NEW INTEGRATION REQUIRED | ya |
 | `budget.upsertPlanLine` | tulis | — (ref. Modul D handoff: budgetLine.upsert — TO VERIFY) | `budget.getLines` | NEW INTEGRATION REQUIRED | ya |

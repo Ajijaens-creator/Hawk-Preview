@@ -1861,10 +1861,16 @@ const U_sum = (a) => a.reduce((x, y) => x + y, 0);
   const pay = (b, f) => { const c = clone(b.cfg); if (f) f(c); return { id: b.id, minNet: c.minNet, tax: c.tax, alloc: c.alloc, depts: c.depts }; };
   const setPct = (c, o) => Object.keys(c.alloc).forEach((k) => (c.alloc[k].pct = k in o ? o[k] : k === 'PRODUCT_RETAIL' ? c.alloc[k].pct : 0));
 
-  check('Parameter awal: Spa memakai basis Service + Retail, Essence satu basis', P7.budgetBasis(s(), spa()).retail === 2050000000 && P7.budgetBasis(s(), spa()).service === 18450000000 && P7.budgetBasis(s(), ess()).retail === null);
-  check('S01 parameter tiap BU independen (min. net profit & kategori)', spa().cfg.minNet === 30 && ess().cfg.minNet === 16 && 'PRODUCT_RETAIL' in spa().cfg.alloc && !('PRODUCT_RETAIL' in ess().cfg.alloc));
+  check('Parameter awal: Spa memakai basis Service + Retail, Essence satu basis', P7.budgetBasis(s(), spa()).retail === 4100000000 && P7.budgetBasis(s(), spa()).service === 16400000000 && P7.budgetBasis(s(), ess()).retail === null);
+  check('S01 parameter tiap BU independen (min. net profit & kategori)', spa().cfg.minNet === 30 && ess().cfg.minNet === 30 && 'PRODUCT_RETAIL' in spa().cfg.alloc && !('PRODUCT_RETAIL' in ess().cfg.alloc));
   check('Toleransi awal 5% di semua kategori', Object.values(spa().cfg.alloc).every((a) => a.tol === 5));
-  check('Rincian draft FY2027 muat di dalam pagu hasil parameter awal', P7.budgetCalc(s(), spa()).rows.every((r) => !r.over) && P7.budgetCalc(s(), ess()).rows.every((r) => !r.over));
+  const pcts = (b) => Object.values(b.cfg.alloc).map((a) => a.pct).join();
+  check('Rencana Finance 27 Des 2026 terpasang: Spa 22/15/3,5/19/5/5/0,5 + HPP Retail 62, Essence 12/38/2,5/13/1/3/0,5', pcts(spa()) === '22,15,3.5,19,5,5,0.5,62' && pcts(ess()) === '12,38,2.5,13,1,3,0.5', pcts(spa()) + ' | ' + pcts(ess()));
+  check('Total 7P 70% → margin 30% untuk Spa Service dan Essence', [spa(), ess()].every((b) => { const x = P7.budgetCalc(s(), b); return x.costPct === 70 && x.marginPct === 30 && x.service.status === 'ACHIEVED'; }));
+  check('Pajak belum ditetapkan: null, ditandai, bukan 0% atau 5%', spa().cfg.tax === null && P7.budgetCalc(s(), spa()).taxKnown === false && P7.budgetCalc(s(), spa()).tax === null);
+  check('Baris draft di atas pagu baru ditandai, bukan diubah diam-diam', P7.budgetCalc(s(), spa()).rows.filter((r) => r.over).map((r) => r.key).join() === 'PEOPLE,PROMOTION,PLACE,FACILITY' && P7.budgetCalc(s(), ess()).rows.filter((r) => r.over).map((r) => r.key).join() === 'PEOPLE,PROMOTION,PLACE');
+  check('Pembagian departemen awal tetap ≤ 100% dari pagu', [spa(), ess()].every((b) => P7.budgetCalc(s(), b).rows.every((r) => !r.deptOver)));
+  check('Exception: target laba NV-10 di bawah minimum & pajak belum ditetapkan', P7.performance(s(), fin(), { fy: 2027 }).units.every((x) => x.ex.some((t) => /lebih rendah dari minimum/.test(t)) && x.ex.some((t) => /Pajak belum ditetapkan/.test(t))));
   check('T1: FY2026 tetap P1–P6 + Profit (hasil), FY2027 punya P7 Finance Cost', !P7.costKeys(2026).includes('FINCOST') && P7.costKeys(2027).includes('FINCOST') && H.SEVEN_P.find((p) => p.key === 'PROFIT').outcome === true);
 
   check('Target.save dengan rincian Retail, total BU sesuai input', call('target.save', { id: 'TGT-2027-SPA', revenue: 80 * M, profit: 20 * M, retail: 8 * M }, 'BU_MANAGER').ok && tgt('TGT-2027-SPA').retail === 8 * M && tgt('TGT-2027-SPA').revenue === 80 * M);
@@ -1877,7 +1883,7 @@ const U_sum = (a) => a.reduce((x, y) => x + y, 0);
   const svcBefore = c.rows.filter((r) => !r.retail).map((r) => r.budget).join();
   call('target.save', { id: 'TGT-2027-SPA', revenue: 88 * M, profit: 20 * M, retail: 16 * M }, 'BU_MANAGER');
   c = P7.budgetCalc(s(), spa());
-  check('S03 Retail 8 → 16 M: budget Service tetap, Product Retail dihitung ulang', c.rows.filter((r) => !r.retail).map((r) => r.budget).join() === svcBefore && row(c, 'PRODUCT_RETAIL').budget === 8.8 * M);
+  check('S03 Retail 8 → 16 M: budget Service tetap, Product Retail dihitung ulang', c.rows.filter((r) => !r.retail).map((r) => r.budget).join() === svcBefore && row(c, 'PRODUCT_RETAIL').budget === 9.92 * M);
   call('budget.saveConfig', pay(spa(), (x) => (x.alloc.PEOPLE.pct = 23)), 'FINANCE');
   c = P7.budgetCalc(s(), spa());
   check('S04 71% → margin 29% → Not Achieved, tetap dapat disimpan sebagai draft', c.marginPct === 29 && c.service.status === 'NOT_ACHIEVED');
@@ -1896,10 +1902,40 @@ const U_sum = (a) => a.reduce((x, y) => x + y, 0);
 
   /* validasi operasi */
   const bad = (f, role = 'FINANCE') => { const r = call('budget.saveConfig', pay(spa(), f), role); return r.ok ? 'OK' : r.error.code; };
-  check('Validasi: % negatif / kosong / > 100, min. Service < 30% ditolak', [(x) => (x.alloc.PEOPLE.pct = -1), (x) => (x.alloc.PEOPLE.pct = null), (x) => (x.alloc.PEOPLE.tol = 101), (x) => (x.minNet = 29), (x) => (x.alloc.PEOPLE.pct = 90)].every((f) => bad(f) === 'VALIDATION'));
+  check('Validasi: % negatif / kosong / > 100 dan total > 100% ditolak', [(x) => (x.alloc.PEOPLE.pct = -1), (x) => (x.alloc.PEOPLE.pct = null), (x) => (x.alloc.PEOPLE.tol = 101), (x) => (x.minNet = null), (x) => (x.tax = 101), (x) => (x.alloc.PEOPLE.pct = 90)].every((f) => bad(f) === 'VALIDATION'));
   check('Alokasi departemen > pagu ditolak', bad((x) => (x.depts.PEOPLE = [{ dept: 'DP-UBD-TRT', pct: 60 }, { dept: 'DP-SHN-TRT', pct: 41 }])) === 'VALIDATION');
   check('Departemen BU lain ditolak', bad((x) => (x.depts.PEOPLE = [{ dept: 'DP-ESS-PRD', pct: 10 }])) === 'VALIDATION');
   check('RBAC: hanya Finance & Owner yang mengubah parameter', ['BU_MANAGER', 'HEAD_DIV', 'SUPERVISOR', 'STAFF'].every((r) => bad(null, r) === 'FORBIDDEN') && bad(null, 'OWNER') === 'OK');
+  check('Minimum net profit dapat diatur Finance, pajak boleh dikosongkan', bad((x) => { x.minNet = 28; x.tax = null; }) === 'OK' && spa().cfg.minNet === 28 && spa().cfg.tax === null && bad((x) => (x.minNet = 30)) === 'OK');
+
+  /* pengaturan per outlet */
+  const payU = (units, f) => ({ ...pay(spa(), f), units });
+  const buPeople = row(P7.budgetCalc(s(), spa()), 'PEOPLE').budget;
+  check('Outlet: simpan % dan toleransi khusus Center', call('budget.saveConfig', payU({ 'BR-UBD': { PEOPLE: { pct: 25, tol: 8 } } }), 'FINANCE').ok);
+  let uo = P7.budgetCalc(s(), spa(), undefined, 'BR-UBD');
+  const ush = P7.budgetCalc(s(), spa(), undefined, 'BR-SHN');
+  check('Outlet memakai % sendiri, outlet lain mengikuti BU, pagu BU tetap', row(uo, 'PEOPLE').pct === 25 && row(uo, 'PEOPLE').tol === 8 && near(row(uo, 'PEOPLE').budget, uo.service.rev * 0.25) && row(uo, 'PLACE').pct === spa().cfg.alloc.PLACE.pct && row(ush, 'PEOPLE').pct === spa().cfg.alloc.PEOPLE.pct && row(P7.budgetCalc(s(), spa()), 'PEOPLE').budget === buPeople);
+  const oc = P7.outletCalc(s(), spa()).rows.find((r) => r.key === 'PEOPLE');
+  check('Rata-rata outlet tertimbang porsi revenue, di atas BU ditandai', near(oc.avg, 23 + 2 * uo.share, 1e-5) && oc.over);
+  const pu = P7.performance(s(), fin(), { fy: 2027, bu: 'BU-SPA', loc: 'BR-UBD', per: 'FY' }).units[0].service.rows.find((r) => r.key === 'PEOPLE');
+  check('NV-16 filter outlet memakai % dan toleransi outlet', near(pu.target, 0.25, 1e-9) && pu.tol === 8 && near(pu.budget, row(uo, 'PEOPLE').budget, 2));
+  check('Payload lama tanpa units tidak menghapus pengaturan outlet', call('budget.saveConfig', pay(spa()), 'FINANCE').ok && spa().cfg.units['BR-UBD'].PEOPLE.pct === 25);
+  check('Validasi outlet: bukan outlet BU, % kosong, total > 100% ditolak', [{ 'BU-ESS': { PEOPLE: { pct: 1, tol: 1 } } }, { 'BR-UBD': { PEOPLE: { pct: null, tol: 5 } } }, { 'BR-UBD': { XX: { pct: 1, tol: 1 } } }, { 'BR-UBD': { PEOPLE: { pct: 90, tol: 5 } } }].every((x) => { const r = call('budget.saveConfig', payU(x), 'FINANCE'); return !r.ok && r.error.code === 'VALIDATION'; }));
+  check('Pengaturan outlet dapat dikembalikan ke BU', call('budget.saveConfig', payU({}), 'FINANCE').ok && !Object.keys(spa().cfg.units).length);
+
+  /* mapping akun → 7P */
+  const PV = '5190 Selisih Harga Pembelian';
+  const acc = (a) => P7.coaMap(s()).find((x) => x.acc === a);
+  check('Akun tanpa kategori 7P tampil apa adanya, tidak dipilihkan sistem', acc(PV).p === null && P7.coaMap(s()).filter((x) => !x.p).length === 2);
+  check('Finance memetakan akun, tercatat pelakunya', call('coa.save7PMapping', { acc: PV, p: 'PRODUCT' }, 'FINANCE').ok && acc(PV).p === 'PRODUCT' && acc(PV).by === 'U-FIN');
+  const costP = (x) => P7.performance(x, fin(), { bu: 'BU-SPA', per: 'YTD' }).units[0].service.rows.find((r) => r.key === 'PRODUCT').actual;
+  const js = clone(s());
+  js.journals.push({ id: 'JV-T', ts: '2026-09-10T09:00:00', status: 'POSTED', kind: 'T', lines: [{ acc: PV, cc: 'CC-UBD-OPS', dr: 1000000, cr: 0 }, { acc: '2110 Utang Usaha', cc: 'CC-UBD-OPS', dr: 0, cr: 1000000 }] });
+  const js2 = clone(js);
+  js2.coa7p = {};
+  check('Jurnal pada akun terpetakan masuk biaya 7P sekali; belum terpetakan tidak masuk', near(costP(js) - costP(s()), 1000000, 2) && near(costP(js2), costP(s()), 2));
+  check('Mapping: akun sistem, akun/kategori asing, dan peran lain ditolak; dapat dikosongkan lagi', !call('coa.save7PMapping', { acc: '6140 Beban SDM', p: 'PLACE' }, 'FINANCE').ok && !call('coa.save7PMapping', { acc: '9999 X', p: 'PLACE' }, 'FINANCE').ok && !call('coa.save7PMapping', { acc: PV, p: 'PROFIT' }, 'FINANCE').ok && call('coa.save7PMapping', { acc: PV, p: 'PLACE' }, 'BU_MANAGER').error.code === 'FORBIDDEN' && call('coa.save7PMapping', { acc: PV, p: null }, 'OWNER').ok && acc(PV).p === null);
+
   check('Budget yang sedang diajukan tidak dapat diubah', call('budget.saveConfig', pay(ess()), 'FINANCE').error.code === 'LOCKED');
   check('Baris budget P7 Finance Cost FY2027 diterima dan masuk kubus 7P', call('budget.upsertPlanLine', { id: 'BGT-2027-SPA', unit: 'BU-SPA', p: 'FINCOST', name: 'Biaya administrasi bank', qty: 12, price: 5000000, kind: 'OPEX' }, 'FINANCE').ok && spa().lines.some((l) => l.p === 'FINCOST' && l.revised === 60000000) && P7.query(s(), fin(), { fy: 2027, p: 'FINCOST' }).totals.budget > 0);
 
@@ -1933,6 +1969,7 @@ const U_sum = (a) => a.reduce((x, y) => x + y, 0);
   check('Rekonsiliasi: revenue − 7P − HPP − belum terpetakan = laba tercatat', near(x.total.revA - x.total.costA - x.unmapped, 2890000000, 10));
   check('Laba aktual Pending selama ada biaya belum terpetakan, exception tampil', x.service.actual.status === 'PENDING' && x.total.actual.net === null && x.ex.some((t) => /belum terpetakan/.test(t)));
   check('S08 Enterprise Core = total biaya ÷ total revenue, tanpa Spa Retail', (() => { const e = P7.performance(S2(), F(), { per: 'YTD' }); const a = e.units.map((u) => u.service); const cost = a.reduce((t, u) => t + u.costA, 0); const rev = a.reduce((t, u) => t + u.revA, 0); const got = e.core.costA / e.core.revA; return near(got, cost / rev, 1e-9) && near(e.fin.revA - e.core.revA, e.units[0].retail.revA, 2) && e.core.rows.every((r) => near(r.act, a.reduce((t, u) => t + u.rows.find((y) => y.key === r.key).actual, 0) / rev, 1e-9)); })());
+  check('Biaya HQ dibagi per BU dari alokasi NV-07, hanya memo', (() => { const h = P7.performance(S2(), F(), { per: 'YTD' }).hq; const t = Object.values(h.alloc.bus).reduce((a, x) => a + x.actual, 0); const m = clone(S2()); m.sharedAllocations[0].splits = { 'BU-SPA': 1, 'BU-ESS': 0 }; const g = P7.performance(m, F(), { per: 'YTD' }); return near(t, h.actual, 5) && g.hq.alloc.bus['BU-SPA'].actual > h.alloc.bus['BU-SPA'].actual && near(g.core.costA, P7.performance(S2(), F(), { per: 'YTD' }).core.costA, 2); })());
   check('S11 filter CAPEX tidak menghasilkan biaya P&L', P7.performance(S2(), F(), { bu: 'BU-SPA', per: 'YTD', cls: 'CAPEX' }).units[0].service.rows.length === 0);
   check('Filter departemen → rasio N/A, bukan angka salah', P7.performance(S2(), F(), { bu: 'BU-SPA', per: 'YTD', dept: 'DP-UBD-TRT' }).units[0].service.rows.every((r) => r.act === null && r.status === 'NA'));
   check('Kuartal 4: realisasi hanya Oktober dan ditandai parsial', (() => { const e = P7.performance(S2(), F(), { bu: 'BU-SPA', per: 'Q4' }); return e.av.join() === '10' && e.partial; })());
@@ -1960,6 +1997,9 @@ const U_sum = (a) => a.reduce((x, y) => x + y, 0);
   const ppl = R.core.rows.find((r) => r.key === 'PEOPLE');
   check('S01/S08 BU baru ikut Core 7P tanpa ubah formula (4 BU)', R.units.length === 4 && near(R.core.revA, R.units.reduce((t, u) => t + u.service.revA, 0), 2) && near(ppl.act, R.units.reduce((t, u) => t + u.service.rows.find((r) => r.key === 'PEOPLE').actual, 0) / R.core.revA, 1e-9));
   check('S10 BU tanpa data aktual → Pending + exception, tidak dianggap nol', (() => { const m = clone(n); delete m.actualRevenue['BU-CRE']; const e = P7.performance(m, F(), { bu: 'BU-CRE', per: 'YTD' }).units[0]; return e.service.revA === null && e.service.rows[0].status === 'PENDING'; })());
+  const oldCfg = (o) => { delete o.p7plan; const b = o.budgets.find((x) => x.id === 'BGT-2027-SPA'); const t = o.targets.find((x) => x.id === 'TGT-2027-SPA'); t.retail = 2050000000; delete b.cfg.v; delete b.cfg.units; b.cfg.tax = 5; b.cfg.alloc.PEOPLE.pct = 32.3; return [b, t]; };
+  check('Nilai DEMO lama yang belum diubah pengguna diganti rencana Finance', (() => { const o = clone(S2()); const [b, t] = oldCfg(o); P7.migrate(o); return b.cfg.alloc.PEOPLE.pct === 22 && b.cfg.tax === null && t.retail === 4100000000; })());
+  check('Nilai yang pernah disimpan pengguna atau terkunci tidak ditimpa', [(b) => (b.cfg.by = 'U-FIN'), (b) => { b.status = 'LOCKED'; P7.takeSnapshot({ targets: [] }, b, 'x'); }].every((f) => { const o = clone(S2()); const [b, t] = oldCfg(o); f(b); P7.migrate(o); return b.cfg.alloc.PEOPLE.pct === 32.3 && b.cfg.tax === 5 && t.retail === 2050000000; }));
   check('State demo lama tanpa field baru dimigrasikan sekali & idempoten', (() => { const o = clone(S2()); o.targets.forEach((t) => delete t.retail); delete o.retailActuals; o.budgets.forEach((b) => delete b.cfg); P7.migrate(o); const a = JSON.stringify(o); P7.migrate(o); return a === JSON.stringify(o) && o.budgets.find((b) => b.id === 'BGT-2027-SPA').cfg && !o.budgets.find((b) => b.fy === 2026).cfg; })());
 })();
 
