@@ -14,13 +14,21 @@
     { key: 'PROFIT', name: 'Profit', label: 'Profit (Hasil — bukan belanja)', color: '#22A355', outcome: true },
   ];
 
+  /* NP-HAWK-FIN-BUDGET7P-001 T1: mulai FY2027, P7 = Profit (Finance Cost), kategori biaya fungsi Finance.
+     Kunci lama PROFIT tetap berarti Net Profit (hasil). FY2026 tidak direklasifikasi. */
+  const P_FINCOST = { key: 'FINCOST', name: 'Profit (Finance Cost)', label: 'Profit (Finance Cost) — biaya fungsi Finance', color: '#B7791F', from: 2027 };
+  HAWK.P_FINCOST = P_FINCOST;
+  HAWK.pDef = (key) => SEVEN_P.find((x) => x.key === key) || (key === P_FINCOST.key ? P_FINCOST : undefined);
+  /* Kategori 7P yang berlaku pada satu tahun fiskal (termasuk PROFIT sebagai hasil di urutan terakhir) */
+  HAWK.sevenPOf = (fy) => (+fy >= P_FINCOST.from ? SEVEN_P.slice(0, 6).concat(P_FINCOST, SEVEN_P[6]) : SEVEN_P);
+
   // Seasonality weights for monthly distribution (sum = 1.0) — DEMO assumption
   const SEASON = [0.07, 0.065, 0.075, 0.08, 0.08, 0.085, 0.1, 0.1, 0.085, 0.08, 0.08, 0.1];
 
   // Fund type → aggregated budget class. Inventory is OPEX-type use of funds (expensed at consumption), Profit is OUTCOME.
   const KIND_CLS = { OPEX: 'OPEX', INVENTORY: 'OPEX', CAPEX: 'CAPEX', WORKING_CAPITAL: 'OTHER', DEPOSIT: 'OTHER', FIN_INVESTMENT: 'OTHER', PERFORMANCE: 'OUTCOME' };
   function planToLines(plan) {
-    const order = ['PEOPLE', 'PRODUCT', 'PROMOTION', 'PROCESS', 'PLACE', 'FACILITY', 'PROFIT'];
+    const order = ['PEOPLE', 'PRODUCT', 'PROMOTION', 'PROCESS', 'PLACE', 'FACILITY', 'FINCOST', 'PROFIT'];
     const map = {};
     plan.forEach((l) => {
       const cls = KIND_CLS[l.kind] || 'OPEX';

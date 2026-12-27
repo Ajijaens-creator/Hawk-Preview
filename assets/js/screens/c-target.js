@@ -36,6 +36,12 @@
     ? `<div class="bar neutral" title="Data belum tersedia" aria-label="Data belum tersedia"></div>`
     : ui.bar(Math.max(0, r), r < 0 ? 'bad' : r >= expected ? 'ok' : 'warn')); // BL-23/24: maks 100%, tidak negatif
   const nomPct = (v, r) => (v === null ? DASH : `${short(v)} <span class="muted">·</span> ${pctT(r)}`);
+  /* BUDGET7P-001 T3: Retail hanya dikirim bila diubah; jika tidak, porsi Service/Retail mengikuti total baru */
+  const retailOf = (ctx, id) => {
+    const el = document.getElementById('tg-t-' + id);
+    const t = ctx.s.targets.find((x) => x.id === id);
+    return el && t && +el.value !== t.retail ? { retail: +el.value } : {};
+  };
   V[10] = {
     render(ctx) {
       const { s, L } = ctx;
@@ -57,6 +63,7 @@
         return `<div class="card tg-card" data-bu="${bu}"><div class="card-head"><h3>${esc(S.orgName(s, bu))} · FY${fy}</h3><span class="r">${t ? ui.status(t.status) : '<span class="badge">Belum ada target</span>'}</span></div>
           <table class="tg-tbl"><thead><tr><th>Keterangan</th><th>Revenue (Rp)</th><th>Net Profit (Rp)</th></tr></thead><tbody>
           ${row('Annual Target', big(k.R, 'tg-r-' + (t ? t.id : bu)), big(k.P, 'tg-p-' + (t ? t.id : bu)), 'tg-main')}
+          ${t && isNum(t.retail) ? `${row('— Revenue Service', `<b>${short(t.revenue - t.retail)}</b>`, '', 'tg-split')}${row('— Revenue Retail', editable(t) ? `<input class="inp" type="number" min="0" id="tg-t-${t.id}" value="${t.retail}" aria-label="Target revenue retail">` : `<b>${short(t.retail)}</b>`, '', 'tg-split')}` : ''}
           ${row('Target Growth vs FY' + (fy - 1), pctT(grR, 1), pctT(grP, 1))}
           ${row('Realisasi YTD' + (a && a.period ? ' (' + esc(a.period) + ')' : ''), nomPct(k.aR, k.achR), nomPct(k.aP, k.achP))}
           ${row('Remaining Target', nomPct(k.remR, k.remRp), nomPct(k.remP, k.remPp))}
@@ -93,13 +100,13 @@
     actions: {
       save(el, ctx) {
         const id = el.dataset.p;
-        ctx.act('target.save', { id, revenue: +ctx.val('tg-r-' + id), profit: +ctx.val('tg-p-' + id) }, 'Target disimpan');
+        ctx.act('target.save', { id, revenue: +ctx.val('tg-r-' + id), profit: +ctx.val('tg-p-' + id), ...retailOf(ctx, id) }, 'Target disimpan');
       },
       submit(el, ctx) {
         const id = el.dataset.p;
         const t = ctx.s.targets.find((x) => x.id === id);
         if (document.getElementById('tg-r-' + id)) {
-          const r = HAWK.api.call('target.save', { id, revenue: +ctx.val('tg-r-' + id), profit: +ctx.val('tg-p-' + id) }, ctx.user);
+          const r = HAWK.api.call('target.save', { id, revenue: +ctx.val('tg-r-' + id), profit: +ctx.val('tg-p-' + id), ...retailOf(ctx, id) }, ctx.user);
           if (!r.ok) return ui.toast(r.error.message, 'bad', 'target.save · ' + r.error.code);
         }
         ctx.act('target.submit', { id: t.id }, 'Target diajukan ke Owner');

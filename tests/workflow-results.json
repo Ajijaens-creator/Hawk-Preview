@@ -1,5 +1,5 @@
 {
- "pass": 855,
+ "pass": 899,
  "fail": 0,
  "results": [
   {
@@ -4274,6 +4274,226 @@
   },
   {
    "name": "Hak akses: Owner hanya melihat (tidak ada aksi tulis transfer)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Parameter awal: Spa memakai basis Service + Retail, Essence satu basis",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S01 parameter tiap BU independen (min. net profit & kategori)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Toleransi awal 5% di semua kategori",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Rincian draft FY2027 muat di dalam pagu hasil parameter awal",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T1: FY2026 tetap P1–P6 + Profit (hasil), FY2027 punya P7 Finance Cost",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Target.save dengan rincian Retail, total BU sesuai input",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Retail ≥ total revenue ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Simpan parameter 7P 70%",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S02 72 M × People 22% = 15,84 M",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S04 70% → laba Service 21,6 M / 30% → Achieved",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S03 Retail 8 → 16 M: budget Service tetap, Product Retail dihitung ulang",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S04 71% → margin 29% → Not Achieved, tetap dapat disimpan sebagai draft",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Pajak masuk batas 70%",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S05 Service 20,88 + Retail 3,6 = 24,48 M (30,6%), status Service tetap Not Achieved",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S06 22% toleransi 5% → maks 23,1%, 23,33% Over; 10% → Within; budget tetap",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S07 realisasi 95,45%, rasio 23,33%, variance −100 jt, gap +1,33 pp",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S10 status data: revenue nol → N/A, aktual kosong → Pending, budget nol + biaya → No Budget",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S10 laba tanpa data biaya = Pending, bukan nol",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Validasi: % negatif / kosong / > 100, min. Service < 30% ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Alokasi departemen > pagu ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Departemen BU lain ditolak",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "RBAC: hanya Finance & Owner yang mengubah parameter",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Budget yang sedang diajukan tidak dapat diubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Baris budget P7 Finance Cost FY2027 diterima dan masuk kubus 7P",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "T7: draft di bawah target tetap dapat diajukan (approval tidak berubah)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Rantai approval lama tetap: Head → Finance → Owner → LOCKED + snapshot",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S09 target master berubah → budget LOCKED tidak berubah, perubahan ditandai",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Parameter budget LOCKED tidak dapat diubah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Revisi: Revised +1 M, Original & snapshot tetap",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "YTD memakai bulan lengkap Jan–Okt untuk target dan aktual",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Biaya aktual = kubus 7P yang sama (OPEX, tanpa CAPEX)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Service + Retail = total revenue Spa",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Rekonsiliasi: revenue − 7P − HPP − belum terpetakan = laba tercatat",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Laba aktual Pending selama ada biaya belum terpetakan, exception tampil",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S08 Enterprise Core = total biaya ÷ total revenue, tanpa Spa Retail",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S11 filter CAPEX tidak menghasilkan biaya P&L",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Filter departemen → rasio N/A, bukan angka salah",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Kuartal 4: realisasi hanya Oktober dan ditandai parsial",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Desember: aktual Pending, bukan nol",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "RBAC: Supervisor tanpa revenue BU; BU Manager hanya BU sendiri",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "Bila semua biaya terpetakan, laba Service & Total dihitung",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S01/S08 BU baru ikut Core 7P tanpa ubah formula (4 BU)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "S10 BU tanpa data aktual → Pending + exception, tidak dianggap nol",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "State demo lama tanpa field baru dimigrasikan sekali & idempoten",
    "ok": true,
    "info": ""
   }

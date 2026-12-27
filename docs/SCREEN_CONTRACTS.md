@@ -261,7 +261,7 @@ Target revenue & profit tahunan per BU (Spa–Essence saja; target grup di luar 
 
 **Operasi adapter:**
 
-- `target.save` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Owner / Eksekutif, BU Manager · input `{ id, revenue, profit }` → Target · transisi: DRAFT (tetap) · audit: TARGET_EDIT
+- `target.save` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Owner / Eksekutif, BU Manager · input `{ id, revenue, profit, retail? }` → Target · transisi: DRAFT (tetap) · audit: TARGET_EDIT
 - `target.submit` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Owner / Eksekutif, BU Manager · input `{ id }` → Target · transisi: DRAFT → SUBMITTED · audit: TARGET_SUBMIT
 - `target.approve` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: Owner / Eksekutif · input `{ id, decision }` → Target · transisi: SUBMITTED → APPROVED \| DRAFT · audit: TARGET_DECISION
 
@@ -375,7 +375,7 @@ Menyusun budget tahunan per BU dalam struktur 7P (draft FY2027).
 | Role akses | Owner / Eksekutif, BU Manager, Head of Division, Finance / Accounting |
 | Komponen | Pilih budget, tabel baris 7P × kelas, total vs target |
 | Field | 7P, kelas OPEX/CAPEX, nilai |
-| Aksi | Ubah nilai → `budget.updateLine`; Ajukan → `budget.submit` |
+| Aksi | Ubah nilai → `budget.updateLine`; Simpan parameter revenue-based → `budget.saveConfig`; Ajukan → `budget.submit` |
 | Filter | FY, BU |
 | Drawer/modal | — |
 | Input | Nilai per baris |
@@ -390,6 +390,7 @@ Menyusun budget tahunan per BU dalam struktur 7P (draft FY2027).
 **Operasi adapter:**
 
 - `budget.updateLine` — **NEW INTEGRATION REQUIRED** · HAWK: Finance (budget?) — tidak terlihat di screenshot · izin: Owner / Eksekutif, BU Manager, Head of Division, Finance / Accounting · input `{ id, index, amount }` → Budget · transisi: DRAFT (tetap) · audit: BUDGET_LINE_EDIT
+- `budget.saveConfig` — **NEW INTEGRATION REQUIRED** · HAWK: — (parameter revenue-based budget NV-15, NP-HAWK-FIN-BUDGET7P-001) · izin: Finance / Accounting, Owner / Eksekutif · input `{ id, minNet, tax, alloc: {P: {pct, tol}}, depts: {P: [{dept, pct}]} }` → Budget.cfg · transisi: DRAFT (tetap) · audit: BUDGET_CONFIG_SAVE (before/after)
 - `budget.submit` — **NEW INTEGRATION REQUIRED** · HAWK: — · izin: BU Manager, Finance / Accounting, Owner / Eksekutif · input `{ id }` → Budget · transisi: DRAFT → SUBMITTED · audit: BUDGET_SUBMIT
 
 ### NV-16 7P Budget Allocation Overview
