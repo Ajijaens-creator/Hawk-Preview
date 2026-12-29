@@ -39,7 +39,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await p.click('[data-nv05-belum] a'); await p.waitForTimeout(200);
   ok('AC11 Status "Belum Diundang" menampilkan pelamar (screening/shortlist)', (await rowsN()) === 5 && (await p.locator('.nv05-tbl').innerText()).includes('Belum Diundang'));
   await p.click('tr:has-text("APP-2611-0002") .pk-menu summary'); await p.waitForTimeout(80);
-  await p.click('tr:has-text("APP-2611-0002") .pk-menu-list a:has-text("Screening / Shortlist")'); await p.waitForTimeout(200);
+  await p.click('tr:has-text("APP-2611-0002") .pk-menu-list a:has-text("Lihat Detail Kandidat")'); await p.waitForTimeout(200); /* NV05-005: screening lewat Lihat Detail Kandidat */
   ok('AC15 AI Screening tetap jalan dari detail', (await p.locator('button[data-action="hr:screen-run"]').count()) >= 1);
   await p.click('button[data-action="hr:screen-run"]:not([data-fail])'); await p.waitForTimeout(200);
   ok('AC15 Hasil AI Screening tersimpan', (await S()).f4.apps.find(a => a.id === 'APP-2611-0002').screening.status === 'Selesai');
@@ -92,9 +92,9 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await go('hrd-rec-candidates');
   await p.click(`tr:has-text("${man.id}") .pk-menu summary`); await p.waitForTimeout(80);
   const menu = await p.locator(`tr:has-text("${man.id}") .pk-menu-list`).innerText();
-  ok('T07 Menu ⋯ Diundang (NV05-004 T08.1), tanpa hapus', ['Lihat Detail Kandidat', 'Edit Data Kandidat', 'Lihat CV', 'Reschedule Interview', 'Tandai Diinterview', 'Tandai Tidak Hadir', 'Lihat Riwayat Kandidat'].every(x => menu.includes(x)) && !/hapus/i.test(menu));
+  ok('T07 Menu ⋯ Diundang (NV05-005 6 pilihan), tanpa hapus', ['Lihat Detail Kandidat', 'Lihat CV', 'Edit Kandidat', 'Reschedule Interview', 'Update Status Kandidat', 'Lihat Riwayat Kandidat'].every(x => menu.includes(x)) && !/hapus/i.test(menu));
   await shot('NV05-40-menu-aksi', false);
-  await p.click(`tr:has-text("${man.id}") [data-nv05-act="noshow"]`); await p.click('[data-pk-dlg-ok]'); await p.waitForTimeout(250);
+  await p.click(`tr:has-text("${man.id}") [data-nv05-act="status"]`); await p.waitForTimeout(200); await p.check('[data-nv055-opt="Tidak Hadir"] input'); await p.click('[data-nv055-status] button.btn:has-text("Simpan")'); await p.waitForTimeout(250);
   ok('T06 Tidak Hadir: tetap di tabel sebagai histori', /Tidak Hadir/.test(await p.locator(`tr:has-text("${man.id}")`).innerText()) && (await sum('diundang')) === 3);
   await p.click(`tr:has-text("${man.id}") .pk-menu summary`); await p.click(`tr:has-text("${man.id}") [data-nv05-act="edit"]`); await p.waitForTimeout(200);
   await p.locator('[data-nv05-panel="edit"] [name=name]').fill('Kadek Wira Adnyana Putra'); await p.locator('[data-nv05-panel="edit"] button.btn:has-text("Simpan")').click(); await p.waitForTimeout(250);

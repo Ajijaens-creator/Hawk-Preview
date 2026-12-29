@@ -1332,3 +1332,19 @@ dialog.nv044-pfdlg, dialog[data-nv044-canceldlg] { width: min(560px, calc(100vw 
 .nv054-hist td { vertical-align: top; }
 .nv05-tbl .status-chip { white-space: normal; text-align: center; }
 [data-nv054-other][hidden] { display: none; }
+/* NP-HAWK-HRD-F4-NV05-005 · Update Status Kandidat */
+.nv055-dlg { width: min(700px, calc(100% - 32px)); }
+.nv055-opts { border: 0; padding: 0; margin: 0; min-width: 0; }
+.nv055-opts legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+.nv055-req { color: var(--bad, #b3261e); }
+.nv055-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.nv055-dlg .nv055-opt { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line, #e6e2d6); border-radius: 12px; cursor: pointer; font-weight: 400; }
+.nv055-dlg .nv055-opt input { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 2px 0 0; box-shadow: none; accent-color: var(--gold, #c9a227); }
+.nv055-dlg [data-nv055-join] .nv055-req { display: inline; }
+.nv055-opt b { display: block; }
+.nv055-opt small { display: block; color: var(--muted, #6b6b6b); line-height: 1.35; margin-top: 2px; }
+.nv055-opt.on { border-color: var(--gold, #c9a227); background: rgba(201, 162, 39, .09); }
+.nv055-opt.off { opacity: .6; cursor: not-allowed; }
+.nv055-opt.off a { pointer-events: auto; }
+[data-nv055-join][hidden] { display: none; }
+@media (max-width: 560px) { .nv055-grid { grid-template-columns: 1fr; } }

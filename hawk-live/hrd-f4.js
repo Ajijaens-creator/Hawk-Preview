@@ -445,44 +445,48 @@ const nv05Href = (params, extra) => `#${NV05_ROUTE}${qs({ ...params, ...extra })
 const nv054Mgr = () => ['owner', 'hrd'].includes(role());
 const nv054Resched = (a) => staff() && a.interview && nv08Open(a) && ['Diundang', 'Tidak Hadir'].includes(HR4.candStatus(a));
 const nv054Slot = (slot) => slot ? `${fmtSlot(slot)} WITA` : '—';
+/* NP-HAWK-HRD-F4-NV05-005 T01: menu Aksi tetap 6 pilihan; yang tidak berlaku tampil disabled dengan alasan.
+   Perubahan status digabung ke Update Status Kandidat (aksi cand-status → aksi existing). Kontrak & Onboarding tidak lagi di menu (T05):
+   tetap lewat Detail Kandidat (tab Kontrak/Onboarding), sidebar Onboarding, dan tautan pada alasan di pop-up. */
+const NV055_END = ['Bergabung', 'Ditolak', 'Mengundurkan Diri'];
 function nv05Menu(a, params) {
-  const st = HR4.candStatus(a), c = cand(a.cand), items = [], mi = (ico, label, href, act) => `<a role="menuitem" href="${href}" data-nv05-act="${act}"><span aria-hidden="true">${ico}</span> ${label}</a>`;
-  const off = (ico, label, why) => pkOff(`<span aria-hidden="true">${ico}</span> ${label}`, why);
-  const conf = (ico, label, action, body, act) => pkConfirm(label, action, { id: a.id }, null, body).replace('role="menuitem"', `role="menuitem" data-nv05-act="${act}"`).replace(`>${label}</button>`, `><span aria-hidden="true">${ico}</span> ${label}</button>`);
+  const st = HR4.candStatus(a), items = [], mi = (ico, label, href, act) => `<a role="menuitem" href="${href}" data-nv05-act="${act}"><span aria-hidden="true">${ico}</span> ${label}</a>`;
+  const off = (ico, label, why, act) => pkOff(`<span aria-hidden="true">${ico}</span> ${label}`, why).replace('<button ', `<button data-nv05-act="${act}" `);
   items.push(mi('👁', 'Lihat Detail Kandidat', `#${NV05_ROUTE}${qs({ id: a.id })}`, 'detail'));
-  if (['Diundang', 'Tidak Hadir', null].includes(st)) items.push(staff() ? mi('✏️', 'Edit Data Kandidat', nv05Href(params, { app: a.id, view: 'edit' }), 'edit') : off('✏️', 'Edit Data Kandidat', 'Khusus HRD'));
-  items.push(HR4.canSeeDocs(role()) ? mi('📄', 'Lihat CV', nv05Href(params, { app: a.id, view: 'cv' }), 'cv') : off('📄', 'Lihat CV', 'Dokumen personal khusus HRD'));
-  if (st === 'Diundang' || st === 'Tidak Hadir') {
-    items.push(nv054Resched(a) ? mi('🗓', 'Reschedule Interview', nv05Href(params, { app: a.id, view: 'resched' }), 'resched') : off('🗓', 'Reschedule Interview', 'Khusus HRD'));
-    if (st === 'Diundang' && staff()) {
-      items.push(conf('✅', 'Tandai Diinterview', 'hr:iv-attend', `${c.name} (${a.id}) sudah mengikuti interview ${nv054Slot(a.interview.slot)}? Status menjadi Diinterview. Penilaian rubric tetap wajib sebelum Keputusan.`, 'attend'));
-      items.push(conf('✕', 'Tandai Tidak Hadir', 'hr:iv-noshow', `${c.name} (${a.id}) tidak hadir pada jadwal ${nv054Slot(a.interview.slot)}? Status menjadi Tidak Hadir dan kandidat dapat dijadwalkan ulang.`, 'noshow'));
-    }
-  } else if (st === 'Diinterview') {
-    items.push(mi('📝', a.rubric ? 'Lihat Penilaian' : 'Isi Penilaian', `#hrd-rec-interview${qs({ id: a.id })}`, 'score'));
-    items.push(!a.rubric ? off('⚖️', 'Keputusan', 'Isi penilaian rubric terlebih dahulu') : nv054Mgr() ? mi('⚖️', 'Keputusan', `#hrd-rec-offer${qs({ id: a.id })}`, 'decide') : off('⚖️', 'Keputusan', 'Keputusan oleh Manager HRD'));
-  } else if (st === 'Diterima') {
-    items.push(mi('✉️', 'Penawaran Kerja', `#hrd-rec-offer${qs({ id: a.id })}`, 'offer'));
-  } else if (st === 'Menunggu Bergabung') {
-    items.push(HR4.canSeeDocs(role()) ? mi('📑', 'Kontrak & Dokumen', `#hrd-rec-contract${qs({ id: a.id })}`, 'contract') : off('📑', 'Kontrak & Dokumen', 'Khusus HRD'));
-    items.push(a.emp ? mi('🧭', 'Onboarding', `#hrd-rec-onboard${qs({ id: a.id })}`, 'onboard') : off('🧭', 'Onboarding', 'Setelah kontrak ditandatangani'));
-    items.push(!a.emp ? off('🏁', 'Konfirmasi Bergabung', 'Kontrak belum ditandatangani') : !a.onboarding ? off('🏁', 'Konfirmasi Bergabung', 'Buat paket onboarding terlebih dahulu') : nv054Mgr() ? mi('🏁', 'Konfirmasi Bergabung', `#hrd-rec-place${qs({ id: a.id })}`, 'join') : off('🏁', 'Konfirmasi Bergabung', 'Disetujui Manager HRD'));
-  } else if (!st && staff()) {
-    items.push(a.stage === 'Shortlist' ? mi('✉', 'Undang Interview', `#hrd-rec-schedule${qs({ id: a.id })}`, 'invite') : mi('🔎', 'Screening / Shortlist', `#${NV05_ROUTE}${qs({ id: a.id })}`, 'screen'));
-  }
+  items.push(HR4.canSeeDocs(role()) ? mi('📄', 'Lihat CV', nv05Href(params, { app: a.id, view: 'cv' }), 'cv') : off('📄', 'Lihat CV', 'Dokumen personal khusus HRD', 'cv'));
+  items.push(!staff() ? off('✏️', 'Edit Kandidat', 'Khusus HRD', 'edit') : NV055_END.includes(st) ? off('✏️', 'Edit Kandidat', `Status akhir (${st})`, 'edit') : mi('✏️', 'Edit Kandidat', nv05Href(params, { app: a.id, view: 'edit' }), 'edit'));
+  items.push(nv054Resched(a) ? mi('🗓', 'Reschedule Interview', nv05Href(params, { app: a.id, view: 'resched' }), 'resched')
+    : off('🗓', 'Reschedule Interview', !staff() ? 'Khusus HRD' : !st ? 'Belum diundang. Jadwalkan dari Detail Kandidat (tab Jadwal).' : 'Hanya untuk status Diundang atau Tidak Hadir', 'resched'));
+  items.push(!staff() ? off('🔄', 'Update Status Kandidat', 'Khusus HRD', 'status') : !st ? off('🔄', 'Update Status Kandidat', 'Belum diundang interview', 'status') : NV055_END.includes(st) ? off('🔄', 'Update Status Kandidat', `Status akhir (${st})`, 'status') : mi('🔄', 'Update Status Kandidat', nv05Href(params, { app: a.id, view: 'status' }), 'status'));
   items.push(mi('🕘', 'Lihat Riwayat Kandidat', nv05Href(params, { app: a.id, view: 'hist' }), 'hist'));
   return `<details class="pk-menu nv04-menu nv054-menu"><summary aria-label="Aksi lainnya ${esc(a.id)}" title="Aksi lainnya">⋯</summary><div class="pk-menu-list" role="menu">${items.join('')}</div></details>`;
 }
+/* T02/T03 pop-up Update Status Kandidat: alasan disabled menautkan ke proses yang harus diselesaikan (akses alternatif T05/T06) */
+const NV055_LINK = { 'Isi Penilaian Interview & Uji Praktik terlebih dahulu.': ['hrd-rec-interview', 'Buka Penilaian'], 'Kirim Penawaran Kerja terlebih dahulu.': ['hrd-rec-offer', 'Buka Penawaran Kerja'], 'Keputusan oleh Manager HRD.': ['hrd-rec-offer', 'Lihat Keputusan & Penawaran'], 'Kontrak belum ditandatangani (dokumen wajib terverifikasi).': ['hrd-rec-contract', 'Buka Kontrak & Dokumen'], 'Buat paket Onboarding terlebih dahulu.': ['hrd-rec-onboard', 'Buka Onboarding'], 'Gunakan Reschedule Interview untuk menjadwalkan ulang.': ['resched', 'Reschedule Interview'], 'Jadwalkan ulang interview terlebih dahulu.': ['resched', 'Reschedule Interview'] };
+function nv055Status(a, params, close) {
+  const c = cand(a.cand), cur = HR4.candStatus(a), opts = HR4.statusOptions(a, role());
+  const why = (o) => { const l = NV055_LINK[o.why]; if (!l) return esc(o.why); const href = l[0] === 'resched' ? nv05Href(params, { app: a.id, view: 'resched' }) : `#${l[0]}${qs({ id: a.id })}`; return `${esc(o.why)} <a href="${href}" data-nv055-link="${l[0]}">${l[1]}</a>`; };
+  const curTxt = cur + (a.interview && ['Diundang', 'Tidak Hadir'].includes(cur) ? ` · interview ${nv054Slot(a.interview.slot)}` : a.rubric && cur === 'Diinterview' ? ` · rubric ${String(a.rubric.avg).replace('.', ',')}` : a.offer?.start && cur === 'Menunggu Bergabung' ? ` · mulai ${a.offer.start}` : '');
+  const minJ = a.offer?.start || HR.TODAY;
+  return `<div class="nv05-scrim" aria-hidden="true"></div><section class="card nv054-dlg nv055-dlg" role="dialog" aria-modal="true" aria-labelledby="nv055-t" data-nv055-status="${esc(a.id)}"><div class="nv04-dhead"><h2 id="nv055-t">Update Status Kandidat</h2><a class="btn ghost sm" href="${close}" aria-label="Tutup">✕</a></div>
+    <form class="workflow-form pk-form nv054-form" data-submit="hr:cand-status" data-after="${NV05_ROUTE}${qs({ ...params, app: '', view: '' })}"><input type="hidden" name="id" value="${a.id}">
+    <label>Nama Kandidat<input value="${esc(c.name)}" readonly></label><label>Application ID<input value="${esc(a.id)}" readonly></label><label class="wide">Status Saat Ini<input value="${esc(curTxt)}" readonly data-nv055-cur></label>
+    <fieldset class="wide nv055-opts"><legend>Status Kandidat <span class="nv055-req" aria-hidden="true">*</span></legend><div class="nv055-grid">${opts.map(o => `<label class="nv055-opt${o.ok ? '' : ' off'}" data-nv055-opt="${esc(o.s)}"><input type="radio" name="status" value="${esc(o.s)}" required ${o.ok ? '' : 'disabled'}><span><b>${esc(o.s)}</b>${o.why ? `<small>${why(o)}</small>` : ''}</span></label>`).join('')}</div></fieldset>
+    <label class="wide" data-nv055-join hidden><span>Tanggal Aktual Bergabung <b class="nv055-req" aria-hidden="true">*</b></span><input type="date" name="joined" min="${esc(minJ)}" max="${esc(HR.TODAY)}" value=""></label>
+    <label class="wide">Catatan<textarea name="note" rows="2" maxlength="500" placeholder="Catatan perubahan status (wajib min. 5 karakter untuk Diterima/Ditolak)" data-nv055-note></textarea></label>
+    <p class="muted small wide">Pilihan mengikuti tahapan & hak akses existing. Status yang belum memenuhi syarat tidak bisa dipilih. Bergabung tetap memerlukan kontrak ditandatangani, onboarding dan persetujuan Manager HRD.</p>
+    <div class="actions"><a class="btn ghost" href="${close}" data-nv055-cancel>Batal</a><button class="btn">Simpan</button></div></form></section>`;
+}
 /* T12 Riwayat Kandidat: satu tabel gabungan (tahap + jadwal interview), jadwal sebelumnya/baru per reschedule */
 function nv054Hist(a) {
-  const rows = a.history.map((x, i) => ({ at: x.at, by: x.by, act: x.kind === 'reschedule' ? 'Reschedule Interview' : x.from === x.to ? 'Pembaruan data' : 'Perubahan tahap', st: x.kind === 'reschedule' || x.from === x.to ? '—' : `${x.from || '—'} → ${x.to}`, prev: x.prevSlot, next: x.newSlot, note: x.reason, o: i }));
+  const rows = a.history.map((x, i) => ({ at: x.at, by: x.by, act: x.kind === 'status' ? 'Update Status Kandidat' : x.kind === 'reschedule' ? 'Reschedule Interview' : x.from === x.to ? 'Pembaruan data' : 'Perubahan tahap', st: x.kind === 'status' ? `${x.prevStatus} → ${x.newStatus}` : x.kind === 'reschedule' || x.from === x.to ? '—' : `${x.from || '—'} → ${x.to}`, prev: x.prevSlot, next: x.newSlot, join: x.joinedAt, note: x.kind === 'status' ? (x.note || '—') : x.reason, o: i }));
   (a.interview?.history || []).forEach((x, i) => {
     if (x.from) return; /* reschedule baru sudah tercatat di riwayat tahap */
     const m = /^Dijadwalkan ulang dari (.+)$/.exec(x.note || '');
     rows.push({ at: x.at, by: x.by, act: m ? 'Reschedule Interview' : /^Dijadwalkan$/.test(x.note) ? 'Undangan Interview' : 'Interview', st: '—', prev: m ? m[1] : null, next: m || /^Dijadwalkan$/.test(x.note) ? x.slot : null, note: x.note, o: 1000 + i });
   });
   rows.sort((x, y) => String(y.at).localeCompare(String(x.at)) || y.o - x.o);
-  return table(['Waktu (WITA)', 'Oleh', 'Aktivitas', 'Status / Tahap', 'Jadwal Sebelumnya', 'Jadwal Baru', 'Catatan'], rows.map(r => [esc(r.at), esc(r.by), esc(r.act), esc(r.st), r.prev ? esc(nv054Slot(r.prev)) : '—', r.next ? esc(nv054Slot(r.next)) : '—', esc(r.note || '—')]), 'nv054-hist');
+  return table(['Waktu (WITA)', 'Oleh', 'Aktivitas', 'Status / Tahap', 'Jadwal Sebelumnya', 'Jadwal Baru', 'Tgl Aktual Bergabung', 'Catatan'], rows.map(r => [esc(r.at), esc(r.by), esc(r.act), esc(r.st), r.prev ? esc(nv054Slot(r.prev)) : '—', r.next ? esc(nv054Slot(r.next)) : '—', r.join ? esc(r.join) : '—', esc(r.note || '—')]), 'nv054-hist');
 }
 const nv054PfSelect = (cur, other) => `<label>Platform<select name="ch" required data-nv054-ch><option value="">Pilih platform</option>${HR4.MANUAL_PLATFORMS.map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(HR4.CAND_PLATFORMS[k])}</option>`).join('')}</select></label><label data-nv054-other ${cur === 'OTH' ? '' : 'hidden'}>Nama platform lainnya<input name="platformOther" value="${esc(other || '')}" maxlength="60" placeholder="mis. Komunitas Spa Bali"></label>`;
 const nv054When = (date, time) => `<label>Tanggal interview (WITA)<input type="date" name="date" required min="${HR4.addDays(HR.TODAY, 1)}" value="${esc(date || '')}"></label><label>Jam interview (WITA)<input type="time" name="time" required step="900" value="${esc(time || '')}"></label>`;
@@ -493,6 +497,7 @@ function nv05Panel(a, params) {
   if (params.view === 'edit' && staff()) body = headP('Edit Data Kandidat') + `<form class="workflow-form" data-submit="hr:cand-edit" data-after="${NV05_ROUTE}${qs({ ...params, app: '', view: '' })}"><input type="hidden" name="id" value="${a.id}"><label>Nama kandidat<input name="name" value="${esc(c.name)}" required minlength="3"></label><label>Email<input type="email" name="email" value="${esc(c.email || '')}"></label><label>No. HP<input name="phone" value="${esc(c.phone || '')}"></label>${a.manual ? nv054PfSelect(HR4.CAND_PLATFORMS[a.channel] ? a.channel : '', a.platformOther) : `<label>Platform<input value="${esc(HR4.platformLabel(a))}" readonly data-nv054-pf-ro></label>`}<div class="actions"><a class="btn ghost" href="${close}">Batal</a><button class="btn">Simpan perubahan</button></div></form><p class="muted small">Perubahan tercatat di Riwayat Rekrutmen dan Audit. Tahap, keputusan dan data screening tidak berubah.</p>`;
   else if (params.view === 'cv' && HR4.canSeeDocs(role())) body = headP('CV & Dokumen') + (a.docs.length ? table(['Dokumen', 'File'], a.docs.map(d => [esc(d.kind), esc(d.name)])) : '<p class="muted">Belum ada CV. Kandidat input manual dapat melengkapi CV saat interview.</p>') + `<p class="small">${link(NV05_ROUTE + qs({ id: a.id }), 'Buka detail kandidat & AI Screening')}</p>`;
   else if (params.view === 'hist') body = headP('Riwayat Kandidat') + nv054Hist(a);
+  else if (params.view === 'status' && staff() && HR4.candStatus(a) && !NV055_END.includes(HR4.candStatus(a))) return nv055Status(a, params, close);
   else if (params.view === 'resched' && nv054Resched(a)) {
     const iv = a.interview;
     return `<div class="nv05-scrim" aria-hidden="true"></div><section class="card nv054-dlg" role="dialog" aria-modal="true" aria-labelledby="nv054-rs-t" data-nv054-resched="${esc(a.id)}"><div class="nv04-dhead"><h2 id="nv054-rs-t">Reschedule Interview</h2><a class="btn ghost sm" href="${close}" aria-label="Tutup">✕</a></div>
@@ -578,6 +583,7 @@ function pipeline(params) {
 }
 document.addEventListener('change', (e) => {
   const t = e.target.closest('[data-nv05-per]'); if (t) { const { params } = H.parseHash(); H.go(NV05_ROUTE, { ...params, per: t.value, page: '' }); return; }
+  const rs = e.target.closest('[data-nv055-status] input[name=status]'); if (rs) { const j = rs.closest('form').querySelector('[data-nv055-join]'); j.hidden = rs.value !== 'Bergabung'; const ji = j.querySelector('input'); ji.required = rs.value === 'Bergabung'; if (rs.value === 'Bergabung' && !ji.value) ji.value = ji.min <= ji.max ? ji.min : ''; rs.closest('form').querySelectorAll('.nv055-opt').forEach(l => l.classList.toggle('on', l.contains(rs))); return; }
   const pf = e.target.closest('[data-nv054-ch]'); if (pf) { const o = pf.closest('form').querySelector('[data-nv054-other]'); if (o) { o.hidden = pf.value !== 'OTH'; o.querySelector('input').required = pf.value === 'OTH'; } return; }
   const v = e.target.closest('[data-nv05-vac]'); if (v) { const o = v.selectedOptions[0]; v.closest('tr').querySelector('[data-nv05-loc]').textContent = o?.dataset.loc || '—'; }
 });
