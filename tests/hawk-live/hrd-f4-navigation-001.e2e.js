@@ -59,11 +59,13 @@ const TARGET = ['Profil · Karier', 'Manajemen Rekrutmen', 'Manajemen Kandidat',
   ok('TS08 Form keputusan existing: Diterima & Ditolak', (await p.locator('form[data-submit="hr:rec-decide"] select[name=value] option').allInnerTexts()).join() === 'Diterima,Ditolak');
   await apply('hr:rec-decide', { id: X, value: 'Diterima', reason: 'Lolos semua kompetensi' });
   await optOn('Menunggu Bergabung');
-  ok('AC09/TS09 Penawaran Kerja dapat dibuka dari alasan Update Status', (await p.locator(`[data-nv055-opt="Menunggu Bergabung"] a[href="#hrd-rec-offer?id=${X}"]`).count()) === 1);
+  await go(`hrd-rec-candidates?id=${X}`);
+  ok('AC09/TS09 Penawaran Kerja tetap dapat dibuka dari tab Detail Kandidat', (await p.locator(`#view nav.tabs a[href="#hrd-rec-offer?id=${X}"]`).count()) === 1);
   await apply('hr:offer-send', { id: X, start: '2026-11-13' }); await apply('hr:offer-respond', { id: X, answer: 'accept' });
   a = await acts(X);
   await optOn('Bergabung');
-  ok('AC10/TS10 Kontrak & Dokumen: tidak di ⋯ (NV05-005), tetap via Update Status & tab Detail', !has('contract') && (await p.locator(`[data-nv055-opt="Bergabung"] a[href="#hrd-rec-contract?id=${X}"]`).count()) === 1);
+  await go(`hrd-rec-candidates?id=${X}`);
+  ok('AC10/TS10 Kontrak & Dokumen: tidak di ⋯ (NV05-005), tetap via tab Detail', !has('contract') && (await p.locator(`#view nav.tabs a[href="#hrd-rec-contract?id=${X}"]`).count()) === 1);
   await shot('NAV-04-menu-kontrak');
   await go(`hrd-rec-contract?id=${X}`);
   ok('AC10 Halaman kontrak: verifikasi dokumen & tanda tangan tetap', /Verifikasi dokumen/.test(await p.locator('#view').innerText()) && (await p.locator('[data-action="hr:contract-sign"]').count()) === 1);
