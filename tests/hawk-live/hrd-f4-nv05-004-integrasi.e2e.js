@@ -23,7 +23,7 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   const rowsN = () => p.locator('.nv05-tbl tbody tr').count();
   const row = (id) => p.locator(`.nv05-tbl tr:has([data-nv05-id="${id}"])`);
   const menu = async (id) => { await go(R); await row(id).locator('details.pk-menu').evaluate(d => { d.open = true; }); await p.waitForTimeout(80); return row(id).locator('.pk-menu-list').innerText(); };
-  const acts = async (id) => { await menu(id); return row(id).locator('[data-nv05-act]').evaluateAll(es => es.map(e => e.dataset.nv05Act)); };
+  const acts = async (id) => { await menu(id); return row(id).locator('a[data-nv05-act]').evaluateAll(es => es.map(e => e.dataset.nv05Act)); };
   await go('hrd-home'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(200);
   await setRole('hrd'); await go(R); await shot('NV05-004-01-manajemen-kandidat', true);
 
@@ -62,11 +62,11 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
 
   /* T08.1 Diundang menu + T09 Reschedule */
   const X = 'APP-2611-0003';
-  const a1 = (await acts(X)).join(); ok('T08.1 Menu Diundang', a1 === 'detail,edit,cv,resched,attend,noshow,hist', a1);
+  const a1 = (await acts(X)).join(); ok('T08.1 Menu Diundang (NV05-005 6 pilihan)', a1 === 'detail,cv,edit,resched,status,hist', a1);
   await shot('NV05-004-04-menu-diundang');
-  await row(X).locator('[data-nv05-act="noshow"]').click(); await p.locator('[data-pk-dlg-ok]').click(); await p.waitForTimeout(250);
-  ok('T08.2 Tandai Tidak Hadir lewat konfirmasi', /Tidak Hadir/.test(await row(X).innerText()));
-  const a2 = (await acts(X)).join(); ok('T08.2 Menu Tidak Hadir', a2 === 'detail,edit,cv,resched,hist', a2);
+  await row(X).locator('[data-nv05-act="status"]').click(); await p.waitForTimeout(200); await p.check('[data-nv055-opt="Tidak Hadir"] input'); await p.click('[data-nv055-status] button.btn:has-text("Simpan")'); await p.waitForTimeout(250);
+  ok('T08.2 Tidak Hadir lewat Update Status Kandidat', /Tidak Hadir/.test(await row(X).innerText()));
+  const a2 = (await acts(X)).join(); ok('T08.2 Menu Tidak Hadir', a2 === 'detail,cv,edit,resched,status,hist', a2);
   const before = await app(X), inv0 = await p.locator('[data-nv05-sum="diundang"] .val').innerText();
   await row(X).locator('[data-nv05-act="resched"]').click(); await p.waitForTimeout(200);
   const dlg = p.locator('[data-nv054-resched]');
@@ -90,30 +90,38 @@ const ok = (name, cond, info = '') => { if (!cond) fail++; out.push({ name, ok: 
   await shot('NV05-004-06-riwayat-kandidat');
 
   /* T10 Diinterview & Penilaian */
-  await menu(X); await row(X).locator('[data-nv05-act="attend"]').click(); await p.locator('[data-pk-dlg-ok]').click(); await p.waitForTimeout(250);
+  await go(`${R}?app=${X}&view=status`); await p.check('[data-nv055-opt="Diinterview"] input'); await p.click('[data-nv055-status] button.btn:has-text("Simpan")'); await p.waitForTimeout(250);
   ok('T10 Tandai Diinterview', /Diinterview/.test(await row(X).innerText()));
-  ok('T08.3 Menu Diinterview: Isi Penilaian, Keputusan nonaktif sebelum rubric', (await acts(X)).join() === 'detail,cv,score,hist' && /Isi penilaian rubric terlebih dahulu/.test(await row(X).locator('.pk-menu-list').innerText()));
-  ok('T10 Isi Penilaian membuka form rubric existing', (await row(X).locator('[data-nv05-act="score"]').getAttribute('href')) === `#hrd-rec-interview?id=${X}`);
+  const dis = async (s) => p.locator(`[data-nv055-opt="${s}"] input`).isDisabled();
+  ok('T08.3 Menu Diinterview (6 pilihan tetap)', (await acts(X)).join() === 'detail,cv,edit,status,hist');
+  await go(`${R}?app=${X}&view=status`);
+  ok('T08.3 Keputusan nonaktif sebelum rubric, alasan + tautan form rubric existing', (await dis('Diterima')) && /Isi Penilaian Interview/.test(await p.locator('[data-nv055-opt="Diterima"]').innerText()) && (await p.locator(`[data-nv055-opt="Diterima"] a[href="#hrd-rec-interview?id=${X}"]`).count()) === 1);
   await apply('hr:iv-score', { id: X, s0: '4', s1: '4', s2: '5', s3: '4', note: 'Teknik baik' });
-  ok('T10 Setelah rubric: Keputusan aktif (Manager HRD)', (await acts(X)).includes('decide'));
-  await setRole('hrd-ops');
-  ok('RBAC Staf HRD: Keputusan nonaktif', !(await acts(X)).includes('decide') && /Keputusan oleh Manager HRD/.test(await row(X).locator('.pk-menu-list').innerText()));
+  await go(`${R}?app=${X}&view=status`);
+  ok('T10 Setelah rubric: Keputusan aktif (Manager HRD)', !(await dis('Diterima')) && !(await dis('Ditolak')));
+  await setRole('hrd-ops'); await go(`${R}?app=${X}&view=status`);
+  ok('RBAC Staf HRD: Keputusan nonaktif', (await dis('Diterima')) && /Keputusan oleh Manager HRD/.test(await p.locator('[data-nv055-opt="Diterima"]').innerText()));
   await setRole('hrd');
   await apply('hr:rec-decide', { id: X, value: 'Diterima', reason: 'Lolos semua kompetensi' });
-  ok('T08.4 Diterima → Penawaran Kerja', /Diterima/.test(await row(X).innerText()) && (await acts(X)).join() === 'detail,cv,offer,hist');
+  ok('T08.4 Diterima (menu 6 pilihan)', /Diterima/.test(await row(X).innerText()) && (await acts(X)).join() === 'detail,cv,edit,status,hist');
+  await go(`${R}?app=${X}&view=status`);
+  ok('T08.4 Menunggu Bergabung nonaktif sebelum Penawaran Kerja (tautan ke Penawaran)', (await dis('Menunggu Bergabung')) && (await p.locator(`[data-nv055-opt="Menunggu Bergabung"] a[href="#hrd-rec-offer?id=${X}"]`).count()) === 1);
   await apply('hr:offer-send', { id: X, start: '2026-11-13' }); await apply('hr:offer-respond', { id: X, answer: 'accept' });
-  ok('T11 Menunggu Bergabung: Kontrak, Onboarding, Konfirmasi Bergabung (nonaktif sebelum kontrak)', (await acts(X)).join() === 'detail,cv,contract,hist' && /Kontrak belum ditandatangani/.test(await row(X).locator('.pk-menu-list').innerText()));
+  ok('T11 Menunggu Bergabung: menu tanpa Kontrak/Onboarding', (await acts(X)).join() === 'detail,cv,edit,status,hist');
+  await go(`${R}?app=${X}&view=status`);
+  ok('T11 Bergabung nonaktif sebelum kontrak (tautan Kontrak & Dokumen)', (await dis('Bergabung')) && /Kontrak belum ditandatangani/.test(await p.locator('[data-nv055-opt="Bergabung"]').innerText()) && (await p.locator(`[data-nv055-opt="Bergabung"] a[href="#hrd-rec-contract?id=${X}"]`).count()) === 1);
   await apply('hr:doc-verify', { id: X, kind: 'KTP' }); await apply('hr:doc-verify', { id: X, kind: 'Foto' }); await apply('hr:contract-sign', { id: X }); await apply('hr:onboard-create', { id: X });
-  ok('T11 Setelah kontrak & onboarding: Konfirmasi Bergabung aktif', (await acts(X)).join() === 'detail,cv,contract,onboard,join,hist');
+  await go(`${R}?app=${X}&view=status`);
+  ok('T11 Setelah kontrak & onboarding: Bergabung aktif', !(await dis('Bergabung')));
   await shot('NV05-004-07-menu-menunggu-bergabung');
-  await row(X).locator('[data-nv05-act="join"]').click(); await p.waitForTimeout(250);
+  await go(`hrd-rec-place?id=${X}`); /* jalur Penempatan & Akun (sidebar) tetap */
   ok('T11 Konfirmasi Bergabung membuka Penempatan dengan tanggal bergabung aktual', /hrd-rec-place/.test(p.url()) && (await p.locator('form[data-submit="hr:place-approve"] input[type=date][name=joined]').count()) === 1);
   await shot('NV05-004-08-konfirmasi-bergabung');
   await p.locator('form[data-submit="hr:place-approve"] button.btn').click(); await p.waitForTimeout(300);
   const fin = await app(X);
   ok('T11 Bergabung + tanggal bergabung aktual tercatat', fin.placement?.joinedAt === '2026-11-13' && /Tanggal bergabung aktual[\s\S]*2026-11-13/.test(await p.locator('#view').innerText()));
   await go(R);
-  ok('T08.6 Bergabung: menu read-only', /Bergabung/.test(await row(X).innerText()) && (await acts(X)).join() === 'detail,cv,hist');
+  ok('T08.6 Bergabung: menu read-only', /Bergabung/.test(await row(X).innerText()) && (await acts(X)).join() === 'detail,cv,hist' && (await row(X).locator('.pk-menu-list button[disabled]').count()) === 3);
   ok('T02 Summary Bergabung bertambah', (await p.locator('[data-nv05-sum="bergabung"] .val').innerText()) === '1');
   await go('hrd-rec-manage');
   ok('T14 Fulfilment Manajemen Rekrutmen ikut bertambah', /1\s*\/\s*\d|Terpenuhi/.test(await p.locator('#view').innerText()));

@@ -145,6 +145,40 @@ const HR4 = (() => {
     return 'Diundang';
   }
   const appPeriod = (a) => String(a.submittedAt || '').slice(0, 7);
+  /* NP-HAWK-HRD-F4-NV05-005 T02: pilihan pop-up Update Status Kandidat. Status tetap dihitung dari data (candStatus); setiap pilihan
+     menjalankan aksi existing sehingga syarat, urutan tahap & role tidak berubah (P01–P05). Satu sumber untuk view & validasi model. */
+  const UPDATE_STATUS = ['Diundang', 'Diinterview', 'Tidak Hadir', 'Diterima', 'Ditolak', 'Menunggu Bergabung', 'Bergabung'];
+  function statusOptions(a, role) {
+    const cur = candStatus(a), staffR = ['owner', 'hrd', 'hrd-ops'].includes(role), mgr = ['owner', 'hrd'].includes(role);
+    const END = ['Bergabung', 'Ditolak', 'Mengundurkan Diri'];
+    return UPDATE_STATUS.map(s => {
+      const o = (ok, why) => ({ s, ok: !!ok, why: why || '' });
+      if (!cur) return o(false, 'Kandidat belum diundang interview.');
+      if (s === cur) return o(false, 'Status saat ini.');
+      if (END.includes(cur)) return o(false, `Status akhir (${cur}).`);
+      if (!staffR) return o(false, 'Perubahan status khusus HRD.');
+      switch (s) {
+        case 'Diundang': return o(false, cur === 'Tidak Hadir' ? 'Gunakan Reschedule Interview untuk menjadwalkan ulang.' : 'Sudah melewati tahap undangan.');
+        case 'Diinterview': return cur === 'Diundang' ? o(true, 'Kandidat sudah mengikuti interview.') : o(false, cur === 'Tidak Hadir' ? 'Jadwalkan ulang interview terlebih dahulu.' : 'Sudah melewati tahap interview.');
+        case 'Tidak Hadir': return cur === 'Diundang' ? o(true, 'Kandidat tidak hadir pada jadwal interview.') : o(false, cur === 'Tidak Hadir' ? 'Status saat ini.' : 'Sudah melewati tahap interview.');
+        case 'Diterima': case 'Ditolak':
+          if (cur !== 'Diinterview') return o(false, ['Diundang', 'Tidak Hadir'].includes(cur) ? 'Kandidat belum diinterview & dinilai.' : 'Keputusan sudah dibuat.');
+          if (!a.rubric) return o(false, 'Isi Penilaian Interview & Uji Praktik terlebih dahulu.');
+          return mgr ? o(true, s === 'Diterima' ? 'Keputusan penerimaan oleh Manager HRD.' : 'Keputusan penolakan oleh Manager HRD.') : o(false, 'Keputusan oleh Manager HRD.');
+        case 'Menunggu Bergabung':
+          if (cur !== 'Diterima') return o(false, 'Setelah kandidat Diterima & menerima Penawaran Kerja.');
+          return a.offer?.status === 'Terkirim' ? o(true, `Kandidat menerima Penawaran Kerja (mulai ${a.offer.start}).`) : o(false, 'Kirim Penawaran Kerja terlebih dahulu.');
+        case 'Bergabung':
+          if (cur !== 'Menunggu Bergabung') return o(false, 'Setelah kandidat menerima Penawaran Kerja.');
+          if (!a.emp) return o(false, 'Kontrak belum ditandatangani (dokumen wajib terverifikasi).');
+          if (!a.onboarding) return o(false, 'Buat paket Onboarding terlebih dahulu.');
+          if (a.placement) return o(false, `Penempatan sudah ${a.placement.status}.`);
+          if (a.offer.start > TODAY) return o(false, `Tanggal mulai ${a.offer.start} belum tiba.`);
+          return mgr ? o(true, 'Persyaratan lengkap. Konfirmasi oleh Manager HRD.') : o(false, 'Konfirmasi Bergabung oleh Manager HRD.');
+      }
+      return o(false, '');
+    });
+  }
   /* ---------- F4-NV08 Manajemen Interview (NP-HAWK-HRD-F4-NV08-001, usulan C01–C08) ----------
      Status interview per Application ID (satu objek interview per lamaran, jadwal ulang tidak menggandakan):
      Diinterview = klik Diinterview (interview.attended) ATAU rubric terisi (C08, termasuk yang sudah lanjut ke Keputusan) ·
@@ -398,6 +432,23 @@ const HR4 = (() => {
         return c.id;
       }
       /* F4-NV05 Tidak Hadir (K03): flag pada interview, bukan tahap baru; lamaran tetap tersimpan, bisa dijadwalkan ulang */
+      /* NP-HAWK-HRD-F4-NV05-005: Update Status Kandidat = dispatcher ke aksi existing + satu entri riwayat status (P09) */
+      case 'cand-status': {
+        if (!['owner', 'hrd', 'hrd-ops'].includes(role)) throw new Error('Akses ditolak: perubahan status kandidat oleh HRD.');
+        const a = getApp(input.id), target = String(input.status || '');
+        if (!UPDATE_STATUS.includes(target)) throw new Error('Pilih status kandidat.');
+        const opt = statusOptions(a, role).find(o => o.s === target);
+        if (!opt.ok) throw new Error(`${target} belum bisa dipilih: ${opt.why}`);
+        const prev = candStatus(a), stage0 = a.stage, note = String(input.note || '').trim(), joined = String(input.joined || '').trim();
+        if (target === 'Bergabung' && !joined) throw new Error('Isi Tanggal Aktual Bergabung.');
+        if (['Diterima', 'Ditolak'].includes(target) && note.length < 5) throw new Error('Catatan (alasan keputusan) minimal 5 karakter.');
+        const sub = { 'Diinterview': ['iv-attend', {}], 'Tidak Hadir': ['iv-noshow', {}], 'Diterima': ['rec-decide', { value: 'Diterima', reason: note }], 'Ditolak': ['rec-decide', { value: 'Ditolak', reason: note }], 'Menunggu Bergabung': ['offer-respond', { answer: 'accept' }], 'Bergabung': ['place-approve', { joined, accRole: 'ess' }] }[target];
+        update(state, hr, sub[0], { id: a.id, ...sub[1] }, ctx);
+        const now2 = candStatus(a);
+        a.history.push({ at: now(), by, from: stage0, to: a.stage, reason: note || `Update status: ${prev} → ${now2}`, kind: 'status', prevStatus: prev, newStatus: now2, note: note || null, ...(target === 'Bergabung' && a.placement?.joinedAt ? { joinedAt: a.placement.joinedAt } : {}) });
+        audit(hr, by, 'Update status kandidat', `${a.id} · ${prev} → ${now2}`, { object: 'Rekrutmen', ref: a.id, before: prev, after: now2 });
+        return a.id;
+      }
       case 'iv-noshow': {
         staff(); const a = getApp(input.id); open(a);
         if (!a.interview) throw new Error('Belum ada jadwal interview.');
@@ -567,6 +618,6 @@ const HR4 = (() => {
   H.EXT.purge = (hr) => { prev.purge?.(hr); purge(hr); };
   H.EXT.keep = (hr) => { const k = prev.keep?.(hr) || {}; const k4 = keep(hr); if (k4) k.f4 = k4; return k; };
   H.EXT.ensure = (hr) => { if (hr.f2 && hr.f2.f4) { hr.f4 = hr.f2.f4; delete hr.f2.f4; } prev.ensure?.(hr); ensure(hr); };
-  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock, SOURCES, AUTO_ONLY, CAND_STATUS, reached, candStatus, appPeriod, scopeIntakes, summary, IV_STATUS, ivStatus, ivPeriod, ivSummary, LEGACY_PLATFORMS, PLATFORM_LABEL, filledOf, joinedApp, CAND_PLATFORMS, MANUAL_PLATFORMS, platformOf, platformLabel };
+  return { STAGES, ENDS, CHANNELS, PLATFORMS, FORMS, EXCLUDED, formOf, ensure, vacOf, reqOf, appOf, candOf, publicVacancies, scopeApps, canSeeDocs, addDays, editLock, SOURCES, AUTO_ONLY, CAND_STATUS, reached, candStatus, appPeriod, scopeIntakes, summary, IV_STATUS, ivStatus, ivPeriod, ivSummary, LEGACY_PLATFORMS, PLATFORM_LABEL, filledOf, joinedApp, UPDATE_STATUS, statusOptions, CAND_PLATFORMS, MANUAL_PLATFORMS, platformOf, platformLabel };
 })();
 if (typeof module !== 'undefined') module.exports = HR4;

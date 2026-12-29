@@ -19,7 +19,7 @@ const TARGET = ['Profil · Karier', 'Manajemen Rekrutmen', 'Manajemen Kandidat',
   const subs = () => p.locator('#nav .nav-grp:has(a[href="#hrd-recruit"]) .nav-grp-kids a').evaluateAll(a => a.map(x => (x.querySelector('.code') ? x.textContent.replace(x.querySelector('.code').textContent, '') : x.textContent).trim().replace(/\s+/g, ' ').replace(/^F4-NV\d+/, '')));
   const apply = (a, i) => p.evaluate(([a, i]) => HL.apply(a, i), [a, i]);
   const row = (id) => p.locator(`.nv05-tbl tr:has([data-nv05-id="${id}"])`);
-  const acts = async (id) => { await go('hrd-rec-candidates'); await row(id).locator('details.pk-menu').evaluate(d => { d.open = true; }); return row(id).locator('[data-nv05-act]').evaluateAll(es => es.map(e => [e.dataset.nv05Act, e.getAttribute('href') || ''])); };
+  const acts = async (id) => { await go('hrd-rec-candidates'); await row(id).locator('details.pk-menu').evaluate(d => { d.open = true; }); return row(id).locator('a[data-nv05-act]').evaluateAll(es => es.map(e => [e.dataset.nv05Act, e.getAttribute('href') || ''])); };
   await go('hrd-home'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(200);
   await setRole('hrd'); await go('hrd-rec-candidates'); await shot('NAV-01-after-sidebar-manajemen-kandidat');
 
@@ -46,22 +46,24 @@ const TARGET = ['Profil · Karier', 'Manajemen Rekrutmen', 'Manajemen Kandidat',
   /* AC08 Interview via Manajemen Kandidat */
   const X = 'APP-2611-0003';
   let a = await acts(X);
-  ok('AC08/TS05/TS06 Reschedule, Diinterview, Tidak Hadir tersedia di ⋯', ['resched', 'attend', 'noshow'].every(k => a.some(x => x[0] === k)), a.map(x => x[0]).join());
+  const has = (k, href) => a.some(x => x[0] === k && (!href || x[1].includes(href)));
+  const optOn = async (st) => { await go(`hrd-rec-candidates?app=${X}&view=status`); return !(await p.locator(`[data-nv055-opt="${st}"] input`).isDisabled()); };
+  ok('AC08/TS05/TS06 Reschedule & Update Status (Diinterview/Tidak Hadir) tersedia di ⋯ (NV05-005)', has('resched', 'view=resched') && has('status', 'view=status') && (await optOn('Diinterview')) && (await optOn('Tidak Hadir')), a.map(x => x[0]).join());
   await shot('NAV-03-menu-interview');
   await apply('hr:iv-attend', { id: X });
-  a = await acts(X);
-  ok('AC08/TS07 Penilaian Interview & Uji Praktik dari ⋯', a.some(x => x[0] === 'score' && x[1] === `#hrd-rec-interview?id=${X}`));
+  await go(`hrd-rec-candidates?id=${X}`);
+  ok('AC08/TS07 Penilaian Interview & Uji Praktik via Detail Kandidat (tab Interview)', (await p.locator(`#view nav.tabs a[href="#hrd-rec-interview?id=${X}"]`).count()) === 1);
   await apply('hr:iv-score', { id: X, s0: '4', s1: '4', s2: '5', s3: '4', note: 'Teknik baik' });
-  a = await acts(X);
-  ok('AC09/TS08 Keputusan (Diterima/Ditolak) dari ⋯', a.some(x => x[0] === 'decide' && x[1] === `#hrd-rec-offer?id=${X}`));
+  ok('AC09/TS08 Keputusan (Diterima/Ditolak) via Update Status Kandidat', (await optOn('Diterima')) && (await optOn('Ditolak')));
   await go(`hrd-rec-offer?id=${X}`);
   ok('TS08 Form keputusan existing: Diterima & Ditolak', (await p.locator('form[data-submit="hr:rec-decide"] select[name=value] option').allInnerTexts()).join() === 'Diterima,Ditolak');
   await apply('hr:rec-decide', { id: X, value: 'Diterima', reason: 'Lolos semua kompetensi' });
-  a = await acts(X);
-  ok('AC09/TS09 Penawaran Kerja dari ⋯', a.some(x => x[0] === 'offer' && x[1] === `#hrd-rec-offer?id=${X}`));
+  await optOn('Menunggu Bergabung');
+  ok('AC09/TS09 Penawaran Kerja dapat dibuka dari alasan Update Status', (await p.locator(`[data-nv055-opt="Menunggu Bergabung"] a[href="#hrd-rec-offer?id=${X}"]`).count()) === 1);
   await apply('hr:offer-send', { id: X, start: '2026-11-13' }); await apply('hr:offer-respond', { id: X, answer: 'accept' });
   a = await acts(X);
-  ok('AC10/TS10 Kontrak & Dokumen dari ⋯', a.some(x => x[0] === 'contract' && x[1] === `#hrd-rec-contract?id=${X}`));
+  await optOn('Bergabung');
+  ok('AC10/TS10 Kontrak & Dokumen: tidak di ⋯ (NV05-005), tetap via Update Status & tab Detail', !has('contract') && (await p.locator(`[data-nv055-opt="Bergabung"] a[href="#hrd-rec-contract?id=${X}"]`).count()) === 1);
   await shot('NAV-04-menu-kontrak');
   await go(`hrd-rec-contract?id=${X}`);
   ok('AC10 Halaman kontrak: verifikasi dokumen & tanda tangan tetap', /Verifikasi dokumen/.test(await p.locator('#view').innerText()) && (await p.locator('[data-action="hr:contract-sign"]').count()) === 1);
@@ -69,8 +71,7 @@ const TARGET = ['Profil · Karier', 'Manajemen Rekrutmen', 'Manajemen Kandidat',
   await apply('hr:doc-verify', { id: X, kind: 'KTP' }); await apply('hr:doc-verify', { id: X, kind: 'Foto' }); await apply('hr:contract-sign', { id: X });
   await go(`hrd-rec-onboard?id=${X}`); await p.locator('[data-action="hr:onboard-create"]').click(); await p.waitForTimeout(250);
   ok('AC13/TS13 Onboarding tetap berfungsi', !!(await p.evaluate((x) => HR4.appOf(HL.state.hr, x).onboarding, X)));
-  a = await acts(X);
-  ok('TS11 Konfirmasi Bergabung dari ⋯', a.some(x => x[0] === 'join' && x[1] === `#hrd-rec-place?id=${X}`));
+  ok('TS11 Konfirmasi Bergabung via Update Status Kandidat', await optOn('Bergabung'));
   await go(`hrd-rec-place?id=${X}`); await p.locator('form[data-submit="hr:place-approve"] button.btn').click(); await p.waitForTimeout(300);
   ok('AC13/TS14 Penempatan & Akun tetap berfungsi → Bergabung', await p.evaluate((x) => HR4.candStatus(HR4.appOf(HL.state.hr, x)) === 'Bergabung', X));
   await go('hrd-rec-manage');

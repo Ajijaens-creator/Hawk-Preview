@@ -28,8 +28,9 @@ const AFTER = ['Profil · Karier', 'Manajemen Rekrutmen', 'Manajemen Kandidat', 
   await go('hrd-rec-schedule'); await shot('IV-11-after-route-lama-jadwal');
   ok('AC04/AC06 Route #hrd-rec-schedule tetap aktif (hide, bukan delete)', /Jadwal Interview/.test(await p.locator('#view h1').innerText()) && (await p.locator('#view tbody tr').count()) === 3);
   await go('hrd-rec-candidates?status=belum');
-  const und = await p.locator('#view a[role=menuitem]:has-text("Undang Interview")').evaluateAll(a => a.map(x => x.getAttribute('href')));
-  ok('AC09 Kandidat ⋯ Undang Interview tetap menuju penjadwalan', und.includes('#hrd-rec-schedule?id=APP-2611-0001'), und.join(','));
+  /* NV05-005: menu ⋯ tetap 6 pilihan; penjadwalan kandidat Shortlist lewat Lihat Detail Kandidat → tab Jadwal */
+  const und = await p.locator('#view a[role=menuitem]:has-text("Lihat Detail Kandidat")').evaluateAll(a => a.map(x => x.getAttribute('href')));
+  ok('AC09 Kandidat ⋯ Lihat Detail Kandidat menuju detail (tab Jadwal)', und.includes('#hrd-rec-candidates?id=APP-2611-0001'), und.join(','));
   await go('hrd-rec-candidates?id=APP-2611-0001');
   ok('AC09 Tab Jadwal di detail kandidat tetap ada', (await p.locator('#view nav.tabs a[href="#hrd-rec-schedule?id=APP-2611-0001"]').count()) === 1);
   await go('hrd-rec-schedule?id=APP-2611-0001'); await shot('IV-12-after-jadwalkan-via-kandidat');
